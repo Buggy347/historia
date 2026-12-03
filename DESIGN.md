@@ -48,7 +48,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Every villager has **food** that goes from full to empty over about 3 minutes. Each one starts a bit differently full.
 - Select a villager to see their **food bar** just below them: green when fed, yellow when hungry (below 30%, when they go to eat), red when nearly starving (below 10%).
 - **Right-click a bush** with a villager selected. They walk next to it, eat for 2 seconds (a bar fills above the bush), the bush disappears, and their food bar is full again.
-- Nothing bad happens at empty yet. (Eaten bushes grow their berries back: see step 6.)
+- What happens at empty: see step 9 (starving). (Eaten bushes grow their berries back: see step 6.)
 - *Changed in step 7: right-clicking a bush now harvests it for the stockpile instead of eating it.*
 - To test: select a villager and watch their food bar shrink slowly. Then right-click a bush and watch the bar jump back to full when they finish eating.
 
@@ -83,6 +83,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Player orders come first. Delivering carried berries comes before eating.
 - To test: harvest a few bushes so Food is 10 or more. Then wait (up to about 2 minutes) until a villager's food bar turns yellow. Within a few seconds they should walk to the stockpile, eat, and Food goes down by 5. (To test faster, make `HUNGER_DRAIN_TIME` smaller at the top of `main.js`.)
 
+**Step 9: starving** (done)
+
+- When a villager's food reaches 0, they're **starving**: they walk and work (chop, harvest) at **half speed**.
+- A starving villager gets a **red outline**, so you can spot them without clicking. When selected, their name shows **"(starving)"**.
+- Eating is *not* slowed down, and one meal makes them completely normal again.
+- Nobody dies from starving (yet).
+- To test: keep the stockpile empty and wait until a villager's food bar runs out. Their outline turns red, the name says "(starving)", and they move slowly. Then harvest a bush, and once they've eaten they're back to normal. (To test faster, make `HUNGER_DRAIN_TIME` smaller.)
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -94,7 +102,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **Starving.** Something happens when food reaches empty (for example, walking slower).
+- Nothing listed right now. Pick something from the big goals, or add new ideas here.
 
 **Later (the big goals):**
 - A start screen where you choose the place and era.

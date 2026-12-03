@@ -53,6 +53,10 @@ const HUNGRY_AT = 30;         // below this food level, villagers go and eat
 const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
 const FOOD_PER_MEAL = 5;      // stored food one meal uses up
 
+// A villager whose food reaches 0 is starving. They walk and work this many
+// times slower (2 = half speed). Eating makes them normal again.
+const STARVING_SLOWDOWN = 2;
+
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
 const DIRECTIONS = [
@@ -223,6 +227,14 @@ class ColonyScene extends Phaser.Scene {
         villager.food = 0;   // can't go below empty
       }
 
+      // A starving villager gets a red outline, so you can spot them
+      // without selecting them. Otherwise the outline is dark gray.
+      if (this.isStarving(villager)) {
+        villager.circle.setStrokeStyle(2, 0xff0000);
+      } else {
+        villager.circle.setStrokeStyle(2, 0x222222);
+      }
+
       // The red "carrying berries" dot follows the villager, just above
       // and to the right of them, and only shows while they carry some.
       villager.carryDot.setPosition(villager.circle.x + 8, villager.circle.y - 8);
@@ -237,6 +249,14 @@ class ColonyScene extends Phaser.Scene {
       this.nameLabel.setPosition(circle.x, circle.y - 16);
       this.foodBarBack.setPosition(circle.x - 15, circle.y + 17);
       this.foodBar.setPosition(circle.x - 15, circle.y + 17);
+
+      // The name says "(starving)" while they're starving. (Phaser only
+      // redraws the text when it actually changes, so this is cheap.)
+      if (this.isStarving(this.selected)) {
+        this.nameLabel.setText(this.selected.name + ' (starving)');
+      } else {
+        this.nameLabel.setText(this.selected.name);
+      }
 
       // Bar length: food 100 = full width, 50 = half width, 0 = nothing.
       const food = this.selected.food;
@@ -364,6 +384,11 @@ class ColonyScene extends Phaser.Scene {
   isInStockpile(x, y) {
     const sp = this.stockpile;
     return x >= sp.x && x < sp.x + sp.size && y >= sp.y && y < sp.y + sp.size;
+  }
+
+  // Is this villager starving? That's when their food has run out (0).
+  isStarving(villager) {
+    return villager.food <= 0;
   }
 
   // Can a villager stand on this tile? Only on grass.
@@ -611,6 +636,11 @@ class ColonyScene extends Phaser.Scene {
       duration = WANDER_STEP_TIME;
     }
 
+    // Starving villagers walk slower: each step takes longer.
+    if (this.isStarving(villager)) {
+      duration *= STARVING_SLOWDOWN;
+    }
+
     // Remember the new tile, then slide the circle there smoothly (a "tween").
     villager.tileX = nextTile.x;
     villager.tileY = nextTile.y;
@@ -715,7 +745,8 @@ class ColonyScene extends Phaser.Scene {
     villager.workTween = this.tweens.add({
       targets: bar,
       scaleX: 1,
-      duration: jobInfo.duration,
+      // Starving villagers work slower too.
+      duration: this.isStarving(villager) ? jobInfo.duration * STARVING_SLOWDOWN : jobInfo.duration,
       onComplete: () => this.finishJob(villager),
     });
   }
