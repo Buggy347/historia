@@ -91,6 +91,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Nobody dies from starving (yet).
 - To test: keep the stockpile empty and wait until a villager's food bar runs out. Their outline turns red, the name says "(starving)", and they move slowly. Then harvest a bush, and once they've eaten they're back to normal. (To test faster, make `HUNGER_DRAIN_TIME` smaller.)
 
+**Step 10: villager panel and camera follow** (done; quality of life)
+
+- A **panel in the top-right corner** with one row per villager: their color dot, name, a small food bar, and **what they're doing right now** (Wandering, Walking, Going to chop, Chopping, Going to harvest, Harvesting, Carrying berries, Going to eat, Eating). It says "(starving)" in red when they're starving.
+- **Click a row** to select that villager. The camera smoothly slides over to them, and their row gets a white outline.
+- **Click Follow** to lock the camera onto that villager, so it moves with them. The button turns yellow. Click it again, or press any camera key (arrows/WASD), to unlock.
+- Clicks on the panel never give orders or deselect on the map underneath.
+- To test: click each row and watch the camera slide to them. Click Follow on someone, give them an order far away, and watch the camera follow. Press an arrow key and the camera unlocks.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -101,10 +109,11 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 The next feature hasn't been picked yet. Ideas:
 
-**Soon (small steps):**
-- Nothing listed right now. Pick something from the big goals, or add new ideas here.
+**First: quality of life (small steps that make the game nicer to play)**
+- Villager panel with status, and camera pan/follow: done (step 10).
+- Add more ideas here.
 
-**Later (the big goals):**
+**Later (the big goals, after the quality-of-life steps):**
 - A start screen where you choose the place and era.
 - A calendar with days, seasons and years.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose.

@@ -67,10 +67,24 @@ const DIRECTIONS = [
 // The kinds of job a villager can do next to a tile.
 //   tile:     what must be on the tile for the job (a tree, a bush)
 //   duration: how long the job takes, in ms
+//   going / doing: what the villager panel says while walking there / working
 const JOBS = {
-  chop:    { tile: 'tree', duration: CHOP_TIME },
-  harvest: { tile: 'bush', duration: HARVEST_TIME },
+  chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
+  harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
 };
+
+// The color of a food bar: green when fed, yellow when hungry (below
+// HUNGRY_AT, so yellow always means "going to eat if there's food"),
+// red when nearly starving. Used by the bar on the map AND the panel.
+function foodColor(food) {
+  if (food >= HUNGRY_AT) {
+    return 0x2ecc71;   // green
+  } else if (food >= 10) {
+    return 0xf1c40f;   // yellow: hungry
+  } else {
+    return 0xe74c3c;   // red: nearly starving
+  }
+}
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
 const VILLAGERS = [
@@ -153,6 +167,7 @@ class ColonyScene extends Phaser.Scene {
 
     // Things used to show who is selected (hidden until a click).
     this.selected = null;
+    this.following = null;   // the villager the camera is locked onto (if any)
     this.selectionRing = this.add.circle(0, 0, 14)   // no fill = just a ring
       .setStrokeStyle(2, 0xffffff)
       .setVisible(false);
@@ -187,6 +202,12 @@ class ColonyScene extends Phaser.Scene {
     // This runs on every mouse click anywhere in the game.
     // "objectsUnderPointer" is the list of clickable things under the mouse.
     this.input.on('pointerdown', (pointer, objectsUnderPointer) => {
+      // Clicks on the villager panel (top-right) are handled by the UI
+      // scene. Ignore them here, so they don't also deselect or give orders.
+      if (this.scene.get('UI').isOverPanel(pointer.x, pointer.y)) {
+        return;
+      }
+
       // RIGHT-click: give the selected villager an order.
       if (pointer.rightButtonDown()) {
         if (this.selected) {
@@ -261,16 +282,7 @@ class ColonyScene extends Phaser.Scene {
       // Bar length: food 100 = full width, 50 = half width, 0 = nothing.
       const food = this.selected.food;
       this.foodBar.scaleX = food / 100;
-      // Color: green when fed, yellow when hungry (below HUNGRY_AT, so
-      // yellow always means "going to eat if there's food"), red when
-      // nearly starving.
-      if (food >= HUNGRY_AT) {
-        this.foodBar.setFillStyle(0x2ecc71);   // green
-      } else if (food >= 10) {
-        this.foodBar.setFillStyle(0xf1c40f);   // yellow: hungry
-      } else {
-        this.foodBar.setFillStyle(0xe74c3c);   // red: nearly starving
-      }
+      this.foodBar.setFillStyle(foodColor(food));
     }
   }
 
@@ -283,11 +295,47 @@ class ColonyScene extends Phaser.Scene {
     // seems to move at the same speed on screen.
     const distance = CAMERA_SPEED * (delta / 1000) / cam.zoom;
 
+    // Pressing any camera key unlocks the camera from a followed villager.
+    const anyKey = this.cursors.left.isDown || this.cursors.right.isDown ||
+      this.cursors.up.isDown || this.cursors.down.isDown ||
+      this.wasd.A.isDown || this.wasd.D.isDown || this.wasd.W.isDown || this.wasd.S.isDown;
+    if (anyKey) {
+      this.stopFollowing();
+    }
+
     if (this.cursors.left.isDown || this.wasd.A.isDown)  { cam.scrollX -= distance; }
     if (this.cursors.right.isDown || this.wasd.D.isDown) { cam.scrollX += distance; }
     if (this.cursors.up.isDown || this.wasd.W.isDown)    { cam.scrollY -= distance; }
     if (this.cursors.down.isDown || this.wasd.S.isDown)  { cam.scrollY += distance; }
     // (The camera's bounds stop it from going past the map edges.)
+  }
+
+  // Smoothly slide the camera over to a villager (used by the panel).
+  panTo(villager) {
+    this.stopFollowing();
+    // pan(x, y, time in ms, easing): "Sine.easeInOut" starts slow, speeds
+    // up, and slows down again at the end, so it feels smooth.
+    this.cameras.main.pan(villager.circle.x, villager.circle.y, 600, 'Sine.easeInOut');
+  }
+
+  // Lock the camera onto a villager, or unlock it if it's already on them.
+  toggleFollow(villager) {
+    if (this.following === villager) {
+      this.stopFollowing();
+    } else {
+      this.following = villager;
+      // startFollow keeps the camera centered on this object as it moves.
+      // The two 0.1s make the camera glide after it instead of jerking.
+      this.cameras.main.startFollow(villager.circle, true, 0.1, 0.1);
+    }
+  }
+
+  // Unlock the camera (if it's following someone).
+  stopFollowing() {
+    if (this.following) {
+      this.cameras.main.stopFollow();
+      this.following = null;
+    }
   }
 
 
@@ -444,6 +492,8 @@ class ColonyScene extends Phaser.Scene {
       // Everything we need to know about one villager:
       const villager = {
         name: info.name,
+        color: info.color,
+        task: 'Wandering', // what they're doing, shown in the villager panel
         tileX: x,          // which tile they're on (or stepping onto)
         tileY: y,
         circle: circle,    // their body on screen
@@ -523,6 +573,7 @@ class ColonyScene extends Phaser.Scene {
     }
 
     // Walk there. Show the marker on the stockpile tile we're heading to.
+    villager.task = 'Carrying berries';
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -547,6 +598,7 @@ class ColonyScene extends Phaser.Scene {
       return;
     }
 
+    villager.task = 'Going to eat';
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -558,6 +610,7 @@ class ColonyScene extends Phaser.Scene {
   // It's the same bar and animation as chopping and harvesting, so a new
   // order from the player interrupts eating the same way.
   startEating(villager) {
+    villager.task = 'Eating';
     villager.marker.setVisible(false);
     const bar = villager.workBar;
     bar.setPosition(villager.circle.x - 12, villager.circle.y - 16);
@@ -602,6 +655,7 @@ class ColonyScene extends Phaser.Scene {
 
   // Pause for a random 0.5 to 2 seconds, then take a step.
   waitThenStep(villager) {
+    villager.task = 'Wandering';   // resting between wander steps
     const waitTime = Phaser.Math.Between(500, 2000);
     // We keep the timer so giveOrder() can cancel the pause.
     villager.waitTimer = this.time.delayedCall(waitTime, () => {
@@ -702,6 +756,8 @@ class ColonyScene extends Phaser.Scene {
   giveOrder(villager, path, job, markerX, markerY) {
     villager.path = path;
     villager.job = job;
+    // For the panel: "Going to chop" / "Going to harvest", or just "Walking".
+    villager.task = job ? JOBS[job.type].going : 'Walking';
     villager.marker.setPosition(this.tileCenter(markerX), this.tileCenter(markerY));
     villager.marker.setVisible(true);
 
@@ -734,6 +790,8 @@ class ColonyScene extends Phaser.Scene {
       this.nextAction(villager);
       return;
     }
+
+    villager.task = jobInfo.doing;   // "Chopping" or "Harvesting"
 
     // Put the empty bar just above the tree or bush.
     const bar = villager.workBar;
@@ -912,6 +970,127 @@ class UIScene extends Phaser.Scene {
       'Arrows / WASD: move camera   Wheel: zoom   Left-click: select   Right-click: order',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
+
+    this.makeVillagerPanel();
+  }
+
+  // ----- VILLAGER PANEL (top-right) -----------------------------------
+  // One row per villager: color dot, name, what they're doing, food bar,
+  // and a Follow button. Click a row to find them, Follow to lock on.
+  makeVillagerPanel() {
+    // The colony scene, so we can read its villagers and move its camera.
+    this.colony = this.scene.get('Colony');
+    const villagers = this.colony.villagers;
+
+    const rowHeight = 44;
+    const width = 210;
+    const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
+    const y = 8;                        // 8 pixels from the top
+    // Remember where the panel is, so clicks on it can be ignored by the map.
+    this.panel = { x: x, y: y, width: width, height: villagers.length * rowHeight + 4 };
+
+    // Dark see-through background. Making it interactive means clicks on
+    // the panel "land" here instead of falling through to the map.
+    this.add.rectangle(x, y, width, this.panel.height, 0x000000, 0.6)
+      .setOrigin(0, 0)
+      .setInteractive();
+
+    // One row per villager, stacked downwards.
+    this.rows = villagers.map((villager, i) =>
+      this.makeRow(villager, x + 4, y + 4 + i * rowHeight, width - 8, rowHeight - 4));
+  }
+
+  // Build one row of the panel at (x, y). Returns the parts we update later.
+  makeRow(villager, x, y, width, height) {
+    // The row's background. Clicking it selects the villager and pans the
+    // camera over to them.
+    const background = this.add.rectangle(x, y, width, height, 0xffffff, 0.08)
+      .setOrigin(0, 0)
+      .setInteractive({ useHandCursor: true });
+    background.on('pointerdown', () => {
+      this.colony.select(villager);
+      this.colony.panTo(villager);
+    });
+
+    // Color dot and name.
+    this.add.circle(x + 14, y + 20, 7, villager.color).setStrokeStyle(1, 0x222222);
+    this.add.text(x + 28, y + 3, villager.name,
+      { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
+
+    // What they're doing (filled in by update()).
+    const status = this.add.text(x + 28, y + 21, '',
+      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc' });
+
+    // A small food bar: a dark back and a colored bar on top.
+    this.add.rectangle(x + 96, y + 11, 44, 6, 0x000000, 0.8).setOrigin(0, 0.5);
+    const foodBar = this.add.rectangle(x + 96, y + 11, 44, 6, 0x2ecc71).setOrigin(0, 0.5);
+
+    // The Follow button. Clicking it locks/unlocks the camera on them.
+    // It's created after the background, so it sits on top and gets the
+    // click instead of the row.
+    const followButton = this.add.text(x + width - 4, y + 4, 'Follow',
+      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
+        backgroundColor: '#444444', padding: { x: 5, y: 2 } })
+      .setOrigin(1, 0)   // anchor at its top-right corner
+      .setInteractive({ useHandCursor: true });
+    followButton.on('pointerdown', () => {
+      this.colony.select(villager);
+      this.colony.toggleFollow(villager);
+    });
+
+    return { villager, background, status, foodBar, followButton };
+  }
+
+  // Is the screen position (x, y) on top of the villager panel?
+  isOverPanel(x, y) {
+    if (!this.panel) {
+      return false;   // the panel hasn't been made yet
+    }
+    const p = this.panel;
+    return x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height;
+  }
+
+  // Every frame: refresh each row with the villager's latest state.
+  update() {
+    if (!this.rows) {
+      return;
+    }
+    for (const row of this.rows) {
+      const v = row.villager;
+      const starving = this.colony.isStarving(v);
+
+      // Status line, in red with "(starving)" added when they're starving.
+      // (setText only redraws when the text changes. Changing a color always
+      // redraws, so we only do it when "starving" actually flips.)
+      row.status.setText(v.task + (starving ? ' (starving)' : ''));
+      if (row.wasStarving !== starving) {
+        row.status.setColor(starving ? '#ff6b6b' : '#cccccc');
+        row.wasStarving = starving;
+      }
+
+      // Food bar: length and color, same as the bar on the map.
+      row.foodBar.scaleX = v.food / 100;
+      row.foodBar.setFillStyle(foodColor(v.food));
+
+      // A white outline around the selected villager's row.
+      if (this.colony.selected === v) {
+        row.background.setStrokeStyle(1, 0xffffff);
+      } else {
+        row.background.setStrokeStyle();   // no outline
+      }
+
+      // The Follow button turns yellow while the camera follows them.
+      // (Again, only change the colors when following actually changes.)
+      const followed = this.colony.following === v;
+      if (row.wasFollowed !== followed) {
+        if (followed) {
+          row.followButton.setBackgroundColor('#f1c40f').setColor('#000000');
+        } else {
+          row.followButton.setBackgroundColor('#444444').setColor('#ffffff');
+        }
+        row.wasFollowed = followed;
+      }
+    }
   }
 }
 
