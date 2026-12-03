@@ -203,6 +203,21 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - No more editing `DAY_LENGTH` and other numbers in `main.js` to test things: the older test instructions above still work, but the dev tools are quicker.
 - To test: press `, click Next season twice to reach autumn, click +10 food and watch the stacks, select a villager and click Starving (red outline), then Full.
 
+**Step 21: building wooden walls** (done)
+
+- Press **B** for **build mode** (a blue sign at the top explains it). **Left-click or drag** on open ground to place **wall blueprints** (see-through blue squares). **Right-click or drag** removes them. **B** or **Esc** exits build mode.
+- Blueprints can't go on the stockpile, trees, bushes or walls. In build mode, clicks don't select villagers or give orders.
+- **Villagers build on their own.** A villager with nothing else to do takes the nearest free blueprint, if the stockpile has wood for it:
+  1. **Fetching wood**: walks to the stockpile and takes 5 wood (the logs leave the stack, and the villager shows the brown square).
+  2. **Going to build**: walks next to the blueprint.
+  3. **Building**: 3 seconds, and the blueprint becomes a **wooden wall** (brown planks) that blocks walking, like a tree.
+- Each wall costs **5 wood**. Without enough wood, blueprints just wait. Villagers don't set off for wood that another builder is already going to use.
+- **Priorities**: player orders and the queue come first. Then finishing a wall they've started, delivering what they carry, eating when hungry, and only then new walls.
+- Giving a builder an order, or removing their blueprint, makes them stop. The wood they carried goes back to the stockpile.
+- Hover info says "Wall blueprint (needs 5 wood)" or "Wooden wall".
+- Walls can't be taken down yet.
+- To test: press B and drag a line of blueprints. With no wood, nothing happens. Press ` and click +10 wood: two villagers fetch logs and build two walls. Add more wood to finish the line. While someone is "Going to build", give them an order: they stop, and later bring the wood back.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -222,7 +237,9 @@ The next feature hasn't been picked yet. Ideas:
 
 **Now: basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
-- Other ideas: building with wood (walls, huts), jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, save and load, more villagers.
+- Building wooden walls from blueprints, built by idle villagers: done (step 21).
+- Building ideas for later: taking walls down, doors, huts and rooms.
+- Other ideas: jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, save and load, more villagers.
 
 **The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)

@@ -112,6 +112,10 @@ const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
 // (In a bad year it depends on the place: see badBerries in PLACES.)
 
 // The food stockpile: a square storage area in the middle of the map.
+// Building. Walls are planned as blueprints; idle villagers build them.
+const WALL_COST = 5;          // wood one wall needs
+const BUILD_TIME = 3000;      // ms it takes to build one wall (3 seconds)
+
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
 const STACK_SIZE = 10;        // how many items fit on one stockpile tile
 
@@ -145,6 +149,7 @@ const DIRECTIONS = [
 const JOBS = {
   chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
   harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
+  build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
 };
 
 // The color of a food bar: green when fed, yellow when hungry (below
@@ -479,6 +484,12 @@ class ColonyScene extends Phaser.Scene {
         return;
       }
 
+      // In build mode, clicks place or remove wall blueprints instead.
+      if (this.buildMode) {
+        this.buildModeClick(pointer);
+        return;
+      }
+
       // RIGHT-click: give the selected villager an order.
       if (pointer.rightButtonDown()) {
         if (this.selected) {
@@ -515,6 +526,57 @@ class ColonyScene extends Phaser.Scene {
         this.select(null);
       }
     });
+
+    // ----- BUILD MODE -----
+    // B turns build mode on and off; Esc turns it off.
+    this.buildMode = false;
+    this.registry.set('buildMode', false);   // the UI shows a sign while it's on
+    this.input.keyboard.addKey('B').on('down', () => this.setBuildMode(!this.buildMode));
+    this.input.keyboard.addKey('ESC').on('down', () => this.setBuildMode(false));
+
+    // Dragging: while a mouse button is held down in build mode, every tile
+    // the mouse moves over gets a blueprint (or loses one).
+    this.input.on('pointermove', (pointer) => {
+      if (this.buildMode && pointer.isDown && !this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+        this.buildModeClick(pointer);
+      }
+    });
+  }
+
+  // Turn build mode on or off.
+  setBuildMode(on) {
+    this.buildMode = on;
+    this.registry.set('buildMode', on);
+  }
+
+  // In build mode: the left button places a wall blueprint on the tile under
+  // the mouse, the right button removes one.
+  buildModeClick(pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tileX = Math.floor(world.x / TILE_SIZE);
+    const tileY = Math.floor(world.y / TILE_SIZE);
+    if (pointer.rightButtonDown()) {
+      this.removeBlueprint(tileX, tileY);
+    } else {
+      this.placeBlueprint(tileX, tileY);
+    }
+  }
+
+  // Plan a wall at (x, y). Only on open ground, and not in the stockpile.
+  placeBlueprint(x, y) {
+    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y)) {
+      this.map[y][x] = 'blueprint';
+      this.drawMap();
+    }
+  }
+
+  // Take back a wall blueprint at (x, y). (Anyone on their way to build it
+  // will notice it's gone and give up; see continueBuild.)
+  removeBlueprint(x, y) {
+    if (this.isTile(x, y, 'blueprint')) {
+      this.map[y][x] = 'grass';
+      this.drawMap();
+    }
   }
 
   // Phaser gives update() two numbers: "time" (ms since the game started)
@@ -860,6 +922,21 @@ class ColonyScene extends Phaser.Scene {
           // A harvested bush: the same bush, but no berries (yet).
           g.fillStyle(0x3d8b3d);           // bush green
           g.fillCircle(cx, cy + 2, 9);
+        } else if (this.map[y][x] === 'blueprint') {
+          // A wall blueprint: a see-through light blue square with an edge.
+          g.fillStyle(0x5dade2, 0.35);
+          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.lineStyle(1, 0x85c1e9);
+          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        } else if (this.map[y][x] === 'wall') {
+          // A wooden wall: brown planks, with dark lines between them.
+          g.fillStyle(0x8b5a2b);
+          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          g.lineStyle(1, 0x5a3a1a);
+          for (let i = 1; i < 4; i++) {
+            g.lineBetween(px, py + i * 8, px + TILE_SIZE, py + i * 8);
+          }
+          g.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
         }
       }
     }
@@ -911,6 +988,8 @@ class ColonyScene extends Phaser.Scene {
       tree: 'Tree',
       bush: 'Berry bush',
       emptyBush: this.isWinter() ? 'Berry bush (waiting for spring)' : 'Berry bush (regrowing)',
+      blueprint: 'Wall blueprint (needs ' + WALL_COST + ' wood)',
+      wall: 'Wooden wall',
     };
     return names[this.map[tileY][tileX]];
   }
@@ -920,9 +999,10 @@ class ColonyScene extends Phaser.Scene {
     return villager.food <= 0;
   }
 
-  // Can a villager stand on this tile? Only on grass.
+  // Can a villager stand on this tile? On open ground ('grass'), and on a
+  // wall blueprint (it's only a plan until it's built).
   isWalkable(x, y) {
-    return this.isTile(x, y, 'grass');
+    return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint');
   }
 
   // Convert a tile coordinate to the pixel at the center of that tile.
@@ -998,6 +1078,7 @@ class ColonyScene extends Phaser.Scene {
         carryDot: carryDot,  // the red dot that shows they're carrying berries
         carryingWood: 0,     // how much wood they're carrying to the stockpile
         woodDot: woodDot,    // the brown square that shows they're carrying wood
+        buildTarget: null,   // the wall blueprint {x, y} they're building (null = none)
         hasOrder: false,     // true while carrying out one of the player's orders
         orderTarget: null,   // the tile {x, y} that order is about
         queue: [],           // orders waiting their turn (Shift + right-click),
@@ -1007,7 +1088,8 @@ class ColonyScene extends Phaser.Scene {
       // Make the circle clickable. LEFT-click selects this villager.
       circle.setInteractive({ useHandCursor: true });
       circle.on('pointerdown', (pointer) => {
-        if (pointer.leftButtonDown()) {
+        // (In build mode, clicks are for placing walls, not selecting.)
+        if (pointer.leftButtonDown() && !this.buildMode) {
           this.select(villager);
         }
       });
@@ -1042,14 +1124,19 @@ class ColonyScene extends Phaser.Scene {
     if (villager.queue.length > 0 && this.startNextQueued(villager)) {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
+    } else if (villager.buildTarget) {
+      // 4. Busy building a wall: carry on with the next part of that.
+      this.continueBuild(villager);
     } else if (villager.carrying > 0 || villager.carryingWood > 0) {
-      // 4. Carrying berries or wood and no orders left: bring it to the stockpile.
+      // 5. Carrying berries or wood and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);
     } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
-      // 5. Hungry, and there's food in the stockpile: go and eat.
+      // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
+    } else if (this.findBuildWork(villager)) {
+      // 7. A wall blueprint is waiting and there's wood: started building it.
     } else {
-      // 6. Nothing to do: hide the marker, rest a moment, then wander.
+      // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
@@ -1094,6 +1181,109 @@ class ColonyScene extends Phaser.Scene {
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
     villager.marker.setVisible(true);
     this.takeStep(villager);
+  }
+
+  // ----- BUILDING -----
+  // Look for a wall blueprint to build. Returns true if this villager took
+  // one on. Only if there's wood in the stockpile for it: every builder who
+  // hasn't fetched their wood yet has 5 wood "promised" to them.
+  findBuildWork(villager) {
+    const waitingBuilders = this.villagers.filter(
+      (v) => v.buildTarget && v.carryingWood < WALL_COST).length;
+    if (this.wood < WALL_COST * (waitingBuilders + 1)) {
+      return false;   // not enough wood
+    }
+
+    // Every blueprint that nobody else is building yet...
+    const free = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const taken = this.villagers.some(
+          (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
+        if (this.map[y][x] === 'blueprint' && !taken) {
+          free.push({ x: x, y: y });
+        }
+      }
+    }
+    // ...closest first (as the crow flies). Take the first one we can reach.
+    const distance = (b) => Math.abs(b.x - villager.tileX) + Math.abs(b.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const blueprint of free) {
+      if (this.shortestPath(villager, this.sidesOf(blueprint.x, blueprint.y)) !== null) {
+        villager.buildTarget = blueprint;
+        this.continueBuild(villager);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // The next part of building a wall: first fetch wood from the stockpile,
+  // then walk next to the blueprint, then build (a job, like chopping).
+  continueBuild(villager) {
+    const target = villager.buildTarget;
+
+    // The blueprint has been removed: give up. (Any wood we're carrying
+    // will be taken back to the stockpile by nextAction.)
+    if (!this.isTile(target.x, target.y, 'blueprint')) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+
+    // 1. No wood yet: fetch it from the stockpile.
+    if (villager.carryingWood < WALL_COST) {
+      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
+        const path = this.shortestPath(villager, this.stockpileTiles());
+        if (path === null) {
+          this.releaseBuild(villager);   // can't reach the stockpile
+          villager.marker.setVisible(false);
+          this.waitThenStep(villager);
+          return;
+        }
+        villager.task = 'Fetching wood';
+        villager.path = path;
+        const goal = path[path.length - 1];
+        villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // starts walking
+        return;
+      }
+      // We're in the stockpile. Is the wood still there? (Someone else
+      // might have used it in the meantime.)
+      if (this.wood < WALL_COST) {
+        this.releaseBuild(villager);
+        this.nextAction(villager);
+        return;
+      }
+      this.wood -= WALL_COST;
+      this.registry.set('wood', this.wood);   // the counter and the stacks update
+      villager.carryingWood += WALL_COST;
+    }
+
+    // 2. Got the wood: walk next to the blueprint and build it (a job).
+    const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+    if (path === null) {
+      this.releaseBuild(villager);   // can't get there any more
+      this.nextAction(villager);     // (the wood goes back to the stockpile)
+      return;
+    }
+    villager.path = path;
+    villager.job = { type: 'build', x: target.x, y: target.y };
+    villager.task = JOBS.build.going;
+    villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);   // walks there, then starts the job
+  }
+
+  // Stop building (the blueprint stays, so someone else can take it on).
+  releaseBuild(villager) {
+    villager.buildTarget = null;
+  }
+
+  // The four tiles next to (x, y): where a villager stands to work on it.
+  sidesOf(x, y) {
+    return DIRECTIONS.map((d) => ({ x: x + d.dx, y: y + d.dy }));
   }
 
   // Go and eat: start eating if we're standing in the stockpile, otherwise
@@ -1449,6 +1639,9 @@ class ColonyScene extends Phaser.Scene {
   // Shared by all orders: remember the route (and the job, if any), put the
   // marker on the target, and stop whatever the villager was doing.
   giveOrder(villager, path, job, markerX, markerY) {
+    // A player order beats building: drop the wall (someone else can take
+    // it on). Any wood they were carrying for it goes back to the stockpile.
+    this.releaseBuild(villager);
     villager.hasOrder = true;
     villager.orderTarget = { x: markerX, y: markerY };   // the spot this order is about
     villager.path = path;
@@ -1523,8 +1716,14 @@ class ColonyScene extends Phaser.Scene {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
         villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
+      } else if (job.type === 'build') {
+        this.map[job.y][job.x] = 'wall';       // the blueprint becomes a real wall
+        villager.carryingWood -= WALL_COST;    // ...using up the wood they carried
       }
       this.drawMap();   // the map changed, so repaint it
+    }
+    if (job.type === 'build') {
+      this.releaseBuild(villager);   // done (or the blueprint was removed)
     }
 
     // What next? If they're carrying berries or wood, that means the stockpile.
@@ -1707,7 +1906,7 @@ class UIScene extends Phaser.Scene {
     this.add.text(8, VIEW_HEIGHT - 8,
       // "\n" starts a new line, so the hint fits in two lines.
       'Arrows / WASD: camera   Wheel: zoom   1/2/3: find villager   Space: pause\n' +
-      'Left-click: select   Right-click: order   Shift+Right-click: queue   `: dev tools',
+      'Left-click: select   Right-click: order   Shift+Right-click: queue   B: build walls   `: dev tools',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
 
@@ -1720,6 +1919,15 @@ class UIScene extends Phaser.Scene {
     this.makeHoverInfo();
     this.makeBanner();
     this.makeDevPanel();
+
+    // A sign at the top while build mode is on (press B), saying how it works.
+    const buildSign = this.add.text(VIEW_WIDTH / 2, 74,
+      'BUILD MODE   Left-click/drag: place walls (' + WALL_COST + ' wood each)   ' +
+      'Right-click/drag: remove   B or Esc: exit', {
+        fontFamily: 'Arial', fontSize: '13px', color: '#000000', fontStyle: 'bold',
+        backgroundColor: '#5dade2', padding: { x: 8, y: 4 },
+      }).setOrigin(0.5, 0).setVisible(false);
+    this.registry.events.on('changedata-buildMode', (parent, on) => buildSign.setVisible(on));
   }
 
   // ----- DEV TOOLS PANEL (left side, opened with the ` key) ------------
