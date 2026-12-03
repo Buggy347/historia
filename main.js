@@ -1,6 +1,7 @@
 // =====================================================================
 //  Historia - a tiny colony sim
 //  A map of grass, trees and berry bushes with three villagers.
+//  Arrow keys or WASD move the camera; the mouse wheel zooms.
 //  Left-click a villager to see their name and food bar. Then:
 //    - right-click grass to send them there (they walk around obstacles)
 //    - right-click a tree to have them chop it down for wood
@@ -11,9 +12,18 @@
 // ---------------------------------------------------------------------
 //  SETTINGS - numbers you can change to experiment
 // ---------------------------------------------------------------------
-const TILE_SIZE = 32;      // each tile is 32 x 32 pixels on screen
-const MAP_WIDTH = 25;      // how many tiles across
-const MAP_HEIGHT = 18;     // how many tiles down
+const TILE_SIZE = 32;      // each tile is 32 x 32 pixels (at normal zoom)
+const MAP_WIDTH = 80;      // how many tiles across
+const MAP_HEIGHT = 60;     // how many tiles down
+
+// The game window. It's smaller than the map, so it works like a camera
+// looking at one part of the map at a time.
+const VIEW_WIDTH = 800;
+const VIEW_HEIGHT = 576;
+
+const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
+const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
+const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 const TREE_CHANCE = 0.12;  // 12% of tiles become trees
 const BUSH_CHANCE = 0.04;  // 4% of tiles become berry bushes
 
@@ -55,23 +65,51 @@ const VILLAGERS = [
 // ---------------------------------------------------------------------
 class ColonyScene extends Phaser.Scene {
 
+  constructor() {
+    super('Colony');   // the scene's name, so other code can refer to it
+  }
+
   create() {
     this.map = this.makeMap();   // build the grid of 'grass' / 'tree' / 'bush'
-    // One "Graphics" object (a drawing pen) for the whole map. We keep it so
-    // we can wipe it and repaint the map when a tree or bush is used up.
-    this.mapGraphics = this.add.graphics();
+    // How the map gets on screen:
+    //  - mapGraphics is a drawing pen. It's NOT shown directly, because a big
+    //    drawing gets redrawn every frame, and that's slow for 4,800 tiles.
+    //  - mapPicture is like a photo. We draw with the pen once, take a photo
+    //    of the result, and only the photo is shown. That's fast. When a tree
+    //    or bush is used up, drawMap() redraws and retakes the photo.
+    this.mapGraphics = this.make.graphics({}, false);   // false = not shown
+    this.mapPicture = this.add.renderTexture(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE)
+      .setOrigin(0, 0);         // position it by its top-left corner
     this.drawMap();              // paint it on screen
     this.villagers = this.makeVillagers();
 
-    // The village's wood, and the text at the top-left that shows it.
+    // The village's wood. We write it in the "registry", a shared notebook
+    // that every scene can read. The on-screen UI scene shows it.
     this.wood = 0;
-    this.woodText = this.add.text(8, 8, 'Wood: 0', {
-      fontFamily: 'Arial',
-      fontSize: '16px',
-      color: '#ffffff',
-      backgroundColor: '#000000aa',
-      padding: { x: 6, y: 3 },
-    }).setDepth(20);
+    this.registry.set('wood', this.wood);
+
+    // Start the UI scene: a see-through layer on top of the game for
+    // things that stay put on screen (the Wood counter, the controls help).
+    this.scene.launch('UI');
+
+    // ----- CAMERA -----
+    const cam = this.cameras.main;
+    // The camera can't move past the edges of the map.
+    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
+    // Start looking at the middle of the map, where the villagers are.
+    cam.centerOn(MAP_WIDTH * TILE_SIZE / 2, MAP_HEIGHT * TILE_SIZE / 2);
+
+    // Keyboard: the arrow keys, plus W A S D.
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+
+    // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
+    // positive when you roll it toward you (zoom out), negative away (zoom in).
+    this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
+      const newZoom = cam.zoom - deltaY * 0.001;
+      // Clamp = keep the number between MIN_ZOOM and MAX_ZOOM.
+      cam.setZoom(Phaser.Math.Clamp(newZoom, MIN_ZOOM, MAX_ZOOM));
+    });
 
     // Things used to show who is selected (hidden until a click).
     this.selected = null;
@@ -112,9 +150,12 @@ class ColonyScene extends Phaser.Scene {
       // RIGHT-click: give the selected villager an order.
       if (pointer.rightButtonDown()) {
         if (this.selected) {
-          // Turn the pixel position of the mouse into a tile position.
-          const tileX = Math.floor(pointer.x / TILE_SIZE);
-          const tileY = Math.floor(pointer.y / TILE_SIZE);
+          // Turn the mouse position into a tile position. pointer.x/y is where
+          // the mouse is in the game WINDOW. Because the camera may be moved
+          // or zoomed, we ask the camera where that is ON THE MAP.
+          const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+          const tileX = Math.floor(world.x / TILE_SIZE);
+          const tileY = Math.floor(world.y / TILE_SIZE);
           if (this.isTile(tileX, tileY, 'tree')) {
             this.orderJob(this.selected, 'chop', tileX, tileY);  // a tree: chop it
           } else if (this.isTile(tileX, tileY, 'bush')) {
@@ -136,6 +177,8 @@ class ColonyScene extends Phaser.Scene {
   // Phaser gives update() two numbers: "time" (ms since the game started)
   // and "delta" (ms since the last frame, about 16 at 60 frames a second).
   update(time, delta) {
+    this.moveCamera(delta);
+
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
     for (const villager of this.villagers) {
@@ -166,6 +209,22 @@ class ColonyScene extends Phaser.Scene {
         this.foodBar.setFillStyle(0xe74c3c);   // red
       }
     }
+  }
+
+
+  // Move the camera while arrow keys or WASD are held down.
+  moveCamera(delta) {
+    const cam = this.cameras.main;
+    // Distance to move this frame. "delta / 1000" turns milliseconds into
+    // seconds. We divide by the zoom so that, zoomed in or out, the camera
+    // seems to move at the same speed on screen.
+    const distance = CAMERA_SPEED * (delta / 1000) / cam.zoom;
+
+    if (this.cursors.left.isDown || this.wasd.A.isDown)  { cam.scrollX -= distance; }
+    if (this.cursors.right.isDown || this.wasd.D.isDown) { cam.scrollX += distance; }
+    if (this.cursors.up.isDown || this.wasd.W.isDown)    { cam.scrollY -= distance; }
+    if (this.cursors.down.isDown || this.wasd.S.isDown)  { cam.scrollY += distance; }
+    // (The camera's bounds stop it from going past the map edges.)
   }
 
 
@@ -230,6 +289,10 @@ class ColonyScene extends Phaser.Scene {
         }
       }
     }
+
+    // Take the "photo": wipe the old picture and copy the new drawing onto it.
+    this.mapPicture.clear();
+    this.mapPicture.draw(g);
   }
 
   // Is tile (x, y) inside the map and of this kind ('grass', 'tree', 'bush')?
@@ -253,11 +316,14 @@ class ColonyScene extends Phaser.Scene {
 
   makeVillagers() {
     return VILLAGERS.map((info) => {
-      // Keep picking random tiles until we land on grass.
+      // Keep picking random tiles near the middle of the map (within 5 tiles
+      // of the center) until we land on grass. The camera starts there too.
+      const midX = Math.floor(MAP_WIDTH / 2);
+      const midY = Math.floor(MAP_HEIGHT / 2);
       let x, y;
       do {
-        x = Phaser.Math.Between(0, MAP_WIDTH - 1);
-        y = Phaser.Math.Between(0, MAP_HEIGHT - 1);
+        x = Phaser.Math.Between(midX - 5, midX + 5);
+        y = Phaser.Math.Between(midY - 5, midY + 5);
       } while (!this.isWalkable(x, y));
 
       // The villager's body: a colored circle with a dark outline.
@@ -482,7 +548,7 @@ class ColonyScene extends Phaser.Scene {
 
       if (job.type === 'chop') {
         this.wood += WOOD_PER_TREE;
-        this.woodText.setText('Wood: ' + this.wood);
+        this.registry.set('wood', this.wood);   // the UI scene shows the new total
       } else if (job.type === 'eat') {
         villager.food = 100;               // a full belly
       }
@@ -575,12 +641,52 @@ class ColonyScene extends Phaser.Scene {
 
 
 // ---------------------------------------------------------------------
+//  THE UI SCENE - a see-through layer drawn on top of the game.
+//  It has its own camera that never moves or zooms, so everything here
+//  stays in the same place on screen, like a sticker on the camera lens.
+// ---------------------------------------------------------------------
+class UIScene extends Phaser.Scene {
+
+  constructor() {
+    super('UI');
+  }
+
+  create() {
+    const style = {
+      fontFamily: 'Arial',
+      color: '#ffffff',
+      backgroundColor: '#000000aa',
+      padding: { x: 6, y: 3 },
+    };
+
+    // Wood counter, top-left. Starts with whatever the registry says.
+    const woodText = this.add.text(8, 8, 'Wood: ' + this.registry.get('wood'),
+      { ...style, fontSize: '16px' });
+
+    // Whenever the colony writes a new 'wood' number in the registry,
+    // Phaser tells us, and we update the text.
+    this.registry.events.on('changedata-wood', (parent, value) => {
+      woodText.setText('Wood: ' + value);
+    });
+
+    // A small reminder of the controls, bottom-left.
+    this.add.text(8, VIEW_HEIGHT - 8,
+      'Arrows / WASD: move camera   Wheel: zoom   Left-click: select   Right-click: order',
+      { ...style, fontSize: '12px' })
+      .setOrigin(0, 1);   // anchor at its bottom-left corner
+  }
+}
+
+
+// ---------------------------------------------------------------------
 //  START THE GAME
 // ---------------------------------------------------------------------
 new Phaser.Game({
   type: Phaser.AUTO,                   // let Phaser pick the best renderer
-  width: MAP_WIDTH * TILE_SIZE,        // 25 * 32 = 800 pixels
-  height: MAP_HEIGHT * TILE_SIZE,      // 18 * 32 = 576 pixels
+  width: VIEW_WIDTH,                   // the game window: 800 x 576 pixels
+  height: VIEW_HEIGHT,
   backgroundColor: '#000000',
-  scene: ColonyScene,
+  // Both scenes. The first one (the colony) starts by itself, and it
+  // launches the UI scene on top.
+  scene: [ColonyScene, UIScene],
 });

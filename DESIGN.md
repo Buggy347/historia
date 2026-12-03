@@ -51,6 +51,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Nothing bad happens at empty yet, villagers don't eat on their own yet, and bushes don't grow back.
 - To test: select a villager and watch their food bar shrink slowly. Then right-click a bush and watch the bar jump back to full when they finish eating.
 
+**Step 5: bigger map with a camera** (done)
+
+- The map is now **80 × 60 tiles** (it was 25 × 18). The game window shows one part of it at a time, like a camera.
+- **Arrow keys or W A S D** move the camera. The **mouse wheel** zooms in and out. The camera stops at the edges of the map.
+- The villagers start near the middle of the map, and so does the camera.
+- The Wood counter (top-left) and a short controls reminder (bottom-left) stay in place on screen while the camera moves.
+- To test: move the camera all the way to each edge, zoom in and out, then right-click a tree while zoomed and check the villager goes to the right tree.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -67,7 +75,6 @@ The next feature hasn't been picked yet. Ideas:
   2. **Eating from the stockpile on their own.** When hungry, villagers walk to the stockpile by themselves and eat stored food. If the stockpile is empty, they go hungry, so the player has to keep it stocked.
 - **Starving.** Something happens when food reaches empty (for example, walking slower).
 - **Berries grow back.** Harvested bushes regrow after a while, so food doesn't run out. (Goes well with harvesting.)
-- **Bigger map with a movable camera.** Scroll around and zoom in and out.
 
 **Later (the big goals):**
 - A start screen where you choose the place and era.
