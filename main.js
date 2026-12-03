@@ -7,6 +7,8 @@
 //    - right-click a tree to have them chop it down for wood
 //    - right-click a berry bush to have them harvest it; they carry the
 //      berries to the food stockpile in the middle of the map
+//  Hungry villagers walk to the stockpile and eat on their own,
+//  as long as there's food stored there.
 // =====================================================================
 
 
@@ -46,6 +48,10 @@ const REGROW_MAX_TIME = 90000;  // ms: 90 seconds
 
 // Food goes from 100 (full) to 0 (starving). This is how long that takes.
 const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
+
+const HUNGRY_AT = 30;         // below this food level, villagers go and eat
+const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
+const FOOD_PER_MEAL = 5;      // stored food one meal uses up
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
@@ -235,13 +241,15 @@ class ColonyScene extends Phaser.Scene {
       // Bar length: food 100 = full width, 50 = half width, 0 = nothing.
       const food = this.selected.food;
       this.foodBar.scaleX = food / 100;
-      // Color: green when fed, yellow when getting hungry, red when starving.
-      if (food > 50) {
+      // Color: green when fed, yellow when hungry (below HUNGRY_AT, so
+      // yellow always means "going to eat if there's food"), red when
+      // nearly starving.
+      if (food >= HUNGRY_AT) {
         this.foodBar.setFillStyle(0x2ecc71);   // green
-      } else if (food > 20) {
-        this.foodBar.setFillStyle(0xf1c40f);   // yellow
+      } else if (food >= 10) {
+        this.foodBar.setFillStyle(0xf1c40f);   // yellow: hungry
       } else {
-        this.foodBar.setFillStyle(0xe74c3c);   // red
+        this.foodBar.setFillStyle(0xe74c3c);   // red: nearly starving
       }
     }
   }
@@ -457,6 +465,9 @@ class ColonyScene extends Phaser.Scene {
     } else if (villager.carrying > 0) {
       // Carrying berries and nothing else to do: bring them to the stockpile.
       this.deliverFood(villager);
+    } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
+      // Hungry, and there's food in the stockpile: go and eat.
+      this.goEat(villager);
     } else {
       // Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
@@ -492,6 +503,64 @@ class ColonyScene extends Phaser.Scene {
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
     villager.marker.setVisible(true);
     this.takeStep(villager);
+  }
+
+  // Go and eat: start eating if we're standing in the stockpile, otherwise
+  // walk to the closest stockpile tile. (When we get there, nextAction()
+  // asks again, sees we're still hungry, and calls this again to eat.)
+  goEat(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      this.startEating(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now: wander, try again later.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  }
+
+  // Eat a meal: show the work bar above the villager and fill it up.
+  // It's the same bar and animation as chopping and harvesting, so a new
+  // order from the player interrupts eating the same way.
+  startEating(villager) {
+    villager.marker.setVisible(false);
+    const bar = villager.workBar;
+    bar.setPosition(villager.circle.x - 12, villager.circle.y - 16);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    villager.workTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      duration: EAT_TIME,
+      onComplete: () => this.finishEating(villager),
+    });
+  }
+
+  // The meal is over: use up stored food and fill the villager's food bar.
+  finishEating(villager) {
+    villager.workTween = null;   // the animation has already finished
+    this.stopWorkBar(villager);
+
+    // Someone else may have eaten the last of the food while we were
+    // eating. Then we don't get a meal.
+    if (this.storedFood > 0) {
+      this.storedFood = Math.max(0, this.storedFood - FOOD_PER_MEAL);
+      this.registry.set('storedFood', this.storedFood);  // the UI shows it
+      villager.food = 100;   // a full belly
+    }
+
+    this.nextAction(villager);  // nothing left to do: rest, then wander
   }
 
   // A list of every tile in the stockpile, like [{x: 39, y: 29}, ...].

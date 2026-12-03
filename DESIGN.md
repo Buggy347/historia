@@ -46,9 +46,9 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 - The map now has **berry bushes** (green with red berries) on about 4% of tiles. Like trees, villagers walk around them.
 - Every villager has **food** that goes from full to empty over about 3 minutes. Each one starts a bit differently full.
-- Select a villager to see their **food bar** just below them: green when fed, yellow when getting hungry, red when nearly starving.
+- Select a villager to see their **food bar** just below them: green when fed, yellow when hungry (below 30%, when they go to eat), red when nearly starving (below 10%).
 - **Right-click a bush** with a villager selected. They walk next to it, eat for 2 seconds (a bar fills above the bush), the bush disappears, and their food bar is full again.
-- Nothing bad happens at empty yet, and villagers don't eat on their own yet. (Eaten bushes grow their berries back: see step 6.)
+- Nothing bad happens at empty yet. (Eaten bushes grow their berries back: see step 6.)
 - *Changed in step 7: right-clicking a bush now harvests it for the stockpile instead of eating it.*
 - To test: select a villager and watch their food bar shrink slowly. Then right-click a bush and watch the bar jump back to full when they finish eating.
 
@@ -73,8 +73,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Right-click a berry bush** with a villager selected: they walk next to it and *harvest* it (2 seconds). The bush loses its berries (they grow back later, as in step 6), and the villager now **carries 5 berries**, shown as a small red dot next to them.
 - A villager carrying berries walks to the stockpile **on their own** and drops them off. **Food** (top-left, under Wood) goes up by 5.
 - If you give a carrying villager another order, they do that first and deliver the berries afterwards.
-- Villagers can't eat at the moment. Eating from the stockpile is the next step of the food plan.
 - To test: select a villager, right-click a bush, and watch them pick it, walk to the stockpile with the red dot, and Food go from 0 to 5.
+
+**Step 8: eating from the stockpile** (done; step 2 of the food plan)
+
+- When a villager's food drops below 30%, their food bar turns yellow and they walk to the stockpile **on their own**, but only if there's stored food.
+- At the stockpile they eat for 2 seconds (a small bar fills above them). A meal uses **5 stored food** and fills their food bar back to full.
+- **If the stockpile is empty, they go hungry** and keep wandering, so the player has to keep it stocked by ordering harvests.
+- Player orders come first. Delivering carried berries comes before eating.
+- To test: harvest a few bushes so Food is 10 or more. Then wait (up to about 2 minutes) until a villager's food bar turns yellow. Within a few seconds they should walk to the stockpile, eat, and Food goes down by 5. (To test faster, make `HUNGER_DRAIN_TIME` smaller at the top of `main.js`.)
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
@@ -87,8 +94,6 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **The food plan, step 2** (step 1 is done, see step 7 above):
-  - **Eating from the stockpile on their own.** When hungry, villagers walk to the stockpile by themselves and eat stored food. If the stockpile is empty, they go hungry, so the player has to keep it stocked.
 - **Starving.** Something happens when food reaches empty (for example, walking slower).
 
 **Later (the big goals):**
