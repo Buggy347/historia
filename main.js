@@ -227,12 +227,23 @@ class ColonyScene extends Phaser.Scene {
           const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
           const tileX = Math.floor(world.x / TILE_SIZE);
           const tileY = Math.floor(world.y / TILE_SIZE);
+
+          // What kind of order is it? Depends on what was clicked.
+          let type = 'move';                                     // grass: walk there
           if (this.isTile(tileX, tileY, 'tree')) {
-            this.orderJob(this.selected, 'chop', tileX, tileY);  // a tree: chop it
+            type = 'chop';                                       // a tree: chop it
           } else if (this.isTile(tileX, tileY, 'bush')) {
-            this.orderJob(this.selected, 'harvest', tileX, tileY); // a bush: pick berries
+            type = 'harvest';                                    // a bush: pick berries
+          }
+          const order = { type: type, x: tileX, y: tileY };
+
+          if (pointer.event.shiftKey) {
+            // SHIFT held: add it to the end of the villager's queue.
+            this.queueOrder(this.selected, order);
           } else {
-            this.orderMove(this.selected, tileX, tileY);         // grass: walk there
+            // Plain right-click: forget the queue and do this right now.
+            this.clearQueue(this.selected);
+            this.startOrder(this.selected, order);
           }
         }
         return; // right-clicks never change the selection
@@ -547,6 +558,10 @@ class ColonyScene extends Phaser.Scene {
         food: Phaser.Math.Between(60, 100),
         carrying: 0,         // how many berries they're carrying to the stockpile
         carryDot: carryDot,  // the red dot that shows they're carrying berries
+        hasOrder: false,     // true while carrying out one of the player's orders
+        orderTarget: null,   // the tile {x, y} that order is about
+        queue: [],           // orders waiting their turn (Shift + right-click),
+                             // like { type: 'chop', x: 5, y: 3, marker, number }
       };
 
       // Make the circle clickable. LEFT-click selects this villager.
@@ -568,21 +583,33 @@ class ColonyScene extends Phaser.Scene {
   // After every step, nextAction() decides what to do next.
 
   // "What should I do now?" - asked after every step and after an order.
+  // The checks go in order of importance: the first one that fits wins.
   nextAction(villager) {
     if (villager.path.length > 0) {
-      // Still walking somewhere: take the next step right away.
+      // 1. Still walking somewhere: take the next step right away.
       this.takeStep(villager);
-    } else if (villager.job) {
-      // Arrived next to the tree or bush we were sent to: start the job.
+      return;
+    }
+    if (villager.job) {
+      // 2. Arrived next to the tree or bush we were sent to: start the job.
       this.startJob(villager);
+      return;
+    }
+
+    // No path and no job left, so any order we were carrying out is done.
+    villager.hasOrder = false;
+
+    if (villager.queue.length > 0 && this.startNextQueued(villager)) {
+      // 3. More orders queued up: the next one has started. Get going.
+      this.nextAction(villager);
     } else if (villager.carrying > 0) {
-      // Carrying berries and nothing else to do: bring them to the stockpile.
+      // 4. Carrying berries and no orders left: bring them to the stockpile.
       this.deliverFood(villager);
     } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
-      // Hungry, and there's food in the stockpile: go and eat.
+      // 5. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
     } else {
-      // Nothing to do: hide the marker, rest a moment, then wander.
+      // 6. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
@@ -748,30 +775,131 @@ class ColonyScene extends Phaser.Scene {
 
   // ----- ORDERS -------------------------------------------------------
 
-  // Tell a villager to walk to grass tile (x, y).
+  // Start an order right now. An order looks like { type, x, y } where type
+  // is 'move', 'chop' or 'harvest'. Returns true if the villager took it,
+  // false if it can't be done (so a queue can skip it).
+  startOrder(villager, order) {
+    if (order.type === 'move') {
+      return this.orderMove(villager, order.x, order.y);
+    }
+    // A job: the tree or bush must still be there (a queued one might have
+    // been used up by someone else in the meantime).
+    if (!this.canDoOrder(order)) {
+      return false;
+    }
+    return this.orderJob(villager, order.type, order.x, order.y);
+  }
+
+  // Tell a villager to walk to grass tile (x, y). Returns true if they can.
   orderMove(villager, x, y) {
     const path = this.findPath(villager.tileX, villager.tileY, x, y);
 
     // No way to get there (off the map, or walled in), or already
     // standing there: ignore the order.
     if (path === null || path.length === 0) {
-      return;
+      return false;
     }
     this.giveOrder(villager, path, null, x, y);
+    return true;
   }
 
   // Tell a villager to do a job ('chop' or 'harvest') at the tile (x, y).
   // You can't stand ON a tree or bush, so we look for the closest grass tile
   // NEXT TO it (above, below, left or right) and walk there.
+  // Returns true if they can reach it.
   orderJob(villager, type, x, y) {
     const sides = DIRECTIONS.map((d) => ({ x: x + d.dx, y: y + d.dy }));
     const path = this.shortestPath(villager, sides);
 
     // No way to reach any side of it: ignore the order.
     if (path === null) {
-      return;
+      return false;
     }
     this.giveOrder(villager, path, { type: type, x: x, y: y }, x, y);
+    return true;
+  }
+
+
+  // ----- ORDER QUEUE (Shift + right-click) ----------------------------
+
+  // Add an order to the end of a villager's queue, with a faded, numbered
+  // ring on the map so you can see the plan.
+  queueOrder(villager, order) {
+    // Only queue orders that make sense right now, and never the same spot
+    // twice. Otherwise the numbers would count orders that just get skipped.
+    if (!this.canDoOrder(order) || this.isAlreadyPlanned(villager, order)) {
+      return;
+    }
+
+    const cx = this.tileCenter(order.x);
+    const cy = this.tileCenter(order.y);
+    order.marker = this.add.circle(cx, cy, 8)
+      .setStrokeStyle(2, villager.color, 0.6)   // 0.6 = a bit see-through
+      .setDepth(4);
+    order.label = this.add.text(cx, cy, '', {
+      fontFamily: 'Arial', fontSize: '10px', fontStyle: 'bold', color: '#ffffff',
+      stroke: '#000000', strokeThickness: 3,   // a dark edge so it's readable
+    }).setOrigin(0.5).setDepth(4);
+
+    villager.queue.push(order);
+    this.renumberQueue(villager);
+
+    // Not busy with an order right now? Then start this one straight away.
+    if (!villager.hasOrder) {
+      this.startNextQueued(villager);
+    }
+  }
+
+  // Could this order be done right now? A move needs a grass tile; a chop
+  // needs a tree there; a harvest needs a bush with berries there.
+  canDoOrder(order) {
+    if (order.type === 'move') {
+      return this.isWalkable(order.x, order.y);
+    }
+    return this.isTile(order.x, order.y, JOBS[order.type].tile);
+  }
+
+  // Is this spot already the villager's current order, or already queued?
+  isAlreadyPlanned(villager, order) {
+    const sameSpot = (t) => t && t.x === order.x && t.y === order.y;
+    if (villager.hasOrder && sameSpot(villager.orderTarget)) {
+      return true;   // that's what they're doing right now
+    }
+    return villager.queue.some(sameSpot);
+  }
+
+  // Take orders off the front of the queue until one can be started.
+  // Returns true if one started, false if the queue ran out.
+  startNextQueued(villager) {
+    while (villager.queue.length > 0) {
+      const order = villager.queue.shift();   // take the first one off
+      this.removeQueueMarker(order);
+      if (this.startOrder(villager, order)) {
+        this.renumberQueue(villager);
+        return true;
+      }
+      // That one couldn't be done (tree gone, can't reach it): try the next.
+    }
+    return false;
+  }
+
+  // Forget every queued order (a plain right-click does this).
+  clearQueue(villager) {
+    for (const order of villager.queue) {
+      this.removeQueueMarker(order);
+    }
+    villager.queue = [];
+  }
+
+  // Remove a queued order's ring and number from the map.
+  removeQueueMarker(order) {
+    order.marker.destroy();
+    order.label.destroy();
+  }
+
+  // Number the queued rings 1, 2, 3... (1 = next up).
+  renumberQueue(villager) {
+    villager.queue.forEach((order, i) => order.label.setText(String(i + 1)));
   }
 
   // Of several possible goal tiles, find the shortest path to any of them.
@@ -792,6 +920,8 @@ class ColonyScene extends Phaser.Scene {
   // Shared by all orders: remember the route (and the job, if any), put the
   // marker on the target, and stop whatever the villager was doing.
   giveOrder(villager, path, job, markerX, markerY) {
+    villager.hasOrder = true;
+    villager.orderTarget = { x: markerX, y: markerY };   // the spot this order is about
     villager.path = path;
     villager.job = job;
     // For the panel: "Going to chop" / "Going to harvest", or just "Walking".
@@ -1005,7 +1135,7 @@ class UIScene extends Phaser.Scene {
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
-      'Arrows / WASD: move camera   Wheel: zoom   Left-click: select   Right-click: order   Space: pause',
+      'Arrows / WASD: camera   Wheel: zoom   Left-click: select   Right-click: order   Shift+Right-click: queue   Space: pause',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
 
@@ -1165,7 +1295,9 @@ class UIScene extends Phaser.Scene {
       // Status line, in red with "(starving)" added when they're starving.
       // (setText only redraws when the text changes. Changing a color always
       // redraws, so we only do it when "starving" actually flips.)
-      row.status.setText(v.task + (starving ? ' (starving)' : ''));
+      // "+2" means two more orders are waiting in their queue.
+      const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
+      row.status.setText(v.task + queued + (starving ? ' (starving)' : ''));
       if (row.wasStarving !== starving) {
         row.status.setColor(starving ? '#ff6b6b' : '#cccccc');
         row.wasStarving = starving;

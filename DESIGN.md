@@ -107,6 +107,17 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **At 2× or 3×**, everything in the world runs that much faster (walking, jobs, hunger, regrowth). The camera stays at normal speed.
 - To test: press Space and check everything stops. Give an order while paused, then press Space again and watch it happen. Try 3× and watch the food bars drop three times as fast.
 
+**Step 12: queue of orders** (done; quality of life)
+
+- **Shift + right-click** adds an order to the end of the selected villager's **queue**, instead of replacing their current order. If they aren't busy with an order, they start it right away.
+- **Plain right-click** works as before: it gives a new order straight away and **clears the queue**.
+- Queued targets show on the map as **faded rings with numbers** (1 = next, 2 = after that…) in the villager's color.
+- Shift + right-clicks that can't be done (a picked bush, a blocked tile), or that repeat a spot the villager is already working on or has queued, are ignored, so the numbers always match the real tasks left.
+- Each queued order is worked out when its turn comes. If its tree or bush has been used up by someone else in the meantime, or can't be reached, it's skipped.
+- Queued orders come **before** delivering berries and eating. So queueing three bushes means: harvest all three, then carry 15 berries to the stockpile in one trip.
+- The villager panel shows how many are waiting, for example "Harvesting +2".
+- To test: select a villager, hold Shift and right-click three bushes. Watch the numbered rings, then watch them harvest each one in order and deliver 15 food at the end.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -121,7 +132,7 @@ The next feature hasn't been picked yet. Ideas:
 - Villager panel with status, and camera pan/follow: done (step 10).
 - Pause and speed controls: done (step 11).
 - **Number keys 1/2/3** to select a villager and jump the camera to them.
-- **A queue of orders**: hold Shift while right-clicking to line up several jobs for one villager.
+- Queue of orders (Shift + right-click): done (step 12).
 - **Hover info**: point at a tile to see what it is (for example "Berry bush (regrowing)").
 
 **Later (the big goals, after the quality-of-life steps):**
