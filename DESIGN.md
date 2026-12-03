@@ -112,11 +112,12 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Shift + right-click** adds an order to the end of the selected villager's **queue**, instead of replacing their current order. If they aren't busy with an order, they start it right away.
 - **Plain right-click** works as before: it gives a new order straight away and **clears the queue**.
 - Queued targets show on the map as **faded rings with numbers** (1 = next, 2 = after that…) in the villager's color.
-- Shift + right-clicks that can't be done (a picked bush, a blocked tile), or that repeat a spot the villager is already working on or has queued, are ignored, so the numbers always match the real tasks left.
+- **Shift + right-click works as a toggle.** On a new spot it adds an order. On a **numbered ring** it **removes** that order, and the rest renumber. On the **spot they're working on right now** it **cancels** that order (a chop or harvest in progress stops, and the tree or bush stays), and they move on to the next queued order.
+- Shift + right-clicks that can't be done (a picked bush, a blocked tile) are ignored, so the numbers always match the real tasks left.
 - Each queued order is worked out when its turn comes. If its tree or bush has been used up by someone else in the meantime, or can't be reached, it's skipped.
 - Queued orders come **before** delivering berries and eating. So queueing three bushes means: harvest all three, then carry 15 berries to the stockpile in one trip.
 - The villager panel shows how many are waiting, for example "Harvesting +2".
-- To test: select a villager, hold Shift and right-click three bushes. Watch the numbered rings, then watch them harvest each one in order and deliver 15 food at the end.
+- To test: select a villager, hold Shift and right-click three bushes. Watch the numbered rings, then watch them harvest each one in order and deliver 15 food at the end. Then queue a few more and Shift + right-click one of the rings: it disappears and the others renumber.
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 

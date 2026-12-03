@@ -824,10 +824,29 @@ class ColonyScene extends Phaser.Scene {
 
   // Add an order to the end of a villager's queue, with a faded, numbered
   // ring on the map so you can see the plan.
+  // Shift + right-click on a spot that's ALREADY in the plan does the
+  // opposite: it removes it (see the start of this function).
   queueOrder(villager, order) {
-    // Only queue orders that make sense right now, and never the same spot
-    // twice. Otherwise the numbers would count orders that just get skipped.
-    if (!this.canDoOrder(order) || this.isAlreadyPlanned(villager, order)) {
+    const sameSpot = (t) => t && t.x === order.x && t.y === order.y;
+
+    // Already queued? Then this click removes it from the queue.
+    const index = villager.queue.findIndex(sameSpot);
+    if (index !== -1) {
+      this.removeQueueMarker(villager.queue[index]);
+      villager.queue.splice(index, 1);   // take it out of the list
+      this.renumberQueue(villager);
+      return;
+    }
+
+    // It's what they're doing right now? Then cancel that order.
+    if (villager.hasOrder && sameSpot(villager.orderTarget)) {
+      this.cancelCurrentOrder(villager);
+      return;
+    }
+
+    // Only queue orders that make sense right now. Otherwise the numbers
+    // would count orders that just get skipped.
+    if (!this.canDoOrder(order)) {
       return;
     }
 
@@ -859,13 +878,22 @@ class ColonyScene extends Phaser.Scene {
     return this.isTile(order.x, order.y, JOBS[order.type].tile);
   }
 
-  // Is this spot already the villager's current order, or already queued?
-  isAlreadyPlanned(villager, order) {
-    const sameSpot = (t) => t && t.x === order.x && t.y === order.y;
-    if (villager.hasOrder && sameSpot(villager.orderTarget)) {
-      return true;   // that's what they're doing right now
+  // Cancel the order the villager is carrying out right now. They move on
+  // to the next queued order, or back to their usual routine.
+  cancelCurrentOrder(villager) {
+    villager.path = [];
+    villager.job = null;
+    villager.hasOrder = false;
+    villager.marker.setVisible(false);
+
+    if (villager.workTween) {
+      // In the middle of chopping or harvesting: stop (the tree or bush
+      // stays), and decide what to do next straight away.
+      this.stopWorkBar(villager);
+      this.nextAction(villager);
     }
-    return villager.queue.some(sameSpot);
+    // Otherwise they're mid-step. When the step finishes, nextAction() sees
+    // no path and no job, and moves on by itself.
   }
 
   // Take orders off the front of the queue until one can be started.
