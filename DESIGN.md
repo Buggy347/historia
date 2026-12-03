@@ -40,6 +40,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - If two villagers chop the same tree, you only get the wood once.
 - To test: select Ada, right-click a tree, and watch Wood go from 0 to 5. Then right-click another tree and, while she's chopping, right-click some grass. She should stop and walk away, leaving the tree standing.
 
+**Step 4: hunger and berry bushes** (done)
+
+- The map now has **berry bushes** (green with red berries) on about 4% of tiles. Like trees, villagers walk around them.
+- Every villager has **food** that goes from full to empty over about 3 minutes. Each one starts a bit differently full.
+- Select a villager to see their **food bar** just below them: green when fed, yellow when getting hungry, red when nearly starving.
+- **Right-click a bush** with a villager selected. They walk next to it, eat for 2 seconds (a bar fills above the bush), the bush disappears, and their food bar is full again.
+- Nothing bad happens at empty yet, villagers don't eat on their own yet, and bushes don't grow back.
+- To test: select a villager and watch their food bar shrink slowly. Then right-click a bush and watch the bar jump back to full when they finish eating.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -51,7 +60,9 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **Hunger.** Each villager has a hunger bar that slowly drops.
+- **Eating on their own.** Hungry villagers walk to the nearest bush by themselves.
+- **Starving.** Something happens when food reaches empty (for example, walking slower).
+- **Berries grow back.** Eaten bushes regrow after a while, so food doesn't run out.
 - **Bigger map with a movable camera.** Scroll around and zoom in and out.
 
 **Later (the big goals):**
