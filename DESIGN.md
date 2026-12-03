@@ -168,6 +168,18 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - So the stockpile has to carry the village through winter: harvest plenty in summer and autumn.
 - To test: make `DAY_LENGTH` small at the top of `main.js` (for example 2000) to reach winter fast. In winter, harvest a bush and check it stays empty and the hover says "waiting for spring". When spring comes, it grows back within 30 to 90 seconds. Set `DAY_LENGTH` back to 60000 afterwards.
 
+**Step 18: first historical event: the harvest** (done)
+
+- On the **first day of every summer**, the year's harvest is decided: **good**, **normal** or **bad**. It lasts until the next summer. (The first spring is always normal.)
+- It changes how many berries one bush gives when harvested: **8** in a good year, **5** in a normal year, **2** in a bad year (only **1** in Egypt).
+- **The place decides the odds and the story:**
+  - **England**: 25% good, 25% bad. A warm spring, or a cold wet summer that rots the berries.
+  - **Egypt**: 30% good, 10% bad. It all depends on the Nile flood. Bad years are rare but very harsh.
+  - **Japan**: 20% good, 30% bad. Typhoons can sweep the valley.
+- **A banner** in the middle of the screen announces it, with the place's own message, and **the game pauses**. Click **OK** (or press Space, or pick a speed) to carry on.
+- The current harvest is shown in the top-left, under the date: "Harvest: Good" in green, "Harvest: Bad" in red.
+- To test: make `DAY_LENGTH` small (for example 2000) so summer comes in 20 seconds. The banner should appear on Summer, Day 1, and the game should pause. Click OK, harvest a bush, and check Food goes up by the number the banner said. Try each place to see their messages. Set `DAY_LENGTH` back to 60000 afterwards.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -189,7 +201,10 @@ The next feature hasn't been picked yet. Ideas:
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
 - A calendar with days, seasons and years: done (step 16). Seasons are only shown for now.
 - Seasons that matter: done (step 17). No berries regrow in winter.
-- Historical events (plagues, wars, harvests) that depend on the place and era you chose.
+- Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. Ideas:
+  - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras).
+  - **Raid**: raiders steal part of the stockpile (later: defences).
+  - **Era-specific events**, for example the Black Death in medieval England (1348).
 
 ## Rules for working on this game
 

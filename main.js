@@ -36,21 +36,43 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   leafColor:    the color of tree tops
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
+//   harvest: the harvest event at the start of each summer.
+//     goodChance / badChance: how likely a good / bad year is (the rest is normal)
+//     badBerries: berries per bush in a bad year
+//     good / normal / bad: the message shown for each kind of year
 const PLACES = {
   england: {
     name: 'England', description: 'Green fields and woods',
     groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
     treeChance: 0.12, bushChance: 0.04,
+    harvest: {
+      goodChance: 0.25, badChance: 0.25, badBerries: 2,
+      good: 'A warm spring and gentle rain. The bushes are heavy with berries.',
+      normal: 'An ordinary year. The bushes give what they usually give.',
+      bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
+    },
   },
   egypt: {
     name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
     groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
     treeChance: 0.03, bushChance: 0.02,
+    harvest: {
+      goodChance: 0.30, badChance: 0.10, badBerries: 1,
+      good: 'The Nile flooded just right. The land is rich this year.',
+      normal: 'The Nile flood was ordinary. An ordinary harvest.',
+      bad: 'The Nile flood failed! Almost nothing grows along the river.',
+    },
   },
   japan: {
     name: 'Japan', description: 'Thick forests: lots of wood, hard to get around',
     groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
     treeChance: 0.20, bushChance: 0.04,
+    harvest: {
+      goodChance: 0.20, badChance: 0.30, badBerries: 2,
+      good: 'Calm weather all spring. The forest bushes are full.',
+      normal: 'An ordinary year in the mountains.',
+      bad: 'A typhoon swept through the valley. Most of the berries are lost.',
+    },
   },
 };
 
@@ -65,7 +87,7 @@ const ERAS = {
 };
 
 // ----- CALENDAR -----
-const DAY_LENGTH = 60000;     // ms: one game day lasts 1 minute (at 1× speed)
+const DAY_LENGTH = 60000;    // ms: one game day lasts 1 minute (at 1× speed)
 const DAYS_PER_SEASON = 10;   // so a season is 10 minutes, and a year 40
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 
@@ -85,7 +107,9 @@ const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with p
 const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
 const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
-const BERRIES_PER_BUSH = 5;   // food you get from each bush
+const BERRIES_PER_BUSH = 5;   // food you get from each bush in a normal year
+const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
+// (In a bad year it depends on the place: see badBerries in PLACES.)
 
 // The food stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
@@ -311,6 +335,11 @@ class ColonyScene extends Phaser.Scene {
     const era = ERAS[this.registry.get('era')] || ERAS.medieval;
     this.calendar = { day: 1, season: 0, year: era.startYear, timeToday: 0 };
     this.registry.set('date', this.dateText());
+
+    // This year's harvest: 'good', 'normal' or 'bad'. The first year starts
+    // normal; on the first day of each summer a new one is rolled.
+    this.harvest = 'normal';
+    this.registry.set('harvest', this.harvest);
 
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.
@@ -555,6 +584,50 @@ class ColonyScene extends Phaser.Scene {
       }
     }
     this.registry.set('date', this.dateText());   // the UI shows it
+
+    // The first day of summer: time to find out how this year's harvest is.
+    if (c.day === 1 && SEASONS[c.season] === 'Summer') {
+      this.rollHarvest();
+    }
+  }
+
+  // ----- EVENTS -----
+  // The harvest event: roll a good, normal or bad year, using the chances
+  // of the place the village is in, and tell the player.
+  rollHarvest() {
+    const h = this.place.harvest;
+    const roll = Math.random();
+    if (roll < h.goodChance) {
+      this.harvest = 'good';
+    } else if (roll < h.goodChance + h.badChance) {
+      this.harvest = 'bad';
+    } else {
+      this.harvest = 'normal';
+    }
+    this.registry.set('harvest', this.harvest);   // the UI shows it
+
+    const titles = { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' };
+    const count = this.berriesPerBush();
+    const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';
+    this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries);
+  }
+
+  // How many berries one bush gives right now, depending on the harvest.
+  berriesPerBush() {
+    if (this.harvest === 'good') {
+      return GOOD_HARVEST_BERRIES;
+    } else if (this.harvest === 'bad') {
+      return this.place.harvest.badBerries;
+    }
+    return BERRIES_PER_BUSH;
+  }
+
+  // Announce an event: pause the game and show a banner with the news.
+  // The game carries on when the player clicks OK (or presses Space, or
+  // picks a speed).
+  showEvent(title, text) {
+    this.setSpeed(0);
+    this.scene.get('UI').showBanner(title, text);
   }
 
   // Is it winter right now? (Then berries don't grow back.)
@@ -1270,7 +1343,7 @@ class ColonyScene extends Phaser.Scene {
         this.registry.set('wood', this.wood);  // the UI scene shows the new total
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
-        villager.carrying += BERRIES_PER_BUSH; // ...and now the villager carries them
+        villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
       }
       this.drawMap();   // the map changed, so repaint it
@@ -1432,6 +1505,16 @@ class UIScene extends Phaser.Scene {
     showDate(this.registry.get('date'));
     this.registry.events.on('changedata-date', (parent, value) => showDate(value));
 
+    // This year's harvest, below the date: green when good, red when bad.
+    const harvestText = this.add.text(8, 116, '', { ...style, fontSize: '14px' });
+    const showHarvest = (value) => {
+      const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
+      const colors = { good: '#2ecc71', normal: '#ffffff', bad: '#ff6b6b' };
+      harvestText.setText('Harvest: ' + names[value]).setColor(colors[value]);
+    };
+    showHarvest(this.registry.get('harvest'));
+    this.registry.events.on('changedata-harvest', (parent, value) => showHarvest(value));
+
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
       // "\n" starts a new line, so the hint fits in two lines.
@@ -1447,6 +1530,64 @@ class UIScene extends Phaser.Scene {
     this.makeVillagerPanel();
     this.makeSpeedControls();
     this.makeHoverInfo();
+    this.makeBanner();
+  }
+
+  // ----- EVENT BANNER (middle of the screen) --------------------------
+  // A box with a title, some text and an OK button, for events like the
+  // harvest. It's hidden until showBanner() is called.
+  makeBanner() {
+    const width = 440;
+    const height = 220;
+    const x = VIEW_WIDTH / 2 - width / 2;
+    const y = VIEW_HEIGHT / 2 - height / 2;
+
+    // A container groups things so they can be shown and hidden together.
+    // Positions inside it are measured from its top-left corner.
+    this.banner = this.add.container(x, y);
+    const box = this.add.rectangle(0, 0, width, height, 0x1e1a14, 0.95)
+      .setOrigin(0, 0)
+      .setStrokeStyle(2, 0xf1c40f)
+      .setInteractive();   // so clicks on the box don't fall through to the map
+    this.bannerTitle = this.add.text(width / 2, 20, '', {
+      fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+    }).setOrigin(0.5, 0);
+    this.bannerText = this.add.text(width / 2, 62, '', {
+      fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', align: 'center',
+      wordWrap: { width: width - 40 },   // wrap long lines inside the box
+    }).setOrigin(0.5, 0);
+    const okButton = this.add.text(width / 2, height - 22, 'OK', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#000000', fontStyle: 'bold',
+      backgroundColor: '#f1c40f', padding: { x: 24, y: 6 },
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
+    // OK: carry on at the speed from before the event.
+    okButton.on('pointerdown', () => this.colony.setSpeed(this.colony.lastSpeed));
+    this.banner.add([box, this.bannerTitle, this.bannerText, okButton]);
+    this.banner.setVisible(false);
+
+    // While the banner is showing, clicks on it are ignored by the map.
+    this.bannerArea = { x: x, y: y, width: width, height: height, hidden: true };
+    this.uiAreas.push(this.bannerArea);
+
+    // As soon as the game runs again (OK, Space, or a speed button), the
+    // banner goes away.
+    this.registry.events.on('changedata-speed', (parent, value) => {
+      if (value > 0) {
+        this.hideBanner();
+      }
+    });
+  }
+
+  showBanner(title, text) {
+    this.bannerTitle.setText(title);
+    this.bannerText.setText(text);
+    this.banner.setVisible(true);
+    this.bannerArea.hidden = false;
+  }
+
+  hideBanner() {
+    this.banner.setVisible(false);
+    this.bannerArea.hidden = true;
   }
 
   // ----- HOVER INFO ---------------------------------------------------
@@ -1635,6 +1776,9 @@ class UIScene extends Phaser.Scene {
       return false;   // the UI hasn't been made yet
     }
     for (const a of this.uiAreas) {
+      if (a.hidden) {
+        continue;   // skip UI that isn't showing (like the hidden banner)
+      }
       if (x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height) {
         return true;
       }
