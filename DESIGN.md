@@ -127,6 +127,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - If more villagers are added later, keys 4 to 9 work for them automatically.
 - To test: move the camera far away from everyone, then press 1, 2 and 3 in turn. Each time the camera should slide to that villager and their name, ring and food bar appear. Press 2, then right-click somewhere, and Bram should go there.
 
+**Step 14: hover info** (done; quality of life)
+
+- Point the mouse at the map and a **small label** next to it says what's there: **Grass**, **Tree**, **Berry bush**, **Berry bush (regrowing)**, or **Stockpile (Food: 15)**.
+- Point at a villager and it shows their name and what they're doing, for example **"Ada: Chopping"** (plus "(starving)" if they are).
+- A **thin white outline** marks the tile under the mouse, so you can see exactly which tile a right-click would hit.
+- Near the right or bottom edge of the window the label flips to the other side of the mouse, so it never goes off screen.
+- The label and outline hide over the panel and speed buttons, and when the mouse leaves the game.
+- To test: move the mouse over a tree, a bush with berries, a picked bush, grass and the stockpile, and check each label. Hover over a villager while they walk around. Move the mouse onto the panel and the label should disappear.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -142,7 +151,7 @@ The next feature hasn't been picked yet. Ideas:
 - Pause and speed controls: done (step 11).
 - Queue of orders (Shift + right-click): done (step 12).
 - Number keys 1/2/3 to select a villager and jump the camera to them: done (step 13).
-- **Hover info**: point at a tile to see what it is (for example "Berry bush (regrowing)").
+- Hover info (point at a tile to see what it is): done (step 14).
 
 **Later (the big goals, after the quality-of-life steps):**
 - A start screen where you choose the place and era.

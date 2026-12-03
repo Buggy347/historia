@@ -495,6 +495,32 @@ class ColonyScene extends Phaser.Scene {
     return x >= sp.x && x < sp.x + sp.size && y >= sp.y && y < sp.y + sp.size;
   }
 
+  // Hover info: a short description of what's at map position (worldX,
+  // worldY), in pixels. Villagers come first, then the tile under them.
+  describeSpot(worldX, worldY) {
+    // A villager close to the mouse (within half a tile of their middle)?
+    for (const v of this.villagers) {
+      const distance = Phaser.Math.Distance.Between(worldX, worldY, v.circle.x, v.circle.y);
+      if (distance < TILE_SIZE / 2) {
+        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '');
+      }
+    }
+
+    // Otherwise, the tile.
+    const tileX = Math.floor(worldX / TILE_SIZE);
+    const tileY = Math.floor(worldY / TILE_SIZE);
+    if (this.isInStockpile(tileX, tileY)) {
+      return 'Stockpile (Food: ' + this.registry.get('storedFood') + ')';
+    }
+    const names = {
+      grass: 'Grass',
+      tree: 'Tree',
+      bush: 'Berry bush',
+      emptyBush: 'Berry bush (regrowing)',
+    };
+    return names[this.map[tileY][tileX]];
+  }
+
   // Is this villager starving? That's when their food has run out (0).
   isStarving(villager) {
     return villager.food <= 0;
@@ -1187,6 +1213,62 @@ class UIScene extends Phaser.Scene {
 
     this.makeVillagerPanel();
     this.makeSpeedControls();
+    this.makeHoverInfo();
+  }
+
+  // ----- HOVER INFO ---------------------------------------------------
+  // A small label next to the mouse saying what's under it ("Tree",
+  // "Ada: Chopping"...), and a thin white outline around that tile.
+  makeHoverInfo() {
+    this.hoverText = this.add.text(0, 0, '', {
+      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff',
+      backgroundColor: '#000000cc', padding: { x: 5, y: 3 },
+    }).setVisible(false);
+
+    // The outline lives in the COLONY scene, because it sits on the map and
+    // has to move and zoom with the camera.
+    this.hoverBox = this.colony.add.rectangle(0, 0, TILE_SIZE, TILE_SIZE)
+      .setOrigin(0, 0)
+      .setStrokeStyle(1, 0xffffff, 0.7)
+      .setVisible(false);
+  }
+
+  // Every frame: work out what the mouse is pointing at and show it.
+  updateHoverInfo() {
+    const pointer = this.input.activePointer;
+
+    // Hide everything if the mouse has left the game, or is over the UI.
+    if (!this.input.isOver || this.isOverUI(pointer.x, pointer.y)) {
+      this.hoverText.setVisible(false);
+      this.hoverBox.setVisible(false);
+      return;
+    }
+
+    // Same trick as for clicks: ask the camera where the mouse is on the map.
+    const world = this.colony.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tileX = Math.floor(world.x / TILE_SIZE);
+    const tileY = Math.floor(world.y / TILE_SIZE);
+    if (tileX < 0 || tileX >= MAP_WIDTH || tileY < 0 || tileY >= MAP_HEIGHT) {
+      this.hoverText.setVisible(false);
+      this.hoverBox.setVisible(false);
+      return;
+    }
+
+    // Outline the tile.
+    this.hoverBox.setPosition(tileX * TILE_SIZE, tileY * TILE_SIZE).setVisible(true);
+
+    // The label goes just below-right of the mouse. Near the right or bottom
+    // edge of the window it flips to the other side, so it never goes off screen.
+    this.hoverText.setText(this.colony.describeSpot(world.x, world.y));
+    let x = pointer.x + 14;
+    let y = pointer.y + 16;
+    if (x + this.hoverText.width > VIEW_WIDTH) {
+      x = pointer.x - 8 - this.hoverText.width;
+    }
+    if (y + this.hoverText.height > VIEW_HEIGHT) {
+      y = pointer.y - 8 - this.hoverText.height;
+    }
+    this.hoverText.setPosition(x, y).setVisible(true);
   }
 
   // ----- SPEED CONTROLS (top-center) ----------------------------------
@@ -1332,6 +1414,7 @@ class UIScene extends Phaser.Scene {
     if (!this.rows) {
       return;
     }
+    this.updateHoverInfo();
     for (const row of this.rows) {
       const v = row.villager;
       const starving = this.colony.isStarving(v);
