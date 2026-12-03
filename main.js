@@ -651,18 +651,75 @@ class ColonyScene extends Phaser.Scene {
     const h = this.place.harvest;
     const roll = Math.random();
     if (roll < h.goodChance) {
-      this.harvest = 'good';
+      this.setHarvest('good');
     } else if (roll < h.goodChance + h.badChance) {
-      this.harvest = 'bad';
+      this.setHarvest('bad');
     } else {
-      this.harvest = 'normal';
+      this.setHarvest('normal');
     }
+  }
+
+  // Make this year's harvest 'good', 'normal' or 'bad', and announce it.
+  // (rollHarvest picks one at random; the dev tools can pick one directly.)
+  setHarvest(kind) {
+    const h = this.place.harvest;
+    this.harvest = kind;
     this.registry.set('harvest', this.harvest);   // the UI shows it
 
     const titles = { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' };
     const count = this.berriesPerBush();
     const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';
     this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries);
+  }
+
+  // ----- DEV TOOLS -----
+  // Shortcuts for testing, used by the dev panel (press ` to open it).
+
+  // Jump to the start of the next day.
+  devNextDay() {
+    this.calendar.timeToday = 0;
+    this.nextDay();
+  }
+
+  // Jump to day 1 of the next season (one day at a time, so everything that
+  // happens on a new day, like the summer harvest, still happens).
+  devNextSeason() {
+    do {
+      this.devNextDay();
+    } while (this.calendar.day !== 1);
+  }
+
+  // Add (or, with a negative amount, take away) stored food or wood.
+  devAddStock(type, amount) {
+    if (type === 'food') {
+      this.storedFood = Math.max(0, this.storedFood + amount);
+      this.registry.set('storedFood', this.storedFood);
+    } else {
+      this.wood = Math.max(0, this.wood + amount);
+      this.registry.set('wood', this.wood);
+    }
+  }
+
+  // Set the food bar of the selected villager (or everyone, if nobody is
+  // selected): 100 = full, 25 = hungry, 0 = starving.
+  devSetHunger(level) {
+    const who = this.selected ? [this.selected] : this.villagers;
+    for (const villager of who) {
+      villager.food = level;
+    }
+  }
+
+  // Every picked bush gets its berries back right now. (Their regrow
+  // timers still run, but find the bush already full and do nothing.)
+  devRegrowAll() {
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        if (this.map[y][x] === 'emptyBush') {
+          this.map[y][x] = 'bush';
+        }
+      }
+    }
+    this.drawMap();
   }
 
   // How many berries one bush gives right now, depending on the harvest.
@@ -1650,7 +1707,7 @@ class UIScene extends Phaser.Scene {
     this.add.text(8, VIEW_HEIGHT - 8,
       // "\n" starts a new line, so the hint fits in two lines.
       'Arrows / WASD: camera   Wheel: zoom   1/2/3: find villager   Space: pause\n' +
-      'Left-click: select   Right-click: order   Shift+Right-click: queue',
+      'Left-click: select   Right-click: order   Shift+Right-click: queue   `: dev tools',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
 
@@ -1662,6 +1719,95 @@ class UIScene extends Phaser.Scene {
     this.makeSpeedControls();
     this.makeHoverInfo();
     this.makeBanner();
+    this.makeDevPanel();
+  }
+
+  // ----- DEV TOOLS PANEL (left side, opened with the ` key) ------------
+  // Buttons that cheat, to make testing quicker. Hidden until you press `
+  // (the key under Esc), so normal play looks the same.
+  makeDevPanel() {
+    const colony = this.colony;
+    const x = 8;
+    const y = 146;
+    const rowHeight = 26;
+
+    // Each row: a label, then buttons. Each button is [text, what it does].
+    const rows = [
+      ['Time', [
+        ['+1 day', () => colony.devNextDay()],
+        ['Next season', () => colony.devNextSeason()],
+        ['10×', () => colony.setSpeed(10)],
+      ]],
+      ['Food', [
+        ['-10', () => colony.devAddStock('food', -10)],
+        ['+10', () => colony.devAddStock('food', 10)],
+      ]],
+      ['Wood', [
+        ['-10', () => colony.devAddStock('wood', -10)],
+        ['+10', () => colony.devAddStock('wood', 10)],
+      ]],
+      ['Hunger', [
+        ['Full', () => colony.devSetHunger(100)],
+        ['Hungry', () => colony.devSetHunger(25)],
+        ['Starving', () => colony.devSetHunger(0)],
+      ]],
+      ['Harvest', [
+        ['Good', () => colony.setHarvest('good')],
+        ['Normal', () => colony.setHarvest('normal')],
+        ['Bad', () => colony.setHarvest('bad')],
+      ]],
+      ['Nature', [
+        ['Regrow all bushes', () => colony.devRegrowAll()],
+      ]],
+    ];
+
+    // Everything goes in a container, so it can be shown and hidden at once.
+    this.devPanel = this.add.container(x, y);
+    const width = 270;
+    const height = 30 + rows.length * rowHeight + 22;
+    const background = this.add.rectangle(0, 0, width, height, 0x000000, 0.75)
+      .setOrigin(0, 0)
+      .setStrokeStyle(1, 0xe67e22)   // orange edge: "this is a dev thing"
+      .setInteractive();             // clicks on it don't fall through to the map
+    const title = this.add.text(8, 6, 'DEV TOOLS   (` to close)', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#e67e22', fontStyle: 'bold',
+    });
+    this.devPanel.add([background, title]);
+
+    const buttonStyle = {
+      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff',
+      backgroundColor: '#444444', padding: { x: 6, y: 3 },
+    };
+    rows.forEach(([label, buttons], i) => {
+      const rowY = 30 + i * rowHeight;
+      this.devPanel.add(this.add.text(8, rowY + 3, label, {
+        fontFamily: 'Arial', fontSize: '12px', color: '#aaaaaa',
+      }));
+      let buttonX = 64;   // buttons start after the label
+      for (const [text, action] of buttons) {
+        const button = this.add.text(buttonX, rowY, text, buttonStyle)
+          .setInteractive({ useHandCursor: true });
+        button.on('pointerdown', action);
+        this.devPanel.add(button);
+        buttonX += button.width + 4;
+      }
+    });
+
+    // A note under the buttons: who the Hunger buttons affect.
+    this.devPanel.add(this.add.text(8, 30 + rows.length * rowHeight, 'Hunger: the selected villager, or everyone', {
+      fontFamily: 'Arial', fontSize: '11px', color: '#888888', fontStyle: 'italic',
+    }));
+
+    this.devPanel.setVisible(false);
+    this.devArea = { x: x, y: y, width: width, height: height, hidden: true };
+    this.uiAreas.push(this.devArea);
+
+    // The ` key opens and closes the panel.
+    this.input.keyboard.addKey('BACKTICK').on('down', () => {
+      const open = !this.devPanel.visible;
+      this.devPanel.setVisible(open);
+      this.devArea.hidden = !open;
+    });
   }
 
   // ----- EVENT BANNER (middle of the screen) --------------------------

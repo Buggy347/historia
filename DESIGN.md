@@ -192,6 +192,17 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The "Stockpile" label is now just above the stockpile, and hovering over it shows "Stockpile (Food: 15, Wood: 10)".
 - To test: chop a tree and watch the villager carry the brown square to the stockpile. Wood goes up and logs appear in the bottom-right corner. Harvest a few bushes and watch the berry stacks fill from the top-left. Wait for a villager to eat and the food stack shrinks.
 
+**Step 20: dev tools for testing** (done)
+
+- Press **`** (the key under Esc) to open or close a **DEV TOOLS** panel on the left. It's hidden by default, so normal play looks the same.
+- **Time**: **+1 day**, **Next season** (jumps to day 1 of the next season, so the summer harvest still happens), and **10×** speed (press 1×, 2× or 3× to go back).
+- **Food / Wood**: **-10** and **+10** in the stockpile (never below 0).
+- **Hunger**: **Full**, **Hungry** (25%) or **Starving** (0%), for the selected villager, or for everyone if nobody is selected.
+- **Harvest**: force a **Good**, **Normal** or **Bad** harvest right now (with its banner).
+- **Nature**: **Regrow all bushes** gives every picked bush its berries back at once.
+- No more editing `DAY_LENGTH` and other numbers in `main.js` to test things: the older test instructions above still work, but the dev tools are quicker.
+- To test: press `, click Next season twice to reach autumn, click +10 food and watch the stacks, select a villager and click Starving (red outline), then Full.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
