@@ -34,6 +34,11 @@ const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
 const EAT_TIME = 2000;        // ms it takes to eat from a berry bush (2 seconds)
 
+// After a bush is eaten, its berries grow back after a random wait
+// somewhere between these two times.
+const REGROW_MIN_TIME = 30000;  // ms: 30 seconds
+const REGROW_MAX_TIME = 90000;  // ms: 90 seconds
+
 // Food goes from 100 (full) to 0 (starving). This is how long that takes.
 const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
 
@@ -231,6 +236,7 @@ class ColonyScene extends Phaser.Scene {
   // ----- MAP ----------------------------------------------------------
 
   // Make a 2D array: map[y][x] is 'grass', 'tree' or 'bush'.
+  // (Later, eaten bushes become 'emptyBush' until their berries grow back.)
   makeMap() {
     const map = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -286,6 +292,10 @@ class ColonyScene extends Phaser.Scene {
           g.fillCircle(cx - 4, cy, 2);
           g.fillCircle(cx + 3, cy - 2, 2);
           g.fillCircle(cx + 1, cy + 5, 2);
+        } else if (this.map[y][x] === 'emptyBush') {
+          // An eaten bush: the same bush, but no berries (yet).
+          g.fillStyle(0x3d8b3d);           // bush green
+          g.fillCircle(cx, cy + 2, 9);
         }
       }
     }
@@ -543,18 +553,30 @@ class ColonyScene extends Phaser.Scene {
     // Only if the tree or bush is still there (two villagers might have
     // been sent to the same one, and only the first one gets it).
     if (this.isTile(job.x, job.y, JOBS[job.type].tile)) {
-      this.map[job.y][job.x] = 'grass';   // it's used up: the tile becomes grass...
-      this.drawMap();                      // ...so repaint the map
-
       if (job.type === 'chop') {
+        this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
         this.wood += WOOD_PER_TREE;
-        this.registry.set('wood', this.wood);   // the UI scene shows the new total
+        this.registry.set('wood', this.wood);  // the UI scene shows the new total
       } else if (job.type === 'eat') {
-        villager.food = 100;               // a full belly
+        this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
+        villager.food = 100;                   // a full belly
+        this.regrowLater(job.x, job.y);
       }
+      this.drawMap();   // the map changed, so repaint it
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  }
+
+  // Set a timer: after a random wait, the berries on bush (x, y) grow back.
+  regrowLater(x, y) {
+    const waitTime = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
+    this.time.delayedCall(waitTime, () => {
+      if (this.isTile(x, y, 'emptyBush')) {
+        this.map[y][x] = 'bush';   // berries again!
+        this.drawMap();
+      }
+    });
   }
 
   // Stop the job's animation and hide the bar.
