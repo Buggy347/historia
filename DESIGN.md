@@ -12,6 +12,8 @@ At the start of a game you pick a **place** and an **era** to found your village
 
 So every place and era plays differently, and part of the fun is seeing how your village handles the history of its time.
 
+**The player keeps the village alive.** Villagers look after themselves in small ways, but the village only survives through the player's decisions. For example, villagers will eat on their own, but only food the player has had them harvest and store. If the player doesn't plan ahead, the village goes hungry.
+
 The game runs in a web browser. It's made with JavaScript and the Phaser 3 game library.
 
 ## What's built so far
@@ -60,9 +62,11 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **Eating on their own.** Hungry villagers walk to the nearest bush by themselves.
+- **The food plan** (two steps, in this order):
+  1. **Food stockpile and harvesting.** A marked storage spot on the map. Right-clicking a berry bush *harvests* it (instead of eating on the spot), and the villager carries the berries to the stockpile. A "Food" counter shows how much is stored.
+  2. **Eating from the stockpile on their own.** When hungry, villagers walk to the stockpile by themselves and eat stored food. If the stockpile is empty, they go hungry, so the player has to keep it stocked.
 - **Starving.** Something happens when food reaches empty (for example, walking slower).
-- **Berries grow back.** Eaten bushes regrow after a while, so food doesn't run out.
+- **Berries grow back.** Harvested bushes regrow after a while, so food doesn't run out. (Goes well with harvesting.)
 - **Bigger map with a movable camera.** Scroll around and zoom in and out.
 
 **Later (the big goals):**
