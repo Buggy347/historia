@@ -159,6 +159,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - For now the seasons are **only shown**. They will get real effects later (for example berries not growing in winter).
 - To test: start a game and watch the date go from Day 1 to Day 2 after a minute. Press 3× and a day passes every 20 seconds. Pause and the date stops. (To see seasons change quickly, make `DAY_LENGTH` smaller at the top of `main.js`, for example 2000 for 2-second days.)
 
+**Step 17: winter (seasons that matter)** (done)
+
+- **In winter, no berries grow back.** A bush picked in winter (or still waiting from autumn) stays empty until spring. In spring the berries come back after the usual random wait.
+- Bushes that still have berries when winter starts **keep them**, so they can still be harvested in winter.
+- Hover info shows **"Berry bush (waiting for spring)"** on a picked bush in winter.
+- The date turns **light blue** in winter, as a reminder that nothing grows.
+- So the stockpile has to carry the village through winter: harvest plenty in summer and autumn.
+- To test: make `DAY_LENGTH` small at the top of `main.js` (for example 2000) to reach winter fast. In winter, harvest a bush and check it stays empty and the hover says "waiting for spring". When spring comes, it grows back within 30 to 90 seconds. Set `DAY_LENGTH` back to 60000 afterwards.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -179,7 +188,7 @@ The next feature hasn't been picked yet. Ideas:
 **Later (the big goals, after the quality-of-life steps):**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
 - A calendar with days, seasons and years: done (step 16). Seasons are only shown for now.
-- Seasons that matter, for example no berries regrowing in winter, so food must be stored ahead.
+- Seasons that matter: done (step 17). No berries regrow in winter.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose.
 
 ## Rules for working on this game

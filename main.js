@@ -557,6 +557,11 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('date', this.dateText());   // the UI shows it
   }
 
+  // Is it winter right now? (Then berries don't grow back.)
+  isWinter() {
+    return SEASONS[this.calendar.season] === 'Winter';
+  }
+
   // The date as text, for example "Spring, Day 3, 1200 AD".
   dateText() {
     const c = this.calendar;
@@ -722,7 +727,7 @@ class ColonyScene extends Phaser.Scene {
       grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
       tree: 'Tree',
       bush: 'Berry bush',
-      emptyBush: 'Berry bush (regrowing)',
+      emptyBush: this.isWinter() ? 'Berry bush (waiting for spring)' : 'Berry bush (regrowing)',
     };
     return names[this.map[tileY][tileX]];
   }
@@ -1276,10 +1281,14 @@ class ColonyScene extends Phaser.Scene {
   }
 
   // Set a timer: after a random wait, the berries on bush (x, y) grow back.
+  // Nothing grows in winter: if the wait ends in winter, the bush just waits
+  // again (a new random wait), and keeps trying until it's spring.
   regrowLater(x, y) {
     const waitTime = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
     this.time.delayedCall(waitTime, () => {
-      if (this.isTile(x, y, 'emptyBush')) {
+      if (this.isWinter()) {
+        this.regrowLater(x, y);    // try again after another wait
+      } else if (this.isTile(x, y, 'emptyBush')) {
         this.map[y][x] = 'bush';   // berries again!
         this.drawMap();
       }
@@ -1415,9 +1424,13 @@ class UIScene extends Phaser.Scene {
     // registry each new day, and we show it.
     const dateText = this.add.text(8, 90, this.registry.get('date'),
       { ...style, fontSize: '14px' });
-    this.registry.events.on('changedata-date', (parent, value) => {
+    // In winter the date is light blue, as a reminder that nothing grows.
+    const showDate = (value) => {
       dateText.setText(value);
-    });
+      dateText.setColor(value.startsWith('Winter') ? '#9fd3ff' : '#ffffff');
+    };
+    showDate(this.registry.get('date'));
+    this.registry.events.on('changedata-date', (parent, value) => showDate(value));
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
