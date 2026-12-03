@@ -40,6 +40,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - A ring in the villager's color marks the tree they're chopping. Afterwards they go back to wandering.
 - Giving a new order while they're chopping stops the chop, and the tree stays.
 - If two villagers chop the same tree, you only get the wood once.
+- *Changed in step 19: the wood is now carried to the stockpile first, and only counts once it's there.*
 - To test: select Ada, right-click a tree, and watch Wood go from 0 to 5. Then right-click another tree and, while she's chopping, right-click some grass. She should stop and walk away, leaving the tree standing.
 
 **Step 4: hunger and berry bushes** (done)
@@ -180,6 +181,17 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The current harvest is shown in the top-left, under the date: "Harvest: Good" in green, "Harvest: Bad" in red.
 - To test: make `DAY_LENGTH` small (for example 2000) so summer comes in 20 seconds. The banner should appear on Summer, Day 1, and the game should pause. Click OK, harvest a bush, and check Food goes up by the number the banner said. Try each place to see their messages. Set `DAY_LENGTH` back to 60000 afterwards.
 
+**Step 19: a stockpile you can see (and wood is carried too)** (done)
+
+- **Wood is carried now**, just like berries. After chopping, the villager carries 5 wood (a small **brown square** next to them) to the stockpile, and **Wood** only goes up when they drop it off. A villager can carry berries and wood at the same time ("Carrying berries and wood").
+- **Stored items are drawn on the stockpile** as simple shapes: **berry piles** (three red circles) and **logs** (two brown logs).
+- Each stockpile tile holds **one stack of up to 10** of one item, with the number in its corner. For example, 25 food shows as stacks of 10, 10 and 5.
+- **Food fills from the top-left, wood from the bottom-right**, so they stay apart. If the stockpile is full, the last stack of that item keeps growing (for example "34").
+- When villagers eat, the food stacks shrink.
+- The **Wood** and **Food** counters in the top-left show the same shapes as icons.
+- The "Stockpile" label is now just above the stockpile, and hovering over it shows "Stockpile (Food: 15, Wood: 10)".
+- To test: chop a tree and watch the villager carry the brown square to the stockpile. Wood goes up and logs appear in the bottom-right corner. Harvest a few bushes and watch the berry stacks fill from the top-left. Wait for a villager to eat and the food stack shrinks.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -197,11 +209,15 @@ The next feature hasn't been picked yet. Ideas:
 - Number keys 1/2/3 to select a villager and jump the camera to them: done (step 13).
 - Hover info (point at a tile to see what it is): done (step 14).
 
-**Later (the big goals, after the quality-of-life steps):**
+**Now: basic colony features.** The game needs more of the basics fleshed out before more events.
+- A stockpile you can see, with wood carried there too: done (step 19).
+- Other ideas: building with wood (walls, huts), jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, save and load, more villagers.
+
+**The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
-- A calendar with days, seasons and years: done (step 16). Seasons are only shown for now.
+- A calendar with days, seasons and years: done (step 16).
 - Seasons that matter: done (step 17). No berries regrow in winter.
-- Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. Ideas:
+- Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
   - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras).
   - **Raid**: raiders steal part of the stockpile (later: defences).
   - **Era-specific events**, for example the Black Death in medieval England (1348).

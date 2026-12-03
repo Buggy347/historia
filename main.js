@@ -113,6 +113,7 @@ const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
 
 // The food stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
+const STACK_SIZE = 10;        // how many items fit on one stockpile tile
 
 // After a bush is harvested, its berries grow back after a random wait
 // somewhere between these two times.
@@ -156,6 +157,29 @@ function foodColor(food) {
     return 0xf1c40f;   // yellow: hungry
   } else {
     return 0xe74c3c;   // red: nearly starving
+  }
+}
+
+// Draw one item (a stack in the stockpile, or a counter icon) centered at
+// (cx, cy), with the Graphics pen "g". type is 'food' or 'wood'.
+// Both the stockpile and the counters use this, so they always look the same.
+function drawItemIcon(g, type, cx, cy) {
+  if (type === 'food') {
+    // A little pile of berries: three red circles with dark outlines.
+    g.fillStyle(0xc0392b);
+    g.lineStyle(1, 0x5a1a12);
+    for (const p of [{ x: -4, y: 3 }, { x: 4, y: 3 }, { x: 0, y: -3 }]) {
+      g.fillCircle(cx + p.x, cy + p.y, 4);
+      g.strokeCircle(cx + p.x, cy + p.y, 4);
+    }
+  } else if (type === 'wood') {
+    // Two brown logs, one on top of the other, with lighter cut ends.
+    for (const y of [cy + 1, cy - 5]) {
+      g.fillStyle(0x8b5a2b);
+      g.fillRect(cx - 9, y, 16, 5);
+      g.fillStyle(0xd9a066);
+      g.fillCircle(cx + 7, y + 2.5, 2.5);
+    }
   }
 }
 
@@ -315,10 +339,29 @@ class ColonyScene extends Phaser.Scene {
       .setOrigin(0, 0);         // position it by its top-left corner
     this.drawMap();              // paint it on screen
 
-    // A small "Stockpile" label in the top-left corner of the stockpile area.
-    this.add.text(this.stockpile.x * TILE_SIZE + 3, this.stockpile.y * TILE_SIZE + 2,
-      'Stockpile', { fontFamily: 'Arial', fontSize: '10px', color: '#4a3520' })
+    // A small "Stockpile" label just above the stockpile area.
+    this.add.text(this.stockpile.x * TILE_SIZE + 2, this.stockpile.y * TILE_SIZE - 2,
+      'Stockpile', {
+        fontFamily: 'Arial', fontSize: '10px', color: '#ffffff',
+        stroke: '#3a2a18', strokeThickness: 3,   // a dark edge, readable on any ground
+      })
+      .setOrigin(0, 1)   // anchor at its bottom-left corner
       .setDepth(3);
+
+    // What's stored, drawn as stacks on the stockpile tiles (see
+    // drawStockpile). A pen for the shapes, and one number label per tile.
+    this.stockGraphics = this.add.graphics().setDepth(2);
+    this.stockNumbers = [];
+    for (const tile of this.stockpileTiles()) {
+      const number = this.add.text(
+        (tile.x + 1) * TILE_SIZE - 2, (tile.y + 1) * TILE_SIZE - 1, '', {
+          fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
+          stroke: '#000000', strokeThickness: 3,
+        })
+        .setOrigin(1, 1)   // bottom-right corner of the tile
+        .setDepth(3);
+      this.stockNumbers.push(number);
+    }
 
     this.villagers = this.makeVillagers();
 
@@ -328,6 +371,13 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('wood', this.wood);
     this.storedFood = 0;
     this.registry.set('storedFood', this.storedFood);
+
+    // Whenever stored food or wood changes (a delivery, a meal), redraw the
+    // stacks on the stockpile. Listening to the registry means we don't have
+    // to remember to call drawStockpile() everywhere food or wood changes.
+    this.registry.events.on('changedata-storedFood', () => this.drawStockpile());
+    this.registry.events.on('changedata-wood', () => this.drawStockpile());
+    this.drawStockpile();
 
     // The calendar. The village is founded on day 1 of spring, in the
     // starting year of the chosen era. "timeToday" counts how much of the
@@ -502,6 +552,9 @@ class ColonyScene extends Phaser.Scene {
       // and to the right of them, and only shows while they carry some.
       villager.carryDot.setPosition(villager.circle.x + 8, villager.circle.y - 8);
       villager.carryDot.setVisible(villager.carrying > 0);
+      // The brown "carrying wood" square: the same, but above-left.
+      villager.woodDot.setPosition(villager.circle.x - 8, villager.circle.y - 8);
+      villager.woodDot.setVisible(villager.carryingWood > 0);
     }
 
     // If someone is selected, move the ring, name and food bar to wherever
@@ -794,7 +847,7 @@ class ColonyScene extends Phaser.Scene {
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
     if (this.isInStockpile(tileX, tileY)) {
-      return 'Stockpile (Food: ' + this.registry.get('storedFood') + ')';
+      return 'Stockpile (Food: ' + this.storedFood + ', Wood: ' + this.wood + ')';
     }
     const names = {
       grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
@@ -860,6 +913,12 @@ class ColonyScene extends Phaser.Scene {
         .setDepth(6)
         .setVisible(false);
 
+      // A small brown square that shows while this villager carries wood.
+      const woodDot = this.add.rectangle(0, 0, 7, 7, 0x8b5a2b)
+        .setStrokeStyle(1, 0x222222)
+        .setDepth(6)
+        .setVisible(false);
+
       // Everything we need to know about one villager:
       const villager = {
         name: info.name,
@@ -880,6 +939,8 @@ class ColonyScene extends Phaser.Scene {
         food: Phaser.Math.Between(60, 100),
         carrying: 0,         // how many berries they're carrying to the stockpile
         carryDot: carryDot,  // the red dot that shows they're carrying berries
+        carryingWood: 0,     // how much wood they're carrying to the stockpile
+        woodDot: woodDot,    // the brown square that shows they're carrying wood
         hasOrder: false,     // true while carrying out one of the player's orders
         orderTarget: null,   // the tile {x, y} that order is about
         queue: [],           // orders waiting their turn (Shift + right-click),
@@ -924,9 +985,9 @@ class ColonyScene extends Phaser.Scene {
     if (villager.queue.length > 0 && this.startNextQueued(villager)) {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
-    } else if (villager.carrying > 0) {
-      // 4. Carrying berries and no orders left: bring them to the stockpile.
-      this.deliverFood(villager);
+    } else if (villager.carrying > 0 || villager.carryingWood > 0) {
+      // 4. Carrying berries or wood and no orders left: bring it to the stockpile.
+      this.deliverGoods(villager);
     } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
       // 5. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
@@ -937,14 +998,18 @@ class ColonyScene extends Phaser.Scene {
     }
   }
 
-  // Bring carried berries to the stockpile: drop them off if we're standing
-  // in it, otherwise walk to the closest stockpile tile.
-  deliverFood(villager) {
+  // Bring carried berries and wood to the stockpile: drop them off if we're
+  // standing in it, otherwise walk to the closest stockpile tile.
+  deliverGoods(villager) {
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
-      // We're there: add the berries to the stored food.
+      // We're there: add the berries to the stored food, and the wood to
+      // the stored wood. (The registry tells the UI and redraws the stacks.)
       this.storedFood += villager.carrying;
-      this.registry.set('storedFood', this.storedFood);  // the UI shows it
+      this.registry.set('storedFood', this.storedFood);
+      this.wood += villager.carryingWood;
+      this.registry.set('wood', this.wood);
       villager.carrying = 0;
+      villager.carryingWood = 0;
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
       return;
@@ -960,7 +1025,13 @@ class ColonyScene extends Phaser.Scene {
     }
 
     // Walk there. Show the marker on the stockpile tile we're heading to.
-    villager.task = 'Carrying berries';
+    if (villager.carrying > 0 && villager.carryingWood > 0) {
+      villager.task = 'Carrying berries and wood';
+    } else if (villager.carryingWood > 0) {
+      villager.task = 'Carrying wood';
+    } else {
+      villager.task = 'Carrying berries';
+    }
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -1026,6 +1097,57 @@ class ColonyScene extends Phaser.Scene {
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  }
+
+  // ----- STOCKPILE STACKS -----
+  // Work out what goes on each stockpile tile. Returns a list with one entry
+  // per tile: { type: 'food', amount: 10 }, or null for an empty tile.
+  // Each tile holds one stack of up to STACK_SIZE of one item. Food fills
+  // from the first tile forwards, wood from the last tile backwards. If
+  // there's more than fits, the last stack of that item just gets bigger.
+  stockpileStacks(food, wood, tileCount) {
+    let foodTiles = Math.ceil(food / STACK_SIZE);
+    let woodTiles = Math.ceil(wood / STACK_SIZE);
+    // Too many stacks for the tiles? Give each item at least one tile (if it
+    // has any), then share out the rest, food first.
+    if (foodTiles + woodTiles > tileCount) {
+      woodTiles = wood > 0 ? Math.max(1, Math.min(woodTiles, tileCount - foodTiles)) : 0;
+      foodTiles = tileCount - woodTiles;
+    }
+
+    const stacks = new Array(tileCount).fill(null);
+    // Fill "count" tiles with stacks adding up to "total". Every stack is
+    // full except the last one, which gets whatever is left (more than
+    // STACK_SIZE if it had to squeeze in).
+    const fill = (type, total, count, tileIndex) => {
+      let left = total;
+      for (let i = 0; i < count; i++) {
+        const amount = i === count - 1 ? left : STACK_SIZE;
+        stacks[tileIndex(i)] = { type: type, amount: amount };
+        left -= amount;
+      }
+    };
+    fill('food', food, foodTiles, (i) => i);                  // first, second, ...
+    fill('wood', wood, woodTiles, (i) => tileCount - 1 - i);  // last, one before, ...
+    return stacks;
+  }
+
+  // Draw the stacks: an item shape and a number on each tile that's used.
+  drawStockpile() {
+    const g = this.stockGraphics;
+    g.clear();
+    const tiles = this.stockpileTiles();
+    const stacks = this.stockpileStacks(this.storedFood, this.wood, tiles.length);
+    tiles.forEach((tile, i) => {
+      const stack = stacks[i];
+      const number = this.stockNumbers[i];
+      if (stack === null) {
+        number.setVisible(false);
+        return;
+      }
+      drawItemIcon(g, stack.type, this.tileCenter(tile.x), this.tileCenter(tile.y) - 2);
+      number.setText(stack.amount).setVisible(true);
+    });
   }
 
   // A list of every tile in the stockpile, like [{x: 39, y: 29}, ...].
@@ -1339,8 +1461,7 @@ class ColonyScene extends Phaser.Scene {
     if (this.isTile(job.x, job.y, JOBS[job.type].tile)) {
       if (job.type === 'chop') {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
-        this.wood += WOOD_PER_TREE;
-        this.registry.set('wood', this.wood);  // the UI scene shows the new total
+        villager.carryingWood += WOOD_PER_TREE; // ...and the villager carries the wood
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
         villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
@@ -1349,7 +1470,7 @@ class ColonyScene extends Phaser.Scene {
       this.drawMap();   // the map changed, so repaint it
     }
 
-    // What next? If they're carrying berries, that means the stockpile.
+    // What next? If they're carrying berries or wood, that means the stockpile.
     this.nextAction(villager);
   }
 
@@ -1470,9 +1591,15 @@ class UIScene extends Phaser.Scene {
       padding: { x: 6, y: 3 },
     };
 
+    // The counters have extra room on the left for an item icon, the same
+    // shape as the stacks in the stockpile.
+    const counterStyle = {
+      ...style, fontSize: '16px',
+      padding: { left: 28, right: 6, top: 3, bottom: 3 },
+    };
+
     // Wood counter, top-left. Starts with whatever the registry says.
-    const woodText = this.add.text(8, 8, 'Wood: ' + this.registry.get('wood'),
-      { ...style, fontSize: '16px' });
+    const woodText = this.add.text(8, 8, 'Wood: ' + this.registry.get('wood'), counterStyle);
 
     // Whenever the colony writes a new 'wood' number in the registry,
     // Phaser tells us, and we update the text.
@@ -1481,8 +1608,12 @@ class UIScene extends Phaser.Scene {
     });
 
     // Stored food counter, just below Wood. Works the same way.
-    const foodText = this.add.text(8, 36, 'Food: ' + this.registry.get('storedFood'),
-      { ...style, fontSize: '16px' });
+    const foodText = this.add.text(8, 36, 'Food: ' + this.registry.get('storedFood'), counterStyle);
+
+    // The icons, drawn on top of the counters' left side.
+    const icons = this.add.graphics();
+    drawItemIcon(icons, 'wood', 8 + 15, 8 + woodText.height / 2);
+    drawItemIcon(icons, 'food', 8 + 15, 36 + foodText.height / 2);
     this.registry.events.on('changedata-storedFood', (parent, value) => {
       foodText.setText('Food: ' + value);
     });
