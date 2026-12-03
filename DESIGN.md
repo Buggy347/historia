@@ -23,6 +23,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Each villager wanders on their own, pausing and then stepping one tile at a time. They never walk onto trees or off the edge of the map.
 - Clicking a villager shows their name and a white ring that follow them around. Clicking the grass hides them.
 
+**Step 2: send a villager to a tile** (done)
+
+- Left-click a villager to select them, then **right-click** a grass tile to send them there.
+- They find the shortest way around the trees and walk there a bit faster than when wandering.
+- A ring in the villager's color marks where they're going. It disappears when they arrive, and they go back to wandering.
+- Right-clicking a tree, or a spot that's walled in by trees, does nothing.
+- To test: select Ada, right-click far away behind some trees, and watch her walk around them. Then send Bram and Cora somewhere too. They all walk at the same time.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -34,7 +42,6 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **Send a villager somewhere.** Select a villager, click a tile, and they walk there, going around trees. (Suggested first, because almost everything else needs villagers to find their way.)
 - **Chop trees for wood.** Villagers cut down trees and a wood counter goes up.
 - **Hunger.** Each villager has a hunger bar that slowly drops.
 - **Bigger map with a movable camera.** Scroll around and zoom in and out.
