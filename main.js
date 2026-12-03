@@ -1,8 +1,9 @@
 // =====================================================================
-//  Historia - a tiny colony sim (step 1)
+//  Historia - a tiny colony sim
 //  A grass-and-trees map with three villagers who wander around.
 //  Left-click a villager to see their name.
-//  Then right-click a tile to send them there (they walk around trees).
+//  Then right-click grass to send them there (they walk around trees),
+//  or right-click a tree to have them chop it down for wood.
 // =====================================================================
 
 
@@ -16,6 +17,9 @@ const TREE_CHANCE = 0.12;  // 12% of tiles become trees
 
 const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
 const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
+
+const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
+const WOOD_PER_TREE = 5;      // wood you get from each tree
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
@@ -39,8 +43,21 @@ class ColonyScene extends Phaser.Scene {
 
   create() {
     this.map = this.makeMap();   // build the grid of 'grass' / 'tree'
+    // One "Graphics" object (a drawing pen) for the whole map. We keep it so
+    // we can wipe it and repaint the map when a tree is chopped down.
+    this.mapGraphics = this.add.graphics();
     this.drawMap();              // paint it on screen
     this.villagers = this.makeVillagers();
+
+    // The village's wood, and the text at the top-left that shows it.
+    this.wood = 0;
+    this.woodText = this.add.text(8, 8, 'Wood: 0', {
+      fontFamily: 'Arial',
+      fontSize: '16px',
+      color: '#ffffff',
+      backgroundColor: '#000000aa',
+      padding: { x: 6, y: 3 },
+    }).setDepth(20);
 
     // Things used to show who is selected (hidden until a click).
     this.selected = null;
@@ -65,13 +82,17 @@ class ColonyScene extends Phaser.Scene {
     // This runs on every mouse click anywhere in the game.
     // "objectsUnderPointer" is the list of clickable things under the mouse.
     this.input.on('pointerdown', (pointer, objectsUnderPointer) => {
-      // RIGHT-click: send the selected villager to the clicked tile.
+      // RIGHT-click: give the selected villager an order.
       if (pointer.rightButtonDown()) {
         if (this.selected) {
           // Turn the pixel position of the mouse into a tile position.
           const tileX = Math.floor(pointer.x / TILE_SIZE);
           const tileY = Math.floor(pointer.y / TILE_SIZE);
-          this.orderMove(this.selected, tileX, tileY);
+          if (this.isTree(tileX, tileY)) {
+            this.orderChop(this.selected, tileX, tileY);  // a tree: chop it
+          } else {
+            this.orderMove(this.selected, tileX, tileY);  // grass: walk there
+          }
         }
         return; // right-clicks never change the selection
       }
@@ -111,9 +132,11 @@ class ColonyScene extends Phaser.Scene {
     return map;
   }
 
-  // Paint every tile using one "Graphics" object (a drawing pen).
+  // Paint every tile. We wipe the old picture first (clear), so calling
+  // this again after a tree is chopped shows the map as it is now.
   drawMap() {
-    const g = this.add.graphics();
+    const g = this.mapGraphics;
+    g.clear();
 
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
@@ -146,6 +169,12 @@ class ColonyScene extends Phaser.Scene {
     return insideMap && this.map[y][x] === 'grass';
   }
 
+  // Is this tile inside the map and a tree?
+  isTree(x, y) {
+    const insideMap = x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT;
+    return insideMap && this.map[y][x] === 'tree';
+  }
+
   // Convert a tile coordinate to the pixel at the center of that tile.
   tileCenter(tileNumber) {
     return tileNumber * TILE_SIZE + TILE_SIZE / 2;
@@ -174,6 +203,14 @@ class ColonyScene extends Phaser.Scene {
         .setDepth(4)                 // under the villagers
         .setVisible(false);
 
+      // A small bar shown above a tree while this villager chops it.
+      // Its origin is its LEFT edge, so when we stretch it (scaleX from
+      // 0 to 1) it grows from left to right, like a loading bar.
+      const chopBar = this.add.rectangle(0, 0, 24, 4, 0xf5deb3)
+        .setOrigin(0, 0.5)
+        .setDepth(6)
+        .setVisible(false);
+
       // Everything we need to know about one villager:
       const villager = {
         name: info.name,
@@ -183,6 +220,9 @@ class ColonyScene extends Phaser.Scene {
         marker: marker,    // where they've been told to go
         path: [],          // tiles still to walk to reach an order (empty = no order)
         waitTimer: null,   // the pause between wander steps, so we can cancel it
+        chopTarget: null,  // the tree {x, y} to chop when the path ends (null = none)
+        chopBar: chopBar,  // the progress bar
+        chopTween: null,   // the bar's filling animation, so we can cancel a chop
       };
 
       // Make the circle clickable. LEFT-click selects this villager.
@@ -200,13 +240,28 @@ class ColonyScene extends Phaser.Scene {
   }
 
   // Each villager runs their own loop:
-  //   waitThenStep -> takeStep -> waitThenStep -> takeStep -> ...
-  // While following an order they skip the waiting and walk step after step.
+  //   waitThenStep -> takeStep -> nextAction -> waitThenStep -> takeStep -> ...
+  // After every step, nextAction() decides what to do next.
+
+  // "What should I do now?" - asked after every step and after an order.
+  nextAction(villager) {
+    if (villager.path.length > 0) {
+      // Still walking somewhere: take the next step right away.
+      this.takeStep(villager);
+    } else if (villager.chopTarget) {
+      // Arrived next to the tree we were sent to: start chopping.
+      this.startChopping(villager);
+    } else {
+      // Nothing to do: hide the marker, rest a moment, then wander.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+    }
+  }
 
   // Pause for a random 0.5 to 2 seconds, then take a step.
   waitThenStep(villager) {
     const waitTime = Phaser.Math.Between(500, 2000);
-    // We keep the timer so orderMove() can cancel the pause.
+    // We keep the timer so giveOrder() can cancel the pause.
     villager.waitTimer = this.time.delayedCall(waitTime, () => {
       villager.waitTimer = null;
       this.takeStep(villager);
@@ -247,43 +302,122 @@ class ColonyScene extends Phaser.Scene {
       x: this.tileCenter(villager.tileX),
       y: this.tileCenter(villager.tileY),
       duration: duration,
-      onComplete: () => {
-        if (villager.path.length > 0) {
-          // More of the path to walk: keep going without a pause.
-          this.takeStep(villager);
-        } else {
-          // No order left (or we just arrived): hide the marker
-          // and go back to pausing and wandering.
-          villager.marker.setVisible(false);
-          this.waitThenStep(villager);
-        }
-      },
+      onComplete: () => this.nextAction(villager),  // step done: what next?
     });
   }
 
-  // Tell a villager to walk to tile (x, y).
+
+  // ----- ORDERS -------------------------------------------------------
+
+  // Tell a villager to walk to grass tile (x, y).
   orderMove(villager, x, y) {
     const path = this.findPath(villager.tileX, villager.tileY, x, y);
 
-    // No way to get there (a tree, off the map, or walled in), or already
+    // No way to get there (off the map, or walled in), or already
     // standing there: ignore the order.
     if (path === null || path.length === 0) {
       return;
     }
+    this.giveOrder(villager, path, null, x, y);
+  }
 
-    // Save the route and show the marker on the destination.
+  // Tell a villager to chop down the tree at (treeX, treeY).
+  // You can't stand ON a tree, so we look for the closest grass tile
+  // NEXT TO the tree (above, below, left or right) and walk there.
+  orderChop(villager, treeX, treeY) {
+    let bestPath = null;
+    for (const d of DIRECTIONS) {
+      const path = this.findPath(villager.tileX, villager.tileY, treeX + d.dx, treeY + d.dy);
+      // Keep this path if it exists and is shorter than the best so far.
+      // (An empty path means they're already standing next to the tree.)
+      if (path !== null && (bestPath === null || path.length < bestPath.length)) {
+        bestPath = path;
+      }
+    }
+
+    // No way to reach any side of the tree: ignore the order.
+    if (bestPath === null) {
+      return;
+    }
+    this.giveOrder(villager, bestPath, { x: treeX, y: treeY }, treeX, treeY);
+  }
+
+  // Shared by both orders: remember the route (and the tree to chop, if any),
+  // put the marker on the target, and stop whatever the villager was doing.
+  giveOrder(villager, path, chopTarget, markerX, markerY) {
     villager.path = path;
-    villager.marker.setPosition(this.tileCenter(x), this.tileCenter(y));
+    villager.chopTarget = chopTarget;
+    villager.marker.setPosition(this.tileCenter(markerX), this.tileCenter(markerY));
     villager.marker.setVisible(true);
 
-    // If they're in the middle of a pause, cut it short and start walking now.
-    // (If they're in the middle of a step, that step finishes first, then
-    // takeStep() sees the new path and follows it.)
-    if (villager.waitTimer) {
+    if (villager.chopTween) {
+      // They were chopping: stop the chop (the tree stays), start the new order.
+      this.stopChopBar(villager);
+      this.nextAction(villager);
+    } else if (villager.waitTimer) {
+      // They were resting: cut the rest short and start the new order now.
       villager.waitTimer.remove();
       villager.waitTimer = null;
-      this.takeStep(villager);
+      this.nextAction(villager);
     }
+    // Otherwise they're mid-step. That step finishes first (under half a
+    // second), and then nextAction() picks up the new order by itself.
+  }
+
+
+  // ----- CHOPPING -----------------------------------------------------
+
+  // Start chopping the villager's target tree: show the bar and fill it up.
+  startChopping(villager) {
+    const tree = villager.chopTarget;
+
+    // Someone else may have chopped this tree already. Then just carry on.
+    if (!this.isTree(tree.x, tree.y)) {
+      villager.chopTarget = null;
+      this.nextAction(villager);
+      return;
+    }
+
+    // Put the empty bar just above the tree.
+    const bar = villager.chopBar;
+    bar.setPosition(this.tileCenter(tree.x) - 12, tree.y * TILE_SIZE - 3);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    // Fill the bar over CHOP_TIME. When it's full, the tree comes down.
+    villager.chopTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      duration: CHOP_TIME,
+      onComplete: () => this.finishChopping(villager),
+    });
+  }
+
+  // The bar is full: the tree comes down and the village gets wood.
+  finishChopping(villager) {
+    villager.chopTween = null;   // the animation has already finished
+    this.stopChopBar(villager);
+    const tree = villager.chopTarget;
+    villager.chopTarget = null;
+
+    // Only if it's still a tree (two villagers might have chopped the same one).
+    if (this.isTree(tree.x, tree.y)) {
+      this.map[tree.y][tree.x] = 'grass';  // the tile becomes grass...
+      this.drawMap();                       // ...so repaint the map
+      this.wood += WOOD_PER_TREE;
+      this.woodText.setText('Wood: ' + this.wood);
+    }
+
+    this.nextAction(villager);  // nothing left to do: rest, then wander
+  }
+
+  // Stop the chopping animation and hide the bar.
+  stopChopBar(villager) {
+    if (villager.chopTween) {
+      villager.chopTween.stop();
+      villager.chopTween = null;
+    }
+    villager.chopBar.setVisible(false);
   }
 
 

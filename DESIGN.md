@@ -31,6 +31,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Right-clicking a tree, or a spot that's walled in by trees, does nothing.
 - To test: select Ada, right-click far away behind some trees, and watch her walk around them. Then send Bram and Cora somewhere too. They all walk at the same time.
 
+**Step 3: chop trees for wood** (done)
+
+- Left-click a villager, then **right-click a tree**. They walk to the closest side of the tree and start chopping.
+- A small bar above the tree fills up over 3 seconds. Then the tree disappears (it becomes grass) and **Wood** at the top-left goes up by 5.
+- A ring in the villager's color marks the tree they're chopping. Afterwards they go back to wandering.
+- Giving a new order while they're chopping stops the chop, and the tree stays.
+- If two villagers chop the same tree, you only get the wood once.
+- To test: select Ada, right-click a tree, and watch Wood go from 0 to 5. Then right-click another tree and, while she's chopping, right-click some grass. She should stop and walk away, leaving the tree standing.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -42,7 +51,6 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **Chop trees for wood.** Villagers cut down trees and a wood counter goes up.
 - **Hunger.** Each villager has a hunger bar that slowly drops.
 - **Bigger map with a movable camera.** Scroll around and zoom in and out.
 
