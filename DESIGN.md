@@ -119,6 +119,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The villager panel shows how many are waiting, for example "Harvesting +2".
 - To test: select a villager, hold Shift and right-click three bushes. Watch the numbered rings, then watch them harvest each one in order and deliver 15 food at the end. Then queue a few more and Shift + right-click one of the rings: it disappears and the others renumber.
 
+**Step 13: number keys to find villagers** (done; quality of life)
+
+- Press **1**, **2** or **3** to select Ada, Bram or Cora. The camera smoothly slides over to them, the same as clicking their row in the panel.
+- The panel rows now show the number in front of each name ("1 Ada", "2 Bram", "3 Cora"), so you can see which key is whose.
+- The controls reminder (bottom-left) is now two lines and mentions the number keys.
+- If more villagers are added later, keys 4 to 9 work for them automatically.
+- To test: move the camera far away from everyone, then press 1, 2 and 3 in turn. Each time the camera should slide to that villager and their name, ring and food bar appear. Press 2, then right-click somewhere, and Bram should go there.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -132,8 +140,8 @@ The next feature hasn't been picked yet. Ideas:
 **First: quality of life (small steps that make the game nicer to play)**
 - Villager panel with status, and camera pan/follow: done (step 10).
 - Pause and speed controls: done (step 11).
-- **Number keys 1/2/3** to select a villager and jump the camera to them.
 - Queue of orders (Shift + right-click): done (step 12).
+- Number keys 1/2/3 to select a villager and jump the camera to them: done (step 13).
 - **Hover info**: point at a tile to see what it is (for example "Berry bush (regrowing)").
 
 **Later (the big goals, after the quality-of-life steps):**

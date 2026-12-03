@@ -167,6 +167,18 @@ class ColonyScene extends Phaser.Scene {
     // each time the key is pressed.
     this.cursors.space.on('down', () => this.togglePause());
 
+    // Number keys 1, 2, 3: select that villager and slide the camera to
+    // them, just like clicking their row in the panel. Key 1 is the first
+    // villager in the list, key 2 the second, and so on.
+    const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+    this.villagers.forEach((villager, i) => {
+      if (i >= numberKeys.length) return;   // only 9 number keys
+      this.input.keyboard.addKey(numberKeys[i]).on('down', () => {
+        this.select(villager);
+        this.panTo(villager);
+      });
+    });
+
     // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
     // positive when you roll it toward you (zoom out), negative away (zoom in).
     this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
@@ -1163,7 +1175,9 @@ class UIScene extends Phaser.Scene {
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
-      'Arrows / WASD: camera   Wheel: zoom   Left-click: select   Right-click: order   Shift+Right-click: queue   Space: pause',
+      // "\n" starts a new line, so the hint fits in two lines.
+      'Arrows / WASD: camera   Wheel: zoom   1/2/3: find villager   Space: pause\n' +
+      'Left-click: select   Right-click: order   Shift+Right-click: queue',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
 
@@ -1270,7 +1284,9 @@ class UIScene extends Phaser.Scene {
 
     // Color dot and name.
     this.add.circle(x + 14, y + 20, 7, villager.color).setStrokeStyle(1, 0x222222);
-    this.add.text(x + 28, y + 3, villager.name,
+    // The name starts with the number key that picks this villager ("1 Ada").
+    const index = this.colony.villagers.indexOf(villager);
+    this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
       { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
 
     // What they're doing (filled in by update()).
