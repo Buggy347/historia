@@ -99,6 +99,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Clicks on the panel never give orders or deselect on the map underneath.
 - To test: click each row and watch the camera slide to them. Click Follow on someone, give them an order far away, and watch the camera follow. Press an arrow key and the camera unlocks.
 
+**Step 11: pause and speed controls** (done; quality of life)
+
+- Four buttons at the **top-center: Pause, 1×, 2×, 3×**. The current speed is highlighted in yellow.
+- **Space** pauses, and pressing it again resumes at the speed you had before.
+- **While paused**, a "PAUSED" sign shows and the world freezes: villagers, hunger, jobs and berry regrowth all stop. The camera, selecting, the panel and giving orders still work, and orders are carried out when you resume.
+- **At 2× or 3×**, everything in the world runs that much faster (walking, jobs, hunger, regrowth). The camera stays at normal speed.
+- To test: press Space and check everything stops. Give an order while paused, then press Space again and watch it happen. Try 3× and watch the food bars drop three times as fast.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -111,7 +119,10 @@ The next feature hasn't been picked yet. Ideas:
 
 **First: quality of life (small steps that make the game nicer to play)**
 - Villager panel with status, and camera pan/follow: done (step 10).
-- Add more ideas here.
+- Pause and speed controls: done (step 11).
+- **Number keys 1/2/3** to select a villager and jump the camera to them.
+- **A queue of orders**: hold Shift while right-clicking to line up several jobs for one villager.
+- **Hover info**: point at a tile to see what it is (for example "Berry bush (regrowing)").
 
 **Later (the big goals, after the quality-of-life steps):**
 - A start screen where you choose the place and era.

@@ -142,6 +142,11 @@ class ColonyScene extends Phaser.Scene {
     this.storedFood = 0;
     this.registry.set('storedFood', this.storedFood);
 
+    // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
+    // lastSpeed remembers the speed to go back to when you unpause.
+    this.lastSpeed = 1;
+    this.setSpeed(1);
+
     // Start the UI scene: a see-through layer on top of the game for
     // things that stay put on screen (the counters, the controls help).
     this.scene.launch('UI');
@@ -156,6 +161,11 @@ class ColonyScene extends Phaser.Scene {
     // Keyboard: the arrow keys, plus W A S D.
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+
+    // Space bar: pause, or resume if already paused. ("cursors" from
+    // createCursorKeys() includes the space bar too.) 'down' runs once
+    // each time the key is pressed.
+    this.cursors.space.on('down', () => this.togglePause());
 
     // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
     // positive when you roll it toward you (zoom out), negative away (zoom in).
@@ -204,7 +214,7 @@ class ColonyScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer, objectsUnderPointer) => {
       // Clicks on the villager panel (top-right) are handled by the UI
       // scene. Ignore them here, so they don't also deselect or give orders.
-      if (this.scene.get('UI').isOverPanel(pointer.x, pointer.y)) {
+      if (this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
         return;
       }
 
@@ -243,7 +253,9 @@ class ColonyScene extends Phaser.Scene {
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
     for (const villager of this.villagers) {
-      villager.food -= (delta / HUNGER_DRAIN_TIME) * 100;
+      // (Multiplied by the game speed: no hunger while paused, and faster
+      // hunger at 2x or 3x.)
+      villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100;
       if (villager.food < 0) {
         villager.food = 0;   // can't go below empty
       }
@@ -308,6 +320,32 @@ class ColonyScene extends Phaser.Scene {
     if (this.cursors.up.isDown || this.wasd.W.isDown)    { cam.scrollY -= distance; }
     if (this.cursors.down.isDown || this.wasd.S.isDown)  { cam.scrollY += distance; }
     // (The camera's bounds stop it from going past the map edges.)
+  }
+
+  // ----- GAME SPEED -----
+
+  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
+  // Phaser has a "timeScale" for its timers (this.time: rests, berry
+  // regrowth) and its animations (this.tweens: walking, work bars).
+  // Setting both to 2 makes everything happen twice as fast, and 0 freezes
+  // it all. The camera doesn't use either, so it keeps working while paused.
+  setSpeed(speed) {
+    this.speed = speed;
+    if (speed > 0) {
+      this.lastSpeed = speed;   // remember it for unpausing
+    }
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    this.registry.set('speed', speed);   // the UI highlights the right button
+  }
+
+  // Space bar: pause, or go back to the speed we had before pausing.
+  togglePause() {
+    if (this.speed === 0) {
+      this.setSpeed(this.lastSpeed);
+    } else {
+      this.setSpeed(0);
+    }
   }
 
   // Smoothly slide the camera over to a villager (used by the panel).
@@ -967,11 +1005,70 @@ class UIScene extends Phaser.Scene {
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
-      'Arrows / WASD: move camera   Wheel: zoom   Left-click: select   Right-click: order',
+      'Arrows / WASD: move camera   Wheel: zoom   Left-click: select   Right-click: order   Space: pause',
       { ...style, fontSize: '12px' })
       .setOrigin(0, 1);   // anchor at its bottom-left corner
 
+    // Rectangles on screen that belong to the UI (the panel, the speed
+    // buttons). Clicks inside them are ignored by the map. See isOverUI().
+    this.uiAreas = [];
+
     this.makeVillagerPanel();
+    this.makeSpeedControls();
+  }
+
+  // ----- SPEED CONTROLS (top-center) ----------------------------------
+  // Four buttons: Pause, 1x, 2x, 3x. The current one is yellow.
+  makeSpeedControls() {
+    const choices = [
+      { label: 'Pause', speed: 0 },
+      { label: '1×', speed: 1 },
+      { label: '2×', speed: 2 },
+      { label: '3×', speed: 3 },
+    ];
+    const buttonStyle = {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
+      backgroundColor: '#444444', padding: { x: 8, y: 4 },
+    };
+
+    // Make the buttons in a row first, then center the whole row.
+    let x = 0;
+    const y = 8;
+    this.speedButtons = choices.map((choice) => {
+      const button = this.add.text(x, y, choice.label, buttonStyle)
+        .setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.colony.setSpeed(choice.speed));
+      x += button.width + 4;   // the next button goes to the right of this one
+      return { button: button, speed: choice.speed };
+    });
+    const rowWidth = x - 4;
+    const startX = VIEW_WIDTH / 2 - rowWidth / 2;   // centered on screen
+    for (const b of this.speedButtons) {
+      b.button.x += startX;
+    }
+    this.uiAreas.push({ x: startX, y: y, width: rowWidth, height: this.speedButtons[0].button.height });
+
+    // A big "PAUSED" sign just below the buttons, shown only while paused.
+    this.pausedText = this.add.text(VIEW_WIDTH / 2, y + 34, 'PAUSED   (Space to resume)', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#f1c40f', fontStyle: 'bold',
+      backgroundColor: '#000000aa', padding: { x: 10, y: 4 },
+    }).setOrigin(0.5, 0);   // anchor at its top-center
+
+    // Whenever the colony changes the speed, update the buttons and sign.
+    this.registry.events.on('changedata-speed', (parent, value) => this.showSpeed(value));
+    this.showSpeed(this.registry.get('speed'));
+  }
+
+  // Highlight the button for the current speed, and show/hide "PAUSED".
+  showSpeed(speed) {
+    for (const b of this.speedButtons) {
+      if (b.speed === speed) {
+        b.button.setBackgroundColor('#f1c40f').setColor('#000000');   // yellow
+      } else {
+        b.button.setBackgroundColor('#444444').setColor('#ffffff');   // gray
+      }
+    }
+    this.pausedText.setVisible(speed === 0);
   }
 
   // ----- VILLAGER PANEL (top-right) -----------------------------------
@@ -988,6 +1085,7 @@ class UIScene extends Phaser.Scene {
     const y = 8;                        // 8 pixels from the top
     // Remember where the panel is, so clicks on it can be ignored by the map.
     this.panel = { x: x, y: y, width: width, height: villagers.length * rowHeight + 4 };
+    this.uiAreas.push(this.panel);
 
     // Dark see-through background. Making it interactive means clicks on
     // the panel "land" here instead of falling through to the map.
@@ -1041,13 +1139,18 @@ class UIScene extends Phaser.Scene {
     return { villager, background, status, foodBar, followButton };
   }
 
-  // Is the screen position (x, y) on top of the villager panel?
-  isOverPanel(x, y) {
-    if (!this.panel) {
-      return false;   // the panel hasn't been made yet
+  // Is the screen position (x, y) on top of any UI (the villager panel or
+  // the speed buttons)? The map uses this to ignore clicks on the UI.
+  isOverUI(x, y) {
+    if (!this.uiAreas) {
+      return false;   // the UI hasn't been made yet
     }
-    const p = this.panel;
-    return x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height;
+    for (const a of this.uiAreas) {
+      if (x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // Every frame: refresh each row with the villager's latest state.
