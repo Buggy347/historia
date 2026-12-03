@@ -136,7 +136,20 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The label and outline hide over the panel and speed buttons, and when the mouse leaves the game.
 - To test: move the mouse over a tree, a bush with berries, a picked bush, grass and the stockpile, and check each label. Hover over a villager while they walk around. Move the mouse onto the panel and the label should disappear.
 
-**How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
+**Step 15: start screen with place and era** (done; first big goal)
+
+- The game now opens on a **start screen**: the title "HISTORIA", a row of **Place** buttons and a row of **Era** buttons. The chosen ones are yellow. Click **Start** to found the village.
+- **Places** change the land:
+  - **England**: green fields and woods (12% trees, 4% berry bushes, the same as before).
+  - **Egypt**: sand, with few trees (3%) and few berry bushes (2%), so wood and food are scarce.
+  - **Japan**: thick, dark green forests (20% trees, 4% bushes): lots of wood, but harder to walk around.
+- **Eras**: Ancient (500 BC), Medieval (1200 AD), Early modern (1600 AD). For now the era is only shown. The calendar and historical events will use it later.
+- During play, the choice is shown under Wood and Food, for example "Egypt · Ancient (500 BC)".
+- Hover info says "Sand" instead of "Grass" in Egypt.
+- To start a new game with a different choice, reload the page.
+- To test: pick Egypt and Ancient, click Start, and check the land is sandy with few trees and the label says "Egypt · Ancient (500 BC)". Reload, then try Japan (lots of dark trees) and England (like before). Check that orders, harvesting and eating still work.
+
+**How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
 
@@ -154,7 +167,7 @@ The next feature hasn't been picked yet. Ideas:
 - Hover info (point at a tile to see what it is): done (step 14).
 
 **Later (the big goals, after the quality-of-life steps):**
-- A start screen where you choose the place and era.
+- A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
 - A calendar with days, seasons and years.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose.
 

@@ -1,5 +1,6 @@
 // =====================================================================
 //  Historia - a tiny colony sim
+//  It opens on a start screen where you pick a place and an era.
 //  A map of grass, trees and berry bushes with three villagers.
 //  Arrow keys or WASD move the camera; the mouse wheel zooms.
 //  Left-click a villager to see their name and food bar. Then:
@@ -27,8 +28,39 @@ const VIEW_HEIGHT = 576;
 const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
 const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
-const TREE_CHANCE = 0.12;  // 12% of tiles become trees
-const BUSH_CHANCE = 0.04;  // 4% of tiles become berry bushes
+
+// The places you can found your village in, chosen on the start screen.
+// Each place has its own land:
+//   groundName:   what the open ground is called (shown by hover info)
+//   groundColors: two shades, in a checkerboard so you can see the tiles
+//   leafColor:    the color of tree tops
+//   treeChance / bushChance: how much of the land is trees / berry bushes
+//                            (0.12 = 12% of tiles)
+const PLACES = {
+  england: {
+    name: 'England', description: 'Green fields and woods',
+    groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
+    treeChance: 0.12, bushChance: 0.04,
+  },
+  egypt: {
+    name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
+    groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
+    treeChance: 0.03, bushChance: 0.02,
+  },
+  japan: {
+    name: 'Japan', description: 'Thick forests: lots of wood, hard to get around',
+    groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
+    treeChance: 0.20, bushChance: 0.04,
+  },
+};
+
+// The eras you can choose. For now the era is only shown on screen; later
+// the calendar and historical events will use it.
+const ERAS = {
+  ancient:     { name: 'Ancient',      year: '500 BC' },
+  medieval:    { name: 'Medieval',     year: '1200 AD' },
+  earlyModern: { name: 'Early modern', year: '1600 AD' },
+};
 
 const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
 const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
@@ -95,7 +127,115 @@ const VILLAGERS = [
 
 
 // ---------------------------------------------------------------------
-//  THE SCENE - Phaser calls create() once, then update() every frame
+//  THE START SCREEN - choose a place and an era, then click Start
+// ---------------------------------------------------------------------
+class StartScene extends Phaser.Scene {
+
+  constructor() {
+    super('Start');
+  }
+
+  create() {
+    // What's chosen right now. These are keys of PLACES and ERAS.
+    this.chosenPlace = 'england';
+    this.chosenEra = 'medieval';
+
+    const centerX = VIEW_WIDTH / 2;
+
+    // Title and subtitle.
+    this.add.text(centerX, 80, 'HISTORIA', {
+      fontFamily: 'Georgia', fontSize: '56px', color: '#f1c40f', fontStyle: 'bold',
+    }).setOrigin(0.5);
+    this.add.text(centerX, 135, 'Found your village', {
+      fontFamily: 'Georgia', fontSize: '22px', color: '#cccccc',
+    }).setOrigin(0.5);
+
+    // A row of buttons for the place, and the chosen place's description.
+    this.add.text(centerX, 200, 'Place', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
+    }).setOrigin(0.5);
+    this.placeButtons = this.makeButtonRow(PLACES, 235, (key) => {
+      this.chosenPlace = key;
+      this.showChoices();
+    });
+    this.placeDescription = this.add.text(centerX, 280, '', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
+    }).setOrigin(0.5);
+
+    // A row of buttons for the era. The label shows the starting year.
+    this.add.text(centerX, 330, 'Era', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
+    }).setOrigin(0.5);
+    this.eraButtons = this.makeButtonRow(ERAS, 365, (key) => {
+      this.chosenEra = key;
+      this.showChoices();
+    });
+
+    // The Start button. It saves the choice in the registry (the shared
+    // notebook every scene can read) and switches to the colony.
+    const startButton = this.add.text(centerX, 460, 'Start', {
+      fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
+      backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    startButton.on('pointerdown', () => {
+      this.registry.set('place', this.chosenPlace);
+      this.registry.set('era', this.chosenEra);
+      // scene.start closes this scene and starts the colony.
+      this.scene.start('Colony');
+    });
+
+    this.showChoices();
+  }
+
+  // Make a centered row of buttons, one for each entry in "options" (PLACES
+  // or ERAS). Clicking one calls onChoose with its key ('egypt', 'ancient'...).
+  makeButtonRow(options, y, onChoose) {
+    const buttonStyle = {
+      fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',
+      backgroundColor: '#444444', padding: { x: 12, y: 6 },
+    };
+    // Make the buttons in a row first, then center the whole row
+    // (the same trick as the speed buttons).
+    let x = 0;
+    const buttons = Object.keys(options).map((key) => {
+      const option = options[key];
+      // Eras show their year too: "Medieval (1200 AD)".
+      const label = option.year ? option.name + ' (' + option.year + ')' : option.name;
+      const button = this.add.text(x, y, label, buttonStyle)
+        .setOrigin(0, 0.5)
+        .setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => onChoose(key));
+      x += button.width + 10;
+      return { key: key, button: button };
+    });
+    const startX = VIEW_WIDTH / 2 - (x - 10) / 2;
+    for (const b of buttons) {
+      b.button.x += startX;
+    }
+    return buttons;
+  }
+
+  // Color the chosen buttons yellow and the rest gray, and show the
+  // description of the chosen place.
+  showChoices() {
+    const paint = (buttons, chosenKey) => {
+      for (const b of buttons) {
+        if (b.key === chosenKey) {
+          b.button.setBackgroundColor('#f1c40f').setColor('#000000');
+        } else {
+          b.button.setBackgroundColor('#444444').setColor('#ffffff');
+        }
+      }
+    };
+    paint(this.placeButtons, this.chosenPlace);
+    paint(this.eraButtons, this.chosenEra);
+    this.placeDescription.setText(PLACES[this.chosenPlace].description);
+  }
+}
+
+
+// ---------------------------------------------------------------------
+//  THE COLONY - Phaser calls create() once, then update() every frame
 // ---------------------------------------------------------------------
 class ColonyScene extends Phaser.Scene {
 
@@ -104,6 +244,10 @@ class ColonyScene extends Phaser.Scene {
   }
 
   create() {
+    // The place chosen on the start screen. It decides what the land looks
+    // like. (If there's no choice, for example while testing, use England.)
+    this.place = PLACES[this.registry.get('place')] || PLACES.england;
+
     // Where the food stockpile is: its top-left tile and its size, in the
     // middle of the map. (We need this before making the map, so the map
     // can keep this area clear of trees and bushes.)
@@ -409,15 +553,19 @@ class ColonyScene extends Phaser.Scene {
     for (let y = 0; y < MAP_HEIGHT; y++) {
       const row = [];
       for (let x = 0; x < MAP_WIDTH; x++) {
-        // Math.random() gives a number from 0 to 1. Below 0.12 is a tree
-        // (12%), from 0.12 to 0.16 is a bush (4%), the rest is grass.
-        // The stockpile area is always grass, so villagers can walk on it.
+        // Math.random() gives a number from 0 to 1. In England, below 0.12
+        // is a tree (12%), from 0.12 to 0.16 is a bush (4%), the rest is
+        // open ground. Other places have other chances (see PLACES).
+        // 'grass' means open ground you can walk on, even if it's sand.
+        // The stockpile area is always open, so villagers can walk on it.
         const roll = Math.random();
+        const treeChance = this.place.treeChance;
+        const bushChance = this.place.bushChance;
         if (this.isInStockpile(x, y)) {
           row.push('grass');
-        } else if (roll < TREE_CHANCE) {
+        } else if (roll < treeChance) {
           row.push('tree');
-        } else if (roll < TREE_CHANCE + BUSH_CHANCE) {
+        } else if (roll < treeChance + bushChance) {
           row.push('bush');
         } else {
           row.push('grass');
@@ -442,17 +590,18 @@ class ColonyScene extends Phaser.Scene {
         const cx = px + TILE_SIZE / 2;   // center of the tile
         const cy = py + TILE_SIZE / 2;
 
-        // Grass under everything. Two slightly different greens in a
-        // checkerboard so you can see the individual tiles.
-        const grassColor = (x + y) % 2 === 0 ? 0x5fa84f : 0x58a048;
-        g.fillStyle(grassColor);
+        // Ground under everything (grass or sand, depending on the place).
+        // Two slightly different shades in a checkerboard so you can see
+        // the individual tiles.
+        const colors = this.place.groundColors;
+        g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
         g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 
         if (this.map[y][x] === 'tree') {
           // Trees: a brown trunk with a dark green round top.
           g.fillStyle(0x6b4226);           // brown
           g.fillRect(cx - 3, cy, 6, 12);
-          g.fillStyle(0x2e6b2e);           // dark green
+          g.fillStyle(this.place.leafColor);   // green, shade depends on the place
           g.fillCircle(cx, cy - 2, 11);
         } else if (this.map[y][x] === 'bush') {
           // Berry bushes: a low, round green bush with red berries.
@@ -513,7 +662,7 @@ class ColonyScene extends Phaser.Scene {
       return 'Stockpile (Food: ' + this.registry.get('storedFood') + ')';
     }
     const names = {
-      grass: 'Grass',
+      grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
       tree: 'Tree',
       bush: 'Berry bush',
       emptyBush: 'Berry bush (regrowing)',
@@ -1199,6 +1348,12 @@ class UIScene extends Phaser.Scene {
       foodText.setText('Food: ' + value);
     });
 
+    // Where and when the village is, under Food (from the start screen).
+    const place = PLACES[this.registry.get('place')] || PLACES.england;
+    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    this.add.text(8, 64, place.name + ' · ' + era.name + ' (' + era.year + ')',
+      { ...style, fontSize: '14px' });
+
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
       // "\n" starts a new line, so the hint fits in two lines.
@@ -1465,7 +1620,7 @@ new Phaser.Game({
   width: VIEW_WIDTH,                   // the game window: 800 x 576 pixels
   height: VIEW_HEIGHT,
   backgroundColor: '#000000',
-  // Both scenes. The first one (the colony) starts by itself, and it
-  // launches the UI scene on top.
-  scene: [ColonyScene, UIScene],
+  // All the scenes. Only the first one (the start screen) starts by itself.
+  // Its Start button starts the colony, which launches the UI on top.
+  scene: [StartScene, ColonyScene, UIScene],
 });
