@@ -1,0 +1,11 @@
+# Files Git should ignore (not save in snapshots)
+
+# Windows / OneDrive system files
+Thumbs.db
+desktop.ini
+
+# Mac system files
+.DS_Store
+
+# Downloaded code libraries (if we ever use npm)
+node_modules/
