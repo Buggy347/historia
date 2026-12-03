@@ -144,10 +144,20 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
   - **Egypt**: sand, with few trees (3%) and few berry bushes (2%), so wood and food are scarce.
   - **Japan**: thick, dark green forests (20% trees, 4% bushes): lots of wood, but harder to walk around.
 - **Eras**: Ancient (500 BC), Medieval (1200 AD), Early modern (1600 AD). For now the era is only shown. The calendar and historical events will use it later.
-- During play, the choice is shown under Wood and Food, for example "Egypt · Ancient (500 BC)".
+- During play, the choice is shown under Wood and Food, for example "Egypt · Ancient". (Since step 16, the year is shown in the calendar below it.)
 - Hover info says "Sand" instead of "Grass" in Egypt.
 - To start a new game with a different choice, reload the page.
-- To test: pick Egypt and Ancient, click Start, and check the land is sandy with few trees and the label says "Egypt · Ancient (500 BC)". Reload, then try Japan (lots of dark trees) and England (like before). Check that orders, harvesting and eating still work.
+- To test: pick Egypt and Ancient, click Start, and check the land is sandy with few trees and the label says "Egypt · Ancient". Reload, then try Japan (lots of dark trees) and England (like before). Check that orders, harvesting and eating still work.
+
+**Step 16: calendar** (done)
+
+- A **date** in the top-left, under the place and era, for example **"Spring, Day 3, 1200 AD"**.
+- **One day lasts 1 minute** at normal speed. Each season has **10 days**, so a season lasts 10 minutes and a year 40 minutes. The seasons go Spring, Summer, Autumn, Winter, and then a new year starts.
+- The village is founded on **Spring, Day 1** of the era's starting year: 500 BC, 1200 AD or 1600 AD.
+- Years BC count down (500 BC, 499 BC…), and after 1 BC comes 1 AD (there was no year 0).
+- Time follows the game speed: the calendar stops while paused and runs 2 or 3 times as fast at 2× and 3×.
+- For now the seasons are **only shown**. They will get real effects later (for example berries not growing in winter).
+- To test: start a game and watch the date go from Day 1 to Day 2 after a minute. Press 3× and a day passes every 20 seconds. Pause and the date stops. (To see seasons change quickly, make `DAY_LENGTH` smaller at the top of `main.js`, for example 2000 for 2-second days.)
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
@@ -168,7 +178,8 @@ The next feature hasn't been picked yet. Ideas:
 
 **Later (the big goals, after the quality-of-life steps):**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
-- A calendar with days, seasons and years.
+- A calendar with days, seasons and years: done (step 16). Seasons are only shown for now.
+- Seasons that matter, for example no berries regrowing in winter, so food must be stored ahead.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose.
 
 ## Rules for working on this game

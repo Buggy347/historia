@@ -54,13 +54,30 @@ const PLACES = {
   },
 };
 
-// The eras you can choose. For now the era is only shown on screen; later
-// the calendar and historical events will use it.
+// The eras you can choose. startYear is the year the village is founded,
+// where the calendar starts. Years BC are written as negative numbers
+// (-500 means 500 BC), which makes counting forward easy. Later the
+// historical events will use the era too.
 const ERAS = {
-  ancient:     { name: 'Ancient',      year: '500 BC' },
-  medieval:    { name: 'Medieval',     year: '1200 AD' },
-  earlyModern: { name: 'Early modern', year: '1600 AD' },
+  ancient:     { name: 'Ancient',      startYear: -500 },
+  medieval:    { name: 'Medieval',     startYear: 1200 },
+  earlyModern: { name: 'Early modern', startYear: 1600 },
 };
+
+// ----- CALENDAR -----
+const DAY_LENGTH = 60000;     // ms: one game day lasts 1 minute (at 1× speed)
+const DAYS_PER_SEASON = 10;   // so a season is 10 minutes, and a year 40
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+
+// Turn a year number into text: 1200 -> "1200 AD", -500 -> "500 BC".
+function formatYear(year) {
+  return year < 0 ? (-year) + ' BC' : year + ' AD';
+}
+
+// The year after this one. There was no year 0: 1 BC was followed by 1 AD.
+function nextYear(year) {
+  return year === -1 ? 1 : year + 1;
+}
 
 const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
 const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
@@ -200,7 +217,9 @@ class StartScene extends Phaser.Scene {
     const buttons = Object.keys(options).map((key) => {
       const option = options[key];
       // Eras show their year too: "Medieval (1200 AD)".
-      const label = option.year ? option.name + ' (' + option.year + ')' : option.name;
+      const label = option.startYear !== undefined
+        ? option.name + ' (' + formatYear(option.startYear) + ')'
+        : option.name;
       const button = this.add.text(x, y, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -285,6 +304,13 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('wood', this.wood);
     this.storedFood = 0;
     this.registry.set('storedFood', this.storedFood);
+
+    // The calendar. The village is founded on day 1 of spring, in the
+    // starting year of the chosen era. "timeToday" counts how much of the
+    // current day has passed, in ms. The UI shows the date (see dateText).
+    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    this.calendar = { day: 1, season: 0, year: era.startYear, timeToday: 0 };
+    this.registry.set('date', this.dateText());
 
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.
@@ -417,6 +443,14 @@ class ColonyScene extends Phaser.Scene {
   update(time, delta) {
     this.moveCamera(delta);
 
+    // Time passes on the calendar, at the game speed (stopped while paused).
+    // Once a full day has gone by, it's the next day.
+    this.calendar.timeToday += delta * this.speed;
+    while (this.calendar.timeToday >= DAY_LENGTH) {
+      this.calendar.timeToday -= DAY_LENGTH;
+      this.nextDay();
+    }
+
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
     for (const villager of this.villagers) {
@@ -504,6 +538,29 @@ class ColonyScene extends Phaser.Scene {
     this.time.timeScale = speed;
     this.tweens.timeScale = speed;
     this.registry.set('speed', speed);   // the UI highlights the right button
+  }
+
+  // ----- CALENDAR -----
+  // Move the calendar on by one day. After the last day of a season comes
+  // day 1 of the next season, and after winter comes spring of a new year.
+  nextDay() {
+    const c = this.calendar;
+    c.day += 1;
+    if (c.day > DAYS_PER_SEASON) {
+      c.day = 1;
+      c.season += 1;
+      if (c.season >= SEASONS.length) {
+        c.season = 0;                // back to spring...
+        c.year = nextYear(c.year);   // ...of the next year
+      }
+    }
+    this.registry.set('date', this.dateText());   // the UI shows it
+  }
+
+  // The date as text, for example "Spring, Day 3, 1200 AD".
+  dateText() {
+    const c = this.calendar;
+    return SEASONS[c.season] + ', Day ' + c.day + ', ' + formatYear(c.year);
   }
 
   // Space bar: pause, or go back to the speed we had before pausing.
@@ -1351,8 +1408,16 @@ class UIScene extends Phaser.Scene {
     // Where and when the village is, under Food (from the start screen).
     const place = PLACES[this.registry.get('place')] || PLACES.england;
     const era = ERAS[this.registry.get('era')] || ERAS.medieval;
-    this.add.text(8, 64, place.name + ' · ' + era.name + ' (' + era.year + ')',
+    this.add.text(8, 64, place.name + ' · ' + era.name,
       { ...style, fontSize: '14px' });
+
+    // The calendar date, just below. The colony writes a new 'date' in the
+    // registry each new day, and we show it.
+    const dateText = this.add.text(8, 90, this.registry.get('date'),
+      { ...style, fontSize: '14px' });
+    this.registry.events.on('changedata-date', (parent, value) => {
+      dateText.setText(value);
+    });
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
