@@ -49,6 +49,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Select a villager to see their **food bar** just below them: green when fed, yellow when getting hungry, red when nearly starving.
 - **Right-click a bush** with a villager selected. They walk next to it, eat for 2 seconds (a bar fills above the bush), the bush disappears, and their food bar is full again.
 - Nothing bad happens at empty yet, and villagers don't eat on their own yet. (Eaten bushes grow their berries back: see step 6.)
+- *Changed in step 7: right-clicking a bush now harvests it for the stockpile instead of eating it.*
 - To test: select a villager and watch their food bar shrink slowly. Then right-click a bush and watch the bar jump back to full when they finish eating.
 
 **Step 5: bigger map with a camera** (done)
@@ -56,7 +57,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The map is now **80 × 60 tiles** (it was 25 × 18). The game window shows one part of it at a time, like a camera.
 - **Arrow keys or W A S D** move the camera. The **mouse wheel** zooms in and out. The camera stops at the edges of the map.
 - The villagers start near the middle of the map, and so does the camera.
-- The Wood counter (top-left) and a short controls reminder (bottom-left) stay in place on screen while the camera moves.
+- The counters (top-left) and a short controls reminder (bottom-left) stay in place on screen while the camera moves.
 - To test: move the camera all the way to each edge, zoom in and out, then right-click a tree while zoomed and check the villager goes to the right tree.
 
 **Step 6: berries grow back** (done)
@@ -65,6 +66,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - After a random wait between 30 and 90 seconds, the berries grow back and the bush can be eaten from again.
 - Right-clicking a bush with no berries does nothing.
 - To test: have a villager eat from a bush and watch the red dots disappear. Then wait up to 90 seconds and the dots come back. (To test faster, make `REGROW_MIN_TIME` and `REGROW_MAX_TIME` smaller at the top of `main.js`.)
+
+**Step 7: food stockpile and harvesting** (done; step 1 of the food plan)
+
+- A 3 × 3 **stockpile** area in the middle of the map, drawn tan with a brown border and labelled "Stockpile". It's always clear of trees and bushes, and villagers can walk on it.
+- **Right-click a berry bush** with a villager selected: they walk next to it and *harvest* it (2 seconds). The bush loses its berries (they grow back later, as in step 6), and the villager now **carries 5 berries**, shown as a small red dot next to them.
+- A villager carrying berries walks to the stockpile **on their own** and drops them off. **Food** (top-left, under Wood) goes up by 5.
+- If you give a carrying villager another order, they do that first and deliver the berries afterwards.
+- Villagers can't eat at the moment. Eating from the stockpile is the next step of the food plan.
+- To test: select a villager, right-click a bush, and watch them pick it, walk to the stockpile with the red dot, and Food go from 0 to 5.
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser. You need an internet connection, because the page downloads Phaser when it loads.
 
@@ -77,9 +87,8 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The next feature hasn't been picked yet. Ideas:
 
 **Soon (small steps):**
-- **The food plan** (two steps, in this order):
-  1. **Food stockpile and harvesting.** A marked storage spot on the map. Right-clicking a berry bush *harvests* it (instead of eating on the spot), and the villager carries the berries to the stockpile. A "Food" counter shows how much is stored.
-  2. **Eating from the stockpile on their own.** When hungry, villagers walk to the stockpile by themselves and eat stored food. If the stockpile is empty, they go hungry, so the player has to keep it stocked.
+- **The food plan, step 2** (step 1 is done, see step 7 above):
+  - **Eating from the stockpile on their own.** When hungry, villagers walk to the stockpile by themselves and eat stored food. If the stockpile is empty, they go hungry, so the player has to keep it stocked.
 - **Starving.** Something happens when food reaches empty (for example, walking slower).
 
 **Later (the big goals):**

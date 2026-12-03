@@ -5,7 +5,8 @@
 //  Left-click a villager to see their name and food bar. Then:
 //    - right-click grass to send them there (they walk around obstacles)
 //    - right-click a tree to have them chop it down for wood
-//    - right-click a berry bush to have them eat from it
+//    - right-click a berry bush to have them harvest it; they carry the
+//      berries to the food stockpile in the middle of the map
 // =====================================================================
 
 
@@ -32,9 +33,13 @@ const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with p
 
 const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
-const EAT_TIME = 2000;        // ms it takes to eat from a berry bush (2 seconds)
+const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
+const BERRIES_PER_BUSH = 5;   // food you get from each bush
 
-// After a bush is eaten, its berries grow back after a random wait
+// The food stockpile: a square storage area in the middle of the map.
+const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
+
+// After a bush is harvested, its berries grow back after a random wait
 // somewhere between these two times.
 const REGROW_MIN_TIME = 30000;  // ms: 30 seconds
 const REGROW_MAX_TIME = 90000;  // ms: 90 seconds
@@ -53,8 +58,8 @@ const DIRECTIONS = [
 //   tile:     what must be on the tile for the job (a tree, a bush)
 //   duration: how long the job takes, in ms
 const JOBS = {
-  chop: { tile: 'tree', duration: CHOP_TIME },
-  eat:  { tile: 'bush', duration: EAT_TIME },
+  chop:    { tile: 'tree', duration: CHOP_TIME },
+  harvest: { tile: 'bush', duration: HARVEST_TIME },
 };
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
@@ -75,6 +80,18 @@ class ColonyScene extends Phaser.Scene {
   }
 
   create() {
+    // Where the food stockpile is: its top-left tile and its size, in the
+    // middle of the map. (We need this before making the map, so the map
+    // can keep this area clear of trees and bushes.)
+    const midX = Math.floor(MAP_WIDTH / 2);
+    const midY = Math.floor(MAP_HEIGHT / 2);
+    const half = Math.floor(STOCKPILE_SIZE / 2);   // 1 for a 3 x 3 stockpile
+    this.stockpile = {
+      x: midX - half,
+      y: midY - half,
+      size: STOCKPILE_SIZE,
+    };
+
     this.map = this.makeMap();   // build the grid of 'grass' / 'tree' / 'bush'
     // How the map gets on screen:
     //  - mapGraphics is a drawing pen. It's NOT shown directly, because a big
@@ -86,15 +103,23 @@ class ColonyScene extends Phaser.Scene {
     this.mapPicture = this.add.renderTexture(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE)
       .setOrigin(0, 0);         // position it by its top-left corner
     this.drawMap();              // paint it on screen
+
+    // A small "Stockpile" label in the top-left corner of the stockpile area.
+    this.add.text(this.stockpile.x * TILE_SIZE + 3, this.stockpile.y * TILE_SIZE + 2,
+      'Stockpile', { fontFamily: 'Arial', fontSize: '10px', color: '#4a3520' })
+      .setDepth(3);
+
     this.villagers = this.makeVillagers();
 
-    // The village's wood. We write it in the "registry", a shared notebook
-    // that every scene can read. The on-screen UI scene shows it.
+    // The village's wood and stored food. We write them in the "registry",
+    // a shared notebook that every scene can read. The UI scene shows them.
     this.wood = 0;
     this.registry.set('wood', this.wood);
+    this.storedFood = 0;
+    this.registry.set('storedFood', this.storedFood);
 
     // Start the UI scene: a see-through layer on top of the game for
-    // things that stay put on screen (the Wood counter, the controls help).
+    // things that stay put on screen (the counters, the controls help).
     this.scene.launch('UI');
 
     // ----- CAMERA -----
@@ -164,7 +189,7 @@ class ColonyScene extends Phaser.Scene {
           if (this.isTile(tileX, tileY, 'tree')) {
             this.orderJob(this.selected, 'chop', tileX, tileY);  // a tree: chop it
           } else if (this.isTile(tileX, tileY, 'bush')) {
-            this.orderJob(this.selected, 'eat', tileX, tileY);   // a bush: eat
+            this.orderJob(this.selected, 'harvest', tileX, tileY); // a bush: pick berries
           } else {
             this.orderMove(this.selected, tileX, tileY);         // grass: walk there
           }
@@ -191,6 +216,11 @@ class ColonyScene extends Phaser.Scene {
       if (villager.food < 0) {
         villager.food = 0;   // can't go below empty
       }
+
+      // The red "carrying berries" dot follows the villager, just above
+      // and to the right of them, and only shows while they carry some.
+      villager.carryDot.setPosition(villager.circle.x + 8, villager.circle.y - 8);
+      villager.carryDot.setVisible(villager.carrying > 0);
     }
 
     // If someone is selected, move the ring, name and food bar to wherever
@@ -236,7 +266,7 @@ class ColonyScene extends Phaser.Scene {
   // ----- MAP ----------------------------------------------------------
 
   // Make a 2D array: map[y][x] is 'grass', 'tree' or 'bush'.
-  // (Later, eaten bushes become 'emptyBush' until their berries grow back.)
+  // (Later, harvested bushes become 'emptyBush' until their berries grow back.)
   makeMap() {
     const map = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -244,8 +274,11 @@ class ColonyScene extends Phaser.Scene {
       for (let x = 0; x < MAP_WIDTH; x++) {
         // Math.random() gives a number from 0 to 1. Below 0.12 is a tree
         // (12%), from 0.12 to 0.16 is a bush (4%), the rest is grass.
+        // The stockpile area is always grass, so villagers can walk on it.
         const roll = Math.random();
-        if (roll < TREE_CHANCE) {
+        if (this.isInStockpile(x, y)) {
+          row.push('grass');
+        } else if (roll < TREE_CHANCE) {
           row.push('tree');
         } else if (roll < TREE_CHANCE + BUSH_CHANCE) {
           row.push('bush');
@@ -293,12 +326,20 @@ class ColonyScene extends Phaser.Scene {
           g.fillCircle(cx + 3, cy - 2, 2);
           g.fillCircle(cx + 1, cy + 5, 2);
         } else if (this.map[y][x] === 'emptyBush') {
-          // An eaten bush: the same bush, but no berries (yet).
+          // A harvested bush: the same bush, but no berries (yet).
           g.fillStyle(0x3d8b3d);           // bush green
           g.fillCircle(cx, cy + 2, 9);
         }
       }
     }
+
+    // The food stockpile: a see-through tan square with a darker border.
+    const sp = this.stockpile;
+    const spPixels = sp.size * TILE_SIZE;
+    g.fillStyle(0xd2b48c, 0.6);            // tan, 60% see-through
+    g.fillRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
+    g.lineStyle(2, 0x8b6b3d);               // brown border, 2 pixels wide
+    g.strokeRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
 
     // Take the "photo": wipe the old picture and copy the new drawing onto it.
     this.mapPicture.clear();
@@ -309,6 +350,12 @@ class ColonyScene extends Phaser.Scene {
   isTile(x, y, kind) {
     const insideMap = x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT;
     return insideMap && this.map[y][x] === kind;
+  }
+
+  // Is tile (x, y) part of the food stockpile?
+  isInStockpile(x, y) {
+    const sp = this.stockpile;
+    return x >= sp.x && x < sp.x + sp.size && y >= sp.y && y < sp.y + sp.size;
   }
 
   // Can a villager stand on this tile? Only on grass.
@@ -355,6 +402,12 @@ class ColonyScene extends Phaser.Scene {
         .setDepth(6)
         .setVisible(false);
 
+      // A small red dot that shows while this villager carries berries.
+      const carryDot = this.add.circle(0, 0, 4, 0xc0392b)
+        .setStrokeStyle(1, 0x222222)
+        .setDepth(6)
+        .setVisible(false);
+
       // Everything we need to know about one villager:
       const villager = {
         name: info.name,
@@ -371,6 +424,8 @@ class ColonyScene extends Phaser.Scene {
         // Food: 100 = full, 0 = starving. Everyone starts a bit different
         // (somewhere from 60 to 100) so they don't all get hungry together.
         food: Phaser.Math.Between(60, 100),
+        carrying: 0,         // how many berries they're carrying to the stockpile
+        carryDot: carryDot,  // the red dot that shows they're carrying berries
       };
 
       // Make the circle clickable. LEFT-click selects this villager.
@@ -399,11 +454,56 @@ class ColonyScene extends Phaser.Scene {
     } else if (villager.job) {
       // Arrived next to the tree or bush we were sent to: start the job.
       this.startJob(villager);
+    } else if (villager.carrying > 0) {
+      // Carrying berries and nothing else to do: bring them to the stockpile.
+      this.deliverFood(villager);
     } else {
       // Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
+  }
+
+  // Bring carried berries to the stockpile: drop them off if we're standing
+  // in it, otherwise walk to the closest stockpile tile.
+  deliverFood(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      // We're there: add the berries to the stored food.
+      this.storedFood += villager.carrying;
+      this.registry.set('storedFood', this.storedFood);  // the UI shows it
+      villager.carrying = 0;
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now (walled in?): wander for a bit.
+      // We'll try again after the next step.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    // Walk there. Show the marker on the stockpile tile we're heading to.
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  }
+
+  // A list of every tile in the stockpile, like [{x: 39, y: 29}, ...].
+  stockpileTiles() {
+    const tiles = [];
+    const sp = this.stockpile;
+    for (let y = sp.y; y < sp.y + sp.size; y++) {
+      for (let x = sp.x; x < sp.x + sp.size; x++) {
+        tiles.push({ x: x, y: y });
+      }
+    }
+    return tiles;
   }
 
   // Pause for a random 0.5 to 2 seconds, then take a step.
@@ -469,25 +569,33 @@ class ColonyScene extends Phaser.Scene {
     this.giveOrder(villager, path, null, x, y);
   }
 
-  // Tell a villager to do a job ('chop' or 'eat') at the tile (x, y).
+  // Tell a villager to do a job ('chop' or 'harvest') at the tile (x, y).
   // You can't stand ON a tree or bush, so we look for the closest grass tile
   // NEXT TO it (above, below, left or right) and walk there.
   orderJob(villager, type, x, y) {
+    const sides = DIRECTIONS.map((d) => ({ x: x + d.dx, y: y + d.dy }));
+    const path = this.shortestPath(villager, sides);
+
+    // No way to reach any side of it: ignore the order.
+    if (path === null) {
+      return;
+    }
+    this.giveOrder(villager, path, { type: type, x: x, y: y }, x, y);
+  }
+
+  // Of several possible goal tiles, find the shortest path to any of them.
+  // Returns the path (empty if already standing on one), or null if none
+  // can be reached.
+  shortestPath(villager, goals) {
     let bestPath = null;
-    for (const d of DIRECTIONS) {
-      const path = this.findPath(villager.tileX, villager.tileY, x + d.dx, y + d.dy);
+    for (const goal of goals) {
+      const path = this.findPath(villager.tileX, villager.tileY, goal.x, goal.y);
       // Keep this path if it exists and is shorter than the best so far.
-      // (An empty path means they're already standing next to it.)
       if (path !== null && (bestPath === null || path.length < bestPath.length)) {
         bestPath = path;
       }
     }
-
-    // No way to reach any side of it: ignore the order.
-    if (bestPath === null) {
-      return;
-    }
-    this.giveOrder(villager, bestPath, { type: type, x: x, y: y }, x, y);
+    return bestPath;
   }
 
   // Shared by all orders: remember the route (and the job, if any), put the
@@ -514,7 +622,7 @@ class ColonyScene extends Phaser.Scene {
   }
 
 
-  // ----- JOBS (chopping and eating) -----------------------------------
+  // ----- JOBS (chopping and harvesting) -------------------------------
 
   // Start the villager's job: show the bar and fill it up.
   startJob(villager) {
@@ -557,15 +665,16 @@ class ColonyScene extends Phaser.Scene {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
         this.wood += WOOD_PER_TREE;
         this.registry.set('wood', this.wood);  // the UI scene shows the new total
-      } else if (job.type === 'eat') {
+      } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
-        villager.food = 100;                   // a full belly
+        villager.carrying += BERRIES_PER_BUSH; // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
       }
       this.drawMap();   // the map changed, so repaint it
     }
 
-    this.nextAction(villager);  // nothing left to do: rest, then wander
+    // What next? If they're carrying berries, that means the stockpile.
+    this.nextAction(villager);
   }
 
   // Set a timer: after a random wait, the berries on bush (x, y) grow back.
@@ -689,6 +798,13 @@ class UIScene extends Phaser.Scene {
     // Phaser tells us, and we update the text.
     this.registry.events.on('changedata-wood', (parent, value) => {
       woodText.setText('Wood: ' + value);
+    });
+
+    // Stored food counter, just below Wood. Works the same way.
+    const foodText = this.add.text(8, 36, 'Food: ' + this.registry.get('storedFood'),
+      { ...style, fontSize: '16px' });
+    this.registry.events.on('changedata-storedFood', (parent, value) => {
+      foodText.setText('Food: ' + value);
     });
 
     // A small reminder of the controls, bottom-left.
