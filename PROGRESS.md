@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–27)
+## What's built (steps 1–28)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -95,6 +95,12 @@ These rules come from DESIGN.md and the user's feedback:
     - **The marks:** `this.gatherMarks = { 'x,y': true }` (`markGatherArea`, `markGather`, `unmarkGather`, `clearGatherMark`, `isGatherMarked`, `gatherSummary` in `map.js`). They're drawn as a yellow outline and saved as `gatherMarks: [{x, y}]`. Older saves without them load fine, and `SAVE_VERSION` stays 1.
     - **The work:** `findGatherWork` in `villagers.js` comes after `findDeconstructWork` in `nextAction`. It gives the normal chop or harvest job to the nearest ripe mark nobody has a job on. Picked bushes wait until they regrow.
     - **One use:** `finishJob` clears the mark after a chop or harvest.
+28. **Stop button per villager:**
+    - **Where:** under Follow in the right panel (`makeRow` in `ui-scene.js`), and a Stop column in the Villagers table.
+    - **Stop:** `toggleHold(v)` in `orders.js` sets `v.held`. It drops the order, queue, job and build claim, stops the work bar or rest, and keeps carried items.
+    - **While stopped:** `nextAction` (after the queue) eats when hungry, and otherwise calls `holdStill`, a "Stopped" 0.5 s re-check timer in `waitTimer`.
+    - **Ending it:** Go (toggle again) or any order (`giveOrder` sets `held = false`).
+    - **Saving:** saved as `held` (always true or false). Older saves count as not stopped.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -145,6 +151,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
     1. Path left: take a step.
     2. Job: start it.
     3. Queued order.
+    3b. Stopped (`held`): eat if hungry, otherwise stand still (`holdStill`).
     4. Continue a build (`continueBuild`).
     5. Deliver carried goods (`deliverGoods`).
     6. Eat if hungry and there's food (`goEat`).

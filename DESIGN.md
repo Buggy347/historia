@@ -299,6 +299,15 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Hover info adds "(marked to chop)" or "(marked to harvest)". Marks are saved and loaded.
 - To test: click **Gather** (or press G), drag a box around a few trees and bushes near the stockpile and let go, then press Esc. Without giving any orders, watch the villagers walk over, chop and harvest, and bring wood and berries to the stockpile. The yellow outlines disappear one by one. Try marking a picked bush: it's harvested after it regrows. Right-drag a box over some marks in gather mode to remove them.
 
+**Step 28: Stop button for each villager** (done)
+
+- Each villager has a **Stop** button: under **Follow** in the panel on the right, and as a column in the Villagers table (bottom bar).
+- **Stop**: the villager drops everything (their current order, their queue, the job they're doing and the wall they were building) and **stands still** ("Stopped"). They don't pick up building, taking walls down or marked trees and bushes on their own while stopped. A job in progress stops, and the tree, bush or wall stays. Anything they carry stays with them, and gets delivered once they go again.
+- While stopped, the button is a yellow **Go**. Click it to let them go back to their usual routine. A **right-click order** also lets them go: they do the order, then carry on as usual.
+- **They still go and eat when they're hungry** (and there's food stored), so stopping someone never starves them by accident. After eating they stand still again.
+- Who is stopped is saved and loaded.
+- To test: mark a few trees in gather mode, then click **Stop** on one villager. They stop where they are ("Stopped"), while the others go chop. The button says **Go**. Click **Go**: they get back to work. Stop someone again and give them a right-click order: they do it, then go back to work. Try the Stop column in the Villagers table too. Stop someone, Save and Load: they're still stopped.
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.

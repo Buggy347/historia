@@ -174,6 +174,7 @@ Object.assign(ColonyScene.prototype, {
         buildTarget: s.buildTarget || null, // the wall blueprint {x, y} they're building
         hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
         orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
+        held: s.held || false,              // true while stopped with the Stop button
         queue: [],           // orders waiting their turn (Shift + right-click),
                              // like { type: 'chop', x: 5, y: 3, marker, label }
       };
@@ -242,6 +243,14 @@ Object.assign(ColonyScene.prototype, {
     if (villager.queue.length > 0 && this.startNextQueued(villager)) {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
+    } else if (villager.held) {
+      // Stopped (the Stop button): stay put and do nothing on their own,
+      // except eat when hungry, so nobody starves by accident.
+      if (villager.food < HUNGRY_AT && this.storedFood > 0) {
+        this.goEat(villager);
+      } else {
+        this.holdStill(villager);
+      }
     } else if (villager.buildTarget) {
       // 4. Busy building a wall: carry on with the next part of that.
       this.continueBuild(villager);
@@ -533,6 +542,18 @@ Object.assign(ColonyScene.prototype, {
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // A stopped villager stands still. Every half second they ask "what now?"
+  // again, so they notice when they get hungry or are let go. (The timer is
+  // kept in waitTimer, so an order or Go can cut it short, like a rest.)
+  holdStill(villager) {
+    villager.task = 'Stopped';
+    villager.marker.setVisible(false);
+    villager.waitTimer = this.time.delayedCall(500, () => {
+      villager.waitTimer = null;
+      this.nextAction(villager);
+    });
   },
 
   // Pause for a random 0.5 to 2 seconds, then take a step.

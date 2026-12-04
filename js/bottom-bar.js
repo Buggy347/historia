@@ -137,7 +137,7 @@ Object.assign(UIScene.prototype, {
   makeVillagersPanel(barY) {
     const panel = this.makePanelFrame(barY, 620, 70, 'VILLAGERS');
     const head = { fontFamily: 'Arial', fontSize: '11px', color: '#999999' };
-    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 528 };
+    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, stop: 574 };
     const c = this.villagerColumns;
     // Column headings, on the line under the title.
     panel.container.add([
@@ -196,9 +196,13 @@ Object.assign(UIScene.prototype, {
         this.colony.select(villager);
         this.colony.toggleFollow(villager);
       });
-      const things = [background, dot, name, doing, food, health, carrying, find, follow];
+      // Stop / Go, the same as the button in the panel on the right.
+      const stop = this.add.text(c.stop, y, 'Stop', { ...smallButton, fixedWidth: 38, align: 'center' })
+        .setInteractive({ useHandCursor: true });
+      stop.on('pointerdown', () => this.colony.toggleHold(villager));
+      const things = [background, dot, name, doing, food, health, carrying, find, follow, stop];
       panel.container.add(things);
-      return { villager, doing, food, health, carrying, follow, things };
+      return { villager, doing, food, health, carrying, follow, stop, things };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
     // Just tall enough for the rows (and the title and headings).
@@ -230,6 +234,9 @@ Object.assign(UIScene.prototype, {
       const followed = this.colony.following === v;
       row.follow.setBackgroundColor(followed ? '#f1c40f' : '#444444')
         .setColor(followed ? '#000000' : '#ffffff');
+      row.stop.setText(v.held ? 'Go' : 'Stop')
+        .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
+        .setColor(v.held ? '#000000' : '#ffffff');
     }
   },
 

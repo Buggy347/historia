@@ -94,6 +94,7 @@ Object.assign(ColonyScene.prototype, {
         job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y } : null,
         buildTarget: tile(v.buildTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
+        held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
       })),
       selectedId: this.selected ? this.selected.id : null,
       followingId: this.following ? this.following.id : null,

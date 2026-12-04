@@ -363,9 +363,10 @@ class UIScene extends Phaser.Scene {
     const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
       { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
 
-    // What they're doing (filled in by update()).
+    // What they're doing (filled in by update()). fixedWidth cuts off long
+    // text, so it never runs under the Stop button.
     const status = this.add.text(x + 28, y + 21, '',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc' });
+      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 80 });
 
     // Two small bars: food on top, health (pink) below. Each is a dark back
     // with a colored bar on top.
@@ -387,12 +388,21 @@ class UIScene extends Phaser.Scene {
       this.colony.toggleFollow(villager);
     });
 
-    // Put the whole row in the panel's container (in this order, so the
-    // Follow button stays on top of the row's background).
-    this.panelContainer.add([background, dot, name, status, foodBack, foodBar,
-                             healthBack, healthBar, followButton]);
+    // The Stop button, under Follow: the villager stops and stays put. While
+    // they're stopped it says "Go" (in yellow); click it to let them go again.
+    const stopButton = this.add.text(x + width - 4, y + 22, 'Stop',
+      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
+        backgroundColor: '#444444', padding: { x: 5, y: 2 }, fixedWidth: 38, align: 'center' })
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    stopButton.on('pointerdown', () => this.colony.toggleHold(villager));
 
-    return { villager, background, status, foodBar, healthBar, followButton };
+    // Put the whole row in the panel's container (in this order, so the
+    // buttons stay on top of the row's background).
+    this.panelContainer.add([background, dot, name, status, foodBack, foodBar,
+                             healthBack, healthBar, followButton, stopButton]);
+
+    return { villager, background, status, foodBar, healthBar, followButton, stopButton };
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or
@@ -456,6 +466,15 @@ class UIScene extends Phaser.Scene {
           row.followButton.setBackgroundColor('#444444').setColor('#ffffff');
         }
         row.wasFollowed = followed;
+      }
+
+      // The Stop button says "Go" (in yellow) while the villager is stopped.
+      // (Only changed when "stopped" actually flips, like the colors above.)
+      if (row.wasHeld !== v.held) {
+        row.stopButton.setText(v.held ? 'Go' : 'Stop')
+          .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
+          .setColor(v.held ? '#000000' : '#ffffff');
+        row.wasHeld = v.held;
       }
     }
   }

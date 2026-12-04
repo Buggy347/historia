@@ -133,6 +133,42 @@ Object.assign(ColonyScene.prototype, {
     // no path and no job, and moves on by itself.
   },
 
+  // The Stop / Go button. Stop: the villager drops everything (their order,
+  // queue, job and the wall they were building) and stands still, until you
+  // click Go or give them an order. (They still go and eat when hungry.)
+  // Anything they carry stays with them, and is delivered after Go.
+  toggleHold(villager) {
+    if (villager.held) {
+      // Go: back to their usual routine, straight away if they're standing.
+      villager.held = false;
+      if (villager.waitTimer) {
+        villager.waitTimer.remove();
+        villager.waitTimer = null;
+        this.nextAction(villager);
+      }
+      return;
+    }
+    villager.held = true;
+    this.clearQueue(villager);
+    this.releaseBuild(villager);
+    villager.path = [];
+    villager.job = null;
+    villager.hasOrder = false;
+    villager.marker.setVisible(false);
+    if (villager.workTween) {
+      // In the middle of a job: stop it (the tree, bush or wall stays).
+      this.stopWorkBar(villager);
+      this.nextAction(villager);
+    } else if (villager.waitTimer) {
+      // Resting: stop resting, and stand still instead.
+      villager.waitTimer.remove();
+      villager.waitTimer = null;
+      this.nextAction(villager);
+    }
+    // Otherwise they're mid-step: they finish that one step, and then
+    // nextAction() sees they're stopped.
+  },
+
   // Take orders off the front of the queue until one can be started.
   // Returns true if one started, false if the queue ran out.
   startNextQueued(villager) {
@@ -173,6 +209,7 @@ Object.assign(ColonyScene.prototype, {
     // A player order beats building: drop the wall (someone else can take
     // it on). Any wood they were carrying for it goes back to the stockpile.
     this.releaseBuild(villager);
+    villager.held = false;   // an order also ends "stopped" (the Stop button)
     villager.hasOrder = true;
     villager.orderTarget = { x: markerX, y: markerY };   // the spot this order is about
     villager.path = path;
