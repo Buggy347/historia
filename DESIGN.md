@@ -64,7 +64,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 **Step 6: berries grow back** (done)
 
 - When a villager eats from a bush, the bush stays but its berries are gone (it's drawn plain green, with no red dots). It still blocks walking.
-- After a random wait between 30 and 90 seconds, the berries grow back and the bush can be eaten from again.
+- After a random wait between 30 and 90 seconds, the berries grow back and the bush can be eaten from again. (Since step 23 the wait is a plain countdown, so it's saved too.)
 - Right-clicking a bush with no berries does nothing.
 - To test: have a villager eat from a bush and watch the red dots disappear. Then wait up to 90 seconds and the dots come back. (To test faster, make `REGROW_MIN_TIME` and `REGROW_MAX_TIME` smaller at the top of `main.js`.)
 
@@ -230,6 +230,23 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Dev tools**: a new **Health** row: **Full**, **Half**, **10%** and **0 (dies)**, for the selected villager or for everyone.
 - To test: press `, select a villager and click Health **10%**, then Hunger **Starving**. Their pink bar shrinks, and after about 12 seconds (about 1 second at 10× speed) they die and the banner appears. Click OK: they're gone from the map and the panel, and the others are renumbered. For recovery: select someone, click Health **Half**, and watch the pink bar slowly fill (faster at 10×). For game over: with nobody selected, click **0 (dies)**.
 
+**Step 23: save and load** (done)
+
+- **Save** and **Load** buttons at the top, just left of the speed buttons. There's **one save slot**, kept in the browser's local storage, so it's still there after closing the page.
+- **Save** shows a short "Game saved" note and doesn't pause the game.
+- **Load** puts the whole village back the way it was saved. Then the game **pauses** with a "Game loaded" banner showing the date, and **OK** carries on at the speed you were playing at.
+- The start screen has a **Load saved game** button, which is greyed out until there's a save.
+- **What's saved:**
+  - the place and era, and every tile of the map (trees, bushes, picked bushes, blueprints, walls)
+  - how long each picked bush still has to wait before regrowing
+  - stored food and wood, the date (down to the time of day), this year's harvest, and the game speed
+  - every living villager: where they are, food, health, what they carry, their current order and path, their queued orders, and the wall they're building
+  - who is selected or followed, and where the camera is
+- **What isn't kept:** a job that was half done (chopping, harvesting, building or eating) starts its bar again from the beginning. Build mode and the dev panel start closed.
+- Loading a save from a different version of the game is refused with a message instead of breaking.
+- How it works: the save is **plain data only** (numbers, text, lists), never Phaser objects. Villagers have a permanent **ID number**, and anything that points at a villager uses that ID. Tiles are pointed at by their x and y. The code that decides *where* a save is kept is three small functions (`writeSaveText`, `readSaveText`, `hasSave`), so they can be changed to write a real file when the game becomes an .exe.
+- To test: play for a bit (harvest, chop, queue a few orders, place blueprints, let a villager get hungry), then click **Save**. Change things (use the dev tools to add wood, skip a season), then click **Load**: everything should be back as it was, with the banner. Reload the page and click **Load saved game** on the start screen. After loading, press **B** and **Space** once each and check they toggle only once.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -251,7 +268,8 @@ The next feature hasn't been picked yet. Ideas:
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
 - Building ideas for later: taking walls down, doors, huts and rooms.
-- Other ideas: jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, save and load, more villagers.
+- Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
+- Other ideas: jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, more villagers.
 
 **The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
@@ -271,3 +289,4 @@ The next feature hasn't been picked yet. Ideas:
 - Stop after each feature so I can try it before moving on.
 - Update this file whenever a feature is finished.
 - Save to GitHub (commit and push) when I ask.
+- **Every new feature must support saving.** Any new game state goes into `makeSaveData()` and is put back when a game is loaded. Saves hold plain data only (numbers, text, true/false, lists, simple objects), never Phaser objects. Anything that points at something else is saved as an ID (a villager's `id`, a tile's x and y). If the save format changes, raise `SAVE_VERSION`.

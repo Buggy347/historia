@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 3 December 2026, after step 22 (health and death).*
+*Last updated: 3 December 2026, after step 23 (save and load).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 22 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 23 is pushed)
 - **Run it:** double-click `index.html`. It needs internet, because Phaser 3.80.1 loads from the jsDelivr CDN. There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -27,9 +27,10 @@ These rules come from DESIGN.md and the user's feedback:
 - **Update DESIGN.md** whenever a feature is finished: add a "Step N" entry to "What's built so far", with a "To test:" line, and adjust "What I want to build next".
 - **Commit and push only when asked.** End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
+- **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–22)
+## What's built (steps 1–23)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -65,6 +66,11 @@ These rules come from DESIGN.md and the user's feedback:
     - **Dying:** at 0 the villager dies. They're removed from the map and panel, carried items are lost, their blueprint is freed, the panel renumbers, and a banner "X has died of starvation." pauses the game.
     - **Last villager:** the final banner "Your village is gone" has no OK button, and the game stays paused.
     - **Dev tools:** a Health row with Full, Half, 10% and 0 (dies).
+23. **Save and load:**
+    - **Where:** one slot in `localStorage`. There are Save and Load buttons next to the speed buttons, and "Load saved game" on the start screen.
+    - **After loading:** the game pauses with a "Game loaded" banner.
+    - **What's saved:** the map (as letters), the regrowth countdowns, stock, the calendar, the harvest, the speed, the living villagers (position, food, health, carried items, order, path, job, queue, build target), the selection and follow (by ID), and the camera.
+    - **Not saved:** work bar progress restarts.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -72,7 +78,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 
 - Jobs without micromanaging: mark trees and bushes, and idle villagers do them. My recommendation, since building already works this way.
 - Taking walls down; doors, huts and rooms.
-- Farming, sleep and day/night, save and load, more villagers.
+- Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 - Small tidy-ups noticed but not done:
   - In the settings at the top of `main.js`, the "food stockpile" comment sits above the building settings.
@@ -116,6 +122,15 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   - **Speed:** `setSpeed()` sets `this.time.timeScale` and `this.tweens.timeScale` (0 means paused). Hunger and the calendar use `delta * this.speed`.
   - **Calendar:** `nextDay()` rolls the harvest on Summer day 1.
   - **Regrowth:** `regrowLater()` retries after another wait if it lands in winter.
+- **Save and load:**
+  - **Storage:** `writeSaveText`, `readSaveText` and `hasSave` are the only code touching `localStorage`, so they can be swapped for real file I/O in an .exe. `readSaveData()` parses the save and checks `SAVE_VERSION`.
+  - **Snapshot:** `ColonyScene.makeSaveData()` builds the plain-data snapshot. The map is saved as letters (`TILE_LETTERS` / `LETTER_TILES`).
+  - **Loading:**
+    - **In-game,** `loadGame()` stops the UI and calls `this.scene.restart({ save })`. The start screen calls `scene.start('Colony', { save })`.
+    - **Rebuilding:** `create(data)` builds from `data.save`: `makeVillagers(saved)`, then `makeVillager(s)` for each, with queue rings from `makeQueueMarker`. At the end every villager gets `nextAction()`.
+    - **Banner:** `this.pendingEvent` holds the banner until the UI exists.
+  - **Cleanup on restart:** both scenes register registry listeners via `listen(key, fn)`, which removes them on the scene's `'shutdown'`. Keyboard keys are removed on shutdown too, so nothing doubles after a load.
+  - **Regrowth:** it's a plain list `this.regrowing = [{x, y, timeLeft}]`, counted down in `updateRegrowing()`, with no Phaser timers. The only Phaser timer left is the short rest between wander steps, which isn't saved.
 - **Events:** `showEvent(title, text, final)` pauses the game and shows the UI banner. The banner hides when the speed goes above 0 again. When `final` is true, it has no OK button.
 
 ## Testing approach that worked

@@ -101,6 +101,58 @@ function nextYear(year) {
   return year === -1 ? 1 : year + 1;
 }
 
+// ----- SAVING -----
+// A save is plain data (numbers, text, lists), never Phaser objects. See
+// ColonyScene.makeSaveData() for what's in it. If the format of a save
+// changes, raise SAVE_VERSION, so old saves are refused instead of breaking.
+const SAVE_VERSION = 1;
+const SAVE_KEY = 'historia-save-1';   // the one save slot
+
+// Each map tile is saved as one letter, so the whole map is just text.
+const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w' };
+const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall' };
+
+// STORAGE: the only three functions that know WHERE a save is kept. Right
+// now that's the browser's "local storage" (a small notebook the browser
+// keeps for this page). When the game becomes an .exe, only these three need
+// to change, to read and write a real file instead.
+function writeSaveText(text) {
+  try {
+    localStorage.setItem(SAVE_KEY, text);
+    return true;
+  } catch (e) {
+    return false;   // the browser refused (for example, storage is full or turned off)
+  }
+}
+function readSaveText() {
+  try {
+    return localStorage.getItem(SAVE_KEY);   // null if there's no save
+  } catch (e) {
+    return null;
+  }
+}
+function hasSave() {
+  return readSaveText() !== null;
+}
+
+// Read the save and turn its text back into data. Returns { save: ... } if
+// it worked, or { error: 'a message for the player' } if it didn't.
+function readSaveData() {
+  const text = readSaveText();
+  if (text === null) {
+    return { error: 'No saved game yet' };
+  }
+  try {
+    const save = JSON.parse(text);
+    if (save.version !== SAVE_VERSION) {
+      return { error: 'This save is from a different version of the game' };
+    }
+    return { save: save };
+  } catch (e) {
+    return { error: 'The saved game is damaged' };
+  }
+}
+
 const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
 const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
 
@@ -260,6 +312,29 @@ class StartScene extends Phaser.Scene {
       this.scene.start('Colony');
     });
 
+    // Load saved game: start the colony from the save instead. Greyed out
+    // when there's no save yet.
+    const canLoad = hasSave();
+    const loadButton = this.add.text(centerX, 520, 'Load saved game', {
+      fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold',
+      color: canLoad ? '#ffffff' : '#777777',
+      backgroundColor: canLoad ? '#2c3e50' : '#222222', padding: { x: 16, y: 6 },
+    }).setOrigin(0.5);
+    const loadMessage = this.add.text(centerX, 552, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ff6b6b',
+    }).setOrigin(0.5);
+    if (canLoad) {
+      loadButton.setInteractive({ useHandCursor: true });
+      loadButton.on('pointerdown', () => {
+        const result = readSaveData();
+        if (result.error) {
+          loadMessage.setText(result.error);   // for example a save from an old version
+        } else {
+          this.scene.start('Colony', { save: result.save });
+        }
+      });
+    }
+
     this.showChoices();
   }
 
@@ -321,7 +396,31 @@ class ColonyScene extends Phaser.Scene {
     super('Colony');   // the scene's name, so other code can refer to it
   }
 
-  create() {
+  // "data" is whatever was passed when this scene was started. When loading
+  // a saved game it's { save: ... }, and everything is built from the save
+  // instead of randomly. (For a new game, data.save is missing.)
+  create(data) {
+    const save = data && data.save;
+
+    // Things that must start fresh, even when the scene is restarted to load
+    // a game (a restarted scene keeps its old fields otherwise).
+    this.gameOver = save ? save.gameOver : false;
+    this.pendingEvent = null;   // a banner to show once the UI is ready
+    this.nextVillagerId = save ? save.nextVillagerId : 1;
+    // Picked bushes counting down to growing their berries back: a plain
+    // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
+    this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
+
+    // Registry listeners and keyboard keys outlive a scene restart, so
+    // remove them when this scene shuts down (see listen()).
+    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys(true));
+
+    // A loaded game remembers its own place and era.
+    if (save) {
+      this.registry.set('place', save.place);
+      this.registry.set('era', save.era);
+    }
+
     // The place chosen on the start screen. It decides what the land looks
     // like. (If there's no choice, for example while testing, use England.)
     this.place = PLACES[this.registry.get('place')] || PLACES.england;
@@ -338,7 +437,9 @@ class ColonyScene extends Phaser.Scene {
       size: STOCKPILE_SIZE,
     };
 
-    this.map = this.makeMap();   // build the grid of 'grass' / 'tree' / 'bush'
+    // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
+    // turned back from letters for a loaded one.
+    this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
     // How the map gets on screen:
     //  - mapGraphics is a drawing pen. It's NOT shown directly, because a big
     //    drawing gets redrawn every frame, and that's slow for 4,800 tiles.
@@ -374,38 +475,42 @@ class ColonyScene extends Phaser.Scene {
       this.stockNumbers.push(number);
     }
 
-    this.villagers = this.makeVillagers();
+    // The villagers: the usual three for a new game, or the saved ones.
+    this.villagers = this.makeVillagers(save ? save.villagers : null);
 
     // The village's wood and stored food. We write them in the "registry",
     // a shared notebook that every scene can read. The UI scene shows them.
-    this.wood = 0;
+    this.wood = save ? save.wood : 0;
     this.registry.set('wood', this.wood);
-    this.storedFood = 0;
+    this.storedFood = save ? save.storedFood : 0;
     this.registry.set('storedFood', this.storedFood);
 
     // Whenever stored food or wood changes (a delivery, a meal), redraw the
     // stacks on the stockpile. Listening to the registry means we don't have
     // to remember to call drawStockpile() everywhere food or wood changes.
-    this.registry.events.on('changedata-storedFood', () => this.drawStockpile());
-    this.registry.events.on('changedata-wood', () => this.drawStockpile());
+    this.listen('storedFood', () => this.drawStockpile());
+    this.listen('wood', () => this.drawStockpile());
     this.drawStockpile();
 
     // The calendar. The village is founded on day 1 of spring, in the
     // starting year of the chosen era. "timeToday" counts how much of the
     // current day has passed, in ms. The UI shows the date (see dateText).
     const era = ERAS[this.registry.get('era')] || ERAS.medieval;
-    this.calendar = { day: 1, season: 0, year: era.startYear, timeToday: 0 };
+    this.calendar = save
+      ? { day: save.calendar.day, season: save.calendar.season,
+          year: save.calendar.year, timeToday: save.calendar.timeToday }
+      : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
     this.registry.set('date', this.dateText());
 
     // This year's harvest: 'good', 'normal' or 'bad'. The first year starts
     // normal; on the first day of each summer a new one is rolled.
-    this.harvest = 'normal';
+    this.harvest = save ? save.harvest : 'normal';
     this.registry.set('harvest', this.harvest);
 
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.
     this.lastSpeed = 1;
-    this.setSpeed(1);
+    this.setSpeed(save ? save.lastSpeed : 1);
 
     // Start the UI scene: a see-through layer on top of the game for
     // things that stay put on screen (the counters, the controls help).
@@ -559,6 +664,125 @@ class ColonyScene extends Phaser.Scene {
         this.buildModeClick(pointer);
       }
     });
+
+    // ----- A LOADED GAME: put the camera and selection back -----
+    if (save) {
+      cam.setZoom(save.camera.zoom);
+      cam.setScroll(save.camera.scrollX, save.camera.scrollY);
+      // Saved as villager IDs (not the villagers themselves): find them again.
+      const byId = (id) => this.villagers.find((v) => v.id === id) || null;
+      if (byId(save.selectedId)) {
+        this.select(byId(save.selectedId));
+      }
+      if (byId(save.followingId)) {
+        this.toggleFollow(byId(save.followingId));
+      }
+    }
+
+    // Get every villager going. A new villager starts with a little rest;
+    // a loaded one carries on from its saved state: nextAction() looks at
+    // its path, job, build, what it carries and its hunger, and picks up
+    // where it left off.
+    for (const villager of this.villagers) {
+      if (save) {
+        this.nextAction(villager);
+      } else {
+        this.waitThenStep(villager);
+      }
+    }
+
+    // After loading: pause, and tell the player (the UI scene shows this
+    // banner as soon as it's ready). OK carries on at the saved speed.
+    if (save) {
+      if (this.gameOver) {
+        this.pendingEvent = { title: 'Your village is gone',
+          text: 'Nobody is left in this saved game. Reload the page to start again.', final: true };
+      } else {
+        this.pendingEvent = { title: 'Game loaded',
+          text: 'Your village, ' + this.dateText() + '.\n\nClick OK to carry on.' };
+      }
+      this.setSpeed(0);
+    }
+  }
+
+  // Listen for a change in the registry (the shared notebook), and stop
+  // listening when this scene shuts down. (The registry outlives scenes, so
+  // without this, loading a game would leave old listeners behind, and they
+  // would run twice.)
+  listen(key, fn) {
+    this.registry.events.on('changedata-' + key, fn);
+    this.events.once('shutdown', () => this.registry.events.off('changedata-' + key, fn));
+  }
+
+  // ----- SAVE AND LOAD -----
+  // Make a snapshot of the game as plain data: only numbers, text, true/false,
+  // lists and simple objects, never Phaser objects. Anything that points at
+  // something else is saved as an ID: villagers by their id number, tiles by
+  // their x and y.
+  makeSaveData() {
+    const tile = (t) => (t ? { x: t.x, y: t.y } : null);
+    const cam = this.cameras.main;
+    return {
+      version: SAVE_VERSION,
+      place: this.registry.get('place') || 'england',
+      era: this.registry.get('era') || 'medieval',
+      // The map as 60 lines of 80 letters (see TILE_LETTERS).
+      map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),
+      regrowing: this.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })),
+      storedFood: this.storedFood,
+      wood: this.wood,
+      calendar: {
+        day: this.calendar.day, season: this.calendar.season,
+        year: this.calendar.year, timeToday: this.calendar.timeToday,
+      },
+      harvest: this.harvest,
+      lastSpeed: this.lastSpeed,
+      gameOver: this.gameOver,
+      nextVillagerId: this.nextVillagerId,
+      // Only the living (the dead are already off the list), in panel order.
+      villagers: this.villagers.map((v) => ({
+        id: v.id, name: v.name, color: v.color,
+        tileX: v.tileX, tileY: v.tileY,
+        food: v.food, health: v.health,
+        carrying: v.carrying, carryingWood: v.carryingWood,
+        hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
+        path: v.path.map(tile),
+        job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y } : null,
+        buildTarget: tile(v.buildTarget),
+        queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
+      })),
+      selectedId: this.selected ? this.selected.id : null,
+      followingId: this.following ? this.following.id : null,
+      camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
+    };
+  }
+
+  // Save button: snapshot -> text -> storage.
+  saveGame() {
+    const ui = this.scene.get('UI');
+    if (this.gameOver) {
+      ui.showNote('Nothing to save: the village is gone');
+      return;
+    }
+    const ok = writeSaveText(JSON.stringify(this.makeSaveData()));
+    ui.showNote(ok ? 'Game saved' : 'Could not save (the browser refused)');
+  }
+
+  // Load button: storage -> text -> data, then restart this scene with it,
+  // so create() builds everything from the save.
+  loadGame() {
+    const result = readSaveData();
+    if (result.error) {
+      this.scene.get('UI').showNote(result.error);
+      return;
+    }
+    this.scene.stop('UI');                       // create() starts it again
+    this.scene.restart({ save: result.save });
+  }
+
+  // Turn the saved letters back into the map grid.
+  mapFromLetters(lines) {
+    return lines.map((line) => line.split('').map((letter) => LETTER_TILES[letter]));
   }
 
   // Turn build mode on or off.
@@ -609,6 +833,9 @@ class ColonyScene extends Phaser.Scene {
       this.calendar.timeToday -= DAY_LENGTH;
       this.nextDay();
     }
+
+    // Picked bushes count down to growing their berries back.
+    this.updateRegrowing(delta);
 
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
@@ -823,9 +1050,10 @@ class ColonyScene extends Phaser.Scene {
     }
   }
 
-  // Every picked bush gets its berries back right now. (Their regrow
-  // timers still run, but find the bush already full and do nothing.)
+  // Every picked bush gets its berries back right now (and nobody is
+  // waiting to regrow any more).
   devRegrowAll() {
+    this.regrowing = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         if (this.map[y][x] === 'emptyBush') {
@@ -1138,7 +1366,12 @@ class ColonyScene extends Phaser.Scene {
 
   // ----- VILLAGERS ----------------------------------------------------
 
-  makeVillagers() {
+  // Make the villagers: from a save ("saved" is the saved list), or else the
+  // usual three from VILLAGERS, on random spots near the middle of the map.
+  makeVillagers(saved) {
+    if (saved) {
+      return saved.map((s) => this.makeVillager(s));
+    }
     return VILLAGERS.map((info) => {
       // Keep picking random tiles near the middle of the map (within 5 tiles
       // of the center) until we land on grass. The camera starts there too.
@@ -1150,6 +1383,23 @@ class ColonyScene extends Phaser.Scene {
         y = Phaser.Math.Between(midY - 5, midY + 5);
       } while (!this.isWalkable(x, y));
 
+      return this.makeVillager({
+        id: this.nextVillagerId++,   // a number that's theirs for good
+        name: info.name, color: info.color, tileX: x, tileY: y,
+        // Everyone starts a bit differently full (60 to 100), so they don't
+        // all get hungry together.
+        food: Phaser.Math.Between(60, 100), health: 100,
+      });
+    });
+  }
+
+  // Make one villager from plain data "s" (a new one, or one from a save):
+  // their shapes on the map, and the object with everything about them.
+  makeVillager(s) {
+    const info = { name: s.name, color: s.color };
+    const x = s.tileX;
+    const y = s.tileY;
+    {
       // The villager's body: a colored circle with a dark outline.
       const circle = this.add.circle(this.tileCenter(x), this.tileCenter(y), 10, info.color)
         .setStrokeStyle(2, 0x222222)
@@ -1182,7 +1432,10 @@ class ColonyScene extends Phaser.Scene {
         .setVisible(false);
 
       // Everything we need to know about one villager:
+      // (Anything missing from "s", as for a brand-new villager, starts
+      // empty: "s.path || []" means "the saved path, or else an empty one".)
       const villager = {
+        id: s.id,          // their own number, used to point at them in a save
         name: info.name,
         color: info.color,
         task: 'Wandering', // what they're doing, shown in the villager panel
@@ -1190,27 +1443,46 @@ class ColonyScene extends Phaser.Scene {
         tileY: y,
         circle: circle,    // their body on screen
         marker: marker,    // where they've been told to go
-        path: [],          // tiles still to walk to reach an order (empty = no order)
+        path: s.path || [],  // tiles still to walk to reach an order (empty = no order)
         waitTimer: null,   // the pause between wander steps, so we can cancel it
-        job: null,         // the job to do when the path ends, like
-                           // { type: 'chop', x: 5, y: 3 } (null = no job)
+        job: s.job || null,  // the job to do when the path ends, like
+                             // { type: 'chop', x: 5, y: 3 } (null = no job)
         workBar: workBar,  // the progress bar
         workTween: null,   // the bar's filling animation, so we can cancel a job
-        // Food: 100 = full, 0 = starving. Everyone starts a bit different
-        // (somewhere from 60 to 100) so they don't all get hungry together.
-        food: Phaser.Math.Between(60, 100),
-        health: 100,         // 100 = healthy, 0 = dead (see hurt and heal)
+        food: s.food,        // 100 = full, 0 = starving
+        health: s.health,    // 100 = healthy, 0 = dead (see hurt and heal)
         dead: false,         // set when they die, so nothing tries to move them again
-        carrying: 0,        // how many berries they're carrying to the stockpile
+        carrying: s.carrying || 0,          // berries they're carrying to the stockpile
         carryDot: carryDot,  // the red dot that shows they're carrying berries
-        carryingWood: 0,     // how much wood they're carrying to the stockpile
+        carryingWood: s.carryingWood || 0,  // wood they're carrying to the stockpile
         woodDot: woodDot,    // the brown square that shows they're carrying wood
-        buildTarget: null,   // the wall blueprint {x, y} they're building (null = none)
-        hasOrder: false,     // true while carrying out one of the player's orders
-        orderTarget: null,   // the tile {x, y} that order is about
+        buildTarget: s.buildTarget || null, // the wall blueprint {x, y} they're building
+        hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
+        orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
         queue: [],           // orders waiting their turn (Shift + right-click),
-                             // like { type: 'chop', x: 5, y: 3, marker, number }
+                             // like { type: 'chop', x: 5, y: 3, marker, label }
       };
+
+      // A loaded villager: put back their queued orders (with new rings and
+      // numbers), and their marker on whatever they were heading for.
+      for (const o of s.queue || []) {
+        const order = { type: o.type, x: o.x, y: o.y };
+        this.makeQueueMarker(villager, order);
+        villager.queue.push(order);
+      }
+      this.renumberQueue(villager);
+      let markerTile = null;
+      if (villager.hasOrder) {
+        markerTile = villager.orderTarget;
+      } else if (villager.job) {
+        markerTile = villager.job;
+      } else if (villager.path.length > 0) {
+        markerTile = villager.path[villager.path.length - 1];
+      }
+      if (markerTile) {
+        marker.setPosition(this.tileCenter(markerTile.x), this.tileCenter(markerTile.y));
+        marker.setVisible(true);
+      }
 
       // Make the circle clickable. LEFT-click selects this villager.
       circle.setInteractive({ useHandCursor: true });
@@ -1221,10 +1493,10 @@ class ColonyScene extends Phaser.Scene {
         }
       });
 
-      // Start this villager's own loop: pause, step, pause, step...
-      this.waitThenStep(villager);
+      // (Their own loop of pause, step, pause, step... is started at the
+      // end of create(), once the whole village exists.)
       return villager;
-    });
+    }
   }
 
   // Each villager runs their own loop:
@@ -1674,6 +1946,19 @@ class ColonyScene extends Phaser.Scene {
       return;
     }
 
+    this.makeQueueMarker(villager, order);
+    villager.queue.push(order);
+    this.renumberQueue(villager);
+
+    // Not busy with an order right now? Then start this one straight away.
+    if (!villager.hasOrder) {
+      this.startNextQueued(villager);
+    }
+  }
+
+  // The faded ring and number on the map for a queued order. (Used when
+  // queueing, and when loading a saved game.) renumberQueue fills in the number.
+  makeQueueMarker(villager, order) {
     const cx = this.tileCenter(order.x);
     const cy = this.tileCenter(order.y);
     order.marker = this.add.circle(cx, cy, 8)
@@ -1683,14 +1968,6 @@ class ColonyScene extends Phaser.Scene {
       fontFamily: 'Arial', fontSize: '10px', fontStyle: 'bold', color: '#ffffff',
       stroke: '#000000', strokeThickness: 3,   // a dark edge so it's readable
     }).setOrigin(0.5).setDepth(4);
-
-    villager.queue.push(order);
-    this.renumberQueue(villager);
-
-    // Not busy with an order right now? Then start this one straight away.
-    if (!villager.hasOrder) {
-      this.startNextQueued(villager);
-    }
   }
 
   // Could this order be done right now? A move needs a grass tile; a chop
@@ -1863,19 +2140,36 @@ class ColonyScene extends Phaser.Scene {
     this.nextAction(villager);
   }
 
-  // Set a timer: after a random wait, the berries on bush (x, y) grow back.
-  // Nothing grows in winter: if the wait ends in winter, the bush just waits
-  // again (a new random wait), and keeps trying until it's spring.
+  // After a random wait, the berries on bush (x, y) grow back. The wait is
+  // kept as plain data in this.regrowing (so it can be saved), and
+  // updateRegrowing() counts it down every frame.
   regrowLater(x, y) {
     const waitTime = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
-    this.time.delayedCall(waitTime, () => {
-      if (this.isWinter()) {
-        this.regrowLater(x, y);    // try again after another wait
-      } else if (this.isTile(x, y, 'emptyBush')) {
-        this.map[y][x] = 'bush';   // berries again!
-        this.drawMap();
+    this.regrowing.push({ x: x, y: y, timeLeft: waitTime });
+  }
+
+  // Every frame: count down each picked bush's wait, at the game speed.
+  // When a wait runs out, the berries grow back. Nothing grows in winter:
+  // then the bush just gets a new random wait, and tries again later.
+  updateRegrowing(delta) {
+    let changed = false;
+    const stillWaiting = [];
+    for (const r of this.regrowing) {
+      r.timeLeft -= delta * this.speed;
+      if (r.timeLeft > 0) {
+        stillWaiting.push(r);                   // not yet
+      } else if (this.isWinter()) {
+        r.timeLeft = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
+        stillWaiting.push(r);                   // winter: wait again
+      } else if (this.isTile(r.x, r.y, 'emptyBush')) {
+        this.map[r.y][r.x] = 'bush';            // berries again!
+        changed = true;
       }
-    });
+    }
+    this.regrowing = stillWaiting;
+    if (changed) {
+      this.drawMap();
+    }
   }
 
   // Stop the job's animation and hide the bar.
@@ -1994,7 +2288,7 @@ class UIScene extends Phaser.Scene {
 
     // Whenever the colony writes a new 'wood' number in the registry,
     // Phaser tells us, and we update the text.
-    this.registry.events.on('changedata-wood', (parent, value) => {
+    this.listen('wood', (parent, value) => {
       woodText.setText('Wood: ' + value);
     });
 
@@ -2005,7 +2299,7 @@ class UIScene extends Phaser.Scene {
     const icons = this.add.graphics();
     drawItemIcon(icons, 'wood', 8 + 15, 8 + woodText.height / 2);
     drawItemIcon(icons, 'food', 8 + 15, 36 + foodText.height / 2);
-    this.registry.events.on('changedata-storedFood', (parent, value) => {
+    this.listen('storedFood', (parent, value) => {
       foodText.setText('Food: ' + value);
     });
 
@@ -2025,7 +2319,7 @@ class UIScene extends Phaser.Scene {
       dateText.setColor(value.startsWith('Winter') ? '#9fd3ff' : '#ffffff');
     };
     showDate(this.registry.get('date'));
-    this.registry.events.on('changedata-date', (parent, value) => showDate(value));
+    this.listen('date', (parent, value) => showDate(value));
 
     // This year's harvest, below the date: green when good, red when bad.
     const harvestText = this.add.text(8, 116, '', { ...style, fontSize: '14px' });
@@ -2035,7 +2329,7 @@ class UIScene extends Phaser.Scene {
       harvestText.setText('Harvest: ' + names[value]).setColor(colors[value]);
     };
     showHarvest(this.registry.get('harvest'));
-    this.registry.events.on('changedata-harvest', (parent, value) => showHarvest(value));
+    this.listen('harvest', (parent, value) => showHarvest(value));
 
     // A small reminder of the controls, bottom-left.
     this.add.text(8, VIEW_HEIGHT - 8,
@@ -2062,7 +2356,44 @@ class UIScene extends Phaser.Scene {
         fontFamily: 'Arial', fontSize: '13px', color: '#000000', fontStyle: 'bold',
         backgroundColor: '#5dade2', padding: { x: 8, y: 4 },
       }).setOrigin(0.5, 0).setVisible(false);
-    this.registry.events.on('changedata-buildMode', (parent, on) => buildSign.setVisible(on));
+    this.listen('buildMode', (parent, on) => buildSign.setVisible(on));
+
+    // A short note at the top ("Game saved"), which fades away by itself.
+    this.note = this.add.text(VIEW_WIDTH / 2, 104, '', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#000000cc', padding: { x: 10, y: 4 },
+    }).setOrigin(0.5, 0).setVisible(false);
+
+    // Keyboard keys outlive a scene restart (when a game is loaded), so
+    // remove them when this scene shuts down.
+    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys(true));
+
+    // A banner the colony asked for before this UI existed ("Game loaded").
+    const pending = this.colony.pendingEvent;
+    if (pending) {
+      this.showBanner(pending.title, pending.text, pending.final);
+      this.colony.pendingEvent = null;
+    }
+  }
+
+  // Listen for a change in the registry, and stop listening when this scene
+  // shuts down. (The same helper as in the colony; see there why.)
+  listen(key, fn) {
+    this.registry.events.on('changedata-' + key, fn);
+    this.events.once('shutdown', () => this.registry.events.off('changedata-' + key, fn));
+  }
+
+  // Show a short note at the top of the screen for 2 seconds, then fade it.
+  showNote(text) {
+    this.tweens.killTweensOf(this.note);
+    this.note.setText(text).setAlpha(1).setVisible(true);
+    this.tweens.add({
+      targets: this.note,
+      alpha: 0,
+      delay: 1500,     // stay for 1.5 seconds...
+      duration: 500,   // ...then fade out over half a second
+      onComplete: () => this.note.setVisible(false),
+    });
   }
 
   // ----- DEV TOOLS PANEL (left side, opened with the ` key) ------------
@@ -2198,7 +2529,7 @@ class UIScene extends Phaser.Scene {
 
     // As soon as the game runs again (OK, Space, or a speed button), the
     // banner goes away.
-    this.registry.events.on('changedata-speed', (parent, value) => {
+    this.listen('speed', (parent, value) => {
       if (value > 0) {
         this.hideBanner();
       }
@@ -2305,6 +2636,18 @@ class UIScene extends Phaser.Scene {
     }
     this.uiAreas.push({ x: startX, y: y, width: rowWidth, height: this.speedButtons[0].button.height });
 
+    // Save and Load, just to the left of the speed buttons.
+    const loadButton = this.add.text(startX - 16, y, 'Load', buttonStyle)
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    loadButton.on('pointerdown', () => this.colony.loadGame());
+    const saveButton = this.add.text(loadButton.x - loadButton.width - 4, y, 'Save', buttonStyle)
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    saveButton.on('pointerdown', () => this.colony.saveGame());
+    const saveLoadLeft = saveButton.x - saveButton.width;
+    this.uiAreas.push({ x: saveLoadLeft, y: y, width: startX - 16 - saveLoadLeft, height: saveButton.height });
+
     // A big "PAUSED" sign just below the buttons, shown only while paused.
     this.pausedText = this.add.text(VIEW_WIDTH / 2, y + 34, 'PAUSED   (Space to resume)', {
       fontFamily: 'Arial', fontSize: '18px', color: '#f1c40f', fontStyle: 'bold',
@@ -2312,7 +2655,7 @@ class UIScene extends Phaser.Scene {
     }).setOrigin(0.5, 0);   // anchor at its top-center
 
     // Whenever the colony changes the speed, update the buttons and sign.
-    this.registry.events.on('changedata-speed', (parent, value) => this.showSpeed(value));
+    this.listen('speed', (parent, value) => this.showSpeed(value));
     this.showSpeed(this.registry.get('speed'));
   }
 
