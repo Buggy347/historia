@@ -46,9 +46,9 @@ class StartScene extends Phaser.Scene {
       this.showChoices();
     });
 
-    // The Start button. It saves the choice in the registry (the shared
+    // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
-    const startButton = this.add.text(centerX, 460, 'Start', {
+    const startButton = this.add.text(centerX, 460, 'New game', {
       fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
       backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });

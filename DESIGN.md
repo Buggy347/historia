@@ -140,7 +140,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 15: start screen with place and era** (done; first big goal)
 
-- The game now opens on a **start screen**: the title "HISTORIA", a row of **Place** buttons and a row of **Era** buttons. The chosen ones are yellow. Click **Start** to found the village.
+- The game now opens on a **start screen**: the title "HISTORIA", a row of **Place** buttons and a row of **Era** buttons. The chosen ones are yellow. Click **Start** to found the village. *(The button is now called **New game**, next to **Load saved game**.)*
 - **Places** change the land:
   - **England**: green fields and woods (12% trees, 4% berry bushes, the same as before).
   - **Egypt**: sand, with few trees (3%) and few berry bushes (2%), so wood and food are scarce.
