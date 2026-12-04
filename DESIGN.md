@@ -252,15 +252,21 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
 - Nothing about the game changed. Every method was moved unchanged, and this was checked after each file moved.
 
-**How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
+**Phaser included in the project: works offline** (done; no change to how the game plays)
 
-**Files:** `index.html` (the web page), and the game code in the `js/` folder (see "How the code is organized" below).
+- Phaser 3.80.1 is now a file in the project, `libs/phaser.min.js`, instead of being downloaded from the internet each time. The game **runs without internet**, and it's ready to be packaged as an .exe later.
+- Phaser is MIT licensed. Its license is in `libs/phaser-LICENSE.md`, and `CREDITS.md` says where it came from. Keep both with any copy of the game you share.
+- To test: turn off your internet (Wi-Fi off or unplug), then double-click `index.html`. The game should start and play as usual.
+
+**How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. No internet needed.
+
+**Files:** `index.html` (the web page), the game code in the `js/` folder (see "How the code is organized" below), Phaser in the `libs/` folder (don't edit it), and `CREDITS.md` (credits and licenses).
 
 **Backup:** the code is saved on GitHub at https://github.com/Buggy347/historia
 
 ## How the code is organized
 
-The game code is split into small files in the `js/` folder. There are no build tools: `index.html` simply loads them one after another with `<script>` tags. The files share their names with each other, so **the order of the script tags matters**. A file can only use things from files loaded above it, and `main.js`, which starts the game, comes last.
+The game code is split into small files in the `js/` folder. There are no build tools: `index.html` first loads Phaser from `libs/phaser.min.js`, then our files one after another with `<script>` tags. The files share their names with each other, so **the order of the script tags matters**. A file can only use things from files loaded above it, and `main.js`, which starts the game, comes last.
 
 | File | What it owns |
 |------|--------------|

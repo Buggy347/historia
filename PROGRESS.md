@@ -9,10 +9,12 @@
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
 - **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 23 is pushed)
-- **Run it:** double-click `index.html`. It needs internet, because Phaser 3.80.1 loads from the jsDelivr CDN. There are no build tools, no npm and no server.
+- **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
   - `js/`: the game code, split into 11 files (about 2,900 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
+  - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document, with every step described and how to test it.
   - `CLAUDE.md`: tells Claude to read DESIGN.md every session.
 
@@ -152,9 +154,10 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - **Syntax:** run `node --check` on each file in `js/`.
 - **Logic tests in Node:** the files listed in `index.html` are joined in order into one bundle, which is loaded with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`). Then functions like `findPath`, `finishJob`, `nextDay`, `stockpileStacks` and `findBuildWork` are tested on hand-made maps.
 - **Visual checks:**
-  - Copy `index.html` and `js/` into a temp folder, changing the copy of `js/main.js` to `window.game = new Phaser.Game({ fps: { forceSetTimeOut: true, target: 30 }, ...})`, plus a script that starts the colony and sets up a situation.
+  - Copy `index.html`, `js/` and `libs/` into a temp folder, changing the copy of `js/main.js` to `window.game = new Phaser.Game({ fps: { forceSetTimeOut: true, target: 30 }, ...})`, plus a script that starts the colony and sets up a situation.
   - Then take a headless Microsoft Edge screenshot: `msedge --headless --disable-gpu --window-size=820,600 --virtual-time-budget=N --screenshot=...`.
   - A `<pre>` overlay can print values.
+  - **Offline check:** add `--proxy-server="http://127.0.0.1:9"` to the Edge command. That blocks all web requests, while `file://` pages still load.
   - Mouse clicks and key presses can't be simulated this way, so the user tests input.
 - **Windows notes:**
   - The shell is PowerShell 5.1. Don't put double quotes inside a here-string commit message, because they break the arguments.
