@@ -202,8 +202,9 @@ Object.assign(ColonyScene.prototype, {
       // Make the circle clickable. LEFT-click selects this villager.
       circle.setInteractive({ useHandCursor: true });
       circle.on('pointerdown', (pointer) => {
-        // (In build mode, clicks are for placing walls, not selecting.)
-        if (pointer.leftButtonDown() && !this.buildMode) {
+        // (In build or gather mode, clicks are for placing walls or marking
+        // trees and bushes, not selecting.)
+        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode) {
           this.select(villager);
         }
       });
@@ -254,8 +255,10 @@ Object.assign(ColonyScene.prototype, {
       // 7. A wall blueprint is waiting and there's wood: started building it.
     } else if (this.findDeconstructWork(villager)) {
       // 8. A wall is marked to be taken down: on the way to do that.
+    } else if (this.findGatherWork(villager)) {
+      // 9. A tree or bush is marked (gather mode): on the way to chop or harvest it.
     } else {
-      // 9. Nothing to do: hide the marker, rest a moment, then wander.
+      // 10. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
@@ -421,6 +424,44 @@ Object.assign(ColonyScene.prototype, {
         villager.job = { type: 'deconstruct', x: wall.x, y: wall.y };
         villager.task = JOBS.deconstruct.going;
         villager.marker.setPosition(this.tileCenter(wall.x), this.tileCenter(wall.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // walks there, then starts the job
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // Look for a marked tree or bush (gather mode). Returns true if this
+  // villager took one on. It's the ordinary chop or harvest job, so it works
+  // exactly like a right-click order (but without the order). A picked bush
+  // that's still marked waits until its berries grow back. Like the other
+  // work, a mark is "taken" if a villager already has a job on that tile.
+  findGatherWork(villager) {
+    const free = [];
+    for (const key of Object.keys(this.gatherMarks)) {
+      const [x, y] = key.split(',').map(Number);
+      let type = null;
+      if (this.isTile(x, y, 'tree')) {
+        type = 'chop';
+      } else if (this.isTile(x, y, 'bush')) {
+        type = 'harvest';
+      }
+      const taken = this.villagers.some((v) => v.job && v.job.x === x && v.job.y === y);
+      if (type && !taken) {
+        free.push({ type: type, x: x, y: y });
+      }
+    }
+    // Closest first (as the crow flies). Take the first one we can reach.
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const target of free) {
+      const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+      if (path !== null) {
+        villager.path = path;
+        villager.job = { type: target.type, x: target.x, y: target.y };
+        villager.task = JOBS[target.type].going;
+        villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
         villager.marker.setVisible(true);
         this.nextAction(villager);   // walks there, then starts the job
         return true;
@@ -597,10 +638,12 @@ Object.assign(ColonyScene.prototype, {
       if (job.type === 'chop') {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
         villager.carryingWood += WOOD_PER_TREE; // ...and the villager carries the wood
+        this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
         villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
+        this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
       } else if (job.type === 'build') {
         this.map[job.y][job.x] = 'wall';       // the blueprint becomes a real wall
         villager.carryingWood -= WALL_COST;    // ...using up the wood they carried

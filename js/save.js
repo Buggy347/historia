@@ -98,6 +98,11 @@ Object.assign(ColonyScene.prototype, {
       selectedId: this.selected ? this.selected.id : null,
       followingId: this.following ? this.following.id : null,
       camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
+      // Trees and bushes marked in gather mode, by tile: [{ x: 12, y: 30 }, ...].
+      gatherMarks: Object.keys(this.gatherMarks).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y };
+      }),
     };
   },
 

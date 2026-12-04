@@ -26,6 +26,13 @@ class ColonyScene extends Phaser.Scene {
     // Picked bushes counting down to growing their berries back: a plain
     // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
     this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
+    // Trees and bushes marked in gather mode, for idle villagers to chop or
+    // harvest: { '12,30': true, ... } (tile x,y). Saved as a list of {x, y};
+    // an older save without any just has none.
+    this.gatherMarks = {};
+    for (const m of (save && save.gatherMarks) || []) {
+      this.gatherMarks[m.x + ',' + m.y] = true;
+    }
 
     // Registry listeners and keyboard keys outlive a scene restart, so
     // remove them when this scene shuts down (see listen()).
@@ -229,6 +236,12 @@ class ColonyScene extends Phaser.Scene {
         this.buildModeClick(pointer, true);   // true: the button just went down
         return;
       }
+      // In gather mode, pressing starts a box: drag it over trees and bushes,
+      // and let go to mark (or, with the right button, unmark) them all.
+      if (this.gatherMode) {
+        this.startGatherBox(pointer);
+        return;
+      }
 
       // RIGHT-click: give the selected villager an order.
       if (pointer.rightButtonDown()) {
@@ -277,11 +290,25 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
-    // Esc: leave build mode if it's on; otherwise open or close the pause menu.
+    // ----- GATHER MODE -----
+    // G turns gather mode on and off (mark trees and bushes for villagers).
+    this.gatherMode = false;
+    this.registry.set('gatherMode', false);   // the Gather panel follows this
+    this.registry.set('gatherSummary', this.gatherSummary());
+    this.input.keyboard.addKey('G').on('down', () => {
+      if (!this.scene.get('UI').menuOpen) {
+        this.setGatherMode(!this.gatherMode);
+      }
+    });
+
+    // Esc: leave build or gather mode if one is on; otherwise open or close
+    // the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
       if (this.buildMode) {
         this.setBuildMode(false);
+      } else if (this.gatherMode) {
+        this.setGatherMode(false);
       } else if (ui.menuOpen) {
         ui.closeMenu();
       } else {
@@ -290,12 +317,32 @@ class ColonyScene extends Phaser.Scene {
     });
 
     // Dragging: while a mouse button is held down in build mode, every tile
-    // the mouse moves over gets a blueprint (or loses one).
+    // the mouse moves over gets a blueprint (or loses one). In gather mode,
+    // the box being dragged grows to wherever the mouse is.
     this.input.on('pointermove', (pointer) => {
-      if (this.buildMode && pointer.isDown && !this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+      if (this.gatherBox) {
+        this.updateGatherBox(pointer);
+        return;
+      }
+      if (!pointer.isDown || this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+        return;
+      }
+      if (this.buildMode) {
         this.buildModeClick(pointer);
       }
     });
+
+    // Letting go of the mouse button (also outside the game window) finishes
+    // a gather box: everything inside it gets marked or unmarked.
+    const finishBox = () => {
+      if (this.gatherBox) {
+        this.finishGatherBox();
+      }
+    };
+    this.input.on('pointerup', finishBox);
+    this.input.on('pointerupoutside', finishBox);
+    this.gatherBox = null;   // the box being dragged right now (null = none)
+    this.gatherBoxGraphics = this.add.graphics().setDepth(7);   // draws it
 
     // ----- A LOADED GAME: put the camera and selection back -----
     if (save) {
@@ -347,10 +394,91 @@ class ColonyScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.registry.events.off('changedata-' + key, fn));
   }
 
-  // Turn build mode on or off.
+  // Turn build mode on or off. (Build and gather mode are never on together.)
   setBuildMode(on) {
+    if (on && this.gatherMode) {
+      this.setGatherMode(false);
+    }
     this.buildMode = on;
     this.registry.set('buildMode', on);
+  }
+
+  // Turn gather mode on or off. (Build and gather mode are never on together.)
+  setGatherMode(on) {
+    if (on && this.buildMode) {
+      this.setBuildMode(false);
+    }
+    this.gatherMode = on;
+    this.registry.set('gatherMode', on);
+    if (!on && this.gatherBox) {
+      // Leaving gather mode in the middle of a drag: forget the box.
+      this.gatherBox = null;
+      this.gatherBoxGraphics.clear();
+    }
+  }
+
+  // ----- THE GATHER BOX (drag to mark many at once) -----
+  // The tile under the mouse, kept inside the map.
+  tileUnderPointer(pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    return {
+      x: Phaser.Math.Clamp(Math.floor(world.x / TILE_SIZE), 0, MAP_WIDTH - 1),
+      y: Phaser.Math.Clamp(Math.floor(world.y / TILE_SIZE), 0, MAP_HEIGHT - 1),
+    };
+  }
+
+  // The mouse button went down in gather mode: start a box on that tile.
+  // The left button makes a "mark" box, the right button an "unmark" box.
+  startGatherBox(pointer) {
+    const tile = this.tileUnderPointer(pointer);
+    this.gatherBox = {
+      startX: tile.x, startY: tile.y,   // where the drag started
+      endX: tile.x, endY: tile.y,       // where the mouse is now
+      unmark: pointer.rightButtonDown(),
+    };
+    this.drawGatherBox();
+  }
+
+  // The mouse moved while dragging: the box's far corner follows it.
+  updateGatherBox(pointer) {
+    const tile = this.tileUnderPointer(pointer);
+    this.gatherBox.endX = tile.x;
+    this.gatherBox.endY = tile.y;
+    this.drawGatherBox();
+  }
+
+  // The box from corner to corner, whichever way it was dragged.
+  gatherBoxArea() {
+    const b = this.gatherBox;
+    return {
+      left: Math.min(b.startX, b.endX), right: Math.max(b.startX, b.endX),
+      top: Math.min(b.startY, b.endY), bottom: Math.max(b.startY, b.endY),
+    };
+  }
+
+  // Draw the box: see-through yellow to mark, red to unmark.
+  drawGatherBox() {
+    const g = this.gatherBoxGraphics;
+    const area = this.gatherBoxArea();
+    const color = this.gatherBox.unmark ? 0xe74c3c : 0xf1c40f;
+    const x = area.left * TILE_SIZE;
+    const y = area.top * TILE_SIZE;
+    const width = (area.right - area.left + 1) * TILE_SIZE;
+    const height = (area.bottom - area.top + 1) * TILE_SIZE;
+    g.clear();
+    g.fillStyle(color, 0.2);
+    g.fillRect(x, y, width, height);
+    g.lineStyle(2, color, 0.9);
+    g.strokeRect(x, y, width, height);
+  }
+
+  // The mouse button was let go: mark (or unmark) everything in the box.
+  finishGatherBox() {
+    const area = this.gatherBoxArea();
+    const mark = !this.gatherBox.unmark;
+    this.gatherBox = null;
+    this.gatherBoxGraphics.clear();
+    this.markGatherArea(area.left, area.top, area.right, area.bottom, mark);
   }
 
   // In build mode: the left button places a wall blueprint on the tile under

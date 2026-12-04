@@ -272,7 +272,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 26: bottom bar with Villagers and Build panels** (done; part 2 of the UI cleanup)
 
-- A dark **bar along the bottom** of the screen with two buttons, **Villagers** and **Build**. Each opens its panel just above the bar. Click it again to close it. Only one panel is open at a time, and the open one's button is yellow.
+- A dark **bar along the bottom** of the screen with two buttons, **Villagers** and **Build** (*a third, **Gather**, was added in step 27*). Each opens its panel just above the bar. Click it again to close it. Only one panel is open at a time, and the open one's button is yellow.
 - **Villagers panel**: a table with one row per villager.
   - The columns are: name, what they're doing (with "+2" if orders are queued, and "(starving)"), **food %** (in the food bar's color), **health %**, what they're **carrying** (for example "5 berries, 5 wood"), and **Find** and **Follow** buttons. Follow turns yellow while the camera follows them.
   - Click a row to select that villager and slide the camera to them.
@@ -284,6 +284,20 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Clicks on the bar or an open panel never reach the map.
 - The camera can now scroll a little further down, so the bottom edge of the map shows above the bar instead of hiding behind it.
 - To test: click **Villagers**, check the table and click Find and Follow, then click Villagers again to close it. Click **Build**: build mode turns on (place a few walls), then press Esc: the panel closes and build mode ends. Press **B**: the Build panel opens. Click **Villagers** while building: build mode ends and the Villagers panel opens instead. Scroll the camera to the bottom of the map: the last row shows above the bar.
+
+**Step 27: mark trees and bushes (gather mode)** (done)
+
+- A third button in the bottom bar, **Gather** (or press **G**), opens the Gather panel, and the open panel **is** gather mode, like Build:
+  - **Left-drag a box** (like selecting files on a desktop): a see-through **yellow box** follows the mouse, and when you let go, every tree and berry bush inside it is **marked**. Marked tiles get a **yellow outline**. A simple click marks just that one tile.
+  - **Right-drag a box** (it shows **red**) to unmark everything inside it.
+  - **G** or **Esc** closes it. Gather mode and build mode never run at the same time: opening one closes the other.
+  - The panel shows how much is marked, for example "Marked: 3 trees, 2 bushes".
+- **Idle villagers chop and harvest marked trees and bushes by themselves**, with no orders needed. They take the nearest one nobody else is doing, use the normal chop or harvest job, and carry the wood or berries to the stockpile.
+- **Each mark is used once:** when the tree is chopped or the bush harvested, the mark goes away. A picked bush can be marked too, and it's harvested once its berries have grown back.
+- **Priorities:** orders, delivering and eating come first, then building and taking down walls, then gathering.
+- Right-click orders still work as before. If you order someone to chop a marked tree, its mark goes away too.
+- Hover info adds "(marked to chop)" or "(marked to harvest)". Marks are saved and loaded.
+- To test: click **Gather** (or press G), drag a box around a few trees and bushes near the stockpile and let go, then press Esc. Without giving any orders, watch the villagers walk over, chop and harvest, and bring wood and berries to the stockpile. The yellow outlines disappear one by one. Try marking a picked bush: it's harvested after it regrows. Right-drag a box over some marks in gather mode to remove them.
 
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
@@ -311,14 +325,14 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `settings.js` | All the numbers you can change to experiment, the places (`PLACES`) and eras (`ERAS`), the kinds of job (`JOBS`), the starting villagers, and small helpers (`foodColor`, `drawItemIcon`, `formatYear`) |
 | `start-scene.js` | The start screen: choosing a place and era, Start, Load saved game |
 | `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame. Also the camera, game speed, selecting a villager, and build-mode clicks |
-| `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, the stockpile and its stacks, berry regrowth, and pathfinding |
+| `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile and its stacks, berry regrowth, and pathfinding |
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the harvest event, and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
-| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table) and Build |
+| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build and Gather |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `main.js` | Starts the game. It must stay last |
 
@@ -340,7 +354,7 @@ The next feature hasn't been picked yet. Ideas:
 **Now: UI cleanup (three steps).**
 - Pause menu (Esc): done (step 25).
 - Bottom bar with Villagers and Build panels: done (step 26).
-- Next: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
+- Still to do: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
 
 **Basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
@@ -348,7 +362,8 @@ The next feature hasn't been picked yet. Ideas:
 - Taking walls down (mark them in build mode): done (step 24).
 - Building ideas for later: doors, huts and rooms.
 - Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
-- Other ideas: jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, more villagers.
+- Jobs without micromanaging (mark trees and bushes, idle villagers do them): done (step 27).
+- Other ideas: newcomers joining the village when food is plentiful, goals to aim for (survive the first winter, store 50 food, ...), farming, sleep and day/night, winter cold and shelter.
 
 **The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)

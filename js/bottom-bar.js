@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Gather']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -37,15 +37,23 @@ Object.assign(UIScene.prototype, {
     this.panels = {
       villagers: this.makeVillagersPanel(barY),
       build: this.makeBuildPanel(barY),
+      gather: this.makeGatherPanel(barY),
     };
 
     // Build mode decides whether the Build panel is open, so the B key, Esc
     // and the Build button always agree: whatever turns build mode on or off,
-    // the panel follows.
+    // the panel follows. Gather mode and the Gather panel work the same way.
     this.listen('buildMode', (parent, on) => {
       if (on) {
         this.setOpenPanel('build');
       } else if (this.openPanel === 'build') {
+        this.setOpenPanel(null);
+      }
+    });
+    this.listen('gatherMode', (parent, on) => {
+      if (on) {
+        this.setOpenPanel('gather');
+      } else if (this.openPanel === 'gather') {
         this.setOpenPanel(null);
       }
     });
@@ -59,11 +67,20 @@ Object.assign(UIScene.prototype, {
       this.colony.setBuildMode(!this.colony.buildMode);
       return;
     }
+    if (name === 'gather') {
+      // The same for the Gather panel and gather mode.
+      this.colony.setGatherMode(!this.colony.gatherMode);
+      return;
+    }
     if (this.openPanel === name) {
       this.setOpenPanel(null);
     } else {
+      // Leaving the Build or Gather panel = leaving that mode.
       if (this.colony.buildMode) {
-        this.colony.setBuildMode(false);   // leaving the Build panel = leaving build mode
+        this.colony.setBuildMode(false);
+      }
+      if (this.colony.gatherMode) {
+        this.colony.setGatherMode(false);
       }
       this.setOpenPanel(name);
     }
@@ -239,6 +256,26 @@ Object.assign(UIScene.prototype, {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
     panel.container.add([woodText, wall, help]);
+    return panel;
+  },
+
+  // ----- GATHER PANEL -----
+  // Open = gather mode: mark trees and bushes, and idle villagers chop and
+  // harvest them on their own. Shows how much is marked.
+  makeGatherPanel(barY) {
+    const panel = this.makePanelFrame(barY, 470, 80, 'GATHER');
+    const countText = this.add.text(460, 6, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
+    }).setOrigin(1, 0);
+    const showCount = () => countText.setText('Marked: ' + this.registry.get('gatherSummary'));
+    showCount();
+    this.listen('gatherSummary', showCount);
+    const help = this.add.text(10, 28,
+      'Left-drag a box: mark the trees and berry bushes in it     Right-drag: unmark\n' +
+      'Idle villagers chop and harvest marked ones by themselves.     G or Esc: close', {
+        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 5,
+      });
+    panel.container.add([countText, help]);
     return panel;
   },
 });

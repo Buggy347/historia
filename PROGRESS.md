@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–26)
+## What's built (steps 1–27)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -89,13 +89,19 @@ These rules come from DESIGN.md and the user's feedback:
     - **Villagers panel:** a live table (task + queue, food %, health %, carried items, Find, Follow). Rows are rebuilt when the villager ids change (`makeVillagerRows`), and the panel height fits the rows (`setPanelHeight`).
     - **Build panel:** open = build mode. It follows the `buildMode` registry key via `listen()`, so B, Esc and the button agree. The old blue build sign is removed.
     - **Camera:** `ColonyScene.updateCameraBounds()` adds `BOTTOM_BAR_HEIGHT / zoom` below the map (called on create, zoom and load).
-    - **Coming next (planned with the user):** step 27, a slim villager list on the right (dot, number, name, task, food and health bars). Follow and the details move to the Villagers panel.
+    - **Still to do (planned with the user):** a slim villager list on the right (dot, number, name, task, food and health bars). Follow and the details move to the Villagers panel.
+27. **Mark trees and bushes (gather mode):**
+    - **Gather mode:** the bottom-bar button **Gather** (or G). The open panel = gather mode (registry `gatherMode`, `setGatherMode`), and it's mutually exclusive with build mode. You **drag a box**: `startGatherBox`, `updateGatherBox` and `finishGatherBox` (in `colony-scene.js`, drawn on `gatherBoxGraphics`) cover pointerdown, move and up/upoutside. Left = mark, right = unmark. `markGatherArea` applies the box and redraws once.
+    - **The marks:** `this.gatherMarks = { 'x,y': true }` (`markGatherArea`, `markGather`, `unmarkGather`, `clearGatherMark`, `isGatherMarked`, `gatherSummary` in `map.js`). They're drawn as a yellow outline and saved as `gatherMarks: [{x, y}]`. Older saves without them load fine, and `SAVE_VERSION` stays 1.
+    - **The work:** `findGatherWork` in `villagers.js` comes after `findDeconstructWork` in `nextAction`. It gives the normal chop or harvest job to the nearest ripe mark nobody has a job on. Picked bushes wait until they regrow.
+    - **One use:** `finishJob` clears the mark after a chop or harvest.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
-- Jobs without micromanaging: mark trees and bushes, and idle villagers do them. My recommendation, since building already works this way.
+- Newcomers joining when food is plentiful (recommended next: it makes stockpiling a goal), and goals or milestones.
+- The slim villager list on the right (the last UI cleanup step).
 - Doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
@@ -115,7 +121,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
-  | `bottom-bar.js` | the bottom bar, the Villagers table and the Build panel (UIScene methods) |
+  | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build and Gather panels (UIScene methods) |
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
@@ -144,7 +150,8 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
     6. Eat if hungry and there's food (`goEat`).
     7. Find build work (`findBuildWork`).
     8. Find a marked wall to take down (`findDeconstructWork`).
-    9. Wander (`waitThenStep`).
+    9. Find a marked tree or bush (`findGatherWork`).
+    10. Wander (`waitThenStep`).
   - **Player orders:** `startOrder`, `orderMove` and `orderJob` all go through `giveOrder`, which also releases a build claim.
   - **Jobs:** `startJob` and `finishJob` are generic, driven by `JOBS`, with a tween work bar.
   - **Health:**

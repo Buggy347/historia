@@ -64,11 +64,12 @@ Object.assign(UIScene.prototype, {
         '1 / 2 / 3:  find a villager\n' +
         'Space:  pause / carry on\n' +
         'B:  build mode (walls)\n' +
+        'G:  gather mode (mark trees, bushes)\n' +
         'Esc:  this menu\n' +
         '`:  dev tools', {
           fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', lineSpacing: 6,
         }),
-      button(cx, y + 300, 'Back', () => this.showMenuPage('main')),
+      button(cx, y + 316, 'Back', () => this.showMenuPage('main')),
     ]);
 
     // Page 3: are you sure you want to quit?

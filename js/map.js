@@ -31,6 +31,72 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // ----- GATHER MARKS (gather mode) -----
+  // Mark a tree or berry bush at (x, y) for an idle villager to chop or
+  // harvest (see findGatherWork). A picked bush can be marked too: it's
+  // harvested once its berries have grown back.
+  markGather(x, y) {
+    this.markGatherArea(x, y, x, y, true);
+  },
+
+  // Take the mark off the tile at (x, y).
+  unmarkGather(x, y) {
+    this.markGatherArea(x, y, x, y, false);
+  },
+
+  // Mark (mark = true) or unmark (mark = false) every tree and bush in the
+  // box from (left, top) to (right, bottom), corners included. This is what a
+  // dragged box in gather mode does. Other tiles in the box are left alone.
+  // The map is redrawn only once at the end, so even a big box is quick.
+  markGatherArea(left, top, right, bottom, mark) {
+    let changed = false;
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const canMark = this.isTile(x, y, 'tree') || this.isTile(x, y, 'bush') || this.isTile(x, y, 'emptyBush');
+        if (mark && canMark && !this.isGatherMarked(x, y)) {
+          this.gatherMarks[x + ',' + y] = true;
+          changed = true;
+        } else if (!mark && this.isGatherMarked(x, y)) {
+          delete this.gatherMarks[x + ',' + y];
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.registry.set('gatherSummary', this.gatherSummary());   // the Gather panel shows it
+      this.drawMap();
+    }
+  },
+
+  // Forget the mark at (x, y), without redrawing (used when a marked tree is
+  // chopped or a marked bush harvested: the map gets redrawn then anyway).
+  clearGatherMark(x, y) {
+    if (this.isGatherMarked(x, y)) {
+      delete this.gatherMarks[x + ',' + y];
+      this.registry.set('gatherSummary', this.gatherSummary());
+    }
+  },
+
+  // Is the tile at (x, y) marked in gather mode?
+  isGatherMarked(x, y) {
+    return this.gatherMarks[x + ',' + y] === true;
+  },
+
+  // How much is marked, as text for the Gather panel: "3 trees, 2 bushes".
+  gatherSummary() {
+    let trees = 0;
+    let bushes = 0;
+    for (const key of Object.keys(this.gatherMarks)) {
+      const [x, y] = key.split(',').map(Number);
+      if (this.isTile(x, y, 'tree')) {
+        trees++;
+      } else {
+        bushes++;
+      }
+    }
+    return trees + (trees === 1 ? ' tree, ' : ' trees, ') + bushes + (bushes === 1 ? ' bush' : ' bushes');
+  },
+
   // Changed your mind: a marked wall goes back to being a normal wall.
   // (Anyone on their way to take it down notices and does something else.)
   unmarkWall(x, y) {
@@ -139,6 +205,13 @@ Object.assign(ColonyScene.prototype, {
       }
     }
 
+    // Trees and bushes marked in gather mode: a yellow outline around the tile.
+    g.lineStyle(2, 0xf1c40f);
+    for (const key of Object.keys(this.gatherMarks)) {
+      const [x, y] = key.split(',').map(Number);
+      g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    }
+
     // The food stockpile: a see-through tan square with a darker border.
     const sp = this.stockpile;
     const spPixels = sp.size * TILE_SIZE;
@@ -192,7 +265,12 @@ Object.assign(ColonyScene.prototype, {
       wall: 'Wooden wall',
       wallRemove: 'Wooden wall (marked to take down)',
     };
-    return names[this.map[tileY][tileX]];
+    // Marked in gather mode? Say so.
+    let marked = '';
+    if (this.isGatherMarked(tileX, tileY)) {
+      marked = this.isTile(tileX, tileY, 'tree') ? ' (marked to chop)' : ' (marked to harvest)';
+    }
+    return names[this.map[tileY][tileX]] + marked;
   },
 
   // Can a villager stand on this tile? On open ground ('grass'), and on a
