@@ -58,7 +58,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - The map is now **80 × 60 tiles** (it was 25 × 18). The game window shows one part of it at a time, like a camera.
 - **Arrow keys or W A S D** move the camera. The **mouse wheel** zooms in and out. The camera stops at the edges of the map.
 - The villagers start near the middle of the map, and so does the camera.
-- The counters (top-left) and a short controls reminder (bottom-left) stay in place on screen while the camera moves.
+- The counters (top-left) and a short controls reminder (bottom-left) stay in place on screen while the camera moves. *(Since step 25 the controls are in the pause menu instead.)*
 - To test: move the camera all the way to each edge, zoom in and out, then right-click a tree while zoomed and check the villager goes to the right tree.
 
 **Step 6: berries grow back** (done)
@@ -232,7 +232,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 23: save and load** (done)
 
-- **Save** and **Load** buttons at the top, just left of the speed buttons. There's **one save slot**, kept in the browser's local storage, so it's still there after closing the page.
+- **Save** and **Load** buttons at the top, just left of the speed buttons. *(Since step 25 they're in the pause menu: press Esc.)* There's **one save slot**, kept in the browser's local storage, so it's still there after closing the page.
 - **Save** shows a short "Game saved" note and doesn't pause the game.
 - **Load** puts the whole village back the way it was saved. Then the game **pauses** with a "Game loaded" banner showing the date, and **OK** carries on at the speed you were playing at.
 - The start screen has a **Load saved game** button, which is greyed out until there's a save.
@@ -257,6 +257,18 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - If you unmark the wall or give the villager an order before they finish, the wall stays and someone else can take it on later.
 - Hover info says "Wooden wall (marked to take down)". Marked walls are saved and loaded too.
 - To test: press B, build a few walls (\` and +10 wood if needed), wait until they're built, then right-click one in build mode: a red X appears. Watch a villager walk over, the work bar fill for 2 seconds, the wall disappear, and the villager carry 3 wood to the stockpile (Wood goes up by 3). While a wall is still marked, check that villagers walk around it. Right-click a marked wall to unmark it.
+
+**Step 25: pause menu** (done; part 1 of the UI cleanup)
+
+- Press **Esc** (or click **≡ Menu** at the top, left of the speed buttons) to open the **pause menu**. The game pauses and the screen behind it goes dark. If build mode is on, Esc first just leaves build mode.
+- The menu has **Resume**, **Save**, **Load**, **Controls** and **Quit to start screen**:
+  - **Resume** (or Esc again) carries on at the speed you had. If you'd already paused with Space, it stays paused.
+  - **Save** and **Load** work as before. They've moved here from the top bar.
+  - **Controls** shows the list of all controls, with a Back button. The controls reminder that used to sit at the bottom-left of the screen is gone, so the screen is cleaner.
+  - **Quit to start screen** asks first ("Anything you haven't saved will be lost"), then goes back to the start screen. From there you can start a new village or load your save.
+- While the menu is open nothing else reacts: the map ignores clicks, Space doesn't unpause, and B doesn't toggle build mode.
+- **Space** still pauses quickly without the menu.
+- To test: press Esc, check the menu opens and everything has stopped. Press Space and B: nothing should happen. Press Esc again: the game carries on. Try Save, Load and Controls (then Back). Press B, then Esc: build mode ends, but no menu. Finally, Quit to start screen, then Load saved game, and check you're back where you saved.
 
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
@@ -290,8 +302,11 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `calendar.js` | Days, seasons and winter, the harvest event, and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
+| `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `main.js` | Starts the game. It must stay last |
+
+The UI scene works the same way: `pause-menu.js` and `dev-tools.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
 The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
@@ -306,7 +321,12 @@ The next feature hasn't been picked yet. Ideas:
 - Number keys 1/2/3 to select a villager and jump the camera to them: done (step 13).
 - Hover info (point at a tile to see what it is): done (step 14).
 
-**Now: basic colony features.** The game needs more of the basics fleshed out before more events.
+**Now: UI cleanup (three steps).**
+- Pause menu (Esc): done (step 25).
+- Next: **a bottom bar** with buttons that open and hide panels: **Villagers** (a detailed view of each villager) and **Build** (build mode with a Wall button, so you don't need to remember B).
+- Then: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
+
+**Basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
 - Taking walls down (mark them in build mode): done (step 24).

@@ -270,8 +270,23 @@ class ColonyScene extends Phaser.Scene {
     // B turns build mode on and off; Esc turns it off.
     this.buildMode = false;
     this.registry.set('buildMode', false);   // the UI shows a sign while it's on
-    this.input.keyboard.addKey('B').on('down', () => this.setBuildMode(!this.buildMode));
-    this.input.keyboard.addKey('ESC').on('down', () => this.setBuildMode(false));
+    this.input.keyboard.addKey('B').on('down', () => {
+      if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
+        this.setBuildMode(!this.buildMode);
+      }
+    });
+
+    // Esc: leave build mode if it's on; otherwise open or close the pause menu.
+    this.input.keyboard.addKey('ESC').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (this.buildMode) {
+        this.setBuildMode(false);
+      } else if (ui.menuOpen) {
+        ui.closeMenu();
+      } else {
+        ui.openMenu();
+      }
+    });
 
     // Dragging: while a mouse button is held down in build mode, every tile
     // the mouse moves over gets a blueprint (or loses one).
@@ -493,6 +508,9 @@ class ColonyScene extends Phaser.Scene {
 
   // Space bar: pause, or go back to the speed we had before pausing.
   togglePause() {
+    if (this.scene.get('UI').menuOpen) {
+      return;   // the pause menu is open: Esc or Resume carries on
+    }
     if (this.speed === 0) {
       this.setSpeed(this.lastSpeed);
     } else {

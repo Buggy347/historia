@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–24)
+## What's built (steps 1–25)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -70,7 +70,7 @@ These rules come from DESIGN.md and the user's feedback:
     - **Last villager:** the final banner "Your village is gone" has no OK button, and the game stays paused.
     - **Dev tools:** a Health row with Full, Half, 10% and 0 (dies).
 23. **Save and load:**
-    - **Where:** one slot in `localStorage`. There are Save and Load buttons next to the speed buttons, and "Load saved game" on the start screen.
+    - **Where:** one slot in `localStorage`. Save and Load are in the pause menu (since step 25), and there's "Load saved game" on the start screen.
     - **After loading:** the game pauses with a "Game loaded" banner.
     - **What's saved:** the map (as letters), the regrowth countdowns, stock, the calendar, the harvest, the speed, the living villagers (position, food, health, carried items, order, path, job, queue, build target), the selection and follow (by ID), and the camera.
     - **Not saved:** work bar progress restarts.
@@ -79,6 +79,14 @@ These rules come from DESIGN.md and the user's feedback:
     - **The job:** an idle villager takes it down via the normal job system (`JOBS.deconstruct`, 2 s), found by `findDeconstructWork` (after `findBuildWork` in `nextAction`). They get `WALL_REFUND` = 3 wood, delivered by `deliverGoods`.
     - **Walking:** a marked wall still blocks walking.
     - **Saving:** the tile letter is `'r'`, and `SAVE_VERSION` stays 1.
+25. **Pause menu** (UI cleanup part 1 of 3):
+    - **Opening:** Esc or the "≡ Menu" button at the top. Esc in build mode only leaves build mode.
+    - **Buttons:** Resume, Save, Load, Controls (the full controls list, which used to be a hint at the bottom-left) and Quit to start screen (with a confirm).
+    - **Pausing:** the menu pauses, and Resume restores the exact speed from before. Space and B are ignored while it's open.
+    - **Code:** `js/pause-menu.js` (UIScene methods `makePauseMenu`, `openMenu`, `closeMenu`, `showMenuPage`, `quitToStart`). `ui.menuOpen` is checked by the colony's Esc, B and `togglePause`.
+    - **Coming next (planned with the user):**
+      - Step 26: a bottom bar with **Villagers** (a detailed panel) and **Build** buttons that open and hide panels.
+      - Step 27: a slim villager list on the right (dot, number, name, task, food and health bars). Follow and the details move to the Villagers panel.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -90,7 +98,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 11 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 12 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
@@ -103,6 +111,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `calendar.js` | `nextDay`, harvest, `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
+  | `pause-menu.js` | the pause menu (UIScene methods) |
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 

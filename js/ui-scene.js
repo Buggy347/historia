@@ -76,13 +76,7 @@ class UIScene extends Phaser.Scene {
     showHarvest(this.registry.get('harvest'));
     this.listen('harvest', (parent, value) => showHarvest(value));
 
-    // A small reminder of the controls, bottom-left.
-    this.add.text(8, VIEW_HEIGHT - 8,
-      // "\n" starts a new line, so the hint fits in two lines.
-      'Arrows / WASD: camera   Wheel: zoom   1/2/3: find villager   Space: pause\n' +
-      'Left-click: select   Right-click: order   Shift+Right-click: queue   B: build walls   `: dev tools',
-      { ...style, fontSize: '12px' })
-      .setOrigin(0, 1);   // anchor at its bottom-left corner
+    // (The list of controls is in the pause menu: Esc, then Controls.)
 
     // Rectangles on screen that belong to the UI (the panel, the speed
     // buttons). Clicks inside them are ignored by the map. See isOverUI().
@@ -93,6 +87,7 @@ class UIScene extends Phaser.Scene {
     this.makeHoverInfo();
     this.makeBanner();
     this.makeDevPanel();
+    this.makePauseMenu();
 
     // A sign at the top while build mode is on (press B), saying how it works.
     const buildSign = this.add.text(VIEW_WIDTH / 2, 74,
@@ -107,7 +102,7 @@ class UIScene extends Phaser.Scene {
     this.note = this.add.text(VIEW_WIDTH / 2, 104, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
       backgroundColor: '#000000cc', padding: { x: 10, y: 4 },
-    }).setOrigin(0.5, 0).setVisible(false);
+    }).setOrigin(0.5, 0).setVisible(false).setDepth(1001);   // above the pause menu
 
     // Keyboard keys outlive a scene restart (when a game is loaded), so
     // remove them when this scene shuts down.
@@ -287,17 +282,13 @@ class UIScene extends Phaser.Scene {
     }
     this.uiAreas.push({ x: startX, y: y, width: rowWidth, height: this.speedButtons[0].button.height });
 
-    // Save and Load, just to the left of the speed buttons.
-    const loadButton = this.add.text(startX - 16, y, 'Load', buttonStyle)
+    // The Menu button (the same as pressing Esc), just left of the speed
+    // buttons. Save, Load, Controls and Quit are in the menu.
+    const menuButton = this.add.text(startX - 16, y, '≡ Menu', buttonStyle)
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true });
-    loadButton.on('pointerdown', () => this.colony.loadGame());
-    const saveButton = this.add.text(loadButton.x - loadButton.width - 4, y, 'Save', buttonStyle)
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    saveButton.on('pointerdown', () => this.colony.saveGame());
-    const saveLoadLeft = saveButton.x - saveButton.width;
-    this.uiAreas.push({ x: saveLoadLeft, y: y, width: startX - 16 - saveLoadLeft, height: saveButton.height });
+    menuButton.on('pointerdown', () => this.openMenu());
+    this.uiAreas.push({ x: startX - 16 - menuButton.width, y: y, width: menuButton.width, height: menuButton.height });
 
     // A big "PAUSED" sign just below the buttons, shown only while paused.
     this.pausedText = this.add.text(VIEW_WIDTH / 2, y + 34, 'PAUSED   (Space to resume)', {
