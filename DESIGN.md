@@ -206,7 +206,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 21: building wooden walls** (done)
 
-- Press **B** for **build mode** (a blue sign at the top explains it). **Left-click or drag** on open ground to place **wall blueprints** (see-through blue squares). **Right-click or drag** removes them. **B** or **Esc** exits build mode.
+- Press **B** for **build mode** (a blue sign at the top explains it; *since step 26 it's the Build panel in the bottom bar*). **Left-click or drag** on open ground to place **wall blueprints** (see-through blue squares). **Right-click or drag** removes them. **B** or **Esc** exits build mode.
 - Blueprints can't go on the stockpile, trees, bushes or walls. In build mode, clicks don't select villagers or give orders.
 - **Villagers build on their own.** A villager with nothing else to do takes the nearest free blueprint, if the stockpile has wood for it:
   1. **Fetching wood**: walks to the stockpile and takes 5 wood (the logs leave the stack, and the villager shows the brown square).
@@ -270,6 +270,21 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Space** still pauses quickly without the menu.
 - To test: press Esc, check the menu opens and everything has stopped. Press Space and B: nothing should happen. Press Esc again: the game carries on. Try Save, Load and Controls (then Back). Press B, then Esc: build mode ends, but no menu. Finally, Quit to start screen, then Load saved game, and check you're back where you saved.
 
+**Step 26: bottom bar with Villagers and Build panels** (done; part 2 of the UI cleanup)
+
+- A dark **bar along the bottom** of the screen with two buttons, **Villagers** and **Build**. Each opens its panel just above the bar. Click it again to close it. Only one panel is open at a time, and the open one's button is yellow.
+- **Villagers panel**: a table with one row per villager.
+  - The columns are: name, what they're doing (with "+2" if orders are queued, and "(starving)"), **food %** (in the food bar's color), **health %**, what they're **carrying** (for example "5 berries, 5 wood"), and **Find** and **Follow** buttons. Follow turns yellow while the camera follows them.
+  - Click a row to select that villager and slide the camera to them.
+  - The table updates live, and the panel shrinks when a villager dies.
+- **Build panel**: opening it **is** build mode, and closing it ends build mode.
+  - **B** and **Esc** open and close it too.
+  - It shows the building you're placing (**Wall, 5 wood**, the only one for now), the **wood in stock**, and the click instructions.
+  - The blue build-mode sign at the top is gone, so it no longer covers the villager list.
+- Clicks on the bar or an open panel never reach the map.
+- The camera can now scroll a little further down, so the bottom edge of the map shows above the bar instead of hiding behind it.
+- To test: click **Villagers**, check the table and click Find and Follow, then click Villagers again to close it. Click **Build**: build mode turns on (place a few walls), then press Esc: the panel closes and build mode ends. Press **B**: the Build panel opens. Click **Villagers** while building: build mode ends and the Villagers panel opens instead. Scroll the camera to the bottom of the map: the last row shows above the bar.
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
@@ -303,10 +318,11 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
+| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table) and Build |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `main.js` | Starts the game. It must stay last |
 
-The UI scene works the same way: `pause-menu.js` and `dev-tools.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
+The UI scene works the same way: `pause-menu.js`, `bottom-bar.js` and `dev-tools.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
 The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
@@ -323,8 +339,8 @@ The next feature hasn't been picked yet. Ideas:
 
 **Now: UI cleanup (three steps).**
 - Pause menu (Esc): done (step 25).
-- Next: **a bottom bar** with buttons that open and hide panels: **Villagers** (a detailed view of each villager) and **Build** (build mode with a Wall button, so you don't need to remember B).
-- Then: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
+- Bottom bar with Villagers and Build panels: done (step 26).
+- Next: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
 
 **Basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).

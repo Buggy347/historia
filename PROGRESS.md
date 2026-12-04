@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–25)
+## What's built (steps 1–26)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -84,9 +84,12 @@ These rules come from DESIGN.md and the user's feedback:
     - **Buttons:** Resume, Save, Load, Controls (the full controls list, which used to be a hint at the bottom-left) and Quit to start screen (with a confirm).
     - **Pausing:** the menu pauses, and Resume restores the exact speed from before. Space and B are ignored while it's open.
     - **Code:** `js/pause-menu.js` (UIScene methods `makePauseMenu`, `openMenu`, `closeMenu`, `showMenuPage`, `quitToStart`). `ui.menuOpen` is checked by the colony's Esc, B and `togglePause`.
-    - **Coming next (planned with the user):**
-      - Step 26: a bottom bar with **Villagers** (a detailed panel) and **Build** buttons that open and hide panels.
-      - Step 27: a slim villager list on the right (dot, number, name, task, food and health bars). Follow and the details move to the Villagers panel.
+26. **Bottom bar** (UI cleanup part 2 of 3):
+    - **The bar:** `js/bottom-bar.js` makes a bar of `BOTTOM_BAR_HEIGHT` with **Villagers** and **Build** buttons. One panel is open at a time (`togglePanel`, `setOpenPanel`), and each panel area is in `uiAreas` while open.
+    - **Villagers panel:** a live table (task + queue, food %, health %, carried items, Find, Follow). Rows are rebuilt when the villager ids change (`makeVillagerRows`), and the panel height fits the rows (`setPanelHeight`).
+    - **Build panel:** open = build mode. It follows the `buildMode` registry key via `listen()`, so B, Esc and the button agree. The old blue build sign is removed.
+    - **Camera:** `ColonyScene.updateCameraBounds()` adds `BOTTOM_BAR_HEIGHT / zoom` below the map (called on create, zoom and load).
+    - **Coming next (planned with the user):** step 27, a slim villager list on the right (dot, number, name, task, food and health bars). Follow and the details move to the Villagers panel.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -98,7 +101,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 12 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 13 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
@@ -112,6 +115,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
+  | `bottom-bar.js` | the bottom bar, the Villagers table and the Build panel (UIScene methods) |
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 

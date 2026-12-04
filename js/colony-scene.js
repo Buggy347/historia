@@ -134,8 +134,8 @@ class ColonyScene extends Phaser.Scene {
 
     // ----- CAMERA -----
     const cam = this.cameras.main;
-    // The camera can't move past the edges of the map.
-    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
+    // The camera can't move past the edges of the map (see updateCameraBounds).
+    this.updateCameraBounds();
     // Start looking at the middle of the map, where the villagers are.
     cam.centerOn(MAP_WIDTH * TILE_SIZE / 2, MAP_HEIGHT * TILE_SIZE / 2);
 
@@ -169,6 +169,7 @@ class ColonyScene extends Phaser.Scene {
       const newZoom = cam.zoom - deltaY * 0.001;
       // Clamp = keep the number between MIN_ZOOM and MAX_ZOOM.
       cam.setZoom(Phaser.Math.Clamp(newZoom, MIN_ZOOM, MAX_ZOOM));
+      this.updateCameraBounds();
     });
 
     // Things used to show who is selected (hidden until a click).
@@ -299,6 +300,7 @@ class ColonyScene extends Phaser.Scene {
     // ----- A LOADED GAME: put the camera and selection back -----
     if (save) {
       cam.setZoom(save.camera.zoom);
+      this.updateCameraBounds();
       cam.setScroll(save.camera.scrollX, save.camera.scrollY);
       // Saved as villager IDs (not the villagers themselves): find them again.
       const byId = (id) => this.villagers.find((v) => v.id === id) || null;
@@ -516,6 +518,15 @@ class ColonyScene extends Phaser.Scene {
     } else {
       this.setSpeed(0);
     }
+  }
+
+  // The camera can't move past the edges of the map. At the bottom it may go
+  // a little further, so the last row of the map can scroll up above the
+  // bottom bar instead of hiding behind it. (The bar is BOTTOM_BAR_HEIGHT
+  // pixels on screen; zoomed out, that covers more of the map, hence "/ zoom".)
+  updateCameraBounds() {
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + BOTTOM_BAR_HEIGHT / cam.zoom);
   }
 
   // Smoothly slide the camera over to a villager (used by the panel).
