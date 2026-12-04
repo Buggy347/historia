@@ -108,6 +108,78 @@ Object.assign(ColonyScene.prototype, {
     });
   },
 
+  // ----- NEWCOMERS -----
+  // Called on the first day of spring, summer and autumn: if the village is
+  // well fed (at least NEWCOMER_FOOD_PER_VILLAGER stored food per villager)
+  // and not full, a traveler asks to join.
+  checkNewcomer() {
+    const enoughFood = this.storedFood >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    if (!this.gameOver && this.villagers.length < MAX_VILLAGERS && enoughFood) {
+      this.offerNewcomer();
+    }
+  },
+
+  // A traveler asks to join: a banner with "Welcome" and "Turn away". Their
+  // name fits the place, and their color is one nobody has yet.
+  offerNewcomer() {
+    const usedNames = this.villagers.map((v) => v.name);
+    const usedColors = this.villagers.map((v) => v.color);
+    const name = this.place.names.find((n) => !usedNames.includes(n)) ||
+      'Newcomer ' + this.nextVillagerId;
+    const color = NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0];
+    this.showEvent(name + ' asks to join',
+      'A traveler has heard that your village has food to spare, and asks to live with you.\n\n' +
+      'One more pair of hands, and one more mouth to feed.', false, [
+        { label: 'Welcome', action: () => this.addNewcomer(name, color) },
+        { label: 'Turn away', action: () => {} },   // they go on their way
+      ]);
+  },
+
+  // The newcomer was welcomed: they appear at the edge of the map and walk
+  // to the stockpile. Returns the new villager (or null if the village is
+  // full, or there's no way in from any edge).
+  addNewcomer(name, color) {
+    if (this.villagers.length >= MAX_VILLAGERS) {
+      return null;
+    }
+    // Pick a spot on the edge of the map that can reach the stockpile.
+    let start = null;
+    let path = null;
+    for (let tries = 0; tries < 200 && !start; tries++) {
+      const side = Phaser.Math.Between(0, 3);   // top, bottom, left, right
+      const along = Phaser.Math.Between(0, side < 2 ? MAP_WIDTH - 1 : MAP_HEIGHT - 1);
+      const x = side < 2 ? along : (side === 2 ? 0 : MAP_WIDTH - 1);
+      const y = side < 2 ? (side === 0 ? 0 : MAP_HEIGHT - 1) : along;
+      if (this.isWalkable(x, y)) {
+        path = this.shortestPath({ tileX: x, tileY: y }, this.stockpileTiles());
+        if (path !== null) {
+          start = { x: x, y: y };
+        }
+      }
+    }
+    if (!start) {
+      return null;
+    }
+
+    // Make them just like any other villager (the same function the first
+    // three and loaded villagers use), and give them a row in the panel.
+    const villager = this.makeVillager({
+      id: this.nextVillagerId++, name: name, color: color,
+      tileX: start.x, tileY: start.y, food: 80, health: 100,
+    });
+    this.villagers.push(villager);
+    this.scene.get('UI').rebuildVillagerPanel();
+
+    // Off they go, to the stockpile.
+    villager.path = path;
+    villager.task = 'Arriving';
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);
+    return villager;
+  },
+
   // Make one villager from plain data "s" (a new one, or one from a save):
   // their shapes on the map, and the object with everything about them.
   makeVillager(s) {

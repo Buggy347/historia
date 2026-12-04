@@ -32,11 +32,13 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //     goodChance / badChance: how likely a good / bad year is (the rest is normal)
 //     badBerries: berries per bush in a bad year
 //     good / normal / bad: the message shown for each kind of year
+//   names: names for newcomers who join the village
 const PLACES = {
   england: {
     name: 'England', description: 'Green fields and woods',
     groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
     treeChance: 0.12, bushChance: 0.04,
+    names: ['Edda', 'Hugh', 'Maud', 'Wat', 'Agnes', 'Osric', 'Alys', 'Godwin'],   // for newcomers
     harvest: {
       goodChance: 0.25, badChance: 0.25, badBerries: 2,
       good: 'A warm spring and gentle rain. The bushes are heavy with berries.',
@@ -48,6 +50,7 @@ const PLACES = {
     name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
     groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
     treeChance: 0.03, bushChance: 0.02,
+    names: ['Ahmose', 'Nefret', 'Kha', 'Meryt', 'Tiy', 'Senu', 'Ipi', 'Henut'],
     harvest: {
       goodChance: 0.30, badChance: 0.10, badBerries: 1,
       good: 'The Nile flooded just right. The land is rich this year.',
@@ -59,6 +62,7 @@ const PLACES = {
     name: 'Japan', description: 'Thick forests: lots of wood, hard to get around',
     groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
     treeChance: 0.20, bushChance: 0.04,
+    names: ['Haru', 'Kiku', 'Taro', 'Yuki', 'Sora', 'Hana', 'Ren', 'Aiko'],
     harvest: {
       goodChance: 0.20, badChance: 0.30, badBerries: 2,
       good: 'Calm weather all spring. The forest bushes are full.',
@@ -189,6 +193,14 @@ function drawItemIcon(g, type, cx, cy) {
     }
   }
 }
+
+// Newcomers: on the first day of spring, summer and autumn, a traveler asks
+// to join if the stockpile holds at least this much food per villager.
+const NEWCOMER_FOOD_PER_VILLAGER = 10;
+const MAX_VILLAGERS = 6;   // the village never grows bigger than this
+// Each newcomer gets a color nobody else has: purple, orange, teal, pink,
+// white, brown.
+const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63];
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
 const VILLAGERS = [

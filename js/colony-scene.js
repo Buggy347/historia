@@ -22,6 +22,7 @@ class ColonyScene extends Phaser.Scene {
     // a game (a restarted scene keeps its old fields otherwise).
     this.gameOver = save ? save.gameOver : false;
     this.pendingEvent = null;   // a banner to show once the UI is ready
+    this.choicePending = false; // true while a banner asks a question (Welcome / Turn away)
     this.nextVillagerId = save ? save.nextVillagerId : 1;
     // Picked bushes counting down to growing their berries back: a plain
     // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
@@ -723,6 +724,9 @@ class ColonyScene extends Phaser.Scene {
   setSpeed(speed) {
     if (this.gameOver) {
       speed = 0;   // everyone has died: the game stays paused
+    }
+    if (this.choicePending) {
+      speed = 0;   // a banner is asking a question: answer it first
     }
     this.speed = speed;
     if (speed > 0) {

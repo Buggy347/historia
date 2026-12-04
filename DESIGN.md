@@ -323,6 +323,19 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - New villagers start facing down. Which way each villager faces is saved and loaded.
 - To test: zoom in (mouse wheel) and watch a villager wander: the eyes follow each step. Order someone to chop a tree: while chopping they look at the tree. Save and Load: everyone still looks the same way.
 
+**Step 31: newcomers ask to join** (done)
+
+- On the **first day of spring, summer and autumn** (nobody travels in winter), if the stockpile holds at least **10 food per villager** (30 for 3 villagers, 40 for 4…) and the village has fewer than **6** villagers, **a traveler asks to join**.
+- A banner pauses the game, for example "**Edda asks to join**", with two buttons: **Welcome** and **Turn away**. You have to pick one: Space, the speed buttons and the menu's Resume can't skip the question.
+  - **Welcome**: they appear at a spot on the **edge of the map** and walk to the stockpile ("Arriving"). From then on they're a villager like any other: eating, gathering, building, orders, Stop, Follow, eyes.
+  - **Turn away**: nothing changes. Someone may ask again next season if there's still enough food.
+- Newcomers get a **name that fits the place** (England: Edda, Hugh, Maud…; Egypt: Ahmose, Nefret, Kha…; Japan: Haru, Kiku, Taro…) and their **own color** (purple, orange, teal, pink, white or brown). They arrive with food 80 and full health.
+- The panel on the right and the Villagers table get a new row, and number keys **4–6** work for newcomers.
+- **Banners now wait their turn.** If two things happen on the same day (like the summer harvest and a newcomer), the second banner shows after you've clicked OK on the first.
+- Newcomers are saved like everyone else. (A question that's still open when you save isn't saved: the traveler just leaves.)
+- **Dev tools**: a new **Village** row with a **Newcomer** button, which asks the question straight away (if the village isn't full).
+- To test: press \`, click **Newcomer**, and try **Turn away** (nobody comes), then **Newcomer** and **Welcome**: the newcomer appears on the edge of the map and walks to the stockpile, and gets a row in the panel. Press 4 to find them. For the real rule: add food (+10 a few times, to 10 per villager), click **Next season**, and a traveler asks to join (on the first day of summer, after the harvest banner). Keep welcoming until there are 6: then nobody else asks.
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
@@ -387,7 +400,8 @@ The next feature hasn't been picked yet. Ideas:
 - Building ideas for later: doors, huts and rooms.
 - Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
 - Jobs without micromanaging (mark trees and bushes, idle villagers do them): done (step 27).
-- Other ideas: newcomers joining the village when food is plentiful, goals to aim for (survive the first winter, store 50 food, ...), farming, sleep and day/night, winter cold and shelter.
+- Newcomers asking to join when food is plentiful (Welcome or Turn away): done (step 31).
+- Other ideas: goals to aim for (survive the first winter, store 50 food, ...), farming, sleep and day/night, winter cold and shelter.
 
 **The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)

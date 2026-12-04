@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–30)
+## What's built (steps 1–31)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -111,12 +111,20 @@ These rules come from DESIGN.md and the user's feedback:
     - **Facing:** each villager has `facing = { dx, dy }`, one of 4 directions, default down. `faceToward(v, x, y)` sets it from `takeStep` (each step) and `startJob` (toward the target).
     - **Drawing:** `drawEyes(v)` draws two eyes on a per-villager Graphics (`v.eyes`, depth 5.5) every frame from `update()`. `killVillager` destroys it.
     - **Saving:** saved as `facing: {dx, dy}`. Older saves face down.
+31. **Newcomers ask to join:**
+    - **When:** `nextDay` calls `checkNewcomer()` on day 1 of every season except winter. If there are fewer than `MAX_VILLAGERS` (6) and `storedFood >= NEWCOMER_FOOD_PER_VILLAGER (10) × villagers`, it calls `offerNewcomer()`.
+    - **The question:** `offerNewcomer()` picks an unused name from `PLACES[...].names` and an unused color from `NEWCOMER_COLORS`, then asks via `showEvent(title, text, false, choices)` with **Welcome** and **Turn away**.
+    - **Welcome:** `addNewcomer(name, color)` picks a reachable map-edge tile, calls `makeVillager({ id: nextVillagerId++, … })`, then `rebuildVillagerPanel()`, then sends them walking to the stockpile ("Arriving").
+    - **Banner choices** (reusable for later events): `showBanner(..., choices)` shows up to 2 buttons instead of OK, and `chooseBanner(i)` runs the action. While a question is open, `colony.choicePending` keeps `setSpeed` at 0.
+    - **Banner queue:** `ui.bannerQueue` holds banners that arrive while one is showing. `hideBanner` shows the next one and pauses again. The final banner clears the queue.
+    - **Dev tools:** a Village row with Newcomer.
+    - **Saving:** newcomers save as normal villagers. An open question isn't saved.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
-- Newcomers joining when food is plentiful (recommended next: it makes stockpiling a goal), and goals or milestones.
+- Goals or milestones (survive the first winter, store 50 food, reach 6 villagers…), each with a banner.
 - The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.- Doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.

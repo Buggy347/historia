@@ -159,6 +159,24 @@ class UIScene extends Phaser.Scene {
     okButton.on('pointerdown', () => this.colony.setSpeed(this.colony.lastSpeed));
     this.bannerOk = okButton;
     this.banner.add([box, this.bannerTitle, this.bannerText, okButton]);
+
+    // Some events ask a question instead ("Welcome" or "Turn away"): then
+    // these two buttons show instead of OK. Clicking one does what it says,
+    // then the game carries on, like OK.
+    this.bannerChoices = [];
+    this.bannerChoiceButtons = [0, 1].map((i) => {
+      const button = this.add.text(width / 2 + (i === 0 ? -70 : 70), height - 22, '', {
+        fontFamily: 'Arial', fontSize: '16px', color: '#000000', fontStyle: 'bold',
+        backgroundColor: i === 0 ? '#2ecc71' : '#bdc3c7', padding: { x: 0, y: 7 },
+        fixedWidth: 120, align: 'center',
+      }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.chooseBanner(i));
+      this.banner.add(button);
+      return button;
+    });
+
+    // Banners that are waiting their turn (when two events happen at once).
+    this.bannerQueue = [];
     this.banner.setVisible(false);
 
     // While the banner is showing, clicks on it are ignored by the map.
@@ -174,18 +192,58 @@ class UIScene extends Phaser.Scene {
     });
   }
 
-  // "final" = the game is over: no OK button.
-  showBanner(title, text, final) {
+  // Show a banner. "final" = the game is over: no OK button. "choices" (if
+  // given) is a list of two buttons, like [{ label: 'Welcome', action: ... },
+  // { label: 'Turn away', action: ... }], shown instead of OK. While a choice
+  // is open, the game can't be unpaused (see colony.setSpeed): the player has
+  // to pick one. If another banner is already showing, this one waits its
+  // turn (except the final one, which shows straight away).
+  showBanner(title, text, final, choices) {
+    if (this.banner.visible && !final) {
+      this.bannerQueue.push({ title: title, text: text, final: final, choices: choices });
+      return;
+    }
+    if (final) {
+      this.bannerQueue = [];   // nothing else matters once the village is gone
+    }
     this.bannerTitle.setText(title);
     this.bannerText.setText(text);
-    this.bannerOk.setVisible(!final);
+    this.bannerChoices = choices || [];
+    const asking = this.bannerChoices.length > 0;
+    this.colony.choicePending = asking;
+    this.bannerOk.setVisible(!final && !asking);
+    this.bannerChoiceButtons.forEach((button, i) => {
+      button.setVisible(asking && i < this.bannerChoices.length);
+      if (asking && i < this.bannerChoices.length) {
+        button.setText(this.bannerChoices[i].label);
+      }
+    });
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
   }
 
+  // A choice button was clicked: do what it says, then carry on (like OK).
+  chooseBanner(i) {
+    const choice = this.bannerChoices[i];
+    if (!choice) {
+      return;   // already answered (a very quick double-click)
+    }
+    this.colony.choicePending = false;   // the question is answered
+    this.bannerChoices = [];
+    choice.action();
+    this.colony.setSpeed(this.colony.lastSpeed);
+  }
+
+  // The game runs again: hide the banner. If another banner is waiting its
+  // turn, show that one now, and pause again until it has been read.
   hideBanner() {
     this.banner.setVisible(false);
     this.bannerArea.hidden = true;
+    if (this.bannerQueue.length > 0) {
+      const next = this.bannerQueue.shift();
+      this.showBanner(next.title, next.text, next.final, next.choices);
+      this.colony.setSpeed(0);
+    }
   }
 
   // ----- HOVER INFO ---------------------------------------------------

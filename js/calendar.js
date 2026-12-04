@@ -24,6 +24,12 @@ Object.assign(ColonyScene.prototype, {
     if (c.day === 1 && SEASONS[c.season] === 'Summer') {
       this.rollHarvest();
     }
+
+    // The first day of spring, summer and autumn (nobody travels in winter):
+    // maybe a newcomer asks to join (see checkNewcomer).
+    if (c.day === 1 && SEASONS[c.season] !== 'Winter') {
+      this.checkNewcomer();
+    }
   },
 
   // ----- EVENTS -----
@@ -69,9 +75,11 @@ Object.assign(ColonyScene.prototype, {
   // picks a speed).
   // If "final" is true (everyone has died), there's no OK button: the game
   // stays paused for good.
-  showEvent(title, text, final) {
+  // "choices" (optional): buttons to pick from instead of OK, like
+  // [{ label: 'Welcome', action: () => ... }, { label: 'Turn away', action: () => ... }].
+  showEvent(title, text, final, choices) {
     this.setSpeed(0);
-    this.scene.get('UI').showBanner(title, text, final);
+    this.scene.get('UI').showBanner(title, text, final, choices);
   },
 
   // Is it winter right now? (Then berries don't grow back.)

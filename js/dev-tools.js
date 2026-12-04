@@ -114,6 +114,16 @@ Object.assign(UIScene.prototype, {
       ['Nature', [
         ['Regrow all bushes', () => colony.devRegrowAll()],
       ]],
+      ['Village', [
+        ['Newcomer', () => {
+          // A traveler asks to join right away (food doesn't matter here).
+          if (colony.villagers.length >= MAX_VILLAGERS) {
+            this.showNote('The village is full (' + MAX_VILLAGERS + ' villagers)');
+          } else {
+            colony.offerNewcomer();
+          }
+        }],
+      ]],
     ];
 
     // Everything goes in a container, so it can be shown and hidden at once.
