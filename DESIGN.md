@@ -336,6 +336,18 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Dev tools**: a new **Village** row with a **Newcomer** button, which asks the question straight away (if the village isn't full).
 - To test: press \`, click **Newcomer**, and try **Turn away** (nobody comes), then **Newcomer** and **Welcome**: the newcomer appears on the edge of the map and walks to the stockpile, and gets a row in the panel. Press 4 to find them. For the real rule: add food (+10 a few times, to 10 per villager), click **Next season**, and a traveler asks to join (on the first day of summer, after the harvest banner). Keep welcoming until there are 6: then nobody else asks.
 
+**Step 32: doors** (done)
+
+- The Build panel has two choices now: **Wall (5 wood)** and **Door (8 wood)**. Click one to pick it (the picked one is yellow). Placing works the same for both: click, or left-drag a line.
+- **Villagers walk through doors**, so you can close off an area with walls and still get in and out.
+- A door can go on **open ground** (a light blue plan with a door shape), or **on a finished wall**: the wall then gets a light blue door outline and still blocks until it's swapped. Because the wall is already there, swapping it for a door only needs **3 more wood** (8 − 5).
+- Idle villagers build doors just like walls: fetch the wood from the stockpile, walk over, build for 3 seconds.
+- In build mode, **right-click** removes door plans (a door planned on a wall goes back to being a plain wall), and marks a finished **door** to be taken down (red X). It can still be walked through until it's gone. Taking a door down gives back **4 wood**.
+- The line label shows the cost, for example "4 doors · 27 wood" (a door on a wall counts only 3).
+- Doors, door plans and marks are saved and loaded.
+- Watch out: if you wall in the stockpile completely, builders can't fetch wood any more, even for a door. Then mark one wall to take down (that needs no wood) to open a gap, and put the door there.
+- To test: press B, click **Door**, and click a finished wall: it gets a door outline. Add wood (\` then +10 wood): a villager swaps it for a door. Build a closed ring of walls with a door and watch villagers go in and out through it. Right-click the door in build mode to mark it, and watch it get taken down (+4 wood).
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
@@ -397,11 +409,13 @@ The next feature hasn't been picked yet. Ideas:
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
 - Taking walls down (mark them in build mode): done (step 24).
-- Building ideas for later: doors, huts and rooms.
+- Doors (on open ground or on a wall): done (step 32).
+- Building ideas for later: huts and rooms.
 - Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
 - Jobs without micromanaging (mark trees and bushes, idle villagers do them): done (step 27).
 - Newcomers asking to join when food is plentiful (Welcome or Turn away): done (step 31).
-- Other ideas: goals to aim for (survive the first winter, store 50 food, ...), farming, sleep and day/night, winter cold and shelter.
+- Other ideas: farming, sleep and day/night, winter cold and shelter.
+- On hold for now: goals or milestones to aim for (more basic features come first).
 
 **The big goals:**
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)

@@ -399,19 +399,26 @@ Object.assign(ColonyScene.prototype, {
   // one on. Only if there's wood in the stockpile for it: every builder who
   // hasn't fetched their wood yet has 5 wood "promised" to them.
   findBuildWork(villager) {
-    const waitingBuilders = this.villagers.filter(
-      (v) => v.buildTarget && v.carryingWood < WALL_COST).length;
-    if (this.wood < WALL_COST * (waitingBuilders + 1)) {
-      return false;   // not enough wood
+    // Wood already promised to builders who haven't fetched theirs yet.
+    let promised = 0;
+    for (const v of this.villagers) {
+      if (v.buildTarget) {
+        const cost = this.planCost(v.buildTarget.x, v.buildTarget.y);
+        if (v.carryingWood < cost) {
+          promised += cost;
+        }
+      }
     }
 
-    // Every blueprint that nobody else is building yet...
+    // Every plan (wall, door, or wall-to-door; see BUILD_PLANS) that nobody
+    // else is building yet, and that the wood left over can pay for...
     const free = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
+        const plan = BUILD_PLANS[this.map[y][x]];
         const taken = this.villagers.some(
           (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
-        if (this.map[y][x] === 'blueprint' && !taken) {
+        if (plan && !taken && this.wood >= promised + plan.cost) {
           free.push({ x: x, y: y });
         }
       }
@@ -433,17 +440,18 @@ Object.assign(ColonyScene.prototype, {
   // then walk next to the blueprint, then build (a job, like chopping).
   continueBuild(villager) {
     const target = villager.buildTarget;
+    const plan = BUILD_PLANS[this.map[target.y][target.x]];
 
-    // The blueprint has been removed: give up. (Any wood we're carrying
-    // will be taken back to the stockpile by nextAction.)
-    if (!this.isTile(target.x, target.y, 'blueprint')) {
+    // The plan has been removed: give up. (Any wood we're carrying will be
+    // taken back to the stockpile by nextAction.)
+    if (!plan) {
       this.releaseBuild(villager);
       this.nextAction(villager);
       return;
     }
 
-    // 1. No wood yet: fetch it from the stockpile.
-    if (villager.carryingWood < WALL_COST) {
+    // 1. Not enough wood yet: fetch it from the stockpile.
+    if (villager.carryingWood < plan.cost) {
       if (!this.isInStockpile(villager.tileX, villager.tileY)) {
         const path = this.shortestPath(villager, this.stockpileTiles());
         if (path === null) {
@@ -462,17 +470,18 @@ Object.assign(ColonyScene.prototype, {
       }
       // We're in the stockpile. Is the wood still there? (Someone else
       // might have used it in the meantime.)
-      if (this.wood < WALL_COST) {
+      const needed = plan.cost - villager.carryingWood;
+      if (this.wood < needed) {
         this.releaseBuild(villager);
         this.nextAction(villager);
         return;
       }
-      this.wood -= WALL_COST;
+      this.wood -= needed;
       this.registry.set('wood', this.wood);   // the counter and the stacks update
-      villager.carryingWood += WALL_COST;
+      villager.carryingWood += needed;
     }
 
-    // 2. Got the wood: walk next to the blueprint and build it (a job).
+    // 2. Got the wood: walk next to the plan and build it (a job).
     const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
     if (path === null) {
       this.releaseBuild(villager);   // can't get there any more
@@ -480,8 +489,8 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     villager.path = path;
-    villager.job = { type: 'build', x: target.x, y: target.y };
-    villager.task = JOBS.build.going;
+    villager.job = { type: plan.job, x: target.x, y: target.y };
+    villager.task = JOBS[plan.job].going;
     villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
     villager.marker.setVisible(true);
     this.nextAction(villager);   // walks there, then starts the job
@@ -496,10 +505,11 @@ Object.assign(ColonyScene.prototype, {
     const free = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
-        const taken = this.villagers.some((v) => v.job && v.job.type === 'deconstruct' &&
-          v.job.x === x && v.job.y === y);
-        if (this.map[y][x] === 'wallRemove' && !taken) {
-          free.push({ x: x, y: y });
+        // (Walls and doors both: see TAKE_DOWN.)
+        const takeDown = TAKE_DOWN[this.map[y][x]];
+        const taken = this.villagers.some((v) => v.job && v.job.x === x && v.job.y === y);
+        if (takeDown && !taken) {
+          free.push({ x: x, y: y, job: takeDown.job });
         }
       }
     }
@@ -510,8 +520,8 @@ Object.assign(ColonyScene.prototype, {
       const path = this.shortestPath(villager, this.sidesOf(wall.x, wall.y));
       if (path !== null) {
         villager.path = path;
-        villager.job = { type: 'deconstruct', x: wall.x, y: wall.y };
-        villager.task = JOBS.deconstruct.going;
+        villager.job = { type: wall.job, x: wall.x, y: wall.y };
+        villager.task = JOBS[wall.job].going;
         villager.marker.setPosition(this.tileCenter(wall.x), this.tileCenter(wall.y));
         villager.marker.setVisible(true);
         this.nextAction(villager);   // walks there, then starts the job
@@ -782,17 +792,20 @@ Object.assign(ColonyScene.prototype, {
         villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
         this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
-      } else if (job.type === 'build') {
-        this.map[job.y][job.x] = 'wall';       // the blueprint becomes a real wall
-        villager.carryingWood -= WALL_COST;    // ...using up the wood they carried
-      } else if (job.type === 'deconstruct') {
-        this.map[job.y][job.x] = 'grass';      // the wall is gone: open ground again
-        villager.carryingWood += WALL_REFUND;  // ...and they carry some wood back
+      } else if (BUILD_PLANS[JOBS[job.type].tile]) {
+        // A wall or a door: the plan becomes the real thing...
+        const plan = BUILD_PLANS[JOBS[job.type].tile];
+        this.map[job.y][job.x] = plan.becomes;
+        villager.carryingWood -= plan.cost;    // ...using up the wood they carried
+      } else if (TAKE_DOWN[JOBS[job.type].tile]) {
+        // A wall or a door taken down: open ground again...
+        this.map[job.y][job.x] = 'grass';
+        villager.carryingWood += TAKE_DOWN[JOBS[job.type].tile].refund;   // ...and some wood back
       }
       this.drawMap();   // the map changed, so repaint it
     }
-    if (job.type === 'build') {
-      this.releaseBuild(villager);   // done (or the blueprint was removed)
+    if (BUILD_PLANS[JOBS[job.type].tile]) {
+      this.releaseBuild(villager);   // done (or the plan was removed)
     }
 
     // What next? If they're carrying berries or wood, that means the stockpile.

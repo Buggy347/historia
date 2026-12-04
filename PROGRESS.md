@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–31)
+## What's built (steps 1–32)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -119,13 +119,21 @@ These rules come from DESIGN.md and the user's feedback:
     - **Banner queue:** `ui.bannerQueue` holds banners that arrive while one is showing. `hideBanner` shows the next one and pauses again. The final banner clears the queue.
     - **Dev tools:** a Village row with Newcomer.
     - **Saving:** newcomers save as normal villagers. An open question isn't saved.
+32. **Doors:**
+    - **The tables:** `BUILD_PLANS` in `settings.js` maps plan tiles to job, cost and result: `blueprint` (wall 5), `doorBlueprint` (door 8), `wallDoorPlan` (wall to door 3). `TAKE_DOWN` maps `wallRemove` / `doorRemove` to job and refund (3 / 4). `JOBS` has `buildDoor`, `convertDoor` and `deconstructDoor`.
+    - **Building:** `findBuildWork`, `continueBuild`, `findDeconstructWork` and `finishJob` all go through these tables.
+    - **Placing:** `colony.buildChoice` is `'wall'` or `'door'` (registry `buildChoice`, the Build panel buttons). `planAt(x, y)` decides the plan for a tile, and `planCost(x, y)` gives a plan's cost.
+    - **Walking:** `isWalkable` includes `doorBlueprint`, `door` and `doorRemove`.
+    - **Saving:** the map letters are `d`, `o`, `v` and `x`.
+    - **Known trap:** a fully walled-in stockpile means builders can't fetch wood. Mark a wall to take down (needs no wood) to get out.
+    - **Testing note:** synthetic clicks need a mouse move between clicking a UI button and clicking the map, like a real mouse.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
-- Goals or milestones (survive the first winter, store 50 food, reach 6 villagers…), each with a banner.
-- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.- Doors, huts and rooms.
+- Goals or milestones are **on hold**: the user wants more basic features first.
+- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.- Huts and rooms (doors are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 ## How the code is organized (`js/` folder)

@@ -251,18 +251,35 @@ Object.assign(UIScene.prototype, {
     const showWood = () => woodText.setText('Wood in stock: ' + this.colony.wood);
     showWood();
     this.listen('wood', showWood);
-    // The choice of building. There's only the wall for now, so it's always
-    // the selected (yellow) one; more buildings can be added next to it later.
-    const wall = this.add.text(10, 28, 'Wall  (' + WALL_COST + ' wood)', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#000000', fontStyle: 'bold',
-      backgroundColor: '#f1c40f', padding: { x: 10, y: 4 },
-    });
+    // The choice of building: click one to pick it (the picked one is
+    // yellow). A door can also go on a finished wall, which becomes a door.
+    const choiceStyle = {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 10, y: 4 },
+    };
+    const choices = {
+      wall: this.add.text(10, 28, 'Wall  (' + WALL_COST + ' wood)', choiceStyle),
+      door: this.add.text(130, 28, 'Door  (' + DOOR_COST + ' wood, or on a wall)', choiceStyle),
+    };
+    for (const [name, button] of Object.entries(choices)) {
+      button.setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.colony.setBuildChoice(name));
+    }
+    const showChoice = () => {
+      const picked = this.registry.get('buildChoice');
+      for (const [name, button] of Object.entries(choices)) {
+        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
+          .setColor(name === picked ? '#000000' : '#ffffff');
+      }
+    };
+    showChoice();
+    this.listen('buildChoice', showChoice);
     const help = this.add.text(10, 58,
-      'Left-drag: a line of walls     Right-click/drag: remove plans,\n' +
-      'mark walls to take down (or unmark them)     B or Esc: close', {
+      'Left-drag: a line     Right-click/drag: remove plans, mark walls\n' +
+      'and doors to take down (or unmark them)     B or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([woodText, wall, help]);
+    panel.container.add([woodText, choices.wall, choices.door, help]);
     return panel;
   },
 

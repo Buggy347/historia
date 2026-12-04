@@ -289,6 +289,9 @@ class ColonyScene extends Phaser.Scene {
     // B turns build mode on and off; Esc turns it off.
     this.buildMode = false;
     this.registry.set('buildMode', false);   // the UI shows a sign while it's on
+    // What build mode places: 'wall' or 'door' (picked in the Build panel).
+    this.buildChoice = 'wall';
+    this.registry.set('buildChoice', this.buildChoice);
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
         this.setBuildMode(!this.buildMode);
@@ -467,20 +470,24 @@ class ColonyScene extends Phaser.Scene {
   drawWallLine() {
     const g = this.wallLineGraphics;
     g.clear();
-    let walls = 0;
+    let count = 0;
+    let wood = 0;
     for (const t of this.wallLineTiles()) {
-      const ok = this.canPlaceBlueprint(t.x, t.y);
-      g.fillStyle(ok ? 0x5dade2 : 0xe74c3c, ok ? 0.45 : 0.25);
+      const plan = this.planAt(t.x, t.y);   // what would be planned here (null = blocked)
+      g.fillStyle(plan ? 0x5dade2 : 0xe74c3c, plan ? 0.45 : 0.25);
       g.fillRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-      if (ok) {
+      if (plan) {
         g.lineStyle(1, 0x85c1e9);
         g.strokeRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        walls++;
+        count++;
+        wood += BUILD_PLANS[plan].cost;   // a door on a wall costs less
       }
     }
     const l = this.wallLine;
+    const word = this.buildChoice === 'door' ? (count === 1 ? ' door · ' : ' doors · ')
+                                             : (count === 1 ? ' wall · ' : ' walls · ');
     this.wallLineLabel
-      .setText(walls + (walls === 1 ? ' wall · ' : ' walls · ') + walls * WALL_COST + ' wood')
+      .setText(count + word + wood + ' wood')
       .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
       .setVisible(true);
   }
@@ -497,6 +504,12 @@ class ColonyScene extends Phaser.Scene {
     this.wallLine = null;
     this.wallLineGraphics.clear();
     this.wallLineLabel.setVisible(false);
+  }
+
+  // Pick what build mode places: 'wall' or 'door'.
+  setBuildChoice(choice) {
+    this.buildChoice = choice;
+    this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
 
   // Turn gather mode on or off. (Build and gather mode are never on together.)
@@ -590,7 +603,7 @@ class ColonyScene extends Phaser.Scene {
     const tileY = Math.floor(world.y / TILE_SIZE);
     if (pointer.rightButtonDown()) {
       if (isStart) {
-        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove');
+        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove') || this.isTile(tileX, tileY, 'doorRemove');
       }
       if (this.dragUnmark) {
         this.unmarkWall(tileX, tileY);

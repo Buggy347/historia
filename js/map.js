@@ -4,23 +4,44 @@
 
 Object.assign(ColonyScene.prototype, {
 
-  // Plan a wall at (x, y). Only on open ground, and not in the stockpile.
+  // Plan a wall or a door (whatever is chosen in the Build panel) at (x, y).
   placeBlueprint(x, y) {
     this.placeBlueprints([{ x: x, y: y }]);
   },
 
-  // Can a wall be planned at (x, y)? Only on open ground, not in the stockpile.
-  canPlaceBlueprint(x, y) {
-    return this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+  // The plan that would be placed at (x, y) with the current Build choice,
+  // or null if it can't go there. A wall: only on open ground, not in the
+  // stockpile. A door: the same, or on a finished wall (which becomes a door).
+  planAt(x, y) {
+    const open = this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+    if (this.buildChoice === 'door') {
+      if (open) {
+        return 'doorBlueprint';
+      }
+      return this.isTile(x, y, 'wall') ? 'wallDoorPlan' : null;
+    }
+    return open ? 'blueprint' : null;
   },
 
-  // Plan walls on a list of tiles, like [{x: 5, y: 3}, ...] (a dragged line).
-  // Tiles where a wall can't go are skipped. The map is redrawn once.
+  // Can the current choice (wall or door) be planned at (x, y)?
+  canPlaceBlueprint(x, y) {
+    return this.planAt(x, y) !== null;
+  },
+
+  // The wood the plan at (x, y) still needs (0 if there's no plan there).
+  planCost(x, y) {
+    const plan = BUILD_PLANS[this.map[y][x]];
+    return plan ? plan.cost : 0;
+  },
+
+  // Plan walls or doors on a list of tiles, like [{x: 5, y: 3}, ...] (a
+  // dragged line). Tiles where it can't go are skipped. Redrawn once.
   placeBlueprints(tiles) {
     let changed = false;
     for (const t of tiles) {
-      if (this.canPlaceBlueprint(t.x, t.y)) {
-        this.map[t.y][t.x] = 'blueprint';
+      const plan = this.planAt(t.x, t.y);
+      if (plan) {
+        this.map[t.y][t.x] = plan;
         changed = true;
       }
     }
@@ -29,21 +50,28 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Take back a wall blueprint at (x, y). (Anyone on their way to build it
-  // will notice it's gone and give up; see continueBuild.)
+  // Take back a wall or door plan at (x, y). A door planned on a wall goes
+  // back to being a plain wall. (Anyone on their way to build it will notice
+  // it's gone and give up; see continueBuild.)
   removeBlueprint(x, y) {
-    if (this.isTile(x, y, 'blueprint')) {
+    if (this.isTile(x, y, 'blueprint') || this.isTile(x, y, 'doorBlueprint')) {
       this.map[y][x] = 'grass';
+      this.drawMap();
+    } else if (this.isTile(x, y, 'wallDoorPlan')) {
+      this.map[y][x] = 'wall';
       this.drawMap();
     }
   },
 
-  // Mark a finished wall at (x, y) to be taken down. It stays a wall (it
-  // still blocks walking) until an idle villager takes it down: see
-  // findDeconstructWork and the 'deconstruct' job.
+  // Mark a finished wall or door at (x, y) to be taken down. It stays what
+  // it is (a wall still blocks walking, a door can still be walked through)
+  // until an idle villager takes it down: see findDeconstructWork.
   markWallForRemoval(x, y) {
     if (this.isTile(x, y, 'wall')) {
       this.map[y][x] = 'wallRemove';
+      this.drawMap();
+    } else if (this.isTile(x, y, 'door')) {
+      this.map[y][x] = 'doorRemove';
       this.drawMap();
     }
   },
@@ -114,11 +142,14 @@ Object.assign(ColonyScene.prototype, {
     return trees + (trees === 1 ? ' tree, ' : ' trees, ') + bushes + (bushes === 1 ? ' bush' : ' bushes');
   },
 
-  // Changed your mind: a marked wall goes back to being a normal wall.
+  // Changed your mind: a marked wall or door goes back to normal.
   // (Anyone on their way to take it down notices and does something else.)
   unmarkWall(x, y) {
     if (this.isTile(x, y, 'wallRemove')) {
       this.map[y][x] = 'wall';
+      this.drawMap();
+    } else if (this.isTile(x, y, 'doorRemove')) {
+      this.map[y][x] = 'door';
       this.drawMap();
     }
   },
@@ -201,7 +232,8 @@ Object.assign(ColonyScene.prototype, {
           g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           g.lineStyle(1, 0x85c1e9);
           g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        } else if (this.map[y][x] === 'wall' || this.map[y][x] === 'wallRemove') {
+        } else if (this.map[y][x] === 'wall' || this.map[y][x] === 'wallRemove' ||
+                   this.map[y][x] === 'wallDoorPlan') {
           // A wooden wall: brown planks, with dark lines between them.
           g.fillStyle(0x8b5a2b);
           g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
@@ -210,14 +242,39 @@ Object.assign(ColonyScene.prototype, {
             g.lineBetween(px, py + i * 8, px + TILE_SIZE, py + i * 8);
           }
           g.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-          if (this.map[y][x] === 'wallRemove') {
-            // Marked to be taken down: a red X and a red edge on top.
-            g.lineStyle(3, 0xe74c3c);
-            g.lineBetween(px + 6, py + 6, px + TILE_SIZE - 6, py + TILE_SIZE - 6);
-            g.lineBetween(px + TILE_SIZE - 6, py + 6, px + 6, py + TILE_SIZE - 6);
-            g.lineStyle(2, 0xe74c3c);
-            g.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+          if (this.map[y][x] === 'wallDoorPlan') {
+            // A wall that will become a door: a light blue door shape on it.
+            g.fillStyle(0x5dade2, 0.45);
+            g.fillRect(px + 8, py + 4, TILE_SIZE - 16, TILE_SIZE - 4);
+            g.lineStyle(2, 0x85c1e9);
+            g.strokeRect(px + 8, py + 4, TILE_SIZE - 16, TILE_SIZE - 4);
           }
+        } else if (this.map[y][x] === 'door' || this.map[y][x] === 'doorRemove') {
+          // A wooden door: a dark frame around light planks, and a knob.
+          g.fillStyle(0x5a3a1a);
+          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          g.fillStyle(0xb07a45);
+          g.fillRect(px + 5, py + 3, TILE_SIZE - 10, TILE_SIZE - 3);
+          g.lineStyle(1, 0x7a5230);
+          g.lineBetween(px + 12, py + 3, px + 12, py + TILE_SIZE);
+          g.lineBetween(px + 20, py + 3, px + 20, py + TILE_SIZE);
+          g.fillStyle(0xf1c40f);
+          g.fillCircle(px + TILE_SIZE - 9, cy + 2, 1.8);
+        } else if (this.map[y][x] === 'doorBlueprint') {
+          // A door plan: a see-through light blue square with a door shape.
+          g.fillStyle(0x5dade2, 0.35);
+          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.lineStyle(1, 0x85c1e9);
+          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.strokeRect(px + 8, py + 6, TILE_SIZE - 16, TILE_SIZE - 8);
+        }
+        if (this.map[y][x] === 'wallRemove' || this.map[y][x] === 'doorRemove') {
+          // Marked to be taken down: a red X and a red edge on top.
+          g.lineStyle(3, 0xe74c3c);
+          g.lineBetween(px + 6, py + 6, px + TILE_SIZE - 6, py + TILE_SIZE - 6);
+          g.lineBetween(px + TILE_SIZE - 6, py + 6, px + 6, py + TILE_SIZE - 6);
+          g.lineStyle(2, 0xe74c3c);
+          g.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
         }
       }
     }
@@ -281,6 +338,10 @@ Object.assign(ColonyScene.prototype, {
       blueprint: 'Wall blueprint (needs ' + WALL_COST + ' wood)',
       wall: 'Wooden wall',
       wallRemove: 'Wooden wall (marked to take down)',
+      door: 'Wooden door',
+      doorRemove: 'Wooden door (marked to take down)',
+      doorBlueprint: 'Door plan (needs ' + DOOR_COST + ' wood)',
+      wallDoorPlan: 'Wall, to become a door (needs ' + (DOOR_COST - WALL_COST) + ' more wood)',
     };
     // Marked in gather mode? Say so.
     let marked = '';
@@ -290,10 +351,12 @@ Object.assign(ColonyScene.prototype, {
     return names[this.map[tileY][tileX]] + marked;
   },
 
-  // Can a villager stand on this tile? On open ground ('grass'), and on a
-  // wall blueprint (it's only a plan until it's built).
+  // Can a villager stand on this tile? On open ground ('grass'), on wall and
+  // door plans on open ground (they're only plans until they're built), and
+  // through doors (also ones marked to be taken down).
   isWalkable(x, y) {
-    return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint');
+    return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint') ||
+      this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'door') || this.isTile(x, y, 'doorRemove');
   },
 
   // Convert a tile coordinate to the pixel at the center of that tile.

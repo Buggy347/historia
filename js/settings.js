@@ -113,6 +113,10 @@ const BUILD_TIME = 3000;      // ms it takes to build one wall (3 seconds)
 // Taking a wall down (after marking it in build mode with a right-click).
 const DECONSTRUCT_TIME = 2000;  // ms it takes to take one wall down (2 seconds)
 const WALL_REFUND = 3;          // wood you get back (about half of WALL_COST)
+// Doors: villagers can walk through them. A door can be planned on open
+// ground, or on a finished wall (the wall's wood counts toward the door).
+const DOOR_COST = 8;            // wood one door needs
+const DOOR_REFUND = 4;          // wood you get back when a door is taken down
 
 // The stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
@@ -156,6 +160,27 @@ const JOBS = {
   harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
   build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstruct: { tile: 'wallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  convertDoor: { tile: 'wallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+};
+
+// The kinds of plan (blueprint) villagers build, by tile type:
+//   job:     which job in JOBS builds it
+//   cost:    the wood a builder fetches for it
+//   becomes: the tile it turns into when it's built
+// A door planned on a wall only costs the difference: the wall is already there.
+const BUILD_PLANS = {
+  blueprint:     { job: 'build',       cost: WALL_COST,             becomes: 'wall' },
+  doorBlueprint: { job: 'buildDoor',   cost: DOOR_COST,             becomes: 'door' },
+  wallDoorPlan:  { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
+};
+
+// The kinds of thing marked to be taken down, by tile type: which job does
+// it, and how much wood comes back.
+const TAKE_DOWN = {
+  wallRemove: { job: 'deconstruct',     refund: WALL_REFUND },
+  doorRemove: { job: 'deconstructDoor', refund: DOOR_REFUND },
 };
 
 // The color of a food bar: green when fed, yellow when hungry (below
