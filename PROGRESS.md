@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–23)
+## What's built (steps 1–24)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -74,13 +74,18 @@ These rules come from DESIGN.md and the user's feedback:
     - **After loading:** the game pauses with a "Game loaded" banner.
     - **What's saved:** the map (as letters), the regrowth countdowns, stock, the calendar, the harvest, the speed, the living villagers (position, food, health, carried items, order, path, job, queue, build target), the selection and follow (by ID), and the camera.
     - **Not saved:** work bar progress restarts.
+24. **Taking walls down:**
+    - **Marking:** in build mode, right-clicking a wall marks it (`'wallRemove'`, drawn with a red X) or unmarks it. A right-drag's action is decided by its first tile (`this.dragUnmark`).
+    - **The job:** an idle villager takes it down via the normal job system (`JOBS.deconstruct`, 2 s), found by `findDeconstructWork` (after `findBuildWork` in `nextAction`). They get `WALL_REFUND` = 3 wood, delivered by `deliverGoods`.
+    - **Walking:** a marked wall still blocks walking.
+    - **Saving:** the tile letter is `'r'`, and `SAVE_VERSION` stays 1.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
 - Jobs without micromanaging: mark trees and bushes, and idle villagers do them. My recommendation, since building already works this way.
-- Taking walls down; doors, huts and rooms.
+- Doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 ## How the code is organized (`js/` folder)
@@ -125,7 +130,8 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
     5. Deliver carried goods (`deliverGoods`).
     6. Eat if hungry and there's food (`goEat`).
     7. Find build work (`findBuildWork`).
-    8. Wander (`waitThenStep`).
+    8. Find a marked wall to take down (`findDeconstructWork`).
+    9. Wander (`waitThenStep`).
   - **Player orders:** `startOrder`, `orderMove` and `orderJob` all go through `giveOrder`, which also releases a build claim.
   - **Jobs:** `startJob` and `finishJob` are generic, driven by `JOBS`, with a tween work bar.
   - **Health:**

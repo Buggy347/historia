@@ -225,7 +225,7 @@ class ColonyScene extends Phaser.Scene {
 
       // In build mode, clicks place or remove wall blueprints instead.
       if (this.buildMode) {
-        this.buildModeClick(pointer);
+        this.buildModeClick(pointer, true);   // true: the button just went down
         return;
       }
 
@@ -337,13 +337,26 @@ class ColonyScene extends Phaser.Scene {
   }
 
   // In build mode: the left button places a wall blueprint on the tile under
-  // the mouse, the right button removes one.
-  buildModeClick(pointer) {
+  // the mouse. The right button removes a blueprint, or marks a finished
+  // wall to be taken down, or unmarks a marked wall.
+  // "isStart" is true when the button has just gone down (not while
+  // dragging). The FIRST tile of a right-drag decides what the whole drag
+  // does: starting on a marked wall unmarks walls, anything else marks them.
+  // (Otherwise wiggling the mouse inside one tile would flip it back and forth.)
+  buildModeClick(pointer, isStart) {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const tileX = Math.floor(world.x / TILE_SIZE);
     const tileY = Math.floor(world.y / TILE_SIZE);
     if (pointer.rightButtonDown()) {
-      this.removeBlueprint(tileX, tileY);
+      if (isStart) {
+        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove');
+      }
+      if (this.dragUnmark) {
+        this.unmarkWall(tileX, tileY);
+      } else {
+        this.removeBlueprint(tileX, tileY);
+        this.markWallForRemoval(tileX, tileY);
+      }
     } else {
       this.placeBlueprint(tileX, tileY);
     }

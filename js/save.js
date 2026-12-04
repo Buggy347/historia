@@ -10,8 +10,10 @@ const SAVE_VERSION = 1;
 const SAVE_KEY = 'historia-save-1';   // the one save slot
 
 // Each map tile is saved as one letter, so the whole map is just text.
-const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w' };
-const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall' };
+// ('r' = a wall marked to be taken down. Older saves simply don't have any
+// 'r' in them, so they still load the same, and SAVE_VERSION stays 1.)
+const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w', wallRemove: 'r' };
+const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall', r: 'wallRemove' };
 
 // STORAGE: the only three functions that know WHERE a save is kept. Right
 // now that's the browser's "local storage" (a small notebook the browser

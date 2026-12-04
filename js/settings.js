@@ -105,6 +105,9 @@ const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
 // Building. Walls are planned as blueprints; idle villagers build them.
 const WALL_COST = 5;          // wood one wall needs
 const BUILD_TIME = 3000;      // ms it takes to build one wall (3 seconds)
+// Taking a wall down (after marking it in build mode with a right-click).
+const DECONSTRUCT_TIME = 2000;  // ms it takes to take one wall down (2 seconds)
+const WALL_REFUND = 3;          // wood you get back (about half of WALL_COST)
 
 // The stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
@@ -147,6 +150,7 @@ const JOBS = {
   chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
   harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
   build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstruct: { tile: 'wallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
 };
 
 // The color of a food bar: green when fed, yellow when hungry (below

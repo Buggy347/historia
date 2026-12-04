@@ -21,6 +21,25 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Mark a finished wall at (x, y) to be taken down. It stays a wall (it
+  // still blocks walking) until an idle villager takes it down: see
+  // findDeconstructWork and the 'deconstruct' job.
+  markWallForRemoval(x, y) {
+    if (this.isTile(x, y, 'wall')) {
+      this.map[y][x] = 'wallRemove';
+      this.drawMap();
+    }
+  },
+
+  // Changed your mind: a marked wall goes back to being a normal wall.
+  // (Anyone on their way to take it down notices and does something else.)
+  unmarkWall(x, y) {
+    if (this.isTile(x, y, 'wallRemove')) {
+      this.map[y][x] = 'wall';
+      this.drawMap();
+    }
+  },
+
 
   // ----- MAP ----------------------------------------------------------
 
@@ -99,7 +118,7 @@ Object.assign(ColonyScene.prototype, {
           g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           g.lineStyle(1, 0x85c1e9);
           g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        } else if (this.map[y][x] === 'wall') {
+        } else if (this.map[y][x] === 'wall' || this.map[y][x] === 'wallRemove') {
           // A wooden wall: brown planks, with dark lines between them.
           g.fillStyle(0x8b5a2b);
           g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
@@ -108,6 +127,14 @@ Object.assign(ColonyScene.prototype, {
             g.lineBetween(px, py + i * 8, px + TILE_SIZE, py + i * 8);
           }
           g.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+          if (this.map[y][x] === 'wallRemove') {
+            // Marked to be taken down: a red X and a red edge on top.
+            g.lineStyle(3, 0xe74c3c);
+            g.lineBetween(px + 6, py + 6, px + TILE_SIZE - 6, py + TILE_SIZE - 6);
+            g.lineBetween(px + TILE_SIZE - 6, py + 6, px + 6, py + TILE_SIZE - 6);
+            g.lineStyle(2, 0xe74c3c);
+            g.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+          }
         }
       }
     }
@@ -163,6 +190,7 @@ Object.assign(ColonyScene.prototype, {
       emptyBush: this.isWinter() ? 'Berry bush (waiting for spring)' : 'Berry bush (regrowing)',
       blueprint: 'Wall blueprint (needs ' + WALL_COST + ' wood)',
       wall: 'Wooden wall',
+      wallRemove: 'Wooden wall (marked to take down)',
     };
     return names[this.map[tileY][tileX]];
   },

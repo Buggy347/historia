@@ -96,10 +96,10 @@ class UIScene extends Phaser.Scene {
 
     // A sign at the top while build mode is on (press B), saying how it works.
     const buildSign = this.add.text(VIEW_WIDTH / 2, 74,
-      'BUILD MODE   Left-click/drag: place walls (' + WALL_COST + ' wood each)   ' +
-      'Right-click/drag: remove   B or Esc: exit', {
+      'BUILD MODE   Left-click/drag: place walls (' + WALL_COST + ' wood each)   B or Esc: exit\n' +
+      'Right-click/drag: remove plans, mark walls to take down (or unmark them)', {
         fontFamily: 'Arial', fontSize: '13px', color: '#000000', fontStyle: 'bold',
-        backgroundColor: '#5dade2', padding: { x: 8, y: 4 },
+        backgroundColor: '#5dade2', padding: { x: 8, y: 4 }, align: 'center',
       }).setOrigin(0.5, 0).setVisible(false);
     this.listen('buildMode', (parent, on) => buildSign.setVisible(on));
 

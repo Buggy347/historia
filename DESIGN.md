@@ -216,7 +216,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **Priorities**: player orders and the queue come first. Then finishing a wall they've started, delivering what they carry, eating when hungry, and only then new walls.
 - Giving a builder an order, or removing their blueprint, makes them stop. The wood they carried goes back to the stockpile.
 - Hover info says "Wall blueprint (needs 5 wood)" or "Wooden wall".
-- Walls can't be taken down yet.
+- Walls can't be taken down yet. *(Changed in step 24: they can now.)*
 - To test: press B and drag a line of blueprints. With no wood, nothing happens. Press ` and click +10 wood: two villagers fetch logs and build two walls. Add more wood to finish the line. While someone is "Going to build", give them an order: they stop, and later bring the wood back.
 
 **Step 22: health and death** (done)
@@ -246,6 +246,17 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Loading a save from a different version of the game is refused with a message instead of breaking.
 - How it works: the save is **plain data only** (numbers, text, lists), never Phaser objects. Villagers have a permanent **ID number**, and anything that points at a villager uses that ID. Tiles are pointed at by their x and y. The code that decides *where* a save is kept is three small functions (`writeSaveText`, `readSaveText`, `hasSave`), so they can be changed to write a real file when the game becomes an .exe.
 - To test: play for a bit (harvest, chop, queue a few orders, place blueprints, let a villager get hungry), then click **Save**. Change things (use the dev tools to add wood, skip a season), then click **Load**: everything should be back as it was, with the banner. Reload the page and click **Load saved game** on the start screen. After loading, press **B** and **Space** once each and check they toggle only once.
+
+**Step 24: taking walls down** (done)
+
+- In **build mode** (B), **right-click a finished wall** to mark it to be taken down. It gets a **red X** (blueprints are light blue, so you can tell them apart). Right-click a marked wall again to unmark it.
+- **Right-drag** works too. If the drag starts on a marked wall it unmarks walls. Otherwise it marks walls (and removes blueprints, as before).
+- A marked wall **still blocks walking** until it's actually gone.
+- **An idle villager takes it down on their own:** they walk next to it ("Going to take down"), work for **2 seconds** ("Taking down"), and the wall becomes open ground. They get **3 wood back** (about half of the 5 it cost), which they carry to the stockpile like any other wood.
+- Priorities: villagers do this after building walls, and only when they have nothing more important to do (orders, delivering, eating, building).
+- If you unmark the wall or give the villager an order before they finish, the wall stays and someone else can take it on later.
+- Hover info says "Wooden wall (marked to take down)". Marked walls are saved and loaded too.
+- To test: press B, build a few walls (\` and +10 wood if needed), wait until they're built, then right-click one in build mode: a red X appears. Watch a villager walk over, the work bar fill for 2 seconds, the wall disappear, and the villager carry 3 wood to the stockpile (Wood goes up by 3). While a wall is still marked, check that villagers walk around it. Right-click a marked wall to unmark it.
 
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
@@ -298,7 +309,8 @@ The next feature hasn't been picked yet. Ideas:
 **Now: basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
-- Building ideas for later: taking walls down, doors, huts and rooms.
+- Taking walls down (mark them in build mode): done (step 24).
+- Building ideas for later: doors, huts and rooms.
 - Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
 - Other ideas: jobs without micromanaging (mark trees and bushes and idle villagers do them), farming, sleep and day/night, more villagers.
 

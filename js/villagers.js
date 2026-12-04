@@ -252,8 +252,10 @@ Object.assign(ColonyScene.prototype, {
       this.goEat(villager);
     } else if (this.findBuildWork(villager)) {
       // 7. A wall blueprint is waiting and there's wood: started building it.
+    } else if (this.findDeconstructWork(villager)) {
+      // 8. A wall is marked to be taken down: on the way to do that.
     } else {
-      // 8. Nothing to do: hide the marker, rest a moment, then wander.
+      // 9. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
@@ -391,6 +393,40 @@ Object.assign(ColonyScene.prototype, {
     villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
     villager.marker.setVisible(true);
     this.nextAction(villager);   // walks there, then starts the job
+  },
+
+  // Look for a wall marked to be taken down. Returns true if this villager
+  // took it on. It's an ordinary job ('deconstruct', see JOBS): walk next to
+  // the wall, then the work bar; finishJob does the rest. A marked wall is
+  // "taken" if another villager already has that job, so two villagers never
+  // go for the same wall. (A player order replaces the job, which frees it.)
+  findDeconstructWork(villager) {
+    const free = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const taken = this.villagers.some((v) => v.job && v.job.type === 'deconstruct' &&
+          v.job.x === x && v.job.y === y);
+        if (this.map[y][x] === 'wallRemove' && !taken) {
+          free.push({ x: x, y: y });
+        }
+      }
+    }
+    // Closest first (as the crow flies). Take the first one we can reach.
+    const distance = (w) => Math.abs(w.x - villager.tileX) + Math.abs(w.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const wall of free) {
+      const path = this.shortestPath(villager, this.sidesOf(wall.x, wall.y));
+      if (path !== null) {
+        villager.path = path;
+        villager.job = { type: 'deconstruct', x: wall.x, y: wall.y };
+        villager.task = JOBS.deconstruct.going;
+        villager.marker.setPosition(this.tileCenter(wall.x), this.tileCenter(wall.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // walks there, then starts the job
+        return true;
+      }
+    }
+    return false;
   },
 
   // Stop building (the blueprint stays, so someone else can take it on).
@@ -568,6 +604,9 @@ Object.assign(ColonyScene.prototype, {
       } else if (job.type === 'build') {
         this.map[job.y][job.x] = 'wall';       // the blueprint becomes a real wall
         villager.carryingWood -= WALL_COST;    // ...using up the wood they carried
+      } else if (job.type === 'deconstruct') {
+        this.map[job.y][job.x] = 'grass';      // the wall is gone: open ground again
+        villager.carryingWood += WALL_REFUND;  // ...and they carry some wood back
       }
       this.drawMap();   // the map changed, so repaint it
     }
