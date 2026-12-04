@@ -1,0 +1,354 @@
+// map.js - part of Historia (see DESIGN.md for how the files fit together).
+//  The map: tiles, drawing them, the stockpile, blueprints, berry regrowth
+//  and pathfinding. (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // Plan a wall at (x, y). Only on open ground, and not in the stockpile.
+  placeBlueprint(x, y) {
+    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y)) {
+      this.map[y][x] = 'blueprint';
+      this.drawMap();
+    }
+  },
+
+  // Take back a wall blueprint at (x, y). (Anyone on their way to build it
+  // will notice it's gone and give up; see continueBuild.)
+  removeBlueprint(x, y) {
+    if (this.isTile(x, y, 'blueprint')) {
+      this.map[y][x] = 'grass';
+      this.drawMap();
+    }
+  },
+
+
+  // ----- MAP ----------------------------------------------------------
+
+  // Make a 2D array: map[y][x] is 'grass', 'tree' or 'bush'.
+  // (Later, harvested bushes become 'emptyBush' until their berries grow back.)
+  makeMap() {
+    const map = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      const row = [];
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        // Math.random() gives a number from 0 to 1. In England, below 0.12
+        // is a tree (12%), from 0.12 to 0.16 is a bush (4%), the rest is
+        // open ground. Other places have other chances (see PLACES).
+        // 'grass' means open ground you can walk on, even if it's sand.
+        // The stockpile area is always open, so villagers can walk on it.
+        const roll = Math.random();
+        const treeChance = this.place.treeChance;
+        const bushChance = this.place.bushChance;
+        if (this.isInStockpile(x, y)) {
+          row.push('grass');
+        } else if (roll < treeChance) {
+          row.push('tree');
+        } else if (roll < treeChance + bushChance) {
+          row.push('bush');
+        } else {
+          row.push('grass');
+        }
+      }
+      map.push(row);
+    }
+    return map;
+  },
+
+  // Paint every tile. We wipe the old picture first (clear), so calling
+  // this again after a tree or bush is used up shows the map as it is now.
+  drawMap() {
+    const g = this.mapGraphics;
+    g.clear();
+
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        // Turn tile position into pixel position.
+        const px = x * TILE_SIZE;
+        const py = y * TILE_SIZE;
+        const cx = px + TILE_SIZE / 2;   // center of the tile
+        const cy = py + TILE_SIZE / 2;
+
+        // Ground under everything (grass or sand, depending on the place).
+        // Two slightly different shades in a checkerboard so you can see
+        // the individual tiles.
+        const colors = this.place.groundColors;
+        g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
+        g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+        if (this.map[y][x] === 'tree') {
+          // Trees: a brown trunk with a dark green round top.
+          g.fillStyle(0x6b4226);           // brown
+          g.fillRect(cx - 3, cy, 6, 12);
+          g.fillStyle(this.place.leafColor);   // green, shade depends on the place
+          g.fillCircle(cx, cy - 2, 11);
+        } else if (this.map[y][x] === 'bush') {
+          // Berry bushes: a low, round green bush with red berries.
+          g.fillStyle(0x3d8b3d);           // bush green
+          g.fillCircle(cx, cy + 2, 9);
+          g.fillStyle(0xc0392b);           // berry red
+          g.fillCircle(cx - 4, cy, 2);
+          g.fillCircle(cx + 3, cy - 2, 2);
+          g.fillCircle(cx + 1, cy + 5, 2);
+        } else if (this.map[y][x] === 'emptyBush') {
+          // A harvested bush: the same bush, but no berries (yet).
+          g.fillStyle(0x3d8b3d);           // bush green
+          g.fillCircle(cx, cy + 2, 9);
+        } else if (this.map[y][x] === 'blueprint') {
+          // A wall blueprint: a see-through light blue square with an edge.
+          g.fillStyle(0x5dade2, 0.35);
+          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.lineStyle(1, 0x85c1e9);
+          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        } else if (this.map[y][x] === 'wall') {
+          // A wooden wall: brown planks, with dark lines between them.
+          g.fillStyle(0x8b5a2b);
+          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          g.lineStyle(1, 0x5a3a1a);
+          for (let i = 1; i < 4; i++) {
+            g.lineBetween(px, py + i * 8, px + TILE_SIZE, py + i * 8);
+          }
+          g.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        }
+      }
+    }
+
+    // The food stockpile: a see-through tan square with a darker border.
+    const sp = this.stockpile;
+    const spPixels = sp.size * TILE_SIZE;
+    g.fillStyle(0xd2b48c, 0.6);            // tan, 60% see-through
+    g.fillRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
+    g.lineStyle(2, 0x8b6b3d);               // brown border, 2 pixels wide
+    g.strokeRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
+
+    // Take the "photo": wipe the old picture and copy the new drawing onto it.
+    this.mapPicture.clear();
+    this.mapPicture.draw(g);
+  },
+
+  // Is tile (x, y) inside the map and of this kind ('grass', 'tree', 'bush')?
+  isTile(x, y, kind) {
+    const insideMap = x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT;
+    return insideMap && this.map[y][x] === kind;
+  },
+
+  // Is tile (x, y) part of the food stockpile?
+  isInStockpile(x, y) {
+    const sp = this.stockpile;
+    return x >= sp.x && x < sp.x + sp.size && y >= sp.y && y < sp.y + sp.size;
+  },
+
+  // Hover info: a short description of what's at map position (worldX,
+  // worldY), in pixels. Villagers come first, then the tile under them.
+  describeSpot(worldX, worldY) {
+    // A villager close to the mouse (within half a tile of their middle)?
+    for (const v of this.villagers) {
+      const distance = Phaser.Math.Distance.Between(worldX, worldY, v.circle.x, v.circle.y);
+      if (distance < TILE_SIZE / 2) {
+        // Health is only mentioned when it isn't full, to keep it short.
+        const health = v.health < 100 ? ' (health ' + Math.floor(v.health) + '%)' : '';
+        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '') + health;
+      }
+    }
+
+    // Otherwise, the tile.
+    const tileX = Math.floor(worldX / TILE_SIZE);
+    const tileY = Math.floor(worldY / TILE_SIZE);
+    if (this.isInStockpile(tileX, tileY)) {
+      return 'Stockpile (Food: ' + this.storedFood + ', Wood: ' + this.wood + ')';
+    }
+    const names = {
+      grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
+      tree: 'Tree',
+      bush: 'Berry bush',
+      emptyBush: this.isWinter() ? 'Berry bush (waiting for spring)' : 'Berry bush (regrowing)',
+      blueprint: 'Wall blueprint (needs ' + WALL_COST + ' wood)',
+      wall: 'Wooden wall',
+    };
+    return names[this.map[tileY][tileX]];
+  },
+
+  // Can a villager stand on this tile? On open ground ('grass'), and on a
+  // wall blueprint (it's only a plan until it's built).
+  isWalkable(x, y) {
+    return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint');
+  },
+
+  // Convert a tile coordinate to the pixel at the center of that tile.
+  tileCenter(tileNumber) {
+    return tileNumber * TILE_SIZE + TILE_SIZE / 2;
+  },
+
+  // The four tiles next to (x, y): where a villager stands to work on it.
+  sidesOf(x, y) {
+    return DIRECTIONS.map((d) => ({ x: x + d.dx, y: y + d.dy }));
+  },
+
+  // ----- STOCKPILE STACKS -----
+  // Work out what goes on each stockpile tile. Returns a list with one entry
+  // per tile: { type: 'food', amount: 10 }, or null for an empty tile.
+  // Each tile holds one stack of up to STACK_SIZE of one item. Food fills
+  // from the first tile forwards, wood from the last tile backwards. If
+  // there's more than fits, the last stack of that item just gets bigger.
+  stockpileStacks(food, wood, tileCount) {
+    let foodTiles = Math.ceil(food / STACK_SIZE);
+    let woodTiles = Math.ceil(wood / STACK_SIZE);
+    // Too many stacks for the tiles? Give each item at least one tile (if it
+    // has any), then share out the rest, food first.
+    if (foodTiles + woodTiles > tileCount) {
+      woodTiles = wood > 0 ? Math.max(1, Math.min(woodTiles, tileCount - foodTiles)) : 0;
+      foodTiles = tileCount - woodTiles;
+    }
+
+    const stacks = new Array(tileCount).fill(null);
+    // Fill "count" tiles with stacks adding up to "total". Every stack is
+    // full except the last one, which gets whatever is left (more than
+    // STACK_SIZE if it had to squeeze in).
+    const fill = (type, total, count, tileIndex) => {
+      let left = total;
+      for (let i = 0; i < count; i++) {
+        const amount = i === count - 1 ? left : STACK_SIZE;
+        stacks[tileIndex(i)] = { type: type, amount: amount };
+        left -= amount;
+      }
+    };
+    fill('food', food, foodTiles, (i) => i);                  // first, second, ...
+    fill('wood', wood, woodTiles, (i) => tileCount - 1 - i);  // last, one before, ...
+    return stacks;
+  },
+
+  // Draw the stacks: an item shape and a number on each tile that's used.
+  drawStockpile() {
+    const g = this.stockGraphics;
+    g.clear();
+    const tiles = this.stockpileTiles();
+    const stacks = this.stockpileStacks(this.storedFood, this.wood, tiles.length);
+    tiles.forEach((tile, i) => {
+      const stack = stacks[i];
+      const number = this.stockNumbers[i];
+      if (stack === null) {
+        number.setVisible(false);
+        return;
+      }
+      drawItemIcon(g, stack.type, this.tileCenter(tile.x), this.tileCenter(tile.y) - 2);
+      number.setText(stack.amount).setVisible(true);
+    });
+  },
+
+  // A list of every tile in the stockpile, like [{x: 39, y: 29}, ...].
+  stockpileTiles() {
+    const tiles = [];
+    const sp = this.stockpile;
+    for (let y = sp.y; y < sp.y + sp.size; y++) {
+      for (let x = sp.x; x < sp.x + sp.size; x++) {
+        tiles.push({ x: x, y: y });
+      }
+    }
+    return tiles;
+  },
+
+  // Of several possible goal tiles, find the shortest path to any of them.
+  // Returns the path (empty if already standing on one), or null if none
+  // can be reached.
+  shortestPath(villager, goals) {
+    let bestPath = null;
+    for (const goal of goals) {
+      const path = this.findPath(villager.tileX, villager.tileY, goal.x, goal.y);
+      // Keep this path if it exists and is shorter than the best so far.
+      if (path !== null && (bestPath === null || path.length < bestPath.length)) {
+        bestPath = path;
+      }
+    }
+    return bestPath;
+  },
+
+  // After a random wait, the berries on bush (x, y) grow back. The wait is
+  // kept as plain data in this.regrowing (so it can be saved), and
+  // updateRegrowing() counts it down every frame.
+  regrowLater(x, y) {
+    const waitTime = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
+    this.regrowing.push({ x: x, y: y, timeLeft: waitTime });
+  },
+
+  // Every frame: count down each picked bush's wait, at the game speed.
+  // When a wait runs out, the berries grow back. Nothing grows in winter:
+  // then the bush just gets a new random wait, and tries again later.
+  updateRegrowing(delta) {
+    let changed = false;
+    const stillWaiting = [];
+    for (const r of this.regrowing) {
+      r.timeLeft -= delta * this.speed;
+      if (r.timeLeft > 0) {
+        stillWaiting.push(r);                   // not yet
+      } else if (this.isWinter()) {
+        r.timeLeft = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
+        stillWaiting.push(r);                   // winter: wait again
+      } else if (this.isTile(r.x, r.y, 'emptyBush')) {
+        this.map[r.y][r.x] = 'bush';            // berries again!
+        changed = true;
+      }
+    }
+    this.regrowing = stillWaiting;
+    if (changed) {
+      this.drawMap();
+    }
+  },
+
+
+  // ----- PATHFINDING --------------------------------------------------
+  //
+  // How do we find a way around trees and bushes? Picture dropping a pebble
+  // in a pond on the villager's tile. The ripple spreads out one tile at a
+  // time in every direction, flowing around obstacles. Every tile the ripple
+  // reaches remembers which tile it came from. When the ripple reaches the
+  // target, we follow those "came from" notes backwards to the villager, and
+  // that's the route. Because the ripple spreads evenly, the first route
+  // found is always a shortest one. (Programmers call this "breadth-first
+  // search".)
+  //
+  // Returns a list of tiles to walk, like [{x: 3, y: 4}, {x: 4, y: 4}, ...]
+  // (not including the start tile), or null if there's no way there.
+  findPath(startX, startY, goalX, goalY) {
+    if (!this.isWalkable(goalX, goalY)) {
+      return null;
+    }
+
+    // Tiles are stored by a name like "3,4" (x=3, y=4).
+    const tileName = (x, y) => `${x},${y}`;
+
+    // cameFrom: for every tile the ripple has reached, which tile it came from.
+    // The start tile came from nowhere (null).
+    const cameFrom = new Map();
+    cameFrom.set(tileName(startX, startY), null);
+
+    // The "edge of the ripple": tiles waiting to spread further, oldest first.
+    const queue = [{ x: startX, y: startY }];
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+
+      // Reached the target? Follow the notes backwards to build the route.
+      if (current.x === goalX && current.y === goalY) {
+        const path = [];
+        let tile = current;
+        while (cameFrom.get(tileName(tile.x, tile.y)) !== null) {
+          path.unshift(tile);   // add to the FRONT, since we're going backwards
+          tile = cameFrom.get(tileName(tile.x, tile.y));
+        }
+        return path;
+      }
+
+      // Spread to each neighbor that is grass and not reached yet.
+      for (const d of DIRECTIONS) {
+        const nx = current.x + d.dx;
+        const ny = current.y + d.dy;
+        if (this.isWalkable(nx, ny) && !cameFrom.has(tileName(nx, ny))) {
+          cameFrom.set(tileName(nx, ny), current);
+          queue.push({ x: nx, y: ny });
+        }
+      }
+    }
+
+    // The ripple ran out of tiles without reaching the target.
+    return null;
+  },
+});

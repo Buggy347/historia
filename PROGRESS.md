@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 3 December 2026, after step 23 (save and load).*
+*Last updated: 3 December 2026, after step 23 (save and load) and the code cleanup that split main.js into files.*
 
 ## What this project is
 
@@ -12,7 +12,7 @@ The long-term idea: the player picks a **place** and an **era** to found a villa
 - **Run it:** double-click `index.html`. It needs internet, because Phaser 3.80.1 loads from the jsDelivr CDN. There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `main.js`: the whole game, about 2,300 lines with lots of beginner-friendly comments.
+  - `js/`: the game code, split into 11 files (about 2,900 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `DESIGN.md`: the design document, with every step described and how to test it.
   - `CLAUDE.md`: tells Claude to read DESIGN.md every session.
 
@@ -27,6 +27,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Update DESIGN.md** whenever a feature is finished: add a "Step N" entry to "What's built so far", with a "To test:" line, and adjust "What I want to build next".
 - **Commit and push only when asked.** End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
+- **Check the existing systems before building a new one.** Reuse `hurt()`, `showEvent()`, `JOBS`, the registry with `listen()`, and so on, and put new code in the file that owns that area.
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
@@ -80,13 +81,26 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - Taking walls down; doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
-- Small tidy-ups noticed but not done:
-  - In the settings at the top of `main.js`, the "food stockpile" comment sits above the building settings.
-  - The header comment doesn't mention building or the dev tools.
+## How the code is organized (`js/` folder)
 
-## How the code is organized (`main.js`)
+- **No build tools:** `index.html` loads 11 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
-- **Settings at the top:**
+  | File | Owns |
+  |---|---|
+  | `settings.js` | constants, `PLACES`, `ERAS`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
+  | `start-scene.js` | `StartScene` |
+  | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
+  | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
+  | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
+  | `orders.js` | `startOrder` … `giveOrder`, the queue |
+  | `calendar.js` | `nextDay`, harvest, `showEvent`, `isWinter`, `dateText` |
+  | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
+  | `ui-scene.js` | `class UIScene` |
+  | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
+  | `main.js` | `new Phaser.Game(...)`. It must be last |
+
+- **ColonyScene spans several files:** `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
+- **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, harvest odds and texts) and `ERAS` (`startYear`, negative for BC).
   - `JOBS` (chop, harvest, build: the target tile, duration, and panel texts).
@@ -135,13 +149,14 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 
 ## Testing approach that worked
 
-- **Syntax:** run `node --check main.js`.
-- **Logic tests in Node:** `main.js` is loaded with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`). Then functions like `findPath`, `finishJob`, `nextDay`, `stockpileStacks` and `findBuildWork` are tested on hand-made maps.
+- **Syntax:** run `node --check` on each file in `js/`.
+- **Logic tests in Node:** the files listed in `index.html` are joined in order into one bundle, which is loaded with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`). Then functions like `findPath`, `finishJob`, `nextDay`, `stockpileStacks` and `findBuildWork` are tested on hand-made maps.
 - **Visual checks:**
-  - Copy the game into a temp folder with `window.game = new Phaser.Game({ fps: { forceSetTimeOut: true, target: 30 }, ...})`, plus a script that starts the colony and sets up a situation.
+  - Copy `index.html` and `js/` into a temp folder, changing the copy of `js/main.js` to `window.game = new Phaser.Game({ fps: { forceSetTimeOut: true, target: 30 }, ...})`, plus a script that starts the colony and sets up a situation.
   - Then take a headless Microsoft Edge screenshot: `msedge --headless --disable-gpu --window-size=820,600 --virtual-time-budget=N --screenshot=...`.
   - A `<pre>` overlay can print values.
   - Mouse clicks and key presses can't be simulated this way, so the user tests input.
 - **Windows notes:**
   - The shell is PowerShell 5.1. Don't put double quotes inside a here-string commit message, because they break the arguments.
-  - Read `main.js` as UTF-8, because it contains "×" and "·".
+  - Read the `.js` files as UTF-8, because they contain "×" and "·".
+  - PowerShell's `>` writes files with a BOM, so strip `﻿` before `JSON.parse`.

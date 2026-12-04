@@ -1,0 +1,534 @@
+// colony-scene.js - part of Historia (see DESIGN.md for how the files fit together).
+//  The colony scene: the world. create() builds it, update() runs every
+//  frame. Its other methods are added by map.js, villagers.js, orders.js,
+//  calendar.js, save.js and dev-tools.js.
+
+// ---------------------------------------------------------------------
+//  THE COLONY - Phaser calls create() once, then update() every frame
+// ---------------------------------------------------------------------
+class ColonyScene extends Phaser.Scene {
+
+  constructor() {
+    super('Colony');   // the scene's name, so other code can refer to it
+  }
+
+  // "data" is whatever was passed when this scene was started. When loading
+  // a saved game it's { save: ... }, and everything is built from the save
+  // instead of randomly. (For a new game, data.save is missing.)
+  create(data) {
+    const save = data && data.save;
+
+    // Things that must start fresh, even when the scene is restarted to load
+    // a game (a restarted scene keeps its old fields otherwise).
+    this.gameOver = save ? save.gameOver : false;
+    this.pendingEvent = null;   // a banner to show once the UI is ready
+    this.nextVillagerId = save ? save.nextVillagerId : 1;
+    // Picked bushes counting down to growing their berries back: a plain
+    // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
+    this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
+
+    // Registry listeners and keyboard keys outlive a scene restart, so
+    // remove them when this scene shuts down (see listen()).
+    this.events.once('shutdown', () => this.input.keyboard.removeAllKeys(true));
+
+    // A loaded game remembers its own place and era.
+    if (save) {
+      this.registry.set('place', save.place);
+      this.registry.set('era', save.era);
+    }
+
+    // The place chosen on the start screen. It decides what the land looks
+    // like. (If there's no choice, for example while testing, use England.)
+    this.place = PLACES[this.registry.get('place')] || PLACES.england;
+
+    // Where the food stockpile is: its top-left tile and its size, in the
+    // middle of the map. (We need this before making the map, so the map
+    // can keep this area clear of trees and bushes.)
+    const midX = Math.floor(MAP_WIDTH / 2);
+    const midY = Math.floor(MAP_HEIGHT / 2);
+    const half = Math.floor(STOCKPILE_SIZE / 2);   // 1 for a 3 x 3 stockpile
+    this.stockpile = {
+      x: midX - half,
+      y: midY - half,
+      size: STOCKPILE_SIZE,
+    };
+
+    // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
+    // turned back from letters for a loaded one.
+    this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
+    // How the map gets on screen:
+    //  - mapGraphics is a drawing pen. It's NOT shown directly, because a big
+    //    drawing gets redrawn every frame, and that's slow for 4,800 tiles.
+    //  - mapPicture is like a photo. We draw with the pen once, take a photo
+    //    of the result, and only the photo is shown. That's fast. When a tree
+    //    or bush is used up, drawMap() redraws and retakes the photo.
+    this.mapGraphics = this.make.graphics({}, false);   // false = not shown
+    this.mapPicture = this.add.renderTexture(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE)
+      .setOrigin(0, 0);         // position it by its top-left corner
+    this.drawMap();              // paint it on screen
+
+    // A small "Stockpile" label just above the stockpile area.
+    this.add.text(this.stockpile.x * TILE_SIZE + 2, this.stockpile.y * TILE_SIZE - 2,
+      'Stockpile', {
+        fontFamily: 'Arial', fontSize: '10px', color: '#ffffff',
+        stroke: '#3a2a18', strokeThickness: 3,   // a dark edge, readable on any ground
+      })
+      .setOrigin(0, 1)   // anchor at its bottom-left corner
+      .setDepth(3);
+
+    // What's stored, drawn as stacks on the stockpile tiles (see
+    // drawStockpile). A pen for the shapes, and one number label per tile.
+    this.stockGraphics = this.add.graphics().setDepth(2);
+    this.stockNumbers = [];
+    for (const tile of this.stockpileTiles()) {
+      const number = this.add.text(
+        (tile.x + 1) * TILE_SIZE - 2, (tile.y + 1) * TILE_SIZE - 1, '', {
+          fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
+          stroke: '#000000', strokeThickness: 3,
+        })
+        .setOrigin(1, 1)   // bottom-right corner of the tile
+        .setDepth(3);
+      this.stockNumbers.push(number);
+    }
+
+    // The villagers: the usual three for a new game, or the saved ones.
+    this.villagers = this.makeVillagers(save ? save.villagers : null);
+
+    // The village's wood and stored food. We write them in the "registry",
+    // a shared notebook that every scene can read. The UI scene shows them.
+    this.wood = save ? save.wood : 0;
+    this.registry.set('wood', this.wood);
+    this.storedFood = save ? save.storedFood : 0;
+    this.registry.set('storedFood', this.storedFood);
+
+    // Whenever stored food or wood changes (a delivery, a meal), redraw the
+    // stacks on the stockpile. Listening to the registry means we don't have
+    // to remember to call drawStockpile() everywhere food or wood changes.
+    this.listen('storedFood', () => this.drawStockpile());
+    this.listen('wood', () => this.drawStockpile());
+    this.drawStockpile();
+
+    // The calendar. The village is founded on day 1 of spring, in the
+    // starting year of the chosen era. "timeToday" counts how much of the
+    // current day has passed, in ms. The UI shows the date (see dateText).
+    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    this.calendar = save
+      ? { day: save.calendar.day, season: save.calendar.season,
+          year: save.calendar.year, timeToday: save.calendar.timeToday }
+      : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
+    this.registry.set('date', this.dateText());
+
+    // This year's harvest: 'good', 'normal' or 'bad'. The first year starts
+    // normal; on the first day of each summer a new one is rolled.
+    this.harvest = save ? save.harvest : 'normal';
+    this.registry.set('harvest', this.harvest);
+
+    // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
+    // lastSpeed remembers the speed to go back to when you unpause.
+    this.lastSpeed = 1;
+    this.setSpeed(save ? save.lastSpeed : 1);
+
+    // Start the UI scene: a see-through layer on top of the game for
+    // things that stay put on screen (the counters, the controls help).
+    this.scene.launch('UI');
+
+    // ----- CAMERA -----
+    const cam = this.cameras.main;
+    // The camera can't move past the edges of the map.
+    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
+    // Start looking at the middle of the map, where the villagers are.
+    cam.centerOn(MAP_WIDTH * TILE_SIZE / 2, MAP_HEIGHT * TILE_SIZE / 2);
+
+    // Keyboard: the arrow keys, plus W A S D.
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.wasd = this.input.keyboard.addKeys('W,A,S,D');
+
+    // Space bar: pause, or resume if already paused. ("cursors" from
+    // createCursorKeys() includes the space bar too.) 'down' runs once
+    // each time the key is pressed.
+    this.cursors.space.on('down', () => this.togglePause());
+
+    // Number keys 1, 2, 3: select that villager and slide the camera to
+    // them, just like clicking their row in the panel. Key 1 is whoever is
+    // FIRST in the list right now, key 2 the second, and so on. (So if
+    // someone dies, the keys still match the numbers in the panel.)
+    const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+    numberKeys.forEach((keyName, i) => {
+      this.input.keyboard.addKey(keyName).on('down', () => {
+        const villager = this.villagers[i];
+        if (villager) {   // nobody in that slot (any more): do nothing
+          this.select(villager);
+          this.panTo(villager);
+        }
+      });
+    });
+
+    // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
+    // positive when you roll it toward you (zoom out), negative away (zoom in).
+    this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
+      const newZoom = cam.zoom - deltaY * 0.001;
+      // Clamp = keep the number between MIN_ZOOM and MAX_ZOOM.
+      cam.setZoom(Phaser.Math.Clamp(newZoom, MIN_ZOOM, MAX_ZOOM));
+    });
+
+    // Things used to show who is selected (hidden until a click).
+    this.selected = null;
+    this.following = null;   // the villager the camera is locked onto (if any)
+    this.selectionRing = this.add.circle(0, 0, 14)   // no fill = just a ring
+      .setStrokeStyle(2, 0xffffff)
+      .setVisible(false);
+    this.nameLabel = this.add.text(0, 0, '', {
+      fontFamily: 'Arial',
+      fontSize: '14px',
+      color: '#ffffff',
+      backgroundColor: '#000000aa',          // see-through black box
+      padding: { x: 4, y: 2 },
+    })
+      .setOrigin(0.5, 1)                     // anchor at bottom-center
+      .setDepth(10)                          // draw on top of everything
+      .setVisible(false);
+
+    // The selected villager's food bar, shown just below them: a dark
+    // background, with a colored bar on top that gets shorter as they get
+    // hungry. Origin (0, 0.5) means "measured from the left edge", so
+    // shrinking the bar keeps it lined up on the left.
+    this.foodBarBack = this.add.rectangle(0, 0, 30, 5, 0x000000, 0.6)
+      .setOrigin(0, 0.5)
+      .setDepth(10)
+      .setVisible(false);
+    this.foodBar = this.add.rectangle(0, 0, 30, 5, 0x2ecc71)
+      .setOrigin(0, 0.5)
+      .setDepth(11)
+      .setVisible(false);
+    // ...and their health bar just below that, in pink. Same idea.
+    this.healthBarBack = this.add.rectangle(0, 0, 30, 5, 0x000000, 0.6)
+      .setOrigin(0, 0.5)
+      .setDepth(10)
+      .setVisible(false);
+    this.healthBar = this.add.rectangle(0, 0, 30, 5, HEALTH_COLOR)
+      .setOrigin(0, 0.5)
+      .setDepth(11)
+      .setVisible(false);
+
+    // Stop the browser's own right-click menu from popping up over the game,
+    // because we use right-click for orders.
+    this.input.mouse.disableContextMenu();
+
+    // This runs on every mouse click anywhere in the game.
+    // "objectsUnderPointer" is the list of clickable things under the mouse.
+    this.input.on('pointerdown', (pointer, objectsUnderPointer) => {
+      // Clicks on the villager panel (top-right) are handled by the UI
+      // scene. Ignore them here, so they don't also deselect or give orders.
+      if (this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+        return;
+      }
+
+      // In build mode, clicks place or remove wall blueprints instead.
+      if (this.buildMode) {
+        this.buildModeClick(pointer);
+        return;
+      }
+
+      // RIGHT-click: give the selected villager an order.
+      if (pointer.rightButtonDown()) {
+        if (this.selected) {
+          // Turn the mouse position into a tile position. pointer.x/y is where
+          // the mouse is in the game WINDOW. Because the camera may be moved
+          // or zoomed, we ask the camera where that is ON THE MAP.
+          const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+          const tileX = Math.floor(world.x / TILE_SIZE);
+          const tileY = Math.floor(world.y / TILE_SIZE);
+
+          // What kind of order is it? Depends on what was clicked.
+          let type = 'move';                                     // grass: walk there
+          if (this.isTile(tileX, tileY, 'tree')) {
+            type = 'chop';                                       // a tree: chop it
+          } else if (this.isTile(tileX, tileY, 'bush')) {
+            type = 'harvest';                                    // a bush: pick berries
+          }
+          const order = { type: type, x: tileX, y: tileY };
+
+          if (pointer.event.shiftKey) {
+            // SHIFT held: add it to the end of the villager's queue.
+            this.queueOrder(this.selected, order);
+          } else {
+            // Plain right-click: forget the queue and do this right now.
+            this.clearQueue(this.selected);
+            this.startOrder(this.selected, order);
+          }
+        }
+        return; // right-clicks never change the selection
+      }
+
+      // LEFT-click on empty ground (not on a villager): clear the selection.
+      if (objectsUnderPointer.length === 0) {
+        this.select(null);
+      }
+    });
+
+    // ----- BUILD MODE -----
+    // B turns build mode on and off; Esc turns it off.
+    this.buildMode = false;
+    this.registry.set('buildMode', false);   // the UI shows a sign while it's on
+    this.input.keyboard.addKey('B').on('down', () => this.setBuildMode(!this.buildMode));
+    this.input.keyboard.addKey('ESC').on('down', () => this.setBuildMode(false));
+
+    // Dragging: while a mouse button is held down in build mode, every tile
+    // the mouse moves over gets a blueprint (or loses one).
+    this.input.on('pointermove', (pointer) => {
+      if (this.buildMode && pointer.isDown && !this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+        this.buildModeClick(pointer);
+      }
+    });
+
+    // ----- A LOADED GAME: put the camera and selection back -----
+    if (save) {
+      cam.setZoom(save.camera.zoom);
+      cam.setScroll(save.camera.scrollX, save.camera.scrollY);
+      // Saved as villager IDs (not the villagers themselves): find them again.
+      const byId = (id) => this.villagers.find((v) => v.id === id) || null;
+      if (byId(save.selectedId)) {
+        this.select(byId(save.selectedId));
+      }
+      if (byId(save.followingId)) {
+        this.toggleFollow(byId(save.followingId));
+      }
+    }
+
+    // Get every villager going. A new villager starts with a little rest;
+    // a loaded one carries on from its saved state: nextAction() looks at
+    // its path, job, build, what it carries and its hunger, and picks up
+    // where it left off.
+    for (const villager of this.villagers) {
+      if (save) {
+        this.nextAction(villager);
+      } else {
+        this.waitThenStep(villager);
+      }
+    }
+
+    // After loading: pause, and tell the player (the UI scene shows this
+    // banner as soon as it's ready). OK carries on at the saved speed.
+    if (save) {
+      if (this.gameOver) {
+        this.pendingEvent = { title: 'Your village is gone',
+          text: 'Nobody is left in this saved game. Reload the page to start again.', final: true };
+      } else {
+        this.pendingEvent = { title: 'Game loaded',
+          text: 'Your village, ' + this.dateText() + '.\n\nClick OK to carry on.' };
+      }
+      this.setSpeed(0);
+    }
+  }
+
+  // Listen for a change in the registry (the shared notebook), and stop
+  // listening when this scene shuts down. (The registry outlives scenes, so
+  // without this, loading a game would leave old listeners behind, and they
+  // would run twice.)
+  listen(key, fn) {
+    this.registry.events.on('changedata-' + key, fn);
+    this.events.once('shutdown', () => this.registry.events.off('changedata-' + key, fn));
+  }
+
+  // Turn build mode on or off.
+  setBuildMode(on) {
+    this.buildMode = on;
+    this.registry.set('buildMode', on);
+  }
+
+  // In build mode: the left button places a wall blueprint on the tile under
+  // the mouse, the right button removes one.
+  buildModeClick(pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tileX = Math.floor(world.x / TILE_SIZE);
+    const tileY = Math.floor(world.y / TILE_SIZE);
+    if (pointer.rightButtonDown()) {
+      this.removeBlueprint(tileX, tileY);
+    } else {
+      this.placeBlueprint(tileX, tileY);
+    }
+  }
+
+  // Phaser gives update() two numbers: "time" (ms since the game started)
+  // and "delta" (ms since the last frame, about 16 at 60 frames a second).
+  update(time, delta) {
+    this.moveCamera(delta);
+
+    // Time passes on the calendar, at the game speed (stopped while paused).
+    // Once a full day has gone by, it's the next day.
+    this.calendar.timeToday += delta * this.speed;
+    while (this.calendar.timeToday >= DAY_LENGTH) {
+      this.calendar.timeToday -= DAY_LENGTH;
+      this.nextDay();
+    }
+
+    // Picked bushes count down to growing their berries back.
+    this.updateRegrowing(delta);
+
+    // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
+    // these little bits add up to 100, from full to empty.
+    // ([...this.villagers] is a copy of the list, because someone might die
+    // during this loop, and that removes them from the real list.)
+    for (const villager of [...this.villagers]) {
+      // (Multiplied by the game speed: no hunger while paused, and faster
+      // hunger at 2x or 3x.)
+      villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100;
+      if (villager.food < 0) {
+        villager.food = 0;   // can't go below empty
+      }
+
+      // Health: starving hurts, a little every frame. Otherwise (once they've
+      // eaten) they slowly heal. Same speed maths as hunger.
+      if (this.isStarving(villager)) {
+        this.hurt(villager, (delta * this.speed / HEALTH_LOSS_TIME) * 100, 'starvation');
+        if (villager.dead) {
+          continue;   // they've just died: nothing more to do for them
+        }
+      } else {
+        this.heal(villager, (delta * this.speed / HEALTH_RECOVER_TIME) * 100);
+      }
+
+      // A starving villager gets a red outline, so you can spot them
+      // without selecting them. Otherwise the outline is dark gray.
+      if (this.isStarving(villager)) {
+        villager.circle.setStrokeStyle(2, 0xff0000);
+      } else {
+        villager.circle.setStrokeStyle(2, 0x222222);
+      }
+
+      // The red "carrying berries" dot follows the villager, just above
+      // and to the right of them, and only shows while they carry some.
+      villager.carryDot.setPosition(villager.circle.x + 8, villager.circle.y - 8);
+      villager.carryDot.setVisible(villager.carrying > 0);
+      // The brown "carrying wood" square: the same, but above-left.
+      villager.woodDot.setPosition(villager.circle.x - 8, villager.circle.y - 8);
+      villager.woodDot.setVisible(villager.carryingWood > 0);
+    }
+
+    // If someone is selected, move the ring, name and food bar to wherever
+    // that villager is right now, and show how full they are.
+    if (this.selected) {
+      const circle = this.selected.circle;
+      this.selectionRing.setPosition(circle.x, circle.y);
+      this.nameLabel.setPosition(circle.x, circle.y - 16);
+      this.foodBarBack.setPosition(circle.x - 15, circle.y + 17);
+      this.foodBar.setPosition(circle.x - 15, circle.y + 17);
+
+      // The name says "(starving)" while they're starving. (Phaser only
+      // redraws the text when it actually changes, so this is cheap.)
+      if (this.isStarving(this.selected)) {
+        this.nameLabel.setText(this.selected.name + ' (starving)');
+      } else {
+        this.nameLabel.setText(this.selected.name);
+      }
+
+      // Bar length: food 100 = full width, 50 = half width, 0 = nothing.
+      const food = this.selected.food;
+      this.foodBar.scaleX = food / 100;
+      this.foodBar.setFillStyle(foodColor(food));
+
+      // The health bar, just below the food bar.
+      this.healthBarBack.setPosition(circle.x - 15, circle.y + 23);
+      this.healthBar.setPosition(circle.x - 15, circle.y + 23);
+      this.healthBar.scaleX = this.selected.health / 100;
+    }
+  }
+
+
+  // Move the camera while arrow keys or WASD are held down.
+  moveCamera(delta) {
+    const cam = this.cameras.main;
+    // Distance to move this frame. "delta / 1000" turns milliseconds into
+    // seconds. We divide by the zoom so that, zoomed in or out, the camera
+    // seems to move at the same speed on screen.
+    const distance = CAMERA_SPEED * (delta / 1000) / cam.zoom;
+
+    // Pressing any camera key unlocks the camera from a followed villager.
+    const anyKey = this.cursors.left.isDown || this.cursors.right.isDown ||
+      this.cursors.up.isDown || this.cursors.down.isDown ||
+      this.wasd.A.isDown || this.wasd.D.isDown || this.wasd.W.isDown || this.wasd.S.isDown;
+    if (anyKey) {
+      this.stopFollowing();
+    }
+
+    if (this.cursors.left.isDown || this.wasd.A.isDown)  { cam.scrollX -= distance; }
+    if (this.cursors.right.isDown || this.wasd.D.isDown) { cam.scrollX += distance; }
+    if (this.cursors.up.isDown || this.wasd.W.isDown)    { cam.scrollY -= distance; }
+    if (this.cursors.down.isDown || this.wasd.S.isDown)  { cam.scrollY += distance; }
+    // (The camera's bounds stop it from going past the map edges.)
+  }
+
+  // ----- GAME SPEED -----
+
+  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
+  // Phaser has a "timeScale" for its timers (this.time: rests, berry
+  // regrowth) and its animations (this.tweens: walking, work bars).
+  // Setting both to 2 makes everything happen twice as fast, and 0 freezes
+  // it all. The camera doesn't use either, so it keeps working while paused.
+  setSpeed(speed) {
+    if (this.gameOver) {
+      speed = 0;   // everyone has died: the game stays paused
+    }
+    this.speed = speed;
+    if (speed > 0) {
+      this.lastSpeed = speed;   // remember it for unpausing
+    }
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    this.registry.set('speed', speed);   // the UI highlights the right button
+  }
+
+  // Space bar: pause, or go back to the speed we had before pausing.
+  togglePause() {
+    if (this.speed === 0) {
+      this.setSpeed(this.lastSpeed);
+    } else {
+      this.setSpeed(0);
+    }
+  }
+
+  // Smoothly slide the camera over to a villager (used by the panel).
+  panTo(villager) {
+    this.stopFollowing();
+    // pan(x, y, time in ms, easing): "Sine.easeInOut" starts slow, speeds
+    // up, and slows down again at the end, so it feels smooth.
+    this.cameras.main.pan(villager.circle.x, villager.circle.y, 600, 'Sine.easeInOut');
+  }
+
+  // Lock the camera onto a villager, or unlock it if it's already on them.
+  toggleFollow(villager) {
+    if (this.following === villager) {
+      this.stopFollowing();
+    } else {
+      this.following = villager;
+      // startFollow keeps the camera centered on this object as it moves.
+      // The two 0.1s make the camera glide after it instead of jerking.
+      this.cameras.main.startFollow(villager.circle, true, 0.1, 0.1);
+    }
+  }
+
+  // Unlock the camera (if it's following someone).
+  stopFollowing() {
+    if (this.following) {
+      this.cameras.main.stopFollow();
+      this.following = null;
+    }
+  }
+
+  // Select a villager (or pass null to clear the selection).
+  select(villager) {
+    this.selected = villager;
+    const show = villager !== null;
+    this.selectionRing.setVisible(show);
+    this.nameLabel.setVisible(show);
+    this.foodBarBack.setVisible(show);
+    this.foodBar.setVisible(show);
+    this.healthBarBack.setVisible(show);
+    this.healthBar.setVisible(show);
+    if (show) {
+      this.nameLabel.setText(villager.name);
+    }
+  }
+}
+
+

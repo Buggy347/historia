@@ -1,0 +1,195 @@
+// settings.js - part of Historia (see DESIGN.md for how the files fit together).
+//  All the numbers you can change to experiment, the places and eras,
+//  the kinds of job, the villagers, and small helper functions.
+
+
+
+// ---------------------------------------------------------------------
+//  SETTINGS - numbers you can change to experiment
+// ---------------------------------------------------------------------
+const TILE_SIZE = 32;      // each tile is 32 x 32 pixels (at normal zoom)
+const MAP_WIDTH = 80;      // how many tiles across
+const MAP_HEIGHT = 60;     // how many tiles down
+
+// The game window. It's smaller than the map, so it works like a camera
+// looking at one part of the map at a time.
+const VIEW_WIDTH = 800;
+const VIEW_HEIGHT = 576;
+
+const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
+const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
+const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
+
+// The places you can found your village in, chosen on the start screen.
+// Each place has its own land:
+//   groundName:   what the open ground is called (shown by hover info)
+//   groundColors: two shades, in a checkerboard so you can see the tiles
+//   leafColor:    the color of tree tops
+//   treeChance / bushChance: how much of the land is trees / berry bushes
+//                            (0.12 = 12% of tiles)
+//   harvest: the harvest event at the start of each summer.
+//     goodChance / badChance: how likely a good / bad year is (the rest is normal)
+//     badBerries: berries per bush in a bad year
+//     good / normal / bad: the message shown for each kind of year
+const PLACES = {
+  england: {
+    name: 'England', description: 'Green fields and woods',
+    groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
+    treeChance: 0.12, bushChance: 0.04,
+    harvest: {
+      goodChance: 0.25, badChance: 0.25, badBerries: 2,
+      good: 'A warm spring and gentle rain. The bushes are heavy with berries.',
+      normal: 'An ordinary year. The bushes give what they usually give.',
+      bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
+    },
+  },
+  egypt: {
+    name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
+    groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
+    treeChance: 0.03, bushChance: 0.02,
+    harvest: {
+      goodChance: 0.30, badChance: 0.10, badBerries: 1,
+      good: 'The Nile flooded just right. The land is rich this year.',
+      normal: 'The Nile flood was ordinary. An ordinary harvest.',
+      bad: 'The Nile flood failed! Almost nothing grows along the river.',
+    },
+  },
+  japan: {
+    name: 'Japan', description: 'Thick forests: lots of wood, hard to get around',
+    groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
+    treeChance: 0.20, bushChance: 0.04,
+    harvest: {
+      goodChance: 0.20, badChance: 0.30, badBerries: 2,
+      good: 'Calm weather all spring. The forest bushes are full.',
+      normal: 'An ordinary year in the mountains.',
+      bad: 'A typhoon swept through the valley. Most of the berries are lost.',
+    },
+  },
+};
+
+// The eras you can choose. startYear is the year the village is founded,
+// where the calendar starts. Years BC are written as negative numbers
+// (-500 means 500 BC), which makes counting forward easy. Later the
+// historical events will use the era too.
+const ERAS = {
+  ancient:     { name: 'Ancient',      startYear: -500 },
+  medieval:    { name: 'Medieval',     startYear: 1200 },
+  earlyModern: { name: 'Early modern', startYear: 1600 },
+};
+
+// ----- CALENDAR -----
+const DAY_LENGTH = 60000;    // ms: one game day lasts 1 minute (at 1× speed)
+const DAYS_PER_SEASON = 10;   // so a season is 10 minutes, and a year 40
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+
+// Turn a year number into text: 1200 -> "1200 AD", -500 -> "500 BC".
+function formatYear(year) {
+  return year < 0 ? (-year) + ' BC' : year + ' AD';
+}
+
+// The year after this one. There was no year 0: 1 BC was followed by 1 AD.
+function nextYear(year) {
+  return year === -1 ? 1 : year + 1;
+}
+
+const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
+const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
+
+const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
+const WOOD_PER_TREE = 5;      // wood you get from each tree
+const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
+const BERRIES_PER_BUSH = 5;   // food you get from each bush in a normal year
+const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
+// (In a bad year it depends on the place: see badBerries in PLACES.)
+
+// Building. Walls are planned as blueprints; idle villagers build them.
+const WALL_COST = 5;          // wood one wall needs
+const BUILD_TIME = 3000;      // ms it takes to build one wall (3 seconds)
+
+// The stockpile: a square storage area in the middle of the map.
+const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
+const STACK_SIZE = 10;        // how many items fit on one stockpile tile
+
+// After a bush is harvested, its berries grow back after a random wait
+// somewhere between these two times.
+const REGROW_MIN_TIME = 30000;  // ms: 30 seconds
+const REGROW_MAX_TIME = 90000;  // ms: 90 seconds
+
+// Food goes from 100 (full) to 0 (starving). This is how long that takes.
+const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
+
+const HUNGRY_AT = 30;         // below this food level, villagers go and eat
+const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
+const FOOD_PER_MEAL = 5;      // stored food one meal uses up
+
+// A villager whose food reaches 0 is starving. They walk and work this many
+// times slower (2 = half speed). Eating makes them normal again.
+const STARVING_SLOWDOWN = 2;
+
+// Health goes from 100 (healthy) to 0 (dead). It only drops when something
+// hurts the villager. Right now that's starving; later, things like a plague.
+const HEALTH_LOSS_TIME = 120000;     // ms of starving to lose all health (2 minutes)
+const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minutes)
+const HEALTH_COLOR = 0xe84393;       // pink, so the health bar doesn't look like the food bar
+
+// The four ways a villager can step: right, left, down, up.
+// dx/dy mean "how much x and y change".
+const DIRECTIONS = [
+  { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+  { dx: 0, dy: 1 }, { dx: 0, dy: -1 },
+];
+
+// The kinds of job a villager can do next to a tile.
+//   tile:     what must be on the tile for the job (a tree, a bush)
+//   duration: how long the job takes, in ms
+//   going / doing: what the villager panel says while walking there / working
+const JOBS = {
+  chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
+  harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
+  build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+};
+
+// The color of a food bar: green when fed, yellow when hungry (below
+// HUNGRY_AT, so yellow always means "going to eat if there's food"),
+// red when nearly starving. Used by the bar on the map AND the panel.
+function foodColor(food) {
+  if (food >= HUNGRY_AT) {
+    return 0x2ecc71;   // green
+  } else if (food >= 10) {
+    return 0xf1c40f;   // yellow: hungry
+  } else {
+    return 0xe74c3c;   // red: nearly starving
+  }
+}
+
+// Draw one item (a stack in the stockpile, or a counter icon) centered at
+// (cx, cy), with the Graphics pen "g". type is 'food' or 'wood'.
+// Both the stockpile and the counters use this, so they always look the same.
+function drawItemIcon(g, type, cx, cy) {
+  if (type === 'food') {
+    // A little pile of berries: three red circles with dark outlines.
+    g.fillStyle(0xc0392b);
+    g.lineStyle(1, 0x5a1a12);
+    for (const p of [{ x: -4, y: 3 }, { x: 4, y: 3 }, { x: 0, y: -3 }]) {
+      g.fillCircle(cx + p.x, cy + p.y, 4);
+      g.strokeCircle(cx + p.x, cy + p.y, 4);
+    }
+  } else if (type === 'wood') {
+    // Two brown logs, one on top of the other, with lighter cut ends.
+    for (const y of [cy + 1, cy - 5]) {
+      g.fillStyle(0x8b5a2b);
+      g.fillRect(cx - 9, y, 16, 5);
+      g.fillStyle(0xd9a066);
+      g.fillCircle(cx + 7, y + 2.5, 2.5);
+    }
+  }
+}
+
+// Our three villagers. Colors are written as hex numbers (0xRRGGBB).
+const VILLAGERS = [
+  { name: 'Ada',  color: 0xe74c3c }, // red
+  { name: 'Bram', color: 0x3498db }, // blue
+  { name: 'Cora', color: 0xf1c40f }, // yellow
+];
+
+

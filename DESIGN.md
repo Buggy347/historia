@@ -247,11 +247,36 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - How it works: the save is **plain data only** (numbers, text, lists), never Phaser objects. Villagers have a permanent **ID number**, and anything that points at a villager uses that ID. Tiles are pointed at by their x and y. The code that decides *where* a save is kept is three small functions (`writeSaveText`, `readSaveText`, `hasSave`), so they can be changed to write a real file when the game becomes an .exe.
 - To test: play for a bit (harvest, chop, queue a few orders, place blueprints, let a villager get hungry), then click **Save**. Change things (use the dev tools to add wood, skip a season), then click **Load**: everything should be back as it was, with the banner. Reload the page and click **Load saved game** on the start screen. After loading, press **B** and **Space** once each and check they toggle only once.
 
+**Code cleanup: main.js split into files** (done; no change to how the game plays)
+
+- The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
+- Nothing about the game changed. Every method was moved unchanged, and this was checked after each file moved.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
-**Files:** `index.html` (the web page), `main.js` (the game code).
+**Files:** `index.html` (the web page), and the game code in the `js/` folder (see "How the code is organized" below).
 
 **Backup:** the code is saved on GitHub at https://github.com/Buggy347/historia
+
+## How the code is organized
+
+The game code is split into small files in the `js/` folder. There are no build tools: `index.html` simply loads them one after another with `<script>` tags. The files share their names with each other, so **the order of the script tags matters**. A file can only use things from files loaded above it, and `main.js`, which starts the game, comes last.
+
+| File | What it owns |
+|------|--------------|
+| `settings.js` | All the numbers you can change to experiment, the places (`PLACES`) and eras (`ERAS`), the kinds of job (`JOBS`), the starting villagers, and small helpers (`foodColor`, `drawItemIcon`, `formatYear`) |
+| `start-scene.js` | The start screen: choosing a place and era, Start, Load saved game |
+| `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame. Also the camera, game speed, selecting a villager, and build-mode clicks |
+| `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, the stockpile and its stacks, berry regrowth, and pathfinding |
+| `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
+| `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
+| `calendar.js` | Days, seasons and winter, the harvest event, and event banners (`showEvent`) |
+| `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
+| `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
+| `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
+| `main.js` | Starts the game. It must stay last |
+
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
 
@@ -289,4 +314,5 @@ The next feature hasn't been picked yet. Ideas:
 - Stop after each feature so I can try it before moving on.
 - Update this file whenever a feature is finished.
 - Save to GitHub (commit and push) when I ask.
+- **Check the existing systems before building a new one.** Reuse what's there instead of making a parallel system. For example: any damage goes through `hurt()`, any announcement through `showEvent()`, any new villager job through `JOBS` and `startJob`/`finishJob`, anything shown on screen through the registry and `listen()`. New colony methods go into the file that owns that area (see "How the code is organized").
 - **Every new feature must support saving.** Any new game state goes into `makeSaveData()` and is put back when a game is loaded. Saves hold plain data only (numbers, text, true/false, lists, simple objects), never Phaser objects. Anything that points at something else is saved as an ID (a villager's `id`, a tile's x and y). If the save format changes, raise `SAVE_VERSION`.

@@ -19,7 +19,19 @@
   <!-- 1. Load the Phaser game library from the internet (a "CDN") -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 
-  <!-- 2. Load our own game code. It must come AFTER Phaser, because it uses Phaser. -->
-  <script src="main.js"></script>
+  <!-- 2. Load our own game code. It must come AFTER Phaser, because it uses Phaser.
+       The files share their names with each other, so the ORDER matters: each
+       file only uses things from files above it (main.js, last, starts the game). -->
+  <script src="js/settings.js"></script>        <!-- numbers, places, eras, jobs, helpers -->
+  <script src="js/start-scene.js"></script>     <!-- the start screen -->
+  <script src="js/colony-scene.js"></script>    <!-- the world: create() and update() -->
+  <script src="js/map.js"></script>             <!-- tiles, stockpile, pathfinding -->
+  <script src="js/villagers.js"></script>       <!-- villager behavior, jobs, health -->
+  <script src="js/orders.js"></script>          <!-- player orders and the queue -->
+  <script src="js/calendar.js"></script>        <!-- days, seasons, harvest, banners -->
+  <script src="js/save.js"></script>            <!-- saving and loading -->
+  <script src="js/ui-scene.js"></script>        <!-- the on-screen UI -->
+  <script src="js/dev-tools.js"></script>       <!-- testing shortcuts (` key) -->
+  <script src="js/main.js"></script>            <!-- starts the game (keep this last) -->
 </body>
 </html>

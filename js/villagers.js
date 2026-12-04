@@ -1,0 +1,590 @@
+// villagers.js - part of Historia (see DESIGN.md for how the files fit together).
+//  The villagers: making them, what they do next, walking, delivering,
+//  eating, jobs, building, health and death. (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- HEALTH AND DEATH -----
+  // The ONE way to hurt a villager. Starving uses it now; a plague or a raid
+  // can use it later. "cause" is what goes in the message if they die, like
+  // 'starvation' -> "Ada has died of starvation."
+  hurt(villager, amount, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.health = Math.max(0, villager.health - amount);
+    if (villager.health <= 0) {
+      this.killVillager(villager, cause);
+    }
+  },
+
+  // Heal a villager a bit (never above 100).
+  heal(villager, amount) {
+    villager.health = Math.min(100, villager.health + amount);
+  },
+
+  // A villager dies: stop everything they were doing, remove them from the
+  // map and the panel, and tell the player. What they carried is lost.
+  killVillager(villager, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.dead = true;
+
+    // Stop whatever they were doing (walking, working, resting, orders,
+    // building), so no timer or animation tries to move them later.
+    this.tweens.killTweensOf(villager.circle);
+    this.stopWorkBar(villager);
+    if (villager.waitTimer) {
+      villager.waitTimer.remove();
+      villager.waitTimer = null;
+    }
+    this.clearQueue(villager);
+    this.releaseBuild(villager);   // their blueprint is free for someone else
+    villager.path = [];
+    villager.job = null;
+    villager.carrying = 0;
+    villager.carryingWood = 0;
+
+    // Let go of them before removing their body from the map.
+    if (this.selected === villager) {
+      this.select(null);
+    }
+    if (this.following === villager) {
+      this.stopFollowing();
+    }
+    for (const thing of [villager.circle, villager.marker, villager.workBar,
+                         villager.carryDot, villager.woodDot]) {
+      thing.destroy();
+    }
+
+    // Take them off the list of villagers, and redo the panel without them.
+    this.villagers.splice(this.villagers.indexOf(villager), 1);
+    this.scene.get('UI').rebuildVillagerPanel();
+
+    // The news. If that was the last villager, the game is over.
+    const message = villager.name + ' has died of ' + cause + '.';
+    if (this.villagers.length === 0) {
+      this.gameOver = true;
+      this.showEvent('Your village is gone',
+        message + '\n\nNobody is left. Reload the page to start again.', true);
+    } else {
+      this.showEvent(villager.name + ' has died', message);
+    }
+  },
+
+  // Is this villager starving? That's when their food has run out (0).
+  isStarving(villager) {
+    return villager.food <= 0;
+  },
+
+
+  // ----- VILLAGERS ----------------------------------------------------
+
+  // Make the villagers: from a save ("saved" is the saved list), or else the
+  // usual three from VILLAGERS, on random spots near the middle of the map.
+  makeVillagers(saved) {
+    if (saved) {
+      return saved.map((s) => this.makeVillager(s));
+    }
+    return VILLAGERS.map((info) => {
+      // Keep picking random tiles near the middle of the map (within 5 tiles
+      // of the center) until we land on grass. The camera starts there too.
+      const midX = Math.floor(MAP_WIDTH / 2);
+      const midY = Math.floor(MAP_HEIGHT / 2);
+      let x, y;
+      do {
+        x = Phaser.Math.Between(midX - 5, midX + 5);
+        y = Phaser.Math.Between(midY - 5, midY + 5);
+      } while (!this.isWalkable(x, y));
+
+      return this.makeVillager({
+        id: this.nextVillagerId++,   // a number that's theirs for good
+        name: info.name, color: info.color, tileX: x, tileY: y,
+        // Everyone starts a bit differently full (60 to 100), so they don't
+        // all get hungry together.
+        food: Phaser.Math.Between(60, 100), health: 100,
+      });
+    });
+  },
+
+  // Make one villager from plain data "s" (a new one, or one from a save):
+  // their shapes on the map, and the object with everything about them.
+  makeVillager(s) {
+    const info = { name: s.name, color: s.color };
+    const x = s.tileX;
+    const y = s.tileY;
+    {
+      // The villager's body: a colored circle with a dark outline.
+      const circle = this.add.circle(this.tileCenter(x), this.tileCenter(y), 10, info.color)
+        .setStrokeStyle(2, 0x222222)
+        .setDepth(5);
+
+      // A ring in the villager's color, shown on the tile they've been sent to.
+      const marker = this.add.circle(0, 0, 8)
+        .setStrokeStyle(3, info.color)
+        .setDepth(4)                 // under the villagers
+        .setVisible(false);
+
+      // A small bar shown above a tree or bush while this villager works on it.
+      // Its origin is its LEFT edge, so when we stretch it (scaleX from
+      // 0 to 1) it grows from left to right, like a loading bar.
+      const workBar = this.add.rectangle(0, 0, 24, 4, 0xf5deb3)
+        .setOrigin(0, 0.5)
+        .setDepth(6)
+        .setVisible(false);
+
+      // A small red dot that shows while this villager carries berries.
+      const carryDot = this.add.circle(0, 0, 4, 0xc0392b)
+        .setStrokeStyle(1, 0x222222)
+        .setDepth(6)
+        .setVisible(false);
+
+      // A small brown square that shows while this villager carries wood.
+      const woodDot = this.add.rectangle(0, 0, 7, 7, 0x8b5a2b)
+        .setStrokeStyle(1, 0x222222)
+        .setDepth(6)
+        .setVisible(false);
+
+      // Everything we need to know about one villager:
+      // (Anything missing from "s", as for a brand-new villager, starts
+      // empty: "s.path || []" means "the saved path, or else an empty one".)
+      const villager = {
+        id: s.id,          // their own number, used to point at them in a save
+        name: info.name,
+        color: info.color,
+        task: 'Wandering', // what they're doing, shown in the villager panel
+        tileX: x,          // which tile they're on (or stepping onto)
+        tileY: y,
+        circle: circle,    // their body on screen
+        marker: marker,    // where they've been told to go
+        path: s.path || [],  // tiles still to walk to reach an order (empty = no order)
+        waitTimer: null,   // the pause between wander steps, so we can cancel it
+        job: s.job || null,  // the job to do when the path ends, like
+                             // { type: 'chop', x: 5, y: 3 } (null = no job)
+        workBar: workBar,  // the progress bar
+        workTween: null,   // the bar's filling animation, so we can cancel a job
+        food: s.food,        // 100 = full, 0 = starving
+        health: s.health,    // 100 = healthy, 0 = dead (see hurt and heal)
+        dead: false,         // set when they die, so nothing tries to move them again
+        carrying: s.carrying || 0,          // berries they're carrying to the stockpile
+        carryDot: carryDot,  // the red dot that shows they're carrying berries
+        carryingWood: s.carryingWood || 0,  // wood they're carrying to the stockpile
+        woodDot: woodDot,    // the brown square that shows they're carrying wood
+        buildTarget: s.buildTarget || null, // the wall blueprint {x, y} they're building
+        hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
+        orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
+        queue: [],           // orders waiting their turn (Shift + right-click),
+                             // like { type: 'chop', x: 5, y: 3, marker, label }
+      };
+
+      // A loaded villager: put back their queued orders (with new rings and
+      // numbers), and their marker on whatever they were heading for.
+      for (const o of s.queue || []) {
+        const order = { type: o.type, x: o.x, y: o.y };
+        this.makeQueueMarker(villager, order);
+        villager.queue.push(order);
+      }
+      this.renumberQueue(villager);
+      let markerTile = null;
+      if (villager.hasOrder) {
+        markerTile = villager.orderTarget;
+      } else if (villager.job) {
+        markerTile = villager.job;
+      } else if (villager.path.length > 0) {
+        markerTile = villager.path[villager.path.length - 1];
+      }
+      if (markerTile) {
+        marker.setPosition(this.tileCenter(markerTile.x), this.tileCenter(markerTile.y));
+        marker.setVisible(true);
+      }
+
+      // Make the circle clickable. LEFT-click selects this villager.
+      circle.setInteractive({ useHandCursor: true });
+      circle.on('pointerdown', (pointer) => {
+        // (In build mode, clicks are for placing walls, not selecting.)
+        if (pointer.leftButtonDown() && !this.buildMode) {
+          this.select(villager);
+        }
+      });
+
+      // (Their own loop of pause, step, pause, step... is started at the
+      // end of create(), once the whole village exists.)
+      return villager;
+    }
+  },
+
+  // Each villager runs their own loop:
+  //   waitThenStep -> takeStep -> nextAction -> waitThenStep -> takeStep -> ...
+  // After every step, nextAction() decides what to do next.
+
+  // "What should I do now?" - asked after every step and after an order.
+  // The checks go in order of importance: the first one that fits wins.
+  nextAction(villager) {
+    if (villager.dead) {
+      return;   // (just in case a timer was already on its way)
+    }
+    if (villager.path.length > 0) {
+      // 1. Still walking somewhere: take the next step right away.
+      this.takeStep(villager);
+      return;
+    }
+    if (villager.job) {
+      // 2. Arrived next to the tree or bush we were sent to: start the job.
+      this.startJob(villager);
+      return;
+    }
+
+    // No path and no job left, so any order we were carrying out is done.
+    villager.hasOrder = false;
+
+    if (villager.queue.length > 0 && this.startNextQueued(villager)) {
+      // 3. More orders queued up: the next one has started. Get going.
+      this.nextAction(villager);
+    } else if (villager.buildTarget) {
+      // 4. Busy building a wall: carry on with the next part of that.
+      this.continueBuild(villager);
+    } else if (villager.carrying > 0 || villager.carryingWood > 0) {
+      // 5. Carrying berries or wood and no orders left: bring it to the stockpile.
+      this.deliverGoods(villager);
+    } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
+      // 6. Hungry, and there's food in the stockpile: go and eat.
+      this.goEat(villager);
+    } else if (this.findBuildWork(villager)) {
+      // 7. A wall blueprint is waiting and there's wood: started building it.
+    } else {
+      // 8. Nothing to do: hide the marker, rest a moment, then wander.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+    }
+  },
+
+  // Bring carried berries and wood to the stockpile: drop them off if we're
+  // standing in it, otherwise walk to the closest stockpile tile.
+  deliverGoods(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      // We're there: add the berries to the stored food, and the wood to
+      // the stored wood. (The registry tells the UI and redraws the stacks.)
+      this.storedFood += villager.carrying;
+      this.registry.set('storedFood', this.storedFood);
+      this.wood += villager.carryingWood;
+      this.registry.set('wood', this.wood);
+      villager.carrying = 0;
+      villager.carryingWood = 0;
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now (walled in?): wander for a bit.
+      // We'll try again after the next step.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    // Walk there. Show the marker on the stockpile tile we're heading to.
+    if (villager.carrying > 0 && villager.carryingWood > 0) {
+      villager.task = 'Carrying berries and wood';
+    } else if (villager.carryingWood > 0) {
+      villager.task = 'Carrying wood';
+    } else {
+      villager.task = 'Carrying berries';
+    }
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  },
+
+  // ----- BUILDING -----
+  // Look for a wall blueprint to build. Returns true if this villager took
+  // one on. Only if there's wood in the stockpile for it: every builder who
+  // hasn't fetched their wood yet has 5 wood "promised" to them.
+  findBuildWork(villager) {
+    const waitingBuilders = this.villagers.filter(
+      (v) => v.buildTarget && v.carryingWood < WALL_COST).length;
+    if (this.wood < WALL_COST * (waitingBuilders + 1)) {
+      return false;   // not enough wood
+    }
+
+    // Every blueprint that nobody else is building yet...
+    const free = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const taken = this.villagers.some(
+          (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
+        if (this.map[y][x] === 'blueprint' && !taken) {
+          free.push({ x: x, y: y });
+        }
+      }
+    }
+    // ...closest first (as the crow flies). Take the first one we can reach.
+    const distance = (b) => Math.abs(b.x - villager.tileX) + Math.abs(b.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const blueprint of free) {
+      if (this.shortestPath(villager, this.sidesOf(blueprint.x, blueprint.y)) !== null) {
+        villager.buildTarget = blueprint;
+        this.continueBuild(villager);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The next part of building a wall: first fetch wood from the stockpile,
+  // then walk next to the blueprint, then build (a job, like chopping).
+  continueBuild(villager) {
+    const target = villager.buildTarget;
+
+    // The blueprint has been removed: give up. (Any wood we're carrying
+    // will be taken back to the stockpile by nextAction.)
+    if (!this.isTile(target.x, target.y, 'blueprint')) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+
+    // 1. No wood yet: fetch it from the stockpile.
+    if (villager.carryingWood < WALL_COST) {
+      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
+        const path = this.shortestPath(villager, this.stockpileTiles());
+        if (path === null) {
+          this.releaseBuild(villager);   // can't reach the stockpile
+          villager.marker.setVisible(false);
+          this.waitThenStep(villager);
+          return;
+        }
+        villager.task = 'Fetching wood';
+        villager.path = path;
+        const goal = path[path.length - 1];
+        villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // starts walking
+        return;
+      }
+      // We're in the stockpile. Is the wood still there? (Someone else
+      // might have used it in the meantime.)
+      if (this.wood < WALL_COST) {
+        this.releaseBuild(villager);
+        this.nextAction(villager);
+        return;
+      }
+      this.wood -= WALL_COST;
+      this.registry.set('wood', this.wood);   // the counter and the stacks update
+      villager.carryingWood += WALL_COST;
+    }
+
+    // 2. Got the wood: walk next to the blueprint and build it (a job).
+    const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+    if (path === null) {
+      this.releaseBuild(villager);   // can't get there any more
+      this.nextAction(villager);     // (the wood goes back to the stockpile)
+      return;
+    }
+    villager.path = path;
+    villager.job = { type: 'build', x: target.x, y: target.y };
+    villager.task = JOBS.build.going;
+    villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);   // walks there, then starts the job
+  },
+
+  // Stop building (the blueprint stays, so someone else can take it on).
+  releaseBuild(villager) {
+    villager.buildTarget = null;
+  },
+
+  // Go and eat: start eating if we're standing in the stockpile, otherwise
+  // walk to the closest stockpile tile. (When we get there, nextAction()
+  // asks again, sees we're still hungry, and calls this again to eat.)
+  goEat(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      this.startEating(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now: wander, try again later.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    villager.task = 'Going to eat';
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  },
+
+  // Eat a meal: show the work bar above the villager and fill it up.
+  // It's the same bar and animation as chopping and harvesting, so a new
+  // order from the player interrupts eating the same way.
+  startEating(villager) {
+    villager.task = 'Eating';
+    villager.marker.setVisible(false);
+    const bar = villager.workBar;
+    bar.setPosition(villager.circle.x - 12, villager.circle.y - 16);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    villager.workTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      duration: EAT_TIME,
+      onComplete: () => this.finishEating(villager),
+    });
+  },
+
+  // The meal is over: use up stored food and fill the villager's food bar.
+  finishEating(villager) {
+    villager.workTween = null;   // the animation has already finished
+    this.stopWorkBar(villager);
+
+    // Someone else may have eaten the last of the food while we were
+    // eating. Then we don't get a meal.
+    if (this.storedFood > 0) {
+      this.storedFood = Math.max(0, this.storedFood - FOOD_PER_MEAL);
+      this.registry.set('storedFood', this.storedFood);  // the UI shows it
+      villager.food = 100;   // a full belly
+    }
+
+    this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // Pause for a random 0.5 to 2 seconds, then take a step.
+  waitThenStep(villager) {
+    villager.task = 'Wandering';   // resting between wander steps
+    const waitTime = Phaser.Math.Between(500, 2000);
+    // We keep the timer so giveOrder() can cancel the pause.
+    villager.waitTimer = this.time.delayedCall(waitTime, () => {
+      villager.waitTimer = null;
+      this.takeStep(villager);
+    });
+  },
+
+  // Take ONE step: the next tile of an order if there is one,
+  // otherwise a random neighboring grass tile.
+  takeStep(villager) {
+    if (villager.dead) {
+      return;
+    }
+    let nextTile;
+    let duration;
+
+    if (villager.path.length > 0) {
+      // Following an order: take the first tile off the front of the path.
+      nextTile = villager.path.shift();
+      duration = ORDER_STEP_TIME;
+    } else {
+      // Wandering: keep only steps that land on grass inside the map.
+      const goodSteps = DIRECTIONS.filter((d) =>
+        this.isWalkable(villager.tileX + d.dx, villager.tileY + d.dy));
+
+      // Boxed in? Just wait and try again later.
+      if (goodSteps.length === 0) {
+        this.waitThenStep(villager);
+        return;
+      }
+
+      const step = Phaser.Utils.Array.GetRandom(goodSteps);
+      nextTile = { x: villager.tileX + step.dx, y: villager.tileY + step.dy };
+      duration = WANDER_STEP_TIME;
+    }
+
+    // Starving villagers walk slower: each step takes longer.
+    if (this.isStarving(villager)) {
+      duration *= STARVING_SLOWDOWN;
+    }
+
+    // Remember the new tile, then slide the circle there smoothly (a "tween").
+    villager.tileX = nextTile.x;
+    villager.tileY = nextTile.y;
+    this.tweens.add({
+      targets: villager.circle,
+      x: this.tileCenter(villager.tileX),
+      y: this.tileCenter(villager.tileY),
+      duration: duration,
+      onComplete: () => this.nextAction(villager),  // step done: what next?
+    });
+  },
+
+
+  // ----- JOBS (chopping and harvesting) -------------------------------
+
+  // Start the villager's job: show the bar and fill it up.
+  startJob(villager) {
+    const job = villager.job;
+    const jobInfo = JOBS[job.type];
+
+    // Someone else may have used up this tree or bush already. Then carry on.
+    if (!this.isTile(job.x, job.y, jobInfo.tile)) {
+      villager.job = null;
+      this.nextAction(villager);
+      return;
+    }
+
+    villager.task = jobInfo.doing;   // "Chopping" or "Harvesting"
+
+    // Put the empty bar just above the tree or bush.
+    const bar = villager.workBar;
+    bar.setPosition(this.tileCenter(job.x) - 12, job.y * TILE_SIZE - 3);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    // Fill the bar over the job's duration. When it's full, the job is done.
+    villager.workTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      // Starving villagers work slower too.
+      duration: this.isStarving(villager) ? jobInfo.duration * STARVING_SLOWDOWN : jobInfo.duration,
+      onComplete: () => this.finishJob(villager),
+    });
+  },
+
+  // The bar is full: the job is done.
+  finishJob(villager) {
+    villager.workTween = null;   // the animation has already finished
+    this.stopWorkBar(villager);
+    const job = villager.job;
+    villager.job = null;
+
+    // Only if the tree or bush is still there (two villagers might have
+    // been sent to the same one, and only the first one gets it).
+    if (this.isTile(job.x, job.y, JOBS[job.type].tile)) {
+      if (job.type === 'chop') {
+        this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
+        villager.carryingWood += WOOD_PER_TREE; // ...and the villager carries the wood
+      } else if (job.type === 'harvest') {
+        this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
+        villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
+        this.regrowLater(job.x, job.y);
+      } else if (job.type === 'build') {
+        this.map[job.y][job.x] = 'wall';       // the blueprint becomes a real wall
+        villager.carryingWood -= WALL_COST;    // ...using up the wood they carried
+      }
+      this.drawMap();   // the map changed, so repaint it
+    }
+    if (job.type === 'build') {
+      this.releaseBuild(villager);   // done (or the blueprint was removed)
+    }
+
+    // What next? If they're carrying berries or wood, that means the stockpile.
+    this.nextAction(villager);
+  },
+
+  // Stop the job's animation and hide the bar.
+  stopWorkBar(villager) {
+    if (villager.workTween) {
+      villager.workTween.stop();
+      villager.workTween = null;
+    }
+    villager.workBar.setVisible(false);
+  },
+});
