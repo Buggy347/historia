@@ -258,7 +258,7 @@ Object.assign(UIScene.prototype, {
       backgroundColor: '#f1c40f', padding: { x: 10, y: 4 },
     });
     const help = this.add.text(10, 58,
-      'Left-click/drag: place walls     Right-click/drag: remove plans,\n' +
+      'Left-drag: a line of walls     Right-click/drag: remove plans,\n' +
       'mark walls to take down (or unmark them)     B or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });

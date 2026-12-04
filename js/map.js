@@ -6,8 +6,25 @@ Object.assign(ColonyScene.prototype, {
 
   // Plan a wall at (x, y). Only on open ground, and not in the stockpile.
   placeBlueprint(x, y) {
-    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y)) {
-      this.map[y][x] = 'blueprint';
+    this.placeBlueprints([{ x: x, y: y }]);
+  },
+
+  // Can a wall be planned at (x, y)? Only on open ground, not in the stockpile.
+  canPlaceBlueprint(x, y) {
+    return this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+  },
+
+  // Plan walls on a list of tiles, like [{x: 5, y: 3}, ...] (a dragged line).
+  // Tiles where a wall can't go are skipped. The map is redrawn once.
+  placeBlueprints(tiles) {
+    let changed = false;
+    for (const t of tiles) {
+      if (this.canPlaceBlueprint(t.x, t.y)) {
+        this.map[t.y][t.x] = 'blueprint';
+        changed = true;
+      }
+    }
+    if (changed) {
       this.drawMap();
     }
   },

@@ -206,7 +206,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 21: building wooden walls** (done)
 
-- Press **B** for **build mode** (a blue sign at the top explains it; *since step 26 it's the Build panel in the bottom bar*). **Left-click or drag** on open ground to place **wall blueprints** (see-through blue squares). **Right-click or drag** removes them. **B** or **Esc** exits build mode.
+- Press **B** for **build mode** (a blue sign at the top explains it; *since step 26 it's the Build panel in the bottom bar*). **Left-click or drag** on open ground to place **wall blueprints** (see-through blue squares). *(Since step 29, left-dragging makes a straight line.)* **Right-click or drag** removes them. **B** or **Esc** exits build mode.
 - Blueprints can't go on the stockpile, trees, bushes or walls. In build mode, clicks don't select villagers or give orders.
 - **Villagers build on their own.** A villager with nothing else to do takes the nearest free blueprint, if the stockpile has wood for it:
   1. **Fetching wood**: walks to the stockpile and takes 5 wood (the logs leave the stack, and the villager shows the brown square).
@@ -307,6 +307,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - **They still go and eat when they're hungry** (and there's food stored), so stopping someone never starves them by accident. After eating they stand still again.
 - Who is stopped is saved and loaded.
 - To test: mark a few trees in gather mode, then click **Stop** on one villager. They stop where they are ("Stopped"), while the others go chop. The button says **Go**. Click **Go**: they get back to work. Stop someone again and give them a right-click order: they do it, then go back to work. Try the Stop column in the Villagers table too. Stop someone, Save and Load: they're still stopped.
+
+**Step 29: drag a line of walls** (done)
+
+- In **build mode**, **left-drag** to plan a straight **line of walls**. The line goes across or up and down from where you pressed, whichever way you've dragged further.
+- While you drag, a preview shows the line: **light blue** where a wall will be planned, **faint red** where the tile is blocked (a tree, bush, wall, existing blueprint or the stockpile), which is skipped. A label shows the total, for example **"8 walls · 40 wood"**.
+- **When you let go**, the blueprints are placed, and idle villagers build them as before.
+- A simple click still plans one wall. **Right-click / right-drag** works as before (remove plans, mark walls to take down). **Esc** in the middle of a drag cancels it.
+- To test: press B (or click Build), hold the left button and drag across some open ground, and check the preview and the label. Let go: a row of blueprints appears. Drag up or down for a column. Drag across a tree: it's shown red and skipped. Start a drag and press Esc: nothing is placed. Add wood (\` then +10 wood) and watch the villagers build the line.
 
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 

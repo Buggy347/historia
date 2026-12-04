@@ -233,7 +233,11 @@ class ColonyScene extends Phaser.Scene {
 
       // In build mode, clicks place or remove wall blueprints instead.
       if (this.buildMode) {
-        this.buildModeClick(pointer, true);   // true: the button just went down
+        if (pointer.rightButtonDown()) {
+          this.buildModeClick(pointer, true);   // true: the button just went down
+        } else {
+          this.startWallLine(pointer);          // left: drag a line of walls
+        }
         return;
       }
       // In gather mode, pressing starts a box: drag it over trees and bushes,
@@ -324,25 +328,41 @@ class ColonyScene extends Phaser.Scene {
         this.updateGatherBox(pointer);
         return;
       }
+      if (this.wallLine) {
+        this.updateWallLine(pointer);   // the line of walls follows the mouse
+        return;
+      }
       if (!pointer.isDown || this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
         return;
       }
-      if (this.buildMode) {
-        this.buildModeClick(pointer);
+      if (this.buildMode && pointer.rightButtonDown()) {
+        this.buildModeClick(pointer);   // right-drag: remove plans, mark walls
       }
     });
 
     // Letting go of the mouse button (also outside the game window) finishes
-    // a gather box: everything inside it gets marked or unmarked.
-    const finishBox = () => {
+    // a gather box (everything inside it gets marked or unmarked) or a line
+    // of walls (the blueprints are placed).
+    const finishDrag = () => {
       if (this.gatherBox) {
         this.finishGatherBox();
       }
+      if (this.wallLine) {
+        this.finishWallLine();
+      }
     };
-    this.input.on('pointerup', finishBox);
-    this.input.on('pointerupoutside', finishBox);
+    this.input.on('pointerup', finishDrag);
+    this.input.on('pointerupoutside', finishDrag);
     this.gatherBox = null;   // the box being dragged right now (null = none)
-    this.gatherBoxGraphics = this.add.graphics().setDepth(7);   // draws it
+    // (Both drag previews are drawn under the villagers, at depth 4.5:
+    // villagers are at 5, so they stay clearly visible on top.)
+    this.gatherBoxGraphics = this.add.graphics().setDepth(4.5);   // draws it
+    this.wallLine = null;    // the line of walls being dragged (null = none)
+    this.wallLineGraphics = this.add.graphics().setDepth(4.5);
+    this.wallLineLabel = this.add.text(0, 0, '', {   // "6 walls · 30 wood"
+      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
+      stroke: '#000000', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(8).setVisible(false);
 
     // ----- A LOADED GAME: put the camera and selection back -----
     if (save) {
@@ -401,6 +421,81 @@ class ColonyScene extends Phaser.Scene {
     }
     this.buildMode = on;
     this.registry.set('buildMode', on);
+    if (!on && this.wallLine) {
+      this.cancelWallLine();   // leaving build mode in the middle of a drag
+    }
+  }
+
+  // ----- THE LINE OF WALLS (left-drag in build mode) -----
+  // The mouse button went down: start a line on that tile.
+  startWallLine(pointer) {
+    const tile = this.tileUnderPointer(pointer);
+    this.wallLine = { startX: tile.x, startY: tile.y, endX: tile.x, endY: tile.y };
+    this.drawWallLine();
+  }
+
+  // The mouse moved: the line stretches toward it.
+  updateWallLine(pointer) {
+    const tile = this.tileUnderPointer(pointer);
+    this.wallLine.endX = tile.x;
+    this.wallLine.endY = tile.y;
+    this.drawWallLine();
+  }
+
+  // The tiles on the line. It goes straight across or straight up and down,
+  // whichever way the mouse has moved further from where it started.
+  wallLineTiles() {
+    const l = this.wallLine;
+    const tiles = [];
+    if (Math.abs(l.endX - l.startX) >= Math.abs(l.endY - l.startY)) {
+      const step = l.endX >= l.startX ? 1 : -1;   // across
+      for (let x = l.startX; x !== l.endX + step; x += step) {
+        tiles.push({ x: x, y: l.startY });
+      }
+    } else {
+      const step = l.endY >= l.startY ? 1 : -1;   // up and down
+      for (let y = l.startY; y !== l.endY + step; y += step) {
+        tiles.push({ x: l.startX, y: y });
+      }
+    }
+    return tiles;
+  }
+
+  // Draw the preview: light blue where a wall will be planned, faint red
+  // where the tile is blocked (it gets skipped). Plus "6 walls · 30 wood".
+  drawWallLine() {
+    const g = this.wallLineGraphics;
+    g.clear();
+    let walls = 0;
+    for (const t of this.wallLineTiles()) {
+      const ok = this.canPlaceBlueprint(t.x, t.y);
+      g.fillStyle(ok ? 0x5dade2 : 0xe74c3c, ok ? 0.45 : 0.25);
+      g.fillRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      if (ok) {
+        g.lineStyle(1, 0x85c1e9);
+        g.strokeRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        walls++;
+      }
+    }
+    const l = this.wallLine;
+    this.wallLineLabel
+      .setText(walls + (walls === 1 ? ' wall · ' : ' walls · ') + walls * WALL_COST + ' wood')
+      .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
+      .setVisible(true);
+  }
+
+  // The mouse button was let go: plan walls on every free tile of the line.
+  finishWallLine() {
+    const tiles = this.wallLineTiles();
+    this.cancelWallLine();
+    this.placeBlueprints(tiles);
+  }
+
+  // Forget the line and hide its preview.
+  cancelWallLine() {
+    this.wallLine = null;
+    this.wallLineGraphics.clear();
+    this.wallLineLabel.setVisible(false);
   }
 
   // Turn gather mode on or off. (Build and gather mode are never on together.)

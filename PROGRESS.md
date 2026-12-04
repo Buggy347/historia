@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–28)
+## What's built (steps 1–29)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -101,13 +101,20 @@ These rules come from DESIGN.md and the user's feedback:
     - **While stopped:** `nextAction` (after the queue) eats when hungry, and otherwise calls `holdStill`, a "Stopped" 0.5 s re-check timer in `waitTimer`.
     - **Ending it:** Go (toggle again) or any order (`giveOrder` sets `held = false`).
     - **Saving:** saved as `held` (always true or false). Older saves count as not stopped.
+29. **Drag a line of walls (build mode):**
+    - **Left-drag:** `startWallLine`, `updateWallLine` and `finishWallLine` / `cancelWallLine` (in `colony-scene.js`) make a straight row or column along the longer axis (`wallLineTiles`).
+    - **Preview:** on `wallLineGraphics` (depth 4.5, under the villagers), blue for OK and faint red for blocked, plus the label "N walls · N×5 wood".
+    - **Placing:** `placeBlueprints(tiles)` / `canPlaceBlueprint` in `map.js` redraw once.
+    - **Unchanged:** right-drag still uses `buildModeClick`. Leaving build mode cancels the drag.
+    - **Saving:** a drag isn't saved (it's only blueprints once you let go).
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
 - Newcomers joining when food is plentiful (recommended next: it makes stockpiling a goal), and goals or milestones.
-- The slim villager list on the right (the last UI cleanup step).
+- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.
+- Room outlines in build mode (drag a box and get walls around its edge).
 - Doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
