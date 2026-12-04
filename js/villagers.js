@@ -285,7 +285,7 @@ Object.assign(ColonyScene.prototype, {
       circle.on('pointerdown', (pointer) => {
         // (In build or gather mode, clicks are for placing walls or marking
         // trees and bushes, not selecting.)
-        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode) {
+        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode && !this.zoneMode) {
           this.select(villager);
         }
       });

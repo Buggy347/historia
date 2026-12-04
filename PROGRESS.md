@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–32)
+## What's built (steps 1–33)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -127,6 +127,12 @@ These rules come from DESIGN.md and the user's feedback:
     - **Saving:** the map letters are `d`, `o`, `v` and `x`.
     - **Known trap:** a fully walled-in stockpile means builders can't fetch wood. Mark a wall to take down (needs no wood) to get out.
     - **Testing note:** synthetic clicks need a mouse move between clicking a UI button and clicking the map, like a real mouse.
+33. **Stockpile areas:**
+    - **The tiles:** the stockpile is now `this.stockpileZone = { 'x,y': true }`, no longer the old `{x, y, size}`. A new game, or a save without it, gets a 3×3 in the middle. `isInStockpile` and `stockpileTiles()` (sorted in reading order) read it, so villager code is unchanged. `setStockpileArea(l, t, r, b, add)` adds open ground or removes tiles, keeps at least 2, and sets the registry `stockpileSize`.
+    - **Drawing:** `drawMap` draws tan tiles with borders only on outside edges. `drawStockpile` grows its pool of number labels.
+    - **Stockpile mode:** a bottom-bar button "Stockpile", or Z (`zoneMode`, `setZoneMode`). It's mutually exclusive with build and gather. The gather box code is shared, with `kind: 'gather' | 'zone'`.
+    - **Pathfinding:** `shortestPath` now uses `findPathToAny`, one BFS to the nearest of many goals, and `findPath` is that with one goal.
+    - **Saving:** `stockpile: [{x, y}]`.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -152,7 +158,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
-  | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build and Gather panels (UIScene methods) |
+  | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather and Stockpile panels (UIScene methods) |
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 

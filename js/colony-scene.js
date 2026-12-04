@@ -49,17 +49,27 @@ class ColonyScene extends Phaser.Scene {
     // like. (If there's no choice, for example while testing, use England.)
     this.place = PLACES[this.registry.get('place')] || PLACES.england;
 
-    // Where the food stockpile is: its top-left tile and its size, in the
-    // middle of the map. (We need this before making the map, so the map
-    // can keep this area clear of trees and bushes.)
-    const midX = Math.floor(MAP_WIDTH / 2);
-    const midY = Math.floor(MAP_HEIGHT / 2);
-    const half = Math.floor(STOCKPILE_SIZE / 2);   // 1 for a 3 x 3 stockpile
-    this.stockpile = {
-      x: midX - half,
-      y: midY - half,
-      size: STOCKPILE_SIZE,
-    };
+    // The stockpile: the tiles where the village keeps its food and wood, as
+    // a set like { '39,29': true, ... } (tile x,y). The player can add and
+    // remove tiles anywhere (Stockpile in the bottom bar). A new game starts
+    // with a 3 x 3 square in the middle of the map; a loaded game has its own.
+    // (We need this before making the map, so the map can keep it clear.)
+    this.stockpileZone = {};
+    if (save && save.stockpile) {
+      for (const t of save.stockpile) {
+        this.stockpileZone[t.x + ',' + t.y] = true;
+      }
+    } else {
+      // (Older saves without stockpile tiles get the starting square too.)
+      const midX = Math.floor(MAP_WIDTH / 2);
+      const midY = Math.floor(MAP_HEIGHT / 2);
+      const half = Math.floor(STOCKPILE_SIZE / 2);   // 1 for a 3 x 3 stockpile
+      for (let y = midY - half; y < midY - half + STOCKPILE_SIZE; y++) {
+        for (let x = midX - half; x < midX - half + STOCKPILE_SIZE; x++) {
+          this.stockpileZone[x + ',' + y] = true;
+        }
+      }
+    }
 
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
@@ -75,29 +85,12 @@ class ColonyScene extends Phaser.Scene {
       .setOrigin(0, 0);         // position it by its top-left corner
     this.drawMap();              // paint it on screen
 
-    // A small "Stockpile" label just above the stockpile area.
-    this.add.text(this.stockpile.x * TILE_SIZE + 2, this.stockpile.y * TILE_SIZE - 2,
-      'Stockpile', {
-        fontFamily: 'Arial', fontSize: '10px', color: '#ffffff',
-        stroke: '#3a2a18', strokeThickness: 3,   // a dark edge, readable on any ground
-      })
-      .setOrigin(0, 1)   // anchor at its bottom-left corner
-      .setDepth(3);
-
     // What's stored, drawn as stacks on the stockpile tiles (see
-    // drawStockpile). A pen for the shapes, and one number label per tile.
+    // drawStockpile). A pen for the shapes, and number labels, made as
+    // they're needed (the stockpile can grow).
     this.stockGraphics = this.add.graphics().setDepth(2);
     this.stockNumbers = [];
-    for (const tile of this.stockpileTiles()) {
-      const number = this.add.text(
-        (tile.x + 1) * TILE_SIZE - 2, (tile.y + 1) * TILE_SIZE - 1, '', {
-          fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
-          stroke: '#000000', strokeThickness: 3,
-        })
-        .setOrigin(1, 1)   // bottom-right corner of the tile
-        .setDepth(3);
-      this.stockNumbers.push(number);
-    }
+    this.registry.set('stockpileSize', this.stockpileTiles().length);   // the Stockpile panel shows it
 
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
@@ -244,7 +237,12 @@ class ColonyScene extends Phaser.Scene {
       // In gather mode, pressing starts a box: drag it over trees and bushes,
       // and let go to mark (or, with the right button, unmark) them all.
       if (this.gatherMode) {
-        this.startGatherBox(pointer);
+        this.startGatherBox(pointer, 'gather');
+        return;
+      }
+      // In stockpile mode the same kind of box adds (or removes) stockpile tiles.
+      if (this.zoneMode) {
+        this.startGatherBox(pointer, 'zone');
         return;
       }
 
@@ -309,14 +307,27 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
-    // Esc: leave build or gather mode if one is on; otherwise open or close
-    // the pause menu.
+    // ----- STOCKPILE MODE -----
+    // Z turns stockpile mode on and off (drag boxes to add or remove
+    // stockpile tiles).
+    this.zoneMode = false;
+    this.registry.set('zoneMode', false);   // the Stockpile panel follows this
+    this.input.keyboard.addKey('Z').on('down', () => {
+      if (!this.scene.get('UI').menuOpen) {
+        this.setZoneMode(!this.zoneMode);
+      }
+    });
+
+    // Esc: leave build, gather or stockpile mode if one is on; otherwise
+    // open or close the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
       if (this.buildMode) {
         this.setBuildMode(false);
       } else if (this.gatherMode) {
         this.setGatherMode(false);
+      } else if (this.zoneMode) {
+        this.setZoneMode(false);
       } else if (ui.menuOpen) {
         ui.closeMenu();
       } else {
@@ -418,10 +429,14 @@ class ColonyScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.registry.events.off('changedata-' + key, fn));
   }
 
-  // Turn build mode on or off. (Build and gather mode are never on together.)
+  // Turn build mode on or off. (Build, gather and stockpile mode are never
+  // on together: turning one on turns the others off.)
   setBuildMode(on) {
     if (on && this.gatherMode) {
       this.setGatherMode(false);
+    }
+    if (on && this.zoneMode) {
+      this.setZoneMode(false);
     }
     this.buildMode = on;
     this.registry.set('buildMode', on);
@@ -512,15 +527,37 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
 
-  // Turn gather mode on or off. (Build and gather mode are never on together.)
+  // Turn gather mode on or off. (Only one of build, gather and stockpile
+  // mode is on at a time.)
   setGatherMode(on) {
     if (on && this.buildMode) {
       this.setBuildMode(false);
     }
+    if (on && this.zoneMode) {
+      this.setZoneMode(false);
+    }
     this.gatherMode = on;
     this.registry.set('gatherMode', on);
-    if (!on && this.gatherBox) {
+    if (!on && this.gatherBox && this.gatherBox.kind === 'gather') {
       // Leaving gather mode in the middle of a drag: forget the box.
+      this.gatherBox = null;
+      this.gatherBoxGraphics.clear();
+    }
+  }
+
+  // Turn stockpile mode on or off. (Only one of build, gather and stockpile
+  // mode is on at a time.)
+  setZoneMode(on) {
+    if (on && this.buildMode) {
+      this.setBuildMode(false);
+    }
+    if (on && this.gatherMode) {
+      this.setGatherMode(false);
+    }
+    this.zoneMode = on;
+    this.registry.set('zoneMode', on);
+    if (!on && this.gatherBox && this.gatherBox.kind === 'zone') {
+      // Leaving stockpile mode in the middle of a drag: forget the box.
       this.gatherBox = null;
       this.gatherBoxGraphics.clear();
     }
@@ -536,11 +573,14 @@ class ColonyScene extends Phaser.Scene {
     };
   }
 
-  // The mouse button went down in gather mode: start a box on that tile.
-  // The left button makes a "mark" box, the right button an "unmark" box.
-  startGatherBox(pointer) {
+  // The mouse button went down in gather or stockpile mode: start a box on
+  // that tile. "kind" says which: 'gather' (mark trees and bushes) or 'zone'
+  // (stockpile tiles). The left button makes a "mark"/"add" box, the right
+  // button an "unmark"/"remove" box.
+  startGatherBox(pointer, kind) {
     const tile = this.tileUnderPointer(pointer);
     this.gatherBox = {
+      kind: kind || 'gather',
       startX: tile.x, startY: tile.y,   // where the drag started
       endX: tile.x, endY: tile.y,       // where the mouse is now
       unmark: pointer.rightButtonDown(),
@@ -565,11 +605,15 @@ class ColonyScene extends Phaser.Scene {
     };
   }
 
-  // Draw the box: see-through yellow to mark, red to unmark.
+  // Draw the box: see-through yellow to mark trees and bushes, tan to add
+  // stockpile tiles, red to unmark or remove.
   drawGatherBox() {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
-    const color = this.gatherBox.unmark ? 0xe74c3c : 0xf1c40f;
+    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c : 0xf1c40f;
+    if (this.gatherBox.unmark) {
+      color = 0xe74c3c;
+    }
     const x = area.left * TILE_SIZE;
     const y = area.top * TILE_SIZE;
     const width = (area.right - area.left + 1) * TILE_SIZE;
@@ -581,13 +625,22 @@ class ColonyScene extends Phaser.Scene {
     g.strokeRect(x, y, width, height);
   }
 
-  // The mouse button was let go: mark (or unmark) everything in the box.
+  // The mouse button was let go: mark (or unmark) everything in the box, or
+  // add (or remove) stockpile tiles.
   finishGatherBox() {
     const area = this.gatherBoxArea();
     const mark = !this.gatherBox.unmark;
+    const kind = this.gatherBox.kind;
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
-    this.markGatherArea(area.left, area.top, area.right, area.bottom, mark);
+    if (kind === 'zone') {
+      const allDone = this.setStockpileArea(area.left, area.top, area.right, area.bottom, mark);
+      if (!allDone) {
+        this.scene.get('UI').showNote('The stockpile keeps at least 2 tiles');
+      }
+    } else {
+      this.markGatherArea(area.left, area.top, area.right, area.bottom, mark);
+    }
   }
 
   // In build mode: the left button places a wall blueprint on the tile under

@@ -286,13 +286,20 @@ Object.assign(ColonyScene.prototype, {
       g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
     }
 
-    // The food stockpile: a see-through tan square with a darker border.
-    const sp = this.stockpile;
-    const spPixels = sp.size * TILE_SIZE;
+    // The stockpile: every stockpile tile see-through tan, with a brown
+    // border only on the sides that don't touch another stockpile tile, so
+    // each area looks like one big stockpile, whatever its shape.
     g.fillStyle(0xd2b48c, 0.6);            // tan, 60% see-through
-    g.fillRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
     g.lineStyle(2, 0x8b6b3d);               // brown border, 2 pixels wide
-    g.strokeRect(sp.x * TILE_SIZE, sp.y * TILE_SIZE, spPixels, spPixels);
+    for (const t of this.stockpileTiles()) {
+      const px = t.x * TILE_SIZE;
+      const py = t.y * TILE_SIZE;
+      g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      if (!this.isInStockpile(t.x, t.y - 1)) g.lineBetween(px, py, px + TILE_SIZE, py);   // top
+      if (!this.isInStockpile(t.x, t.y + 1)) g.lineBetween(px, py + TILE_SIZE, px + TILE_SIZE, py + TILE_SIZE);   // bottom
+      if (!this.isInStockpile(t.x - 1, t.y)) g.lineBetween(px, py, px, py + TILE_SIZE);   // left
+      if (!this.isInStockpile(t.x + 1, t.y)) g.lineBetween(px + TILE_SIZE, py, px + TILE_SIZE, py + TILE_SIZE);   // right
+    }
 
     // Take the "photo": wipe the old picture and copy the new drawing onto it.
     this.mapPicture.clear();
@@ -305,10 +312,41 @@ Object.assign(ColonyScene.prototype, {
     return insideMap && this.map[y][x] === kind;
   },
 
-  // Is tile (x, y) part of the food stockpile?
+  // Is tile (x, y) part of the stockpile (any stockpile area)?
   isInStockpile(x, y) {
-    const sp = this.stockpile;
-    return x >= sp.x && x < sp.x + sp.size && y >= sp.y && y < sp.y + sp.size;
+    return this.stockpileZone[x + ',' + y] === true;
+  },
+
+  // Add (add = true) or remove (add = false) stockpile tiles in the box from
+  // (left, top) to (right, bottom): what a dragged box in Stockpile mode does.
+  // Only open ground can become stockpile (not trees, bushes, walls, doors or
+  // plans). The stockpile always keeps at least 2 tiles, so the village has
+  // somewhere to keep things. Returns false if some tiles had to stay.
+  setStockpileArea(left, top, right, bottom, add) {
+    let changed = false;
+    let keptSome = false;
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const key = x + ',' + y;
+        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key]) {
+          this.stockpileZone[key] = true;
+          changed = true;
+        } else if (!add && this.stockpileZone[key]) {
+          if (Object.keys(this.stockpileZone).length <= 2) {
+            keptSome = true;   // the last 2 tiles stay
+          } else {
+            delete this.stockpileZone[key];
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) {
+      this.registry.set('stockpileSize', this.stockpileTiles().length);
+      this.drawMap();
+      this.drawStockpile();   // the stacks spread over the new tiles
+    }
+    return !keptSome;
   },
 
   // Hover info: a short description of what's at map position (worldX,
@@ -408,27 +446,38 @@ Object.assign(ColonyScene.prototype, {
     g.clear();
     const tiles = this.stockpileTiles();
     const stacks = this.stockpileStacks(this.storedFood, this.wood, tiles.length);
+    // Number labels: make more if the stockpile has grown, and hide them all
+    // first (only the tiles with a stack show theirs).
+    while (this.stockNumbers.length < tiles.length) {
+      this.stockNumbers.push(this.add.text(0, 0, '', {
+        fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
+        stroke: '#000000', strokeThickness: 3,
+      }).setOrigin(1, 1).setDepth(3));   // anchored at the tile's bottom-right corner
+    }
+    for (const number of this.stockNumbers) {
+      number.setVisible(false);
+    }
     tiles.forEach((tile, i) => {
       const stack = stacks[i];
-      const number = this.stockNumbers[i];
       if (stack === null) {
-        number.setVisible(false);
         return;
       }
       drawItemIcon(g, stack.type, this.tileCenter(tile.x), this.tileCenter(tile.y) - 2);
-      number.setText(stack.amount).setVisible(true);
+      this.stockNumbers[i]
+        .setText(stack.amount)
+        .setPosition((tile.x + 1) * TILE_SIZE - 2, (tile.y + 1) * TILE_SIZE - 1)
+        .setVisible(true);
     });
   },
 
-  // A list of every tile in the stockpile, like [{x: 39, y: 29}, ...].
+  // A list of every stockpile tile, like [{x: 39, y: 29}, ...], in reading
+  // order: top row first, left to right. (Stacks fill them in this order.)
   stockpileTiles() {
-    const tiles = [];
-    const sp = this.stockpile;
-    for (let y = sp.y; y < sp.y + sp.size; y++) {
-      for (let x = sp.x; x < sp.x + sp.size; x++) {
-        tiles.push({ x: x, y: y });
-      }
-    }
+    const tiles = Object.keys(this.stockpileZone).map((key) => {
+      const [x, y] = key.split(',').map(Number);
+      return { x: x, y: y };
+    });
+    tiles.sort((a, b) => (a.y - b.y) || (a.x - b.x));
     return tiles;
   },
 
@@ -436,15 +485,7 @@ Object.assign(ColonyScene.prototype, {
   // Returns the path (empty if already standing on one), or null if none
   // can be reached.
   shortestPath(villager, goals) {
-    let bestPath = null;
-    for (const goal of goals) {
-      const path = this.findPath(villager.tileX, villager.tileY, goal.x, goal.y);
-      // Keep this path if it exists and is shorter than the best so far.
-      if (path !== null && (bestPath === null || path.length < bestPath.length)) {
-        bestPath = path;
-      }
-    }
-    return bestPath;
+    return this.findPathToAny(villager.tileX, villager.tileY, goals);
   },
 
   // After a random wait, the berries on bush (x, y) grow back. The wait is
@@ -494,12 +535,26 @@ Object.assign(ColonyScene.prototype, {
   // Returns a list of tiles to walk, like [{x: 3, y: 4}, {x: 4, y: 4}, ...]
   // (not including the start tile), or null if there's no way there.
   findPath(startX, startY, goalX, goalY) {
-    if (!this.isWalkable(goalX, goalY)) {
-      return null;
-    }
+    return this.findPathToAny(startX, startY, [{ x: goalX, y: goalY }]);
+  },
 
+  // The same ripple, but with several goal tiles: it stops at whichever goal
+  // it reaches first, which is the closest one. (Much quicker than one ripple
+  // per goal, for example to the nearest of many stockpile tiles.)
+  findPathToAny(startX, startY, goals) {
     // Tiles are stored by a name like "3,4" (x=3, y=4).
     const tileName = (x, y) => `${x},${y}`;
+
+    // The goals we could stand on (a tree, for example, can't be a goal).
+    const goalNames = new Set();
+    for (const g of goals) {
+      if (this.isWalkable(g.x, g.y)) {
+        goalNames.add(tileName(g.x, g.y));
+      }
+    }
+    if (goalNames.size === 0) {
+      return null;
+    }
 
     // cameFrom: for every tile the ripple has reached, which tile it came from.
     // The start tile came from nowhere (null).
@@ -512,8 +567,8 @@ Object.assign(ColonyScene.prototype, {
     while (queue.length > 0) {
       const current = queue.shift();
 
-      // Reached the target? Follow the notes backwards to build the route.
-      if (current.x === goalX && current.y === goalY) {
+      // Reached a goal? Follow the notes backwards to build the route.
+      if (goalNames.has(tileName(current.x, current.y))) {
         const path = [];
         let tile = current;
         while (cameFrom.get(tileName(tile.x, tile.y)) !== null) {

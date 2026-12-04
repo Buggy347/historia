@@ -70,7 +70,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 **Step 7: food stockpile and harvesting** (done; step 1 of the food plan)
 
-- A 3 × 3 **stockpile** area in the middle of the map, drawn tan with a brown border and labelled "Stockpile". It's always clear of trees and bushes, and villagers can walk on it.
+- A 3 × 3 **stockpile** area in the middle of the map, drawn tan with a brown border and labelled "Stockpile". *(Since step 33 you can grow it, and add more areas, yourself.)* It's always clear of trees and bushes, and villagers can walk on it.
 - **Right-click a berry bush** with a villager selected: they walk next to it and *harvest* it (2 seconds). The bush loses its berries (they grow back later, as in step 6), and the villager now **carries 5 berries**, shown as a small red dot next to them.
 - A villager carrying berries walks to the stockpile **on their own** and drops them off. **Food** (top-left, under Wood) goes up by 5.
 - If you give a carrying villager another order, they do that first and deliver the berries afterwards.
@@ -348,6 +348,19 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Watch out: if you wall in the stockpile completely, builders can't fetch wood any more, even for a door. Then mark one wall to take down (that needs no wood) to open a gap, and put the door there.
 - To test: press B, click **Door**, and click a finished wall: it gets a door outline. Add wood (\` then +10 wood): a villager swaps it for a door. Build a closed ring of walls with a door and watch villagers go in and out through it. Right-click the door in build mode to mark it, and watch it get taken down (+4 wood).
 
+**Step 33: stockpile areas you place yourself** (done)
+
+- A fourth button in the bottom bar, **Stockpile** (or press **Z**), opens the Stockpile panel, and the open panel **is** stockpile mode (like Build and Gather; only one of the three is on at a time, and Esc leaves it).
+  - **Left-drag a box** (tan) to add every open-ground tile inside it to the stockpile. Trees, bushes, walls, doors and plans are skipped. It's free and instant.
+  - **Right-drag a box** (red) to remove stockpile tiles. The stockpile always keeps at least **2 tiles**, and a note tells you if some had to stay.
+  - The panel shows how big the stockpile is, for example "Stockpile: 21 tiles".
+- Areas can be **anywhere**: make the stockpile bigger in any shape, or start a second one somewhere else, for example near a forest you're chopping. All stockpile tiles together hold the village's food and wood. **Villagers deliver to, eat at and fetch wood from whichever stockpile tile is closest.**
+- Stockpile tiles are drawn tan, with a brown border only around the outside of each area, so a bigger area looks like one stockpile. The "Stockpile" text label is gone; hover over it to see "Stockpile (Food: 15, Wood: 10)".
+- The stacks spread over all stockpile tiles (food from the top-left, wood from the bottom-right), so with a bigger stockpile, stacks no longer grow past 10.
+- A new game starts with the same 3 × 3 stockpile in the middle. Stockpile areas are saved and loaded (older saves get the 3 × 3).
+- Walls and doors still can't be planned on stockpile tiles.
+- To test: click **Stockpile** (or press Z) and drag a box next to the stockpile: it grows, and the panel count goes up. Right-drag over part of it to remove it. Make a small second stockpile far away near some trees, mark a tree there (Gather), and watch the wood go to the near stockpile. Add lots of food and wood (dev tools) and watch the stacks spread over the bigger stockpile.
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.
@@ -374,14 +387,14 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `settings.js` | All the numbers you can change to experiment, the places (`PLACES`) and eras (`ERAS`), the kinds of job (`JOBS`), the starting villagers, and small helpers (`foodColor`, `drawItemIcon`, `formatYear`) |
 | `start-scene.js` | The start screen: choosing a place and era, Start, Load saved game |
 | `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame. Also the camera, game speed, selecting a villager, and build-mode clicks |
-| `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile and its stacks, berry regrowth, and pathfinding |
+| `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile areas and their stacks, berry regrowth, and pathfinding |
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the harvest event, and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
-| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build and Gather |
+| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build, Gather and Stockpile |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `main.js` | Starts the game. It must stay last |
 

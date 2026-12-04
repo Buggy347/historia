@@ -65,9 +65,10 @@ Object.assign(UIScene.prototype, {
         'Space:  pause / carry on\n' +
         'B:  build mode (walls)\n' +
         'G:  gather mode (mark trees, bushes)\n' +
+        'Z:  stockpile areas\n' +
         'Esc:  this menu\n' +
         '`:  dev tools', {
-          fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', lineSpacing: 6,
+          fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', lineSpacing: 3,
         }),
       button(cx, y + 316, 'Back', () => this.showMenuPage('main')),
     ]);

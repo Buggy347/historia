@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Gather']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Gather'], ['zone', 'Stockpile']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -38,6 +38,7 @@ Object.assign(UIScene.prototype, {
       villagers: this.makeVillagersPanel(barY),
       build: this.makeBuildPanel(barY),
       gather: this.makeGatherPanel(barY),
+      zone: this.makeZonePanel(barY),
     };
 
     // Build mode decides whether the Build panel is open, so the B key, Esc
@@ -57,6 +58,13 @@ Object.assign(UIScene.prototype, {
         this.setOpenPanel(null);
       }
     });
+    this.listen('zoneMode', (parent, on) => {
+      if (on) {
+        this.setOpenPanel('zone');
+      } else if (this.openPanel === 'zone') {
+        this.setOpenPanel(null);
+      }
+    });
   },
 
   // A bar button was clicked: open that panel, or close it if it's open.
@@ -68,19 +76,27 @@ Object.assign(UIScene.prototype, {
       return;
     }
     if (name === 'gather') {
-      // The same for the Gather panel and gather mode.
+      // The same for the Gather panel and gather mode...
       this.colony.setGatherMode(!this.colony.gatherMode);
+      return;
+    }
+    if (name === 'zone') {
+      // ...and for the Stockpile panel and stockpile mode.
+      this.colony.setZoneMode(!this.colony.zoneMode);
       return;
     }
     if (this.openPanel === name) {
       this.setOpenPanel(null);
     } else {
-      // Leaving the Build or Gather panel = leaving that mode.
+      // Leaving the Build, Gather or Stockpile panel = leaving that mode.
       if (this.colony.buildMode) {
         this.colony.setBuildMode(false);
       }
       if (this.colony.gatherMode) {
         this.colony.setGatherMode(false);
+      }
+      if (this.colony.zoneMode) {
+        this.colony.setZoneMode(false);
       }
       this.setOpenPanel(name);
     }
@@ -280,6 +296,26 @@ Object.assign(UIScene.prototype, {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
     panel.container.add([woodText, choices.wall, choices.door, help]);
+    return panel;
+  },
+
+  // ----- STOCKPILE PANEL -----
+  // Open = stockpile mode: drag boxes to add or remove stockpile tiles.
+  // Shows how big the stockpile is.
+  makeZonePanel(barY) {
+    const panel = this.makePanelFrame(barY, 470, 80, 'STOCKPILE');
+    const sizeText = this.add.text(460, 6, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
+    }).setOrigin(1, 0);
+    const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles');
+    showSize();
+    this.listen('stockpileSize', showSize);
+    const help = this.add.text(10, 28,
+      'Left-drag a box: add open ground to the stockpile     Right-drag: remove\n' +
+      'Villagers use the nearest stockpile tile.     Z or Esc: close', {
+        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 5,
+      });
+    panel.container.add([sizeText, help]);
     return panel;
   },
 
