@@ -33,7 +33,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–29)
+## What's built (steps 1–30)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -107,15 +107,17 @@ These rules come from DESIGN.md and the user's feedback:
     - **Placing:** `placeBlueprints(tiles)` / `canPlaceBlueprint` in `map.js` redraw once.
     - **Unchanged:** right-drag still uses `buildModeClick`. Leaving build mode cancels the drag.
     - **Saving:** a drag isn't saved (it's only blueprints once you let go).
+30. **Eyes and facing:**
+    - **Facing:** each villager has `facing = { dx, dy }`, one of 4 directions, default down. `faceToward(v, x, y)` sets it from `takeStep` (each step) and `startJob` (toward the target).
+    - **Drawing:** `drawEyes(v)` draws two eyes on a per-villager Graphics (`v.eyes`, depth 5.5) every frame from `update()`. `killVillager` destroys it.
+    - **Saving:** saved as `facing: {dx, dy}`. Older saves face down.
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
 - Newcomers joining when food is plentiful (recommended next: it makes stockpiling a goal), and goals or milestones.
-- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.
-- Room outlines in build mode (drag a box and get walls around its edge).
-- Doors, huts and rooms.
+- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.- Doors, huts and rooms.
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 ## How the code is organized (`js/` folder)

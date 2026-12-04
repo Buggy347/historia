@@ -95,6 +95,7 @@ Object.assign(ColonyScene.prototype, {
         buildTarget: tile(v.buildTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
+        facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look
       })),
       selectedId: this.selected ? this.selected.id : null,
       followingId: this.following ? this.following.id : null,

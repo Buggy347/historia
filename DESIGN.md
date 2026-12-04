@@ -316,6 +316,13 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - A simple click still plans one wall. **Right-click / right-drag** works as before (remove plans, mark walls to take down). **Esc** in the middle of a drag cancels it.
 - To test: press B (or click Build), hold the left button and drag across some open ground, and check the preview and the label. Let go: a row of blueprints appears. Drag up or down for a column. Drag across a tree: it's shown red and skipped. Start a drag and press Esc: nothing is placed. Add wood (\` then +10 wood) and watch the villagers build the line.
 
+**Step 30: villagers look where they're going** (done)
+
+- Every villager has **two little eyes** (white with dark pupils) on their circle, showing **which way they face**: up, down, left or right.
+- **When they walk**, the eyes turn toward each step. **When they work** (chopping, harvesting, building, taking a wall down), they look at the tile they're working on.
+- New villagers start facing down. Which way each villager faces is saved and loaded.
+- To test: zoom in (mouse wheel) and watch a villager wander: the eyes follow each step. Order someone to chop a tree: while chopping they look at the tree. Save and Load: everyone still looks the same way.
+
 **Code cleanup: main.js split into files** (done; no change to how the game plays)
 
 - The game code, which was one 2,500-line `main.js`, is now 11 smaller files in the `js/` folder. See "How the code is organized" below.

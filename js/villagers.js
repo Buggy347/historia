@@ -54,7 +54,7 @@ Object.assign(ColonyScene.prototype, {
       this.stopFollowing();
     }
     for (const thing of [villager.circle, villager.marker, villager.workBar,
-                         villager.carryDot, villager.woodDot]) {
+                         villager.carryDot, villager.woodDot, villager.eyes]) {
       thing.destroy();
     }
 
@@ -146,6 +146,10 @@ Object.assign(ColonyScene.prototype, {
         .setDepth(6)
         .setVisible(false);
 
+      // Two little eyes, drawn on top of the body every frame, looking the
+      // way the villager faces (see drawEyes).
+      const eyes = this.add.graphics().setDepth(5.5);
+
       // Everything we need to know about one villager:
       // (Anything missing from "s", as for a brand-new villager, starts
       // empty: "s.path || []" means "the saved path, or else an empty one".)
@@ -171,6 +175,10 @@ Object.assign(ColonyScene.prototype, {
         carryDot: carryDot,  // the red dot that shows they're carrying berries
         carryingWood: s.carryingWood || 0,  // wood they're carrying to the stockpile
         woodDot: woodDot,    // the brown square that shows they're carrying wood
+        eyes: eyes,          // their two eyes
+        // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
+        // dy: -1 } is up... New villagers (and older saves) face down.
+        facing: s.facing ? { dx: s.facing.dx, dy: s.facing.dy } : { dx: 0, dy: 1 },
         buildTarget: s.buildTarget || null, // the wall blueprint {x, y} they're building
         hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
         orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
@@ -556,6 +564,39 @@ Object.assign(ColonyScene.prototype, {
     });
   },
 
+  // ----- FACING AND EYES -----
+  // Turn the villager to face the tile (x, y), seen from where they stand.
+  // (Standing on it already: keep facing the same way.)
+  faceToward(villager, x, y) {
+    const dx = Math.sign(x - villager.tileX);
+    const dy = Math.sign(y - villager.tileY);
+    if (dx !== 0 || dy !== 0) {
+      // Mostly sideways or mostly up/down: eyes only look in 4 directions.
+      villager.facing = Math.abs(x - villager.tileX) >= Math.abs(y - villager.tileY)
+        ? { dx: dx, dy: 0 } : { dx: 0, dy: dy };
+    }
+  },
+
+  // Draw the two eyes on the villager's body, looking the way they face.
+  // Called every frame (from update), so they follow the body as it moves.
+  drawEyes(villager) {
+    const g = villager.eyes;
+    const f = villager.facing;
+    const cx = villager.circle.x + f.dx * 4;   // the eyes sit toward the facing side...
+    const cy = villager.circle.y + f.dy * 4;
+    const sideX = -f.dy * 3.5;                 // ...side by side, across that direction
+    const sideY = f.dx * 3.5;
+    g.clear();
+    for (const side of [-1, 1]) {
+      const ex = cx + side * sideX;
+      const ey = cy + side * sideY;
+      g.fillStyle(0xffffff);
+      g.fillCircle(ex, ey, 2.6);                         // the white of the eye
+      g.fillStyle(0x111111);
+      g.fillCircle(ex + f.dx * 1.1, ey + f.dy * 1.1, 1.4);   // the pupil, looking ahead
+    }
+  },
+
   // Pause for a random 0.5 to 2 seconds, then take a step.
   waitThenStep(villager) {
     villager.task = 'Wandering';   // resting between wander steps
@@ -601,6 +642,9 @@ Object.assign(ColonyScene.prototype, {
       duration *= STARVING_SLOWDOWN;
     }
 
+    // Turn to face the way they're stepping.
+    this.faceToward(villager, nextTile.x, nextTile.y);
+
     // Remember the new tile, then slide the circle there smoothly (a "tween").
     villager.tileX = nextTile.x;
     villager.tileY = nextTile.y;
@@ -629,6 +673,7 @@ Object.assign(ColonyScene.prototype, {
     }
 
     villager.task = jobInfo.doing;   // "Chopping" or "Harvesting"
+    this.faceToward(villager, job.x, job.y);   // look at the tree, bush or wall
 
     // Put the empty bar just above the tree or bush.
     const bar = villager.workBar;

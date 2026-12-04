@@ -656,6 +656,8 @@ class ColonyScene extends Phaser.Scene {
       // The brown "carrying wood" square: the same, but above-left.
       villager.woodDot.setPosition(villager.circle.x - 8, villager.circle.y - 8);
       villager.woodDot.setVisible(villager.carryingWood > 0);
+      // Their eyes, looking the way they face.
+      this.drawEyes(villager);
     }
 
     // If someone is selected, move the ring, name and food bar to wherever
