@@ -1,0 +1,120 @@
+# Historia: progress summary (handoff for a new Claude session)
+
+*Last updated: 3 December 2026, after step 21 (building wooden walls).*
+
+## What this project is
+
+**Historia** is a top-down 2D colony sim in the browser, in the spirit of RimWorld. It's made by a **beginner** with **JavaScript and Phaser 3**.
+
+The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
+
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 21 is pushed)
+- **Run it:** double-click `index.html`. It needs internet, because Phaser 3.80.1 loads from the jsDelivr CDN. There are no build tools, no npm and no server.
+- **Files:**
+  - `index.html`: the page.
+  - `main.js`: the whole game, about 2,300 lines with lots of beginner-friendly comments.
+  - `DESIGN.md`: the design document, with every step described and how to test it.
+  - `CLAUDE.md`: tells Claude to read DESIGN.md every session.
+
+## How the user wants to work (important)
+
+These rules come from DESIGN.md and the user's feedback:
+
+- **Keep it simple. Add one feature at a time.**
+- **Explain each step in plain language.** The user is a beginner.
+- **Always say how to run and test** the new feature.
+- **Stop after each feature** so the user can try it. They reply "it works, commit and push" when happy.
+- **Update DESIGN.md** whenever a feature is finished: add a "Step N" entry to "What's built so far", with a "To test:" line, and adjust "What I want to build next".
+- **Commit and push only when asked.** End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
+- Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
+
+## What's built (steps 1–21)
+
+1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
+2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
+3. **Chopping:** right-click a tree (3 s, 5 wood).
+4. **Hunger and berry bushes:** food runs from 100 to 0 over 3 minutes, with a food bar.
+5. **Bigger map:** 80×60 tiles, with a camera (arrows/WASD to move, wheel to zoom 0.5–2).
+6. **Regrowth:** picked bushes grow their berries back after 30–90 s.
+7. **Stockpile:** a 3×3 area in the middle. Right-click a bush to harvest it, and the villager carries the berries there.
+8. **Eating:** villagers eat from the stockpile on their own when food is below 30 (a meal costs 5 food).
+9. **Starving:** at 0 food, villagers move and work at half speed, with a red outline. No death.
+10. **Villager panel:** top-right, showing each villager's status and food, with click-to-pan and a Follow button.
+11. **Speed:** Pause, 1×, 2× and 3× buttons, and Space to pause.
+12. **Order queue:** Shift+right-click adds an order, and Shift+right-clicking it again removes or cancels it. Queued orders show as numbered rings.
+13. **Number keys:** 1/2/3 select a villager and pan the camera to them.
+14. **Hover info:** a label next to the mouse and an outline on the tile under it.
+15. **Start screen:**
+    - **Places:** England, Egypt (sand, few trees) or Japan (dense forest).
+    - **Eras:** Ancient (500 BC), Medieval (1200 AD) or Early modern (1600 AD).
+16. **Calendar:** 1 day = 1 min at 1×, 10 days per season, 4 seasons. BC years count down, and there's no year 0.
+17. **Winter:** no berries regrow.
+18. **Harvest event:**
+    - **When:** on the first day of each summer, the year is rolled as good, normal or bad. The odds and messages depend on the place.
+    - **Berries per bush:** 8 in a good year, 5 in a normal year, 2 in a bad year (1 in Egypt).
+    - **Banner:** it shows the news and pauses the game.
+19. **Visible stockpile:** wood is now carried to the stockpile too. Stacks of up to 10 per tile are drawn as shapes (berries and logs) with numbers, and the counters have matching icons.
+20. **Dev tools panel (` key):** +1 day, next season, 10× speed, ±10 food or wood, set hunger, force a harvest, and regrow all bushes.
+21. **Building walls:**
+    - **Placing:** **B** turns on build mode. Left-click or drag places blueprints, and right-click removes them.
+    - **Building:** idle villagers fetch 5 wood from the stockpile and build the wall (3 s). Walls block walking.
+
+Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
+
+## Ideas for next (the user hasn't picked yet)
+
+- Jobs without micromanaging: mark trees and bushes, and idle villagers do them. My recommendation, since building already works this way.
+- Taking walls down; doors, huts and rooms.
+- Farming, sleep and day/night, save and load, more villagers.
+- Later: more historical events (plague, raid, the Black Death in medieval England).
+- Small tidy-ups noticed but not done:
+  - In the settings at the top of `main.js`, the "food stockpile" comment sits above the building settings.
+  - The header comment doesn't mention building or the dev tools.
+
+## How the code is organized (`main.js`)
+
+- **Settings at the top:**
+  - Tile size, map size, timings.
+  - `PLACES` (land, colors, tree and bush chances, harvest odds and texts) and `ERAS` (`startYear`, negative for BC).
+  - `JOBS` (chop, harvest, build: the target tile, duration, and panel texts).
+  - Helpers: `foodColor()`, `drawItemIcon()`, `formatYear()`, `nextYear()`.
+- **Three scenes:**
+  - `StartScene` ('Start'): place and era buttons. Start writes `place` and `era` to the registry and starts 'Colony'.
+  - `ColonyScene` ('Colony'): the world. It launches 'UI'.
+  - `UIScene` ('UI'): the HUD, with a fixed camera. It holds the counters, place/era, date, harvest, controls hint, villager panel, speed buttons, hover info, event banner, dev panel and build mode sign.
+- **The registry** is shared data between scenes. Keys: `wood`, `storedFood`, `speed`, `date`, `harvest`, `buildMode`, `place`, `era`. The UI listens to `changedata-<key>`. The colony also listens to `wood` and `storedFood` to redraw the stockpile stacks.
+- **The map:**
+  - `map[y][x]` holds one of `'grass'` (open walkable ground, even when drawn as sand), `'tree'`, `'bush'`, `'emptyBush'`, `'blueprint'` (walkable) or `'wall'`.
+  - It's drawn with an off-screen Graphics object copied into a RenderTexture (`drawMap()`), and redrawn only when tiles change.
+- **Villager AI:**
+  - Each villager is a plain object. Its fields include `tileX/Y`, `path`, `job`, `food`, `carrying` (berries), `carryingWood`, `buildTarget`, `hasOrder`, `orderTarget`, `queue`, `task` (panel text), plus the circle, marker, work bar and carry markers.
+  - **`nextAction(v)`** runs after every step. The first matching rule wins:
+    1. Path left: take a step.
+    2. Job: start it.
+    3. Queued order.
+    4. Continue a build (`continueBuild`).
+    5. Deliver carried goods (`deliverGoods`).
+    6. Eat if hungry and there's food (`goEat`).
+    7. Find build work (`findBuildWork`).
+    8. Wander (`waitThenStep`).
+  - **Player orders:** `startOrder`, `orderMove` and `orderJob` all go through `giveOrder`, which also releases a build claim.
+  - **Jobs:** `startJob` and `finishJob` are generic, driven by `JOBS`, with a tween work bar.
+- **Time:**
+  - **Speed:** `setSpeed()` sets `this.time.timeScale` and `this.tweens.timeScale` (0 means paused). Hunger and the calendar use `delta * this.speed`.
+  - **Calendar:** `nextDay()` rolls the harvest on Summer day 1.
+  - **Regrowth:** `regrowLater()` retries after another wait if it lands in winter.
+- **Events:** `showEvent(title, text)` pauses the game and shows the UI banner. The banner hides when the speed goes above 0 again.
+
+## Testing approach that worked
+
+- **Syntax:** run `node --check main.js`.
+- **Logic tests in Node:** `main.js` is loaded with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`). Then functions like `findPath`, `finishJob`, `nextDay`, `stockpileStacks` and `findBuildWork` are tested on hand-made maps.
+- **Visual checks:**
+  - Copy the game into a temp folder with `window.game = new Phaser.Game({ fps: { forceSetTimeOut: true, target: 30 }, ...})`, plus a script that starts the colony and sets up a situation.
+  - Then take a headless Microsoft Edge screenshot: `msedge --headless --disable-gpu --window-size=820,600 --virtual-time-budget=N --screenshot=...`.
+  - A `<pre>` overlay can print values.
+  - Mouse clicks and key presses can't be simulated this way, so the user tests input.
+- **Windows notes:**
+  - The shell is PowerShell 5.1. Don't put double quotes inside a here-string commit message, because they break the arguments.
+  - Read `main.js` as UTF-8, because it contains "×" and "·".
