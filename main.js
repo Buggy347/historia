@@ -135,6 +135,12 @@ const FOOD_PER_MEAL = 5;      // stored food one meal uses up
 // times slower (2 = half speed). Eating makes them normal again.
 const STARVING_SLOWDOWN = 2;
 
+// Health goes from 100 (healthy) to 0 (dead). It only drops when something
+// hurts the villager. Right now that's starving; later, things like a plague.
+const HEALTH_LOSS_TIME = 120000;     // ms of starving to lose all health (2 minutes)
+const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minutes)
+const HEALTH_COLOR = 0xe84393;       // pink, so the health bar doesn't look like the food bar
+
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
 const DIRECTIONS = [
@@ -422,14 +428,17 @@ class ColonyScene extends Phaser.Scene {
     this.cursors.space.on('down', () => this.togglePause());
 
     // Number keys 1, 2, 3: select that villager and slide the camera to
-    // them, just like clicking their row in the panel. Key 1 is the first
-    // villager in the list, key 2 the second, and so on.
+    // them, just like clicking their row in the panel. Key 1 is whoever is
+    // FIRST in the list right now, key 2 the second, and so on. (So if
+    // someone dies, the keys still match the numbers in the panel.)
     const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
-    this.villagers.forEach((villager, i) => {
-      if (i >= numberKeys.length) return;   // only 9 number keys
-      this.input.keyboard.addKey(numberKeys[i]).on('down', () => {
-        this.select(villager);
-        this.panTo(villager);
+    numberKeys.forEach((keyName, i) => {
+      this.input.keyboard.addKey(keyName).on('down', () => {
+        const villager = this.villagers[i];
+        if (villager) {   // nobody in that slot (any more): do nothing
+          this.select(villager);
+          this.panTo(villager);
+        }
       });
     });
 
@@ -467,6 +476,15 @@ class ColonyScene extends Phaser.Scene {
       .setDepth(10)
       .setVisible(false);
     this.foodBar = this.add.rectangle(0, 0, 30, 5, 0x2ecc71)
+      .setOrigin(0, 0.5)
+      .setDepth(11)
+      .setVisible(false);
+    // ...and their health bar just below that, in pink. Same idea.
+    this.healthBarBack = this.add.rectangle(0, 0, 30, 5, 0x000000, 0.6)
+      .setOrigin(0, 0.5)
+      .setDepth(10)
+      .setVisible(false);
+    this.healthBar = this.add.rectangle(0, 0, 30, 5, HEALTH_COLOR)
       .setOrigin(0, 0.5)
       .setDepth(11)
       .setVisible(false);
@@ -594,12 +612,25 @@ class ColonyScene extends Phaser.Scene {
 
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
-    for (const villager of this.villagers) {
+    // ([...this.villagers] is a copy of the list, because someone might die
+    // during this loop, and that removes them from the real list.)
+    for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)
       villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100;
       if (villager.food < 0) {
         villager.food = 0;   // can't go below empty
+      }
+
+      // Health: starving hurts, a little every frame. Otherwise (once they've
+      // eaten) they slowly heal. Same speed maths as hunger.
+      if (this.isStarving(villager)) {
+        this.hurt(villager, (delta * this.speed / HEALTH_LOSS_TIME) * 100, 'starvation');
+        if (villager.dead) {
+          continue;   // they've just died: nothing more to do for them
+        }
+      } else {
+        this.heal(villager, (delta * this.speed / HEALTH_RECOVER_TIME) * 100);
       }
 
       // A starving villager gets a red outline, so you can spot them
@@ -640,6 +671,11 @@ class ColonyScene extends Phaser.Scene {
       const food = this.selected.food;
       this.foodBar.scaleX = food / 100;
       this.foodBar.setFillStyle(foodColor(food));
+
+      // The health bar, just below the food bar.
+      this.healthBarBack.setPosition(circle.x - 15, circle.y + 23);
+      this.healthBar.setPosition(circle.x - 15, circle.y + 23);
+      this.healthBar.scaleX = this.selected.health / 100;
     }
   }
 
@@ -675,6 +711,9 @@ class ColonyScene extends Phaser.Scene {
   // Setting both to 2 makes everything happen twice as fast, and 0 freezes
   // it all. The camera doesn't use either, so it keeps working while paused.
   setSpeed(speed) {
+    if (this.gameOver) {
+      speed = 0;   // everyone has died: the game stays paused
+    }
     this.speed = speed;
     if (speed > 0) {
       this.lastSpeed = speed;   // remember it for unpausing
@@ -771,6 +810,19 @@ class ColonyScene extends Phaser.Scene {
     }
   }
 
+  // Set the health of the selected villager (or everyone, if nobody is
+  // selected). 0 kills them, through the normal hurt(), so the banner shows.
+  devSetHealth(level) {
+    const who = this.selected ? [this.selected] : [...this.villagers];
+    for (const villager of who) {
+      if (level <= 0) {
+        this.hurt(villager, villager.health, 'mysterious causes (dev tools)');
+      } else {
+        villager.health = level;
+      }
+    }
+  }
+
   // Every picked bush gets its berries back right now. (Their regrow
   // timers still run, but find the bush already full and do nothing.)
   devRegrowAll() {
@@ -797,9 +849,11 @@ class ColonyScene extends Phaser.Scene {
   // Announce an event: pause the game and show a banner with the news.
   // The game carries on when the player clicks OK (or presses Space, or
   // picks a speed).
-  showEvent(title, text) {
+  // If "final" is true (everyone has died), there's no OK button: the game
+  // stays paused for good.
+  showEvent(title, text, final) {
     this.setSpeed(0);
-    this.scene.get('UI').showBanner(title, text);
+    this.scene.get('UI').showBanner(title, text, final);
   }
 
   // Is it winter right now? (Then berries don't grow back.)
@@ -973,7 +1027,9 @@ class ColonyScene extends Phaser.Scene {
     for (const v of this.villagers) {
       const distance = Phaser.Math.Distance.Between(worldX, worldY, v.circle.x, v.circle.y);
       if (distance < TILE_SIZE / 2) {
-        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '');
+        // Health is only mentioned when it isn't full, to keep it short.
+        const health = v.health < 100 ? ' (health ' + Math.floor(v.health) + '%)' : '';
+        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '') + health;
       }
     }
 
@@ -992,6 +1048,75 @@ class ColonyScene extends Phaser.Scene {
       wall: 'Wooden wall',
     };
     return names[this.map[tileY][tileX]];
+  }
+
+  // ----- HEALTH AND DEATH -----
+  // The ONE way to hurt a villager. Starving uses it now; a plague or a raid
+  // can use it later. "cause" is what goes in the message if they die, like
+  // 'starvation' -> "Ada has died of starvation."
+  hurt(villager, amount, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.health = Math.max(0, villager.health - amount);
+    if (villager.health <= 0) {
+      this.killVillager(villager, cause);
+    }
+  }
+
+  // Heal a villager a bit (never above 100).
+  heal(villager, amount) {
+    villager.health = Math.min(100, villager.health + amount);
+  }
+
+  // A villager dies: stop everything they were doing, remove them from the
+  // map and the panel, and tell the player. What they carried is lost.
+  killVillager(villager, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.dead = true;
+
+    // Stop whatever they were doing (walking, working, resting, orders,
+    // building), so no timer or animation tries to move them later.
+    this.tweens.killTweensOf(villager.circle);
+    this.stopWorkBar(villager);
+    if (villager.waitTimer) {
+      villager.waitTimer.remove();
+      villager.waitTimer = null;
+    }
+    this.clearQueue(villager);
+    this.releaseBuild(villager);   // their blueprint is free for someone else
+    villager.path = [];
+    villager.job = null;
+    villager.carrying = 0;
+    villager.carryingWood = 0;
+
+    // Let go of them before removing their body from the map.
+    if (this.selected === villager) {
+      this.select(null);
+    }
+    if (this.following === villager) {
+      this.stopFollowing();
+    }
+    for (const thing of [villager.circle, villager.marker, villager.workBar,
+                         villager.carryDot, villager.woodDot]) {
+      thing.destroy();
+    }
+
+    // Take them off the list of villagers, and redo the panel without them.
+    this.villagers.splice(this.villagers.indexOf(villager), 1);
+    this.scene.get('UI').rebuildVillagerPanel();
+
+    // The news. If that was the last villager, the game is over.
+    const message = villager.name + ' has died of ' + cause + '.';
+    if (this.villagers.length === 0) {
+      this.gameOver = true;
+      this.showEvent('Your village is gone',
+        message + '\n\nNobody is left. Reload the page to start again.', true);
+    } else {
+      this.showEvent(villager.name + ' has died', message);
+    }
   }
 
   // Is this villager starving? That's when their food has run out (0).
@@ -1074,7 +1199,9 @@ class ColonyScene extends Phaser.Scene {
         // Food: 100 = full, 0 = starving. Everyone starts a bit different
         // (somewhere from 60 to 100) so they don't all get hungry together.
         food: Phaser.Math.Between(60, 100),
-        carrying: 0,         // how many berries they're carrying to the stockpile
+        health: 100,         // 100 = healthy, 0 = dead (see hurt and heal)
+        dead: false,         // set when they die, so nothing tries to move them again
+        carrying: 0,        // how many berries they're carrying to the stockpile
         carryDot: carryDot,  // the red dot that shows they're carrying berries
         carryingWood: 0,     // how much wood they're carrying to the stockpile
         woodDot: woodDot,    // the brown square that shows they're carrying wood
@@ -1107,6 +1234,9 @@ class ColonyScene extends Phaser.Scene {
   // "What should I do now?" - asked after every step and after an order.
   // The checks go in order of importance: the first one that fits wins.
   nextAction(villager) {
+    if (villager.dead) {
+      return;   // (just in case a timer was already on its way)
+    }
     if (villager.path.length > 0) {
       // 1. Still walking somewhere: take the next step right away.
       this.takeStep(villager);
@@ -1423,6 +1553,9 @@ class ColonyScene extends Phaser.Scene {
   // Take ONE step: the next tile of an order if there is one,
   // otherwise a random neighboring grass tile.
   takeStep(villager) {
+    if (villager.dead) {
+      return;
+    }
     let nextTile;
     let duration;
 
@@ -1821,6 +1954,8 @@ class ColonyScene extends Phaser.Scene {
     this.nameLabel.setVisible(show);
     this.foodBarBack.setVisible(show);
     this.foodBar.setVisible(show);
+    this.healthBarBack.setVisible(show);
+    this.healthBar.setVisible(show);
     if (show) {
       this.nameLabel.setText(villager.name);
     }
@@ -1959,6 +2094,12 @@ class UIScene extends Phaser.Scene {
         ['Hungry', () => colony.devSetHunger(25)],
         ['Starving', () => colony.devSetHunger(0)],
       ]],
+      ['Health', [
+        ['Full', () => colony.devSetHealth(100)],
+        ['Half', () => colony.devSetHealth(50)],
+        ['10%', () => colony.devSetHealth(10)],
+        ['0 (dies)', () => colony.devSetHealth(0)],
+      ]],
       ['Harvest', [
         ['Good', () => colony.setHarvest('good')],
         ['Normal', () => colony.setHarvest('normal')],
@@ -2002,7 +2143,7 @@ class UIScene extends Phaser.Scene {
     });
 
     // A note under the buttons: who the Hunger buttons affect.
-    this.devPanel.add(this.add.text(8, 30 + rows.length * rowHeight, 'Hunger: the selected villager, or everyone', {
+    this.devPanel.add(this.add.text(8, 30 + rows.length * rowHeight, 'Hunger, Health: the selected villager, or everyone', {
       fontFamily: 'Arial', fontSize: '11px', color: '#888888', fontStyle: 'italic',
     }));
 
@@ -2047,6 +2188,7 @@ class UIScene extends Phaser.Scene {
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
     // OK: carry on at the speed from before the event.
     okButton.on('pointerdown', () => this.colony.setSpeed(this.colony.lastSpeed));
+    this.bannerOk = okButton;
     this.banner.add([box, this.bannerTitle, this.bannerText, okButton]);
     this.banner.setVisible(false);
 
@@ -2063,9 +2205,11 @@ class UIScene extends Phaser.Scene {
     });
   }
 
-  showBanner(title, text) {
+  // "final" = the game is over: no OK button.
+  showBanner(title, text, final) {
     this.bannerTitle.setText(title);
     this.bannerText.setText(text);
+    this.bannerOk.setVisible(!final);
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
   }
@@ -2200,15 +2344,27 @@ class UIScene extends Phaser.Scene {
     this.panel = { x: x, y: y, width: width, height: villagers.length * rowHeight + 4 };
     this.uiAreas.push(this.panel);
 
+    // Everything in the panel goes in one container, so the whole panel can
+    // be thrown away and made again when a villager dies.
+    this.panelContainer = this.add.container(0, 0);
+
     // Dark see-through background. Making it interactive means clicks on
     // the panel "land" here instead of falling through to the map.
-    this.add.rectangle(x, y, width, this.panel.height, 0x000000, 0.6)
+    this.panelContainer.add(this.add.rectangle(x, y, width, this.panel.height, 0x000000, 0.6)
       .setOrigin(0, 0)
-      .setInteractive();
+      .setInteractive());
 
     // One row per villager, stacked downwards.
     this.rows = villagers.map((villager, i) =>
       this.makeRow(villager, x + 4, y + 4 + i * rowHeight, width - 8, rowHeight - 4));
+  }
+
+  // Throw the panel away and make it again (after someone has died, so the
+  // panel only shows the living, numbered 1, 2... to match the number keys).
+  rebuildVillagerPanel() {
+    this.panelContainer.destroy();   // destroys everything inside it too
+    this.uiAreas = this.uiAreas.filter((area) => area !== this.panel);
+    this.makeVillagerPanel();
   }
 
   // Build one row of the panel at (x, y). Returns the parts we update later.
@@ -2224,19 +2380,22 @@ class UIScene extends Phaser.Scene {
     });
 
     // Color dot and name.
-    this.add.circle(x + 14, y + 20, 7, villager.color).setStrokeStyle(1, 0x222222);
+    const dot = this.add.circle(x + 14, y + 20, 7, villager.color).setStrokeStyle(1, 0x222222);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
-    this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
+    const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
       { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
 
     // What they're doing (filled in by update()).
     const status = this.add.text(x + 28, y + 21, '',
       { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc' });
 
-    // A small food bar: a dark back and a colored bar on top.
-    this.add.rectangle(x + 96, y + 11, 44, 6, 0x000000, 0.8).setOrigin(0, 0.5);
-    const foodBar = this.add.rectangle(x + 96, y + 11, 44, 6, 0x2ecc71).setOrigin(0, 0.5);
+    // Two small bars: food on top, health (pink) below. Each is a dark back
+    // with a colored bar on top.
+    const foodBack = this.add.rectangle(x + 96, y + 8, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
+    const foodBar = this.add.rectangle(x + 96, y + 8, 44, 5, 0x2ecc71).setOrigin(0, 0.5);
+    const healthBack = this.add.rectangle(x + 96, y + 15, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
+    const healthBar = this.add.rectangle(x + 96, y + 15, 44, 5, HEALTH_COLOR).setOrigin(0, 0.5);
 
     // The Follow button. Clicking it locks/unlocks the camera on them.
     // It's created after the background, so it sits on top and gets the
@@ -2251,7 +2410,12 @@ class UIScene extends Phaser.Scene {
       this.colony.toggleFollow(villager);
     });
 
-    return { villager, background, status, foodBar, followButton };
+    // Put the whole row in the panel's container (in this order, so the
+    // Follow button stays on top of the row's background).
+    this.panelContainer.add([background, dot, name, status, foodBack, foodBar,
+                             healthBack, healthBar, followButton]);
+
+    return { villager, background, status, foodBar, healthBar, followButton };
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or
@@ -2295,6 +2459,7 @@ class UIScene extends Phaser.Scene {
       // Food bar: length and color, same as the bar on the map.
       row.foodBar.scaleX = v.food / 100;
       row.foodBar.setFillStyle(foodColor(v.food));
+      row.healthBar.scaleX = v.health / 100;
 
       // A white outline around the selected villager's row.
       if (this.colony.selected === v) {

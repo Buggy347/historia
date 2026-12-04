@@ -90,6 +90,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - A starving villager gets a **red outline**, so you can spot them without clicking. When selected, their name shows **"(starving)"**.
 - Eating is *not* slowed down, and one meal makes them completely normal again.
 - Nobody dies from starving (yet).
+- *Changed in step 22: starving now slowly lowers health, and at 0 health the villager dies.*
 - To test: keep the stockpile empty and wait until a villager's food bar runs out. Their outline turns red, the name says "(starving)", and they move slowly. Then harvest a bush, and once they've eaten they're back to normal. (To test faster, make `HUNGER_DRAIN_TIME` smaller.)
 
 **Step 10: villager panel and camera follow** (done; quality of life)
@@ -218,6 +219,17 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 - Walls can't be taken down yet.
 - To test: press B and drag a line of blueprints. With no wood, nothing happens. Press ` and click +10 wood: two villagers fetch logs and build two walls. Add more wood to finish the line. While someone is "Going to build", give them an order: they stop, and later bring the wood back.
 
+**Step 22: health and death** (done)
+
+- Every villager has **health** from 0 to 100. It's shown as a **pink bar** under the food bar, in the villager panel and under the selected villager on the map. Hover info says "(health 60%)" when it isn't full.
+- Health stays full normally. **While a villager is starving, health drops**: from full to 0 in about **2 minutes** of starving (at 1×). **Once they've eaten, it slowly comes back**: from 0 to full in about **4 minutes**. Like hunger, it follows the game speed and stops while paused.
+- **At 0 health the villager dies.** They're removed from the map and the panel, and a banner says, for example, **"Ada has died of starvation."** The game pauses until you click OK. Whatever they were carrying is lost, their orders are cleared, and their wall blueprint is freed for someone else.
+- The panel renumbers the living villagers ("1 Bram", "2 Cora"), and the number keys follow the new numbers.
+- **If the last villager dies**, the banner says "Your village is gone" with no OK button, and the game stays paused. Reload the page to start again.
+- Everything that hurts a villager goes through one function, `hurt(villager, amount, cause)`. Starving uses it now, and a plague or a raid can use it later. The cause goes into the death message.
+- **Dev tools**: a new **Health** row: **Full**, **Half**, **10%** and **0 (dies)**, for the selected villager or for everyone.
+- To test: press `, select a villager and click Health **10%**, then Hunger **Starving**. Their pink bar shrinks, and after about 12 seconds (about 1 second at 10× speed) they die and the banner appears. Click OK: they're gone from the map and the panel, and the others are renumbered. For recovery: select someone, click Health **Half**, and watch the pink bar slowly fill (faster at 10×). For game over: with nobody selected, click **0 (dies)**.
+
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. You need an internet connection, because the page downloads Phaser when it loads.
 
 **Files:** `index.html` (the web page), `main.js` (the game code).
@@ -246,7 +258,7 @@ The next feature hasn't been picked yet. Ideas:
 - A calendar with days, seasons and years: done (step 16).
 - Seasons that matter: done (step 17). No berries regrow in winter.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
-  - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras).
+  - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras). It can lower health with `hurt(villager, amount, 'the plague')` (step 22).
   - **Raid**: raiders steal part of the stockpile (later: defences).
   - **Era-specific events**, for example the Black Death in medieval England (1348).
 

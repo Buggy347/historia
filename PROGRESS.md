@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 3 December 2026, after step 21 (building wooden walls).*
+*Last updated: 3 December 2026, after step 22 (health and death).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 21 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 22 is pushed)
 - **Run it:** double-click `index.html`. It needs internet, because Phaser 3.80.1 loads from the jsDelivr CDN. There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -29,7 +29,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–21)
+## What's built (steps 1–22)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -59,6 +59,12 @@ These rules come from DESIGN.md and the user's feedback:
 21. **Building walls:**
     - **Placing:** **B** turns on build mode. Left-click or drag places blueprints, and right-click removes them.
     - **Building:** idle villagers fetch 5 wood from the stockpile and build the wall (3 s). Walls block walking.
+22. **Health and death:**
+    - **Health:** 0–100, shown as a pink bar under the food bar (in the panel and on the map).
+    - **Losing and regaining it:** starving lowers it (full to 0 in 2 min at 1×), and once fed it recovers (0 to full in 4 min).
+    - **Dying:** at 0 the villager dies. They're removed from the map and panel, carried items are lost, their blueprint is freed, the panel renumbers, and a banner "X has died of starvation." pauses the game.
+    - **Last villager:** the final banner "Your village is gone" has no OK button, and the game stays paused.
+    - **Dev tools:** a Health row with Full, Half, 10% and 0 (dies).
 
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
@@ -67,7 +73,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - Jobs without micromanaging: mark trees and bushes, and idle villagers do them. My recommendation, since building already works this way.
 - Taking walls down; doors, huts and rooms.
 - Farming, sleep and day/night, save and load, more villagers.
-- Later: more historical events (plague, raid, the Black Death in medieval England).
+- Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
 - Small tidy-ups noticed but not done:
   - In the settings at the top of `main.js`, the "food stockpile" comment sits above the building settings.
   - The header comment doesn't mention building or the dev tools.
@@ -88,7 +94,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   - `map[y][x]` holds one of `'grass'` (open walkable ground, even when drawn as sand), `'tree'`, `'bush'`, `'emptyBush'`, `'blueprint'` (walkable) or `'wall'`.
   - It's drawn with an off-screen Graphics object copied into a RenderTexture (`drawMap()`), and redrawn only when tiles change.
 - **Villager AI:**
-  - Each villager is a plain object. Its fields include `tileX/Y`, `path`, `job`, `food`, `carrying` (berries), `carryingWood`, `buildTarget`, `hasOrder`, `orderTarget`, `queue`, `task` (panel text), plus the circle, marker, work bar and carry markers.
+  - Each villager is a plain object. Its fields include `tileX/Y`, `path`, `job`, `food`, `health`, `dead`, `carrying` (berries), `carryingWood`, `buildTarget`, `hasOrder`, `orderTarget`, `queue`, `task` (panel text), plus the circle, marker, work bar and carry markers.
   - **`nextAction(v)`** runs after every step. The first matching rule wins:
     1. Path left: take a step.
     2. Job: start it.
@@ -100,11 +106,17 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
     8. Wander (`waitThenStep`).
   - **Player orders:** `startOrder`, `orderMove` and `orderJob` all go through `giveOrder`, which also releases a build claim.
   - **Jobs:** `startJob` and `finishJob` are generic, driven by `JOBS`, with a tween work bar.
+  - **Health:**
+    - **`hurt(v, amount, cause)`** is the only way to lose health. At 0 it calls `killVillager(v, cause)`, which stops tweens, timers, the queue and building, destroys the villager's shapes, removes them from `this.villagers`, calls the UI's `rebuildVillagerPanel()` (the panel is one container), and shows the banner.
+    - `heal()` restores health.
+    - `nextAction` and `takeStep` ignore dead villagers.
+    - Number keys look up `this.villagers[i]` when pressed.
+    - `this.gameOver` keeps the speed at 0.
 - **Time:**
   - **Speed:** `setSpeed()` sets `this.time.timeScale` and `this.tweens.timeScale` (0 means paused). Hunger and the calendar use `delta * this.speed`.
   - **Calendar:** `nextDay()` rolls the harvest on Summer day 1.
   - **Regrowth:** `regrowLater()` retries after another wait if it lands in winter.
-- **Events:** `showEvent(title, text)` pauses the game and shows the UI banner. The banner hides when the speed goes above 0 again.
+- **Events:** `showEvent(title, text, final)` pauses the game and shows the UI banner. The banner hides when the speed goes above 0 again. When `final` is true, it has no OK button.
 
 ## Testing approach that worked
 
