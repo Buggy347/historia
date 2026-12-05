@@ -541,7 +541,12 @@ Object.assign(ColonyScene.prototype, {
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
       let type = null;
-      if (this.isTile(x, y, 'tree')) {
+      if (this.gatherMarks[key] === 'clear') {
+        // Marked to clear: dig the bush up (berries or not).
+        if (this.isTile(x, y, 'bush') || this.isTile(x, y, 'emptyBush')) {
+          type = 'uproot';
+        }
+      } else if (this.isTile(x, y, 'tree')) {
         type = 'chop';
       } else if (this.isTile(x, y, 'bush')) {
         type = 'harvest';
@@ -748,7 +753,7 @@ Object.assign(ColonyScene.prototype, {
     const jobInfo = JOBS[job.type];
 
     // Someone else may have used up this tree or bush already. Then carry on.
-    if (!this.isTile(job.x, job.y, jobInfo.tile)) {
+    if (!this.isJobTile(job)) {
       villager.job = null;
       this.nextAction(villager);
       return;
@@ -782,8 +787,15 @@ Object.assign(ColonyScene.prototype, {
 
     // Only if the tree or bush is still there (two villagers might have
     // been sent to the same one, and only the first one gets it).
-    if (this.isTile(job.x, job.y, JOBS[job.type].tile)) {
-      if (job.type === 'chop') {
+    if (this.isJobTile(job)) {
+      if (job.type === 'uproot') {
+        // The bush is dug up for good. Any berries on it aren't wasted.
+        if (this.isTile(job.x, job.y, 'bush')) {
+          villager.carrying += this.berriesPerBush();
+        }
+        this.map[job.y][job.x] = 'grass';      // open ground: a wall can go here now
+        this.clearGatherMark(job.x, job.y);
+      } else if (job.type === 'chop') {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
         villager.carryingWood += WOOD_PER_TREE; // ...and the villager carries the wood
         this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
@@ -810,6 +822,12 @@ Object.assign(ColonyScene.prototype, {
 
     // What next? If they're carrying berries or wood, that means the stockpile.
     this.nextAction(villager);
+  },
+
+  // Is the right thing still on the job's tile (its JOBS tile, or its "also" tile)?
+  isJobTile(job) {
+    const info = JOBS[job.type];
+    return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
   },
 
   // Stop the job's animation and hide the bar.

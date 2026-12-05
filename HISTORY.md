@@ -355,3 +355,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Phaser 3.80.1 is now a file in the project, `libs/phaser.min.js`, instead of being downloaded from the internet each time. The game **runs without internet**, and it's ready to be packaged as an .exe later.
 - Phaser is MIT licensed. Its license is in `libs/phaser-LICENSE.md`, and `CREDITS.md` says where it came from. Keep both with any copy of the game you share.
 - To test: turn off your internet (Wi-Fi off or unplug), then double-click `index.html`. The game should start and play as usual.
+
+**Step 34: Actions menu, with Clear bushes** (done)
+
+- The **Gather** button is now **Actions** (still G). The panel has two choices: **Gather (chop, harvest)**, as before, and **Clear bushes**: drag a box over berry bushes (orange outline) and an idle villager digs them up for good, leaving open ground where a wall can go. Any berries on the bush are carried to the stockpile. Saved with the game.
+- To test: press G, pick Clear bushes, drag over some bushes, and watch a villager clear them ("Clearing bush"). Then build a wall on that spot.

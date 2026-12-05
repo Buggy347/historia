@@ -28,11 +28,12 @@ class ColonyScene extends Phaser.Scene {
     // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
     this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
     // Trees and bushes marked in gather mode, for idle villagers to chop or
-    // harvest: { '12,30': true, ... } (tile x,y). Saved as a list of {x, y};
-    // an older save without any just has none.
+    // harvest, or bushes to clear: { '12,30': 'gather', '14,30': 'clear' }
+    // (tile x,y). Saved as a list of {x, y, kind}; an older save has no kind
+    // (= 'gather'), or no marks at all.
     this.gatherMarks = {};
     for (const m of (save && save.gatherMarks) || []) {
-      this.gatherMarks[m.x + ',' + m.y] = true;
+      this.gatherMarks[m.x + ',' + m.y] = m.kind === 'clear' ? 'clear' : 'gather';
     }
 
     // Registry listeners and keyboard keys outlive a scene restart, so
@@ -301,6 +302,9 @@ class ColonyScene extends Phaser.Scene {
     this.gatherMode = false;
     this.registry.set('gatherMode', false);   // the Gather panel follows this
     this.registry.set('gatherSummary', this.gatherSummary());
+    // What a dragged box marks: 'gather' or 'clear' (picked in the Actions panel).
+    this.actionChoice = 'gather';
+    this.registry.set('actionChoice', this.actionChoice);
     this.input.keyboard.addKey('G').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {
         this.setGatherMode(!this.gatherMode);
@@ -527,6 +531,12 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
 
+  // Pick what the Actions panel marks: 'gather' or 'clear'.
+  setActionChoice(choice) {
+    this.actionChoice = choice;
+    this.registry.set('actionChoice', choice);   // the Actions panel highlights it
+  }
+
   // Turn gather mode on or off. (Only one of build, gather and stockpile
   // mode is on at a time.)
   setGatherMode(on) {
@@ -610,7 +620,8 @@ class ColonyScene extends Phaser.Scene {
   drawGatherBox() {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
-    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c : 0xf1c40f;
+    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c
+      : (this.actionChoice === 'clear' ? 0xe67e22 : 0xf1c40f);
     if (this.gatherBox.unmark) {
       color = 0xe74c3c;
     }
@@ -639,7 +650,7 @@ class ColonyScene extends Phaser.Scene {
         this.scene.get('UI').showNote('The stockpile keeps at least 2 tiles');
       }
     } else {
-      this.markGatherArea(area.left, area.top, area.right, area.bottom, mark);
+      this.markGatherArea(area.left, area.top, area.right, area.bottom, mark, this.actionChoice);
     }
   }
 

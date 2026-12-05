@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Gather'], ['zone', 'Stockpile']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -319,23 +319,45 @@ Object.assign(UIScene.prototype, {
     return panel;
   },
 
-  // ----- GATHER PANEL -----
-  // Open = gather mode: mark trees and bushes, and idle villagers chop and
-  // harvest them on their own. Shows how much is marked.
+  // ----- ACTIONS PANEL -----
+  // Open = gather mode: mark trees and bushes, and idle villagers chop,
+  // harvest or clear them on their own. Pick the action, see how much is marked.
   makeGatherPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 80, 'GATHER');
+    const panel = this.makePanelFrame(barY, 470, 96, 'ACTIONS');
     const countText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
     const showCount = () => countText.setText('Marked: ' + this.registry.get('gatherSummary'));
     showCount();
     this.listen('gatherSummary', showCount);
-    const help = this.add.text(10, 28,
-      'Left-drag a box: mark the trees and berry bushes in it     Right-drag: unmark\n' +
-      'Idle villagers chop and harvest marked ones by themselves.     G or Esc: close', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 5,
+    // The choice of action, like the Build panel's (the picked one is yellow).
+    const choiceStyle = {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 10, y: 4 },
+    };
+    const choices = {
+      gather: this.add.text(10, 28, 'Gather (chop, harvest)', choiceStyle),
+      clear: this.add.text(190, 28, 'Clear bushes', choiceStyle),
+    };
+    for (const [name, button] of Object.entries(choices)) {
+      button.setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.colony.setActionChoice(name));
+    }
+    const showChoice = () => {
+      const picked = this.registry.get('actionChoice');
+      for (const [name, button] of Object.entries(choices)) {
+        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
+          .setColor(name === picked ? '#000000' : '#ffffff');
+      }
+    };
+    showChoice();
+    this.listen('actionChoice', showChoice);
+    const help = this.add.text(10, 58,
+      'Left-drag a box: mark trees and bushes for the action     Right-drag: unmark\n' +
+      'Idle villagers do marked ones by themselves.     G or Esc: close', {
+        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([countText, help]);
+    panel.container.add([countText, choices.gather, choices.clear, help]);
     return panel;
   },
 });

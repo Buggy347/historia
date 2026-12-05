@@ -103,6 +103,7 @@ const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with p
 const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
 const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
+const CLEAR_BUSH_TIME = 3000; // ms it takes to dig up a berry bush for good (Actions: Clear bushes)
 const BERRIES_PER_BUSH = 5;   // food you get from each bush in a normal year
 const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
 // (In a bad year it depends on the place: see badBerries in PLACES.)
@@ -153,11 +154,13 @@ const DIRECTIONS = [
 
 // The kinds of job a villager can do next to a tile.
 //   tile:     what must be on the tile for the job (a tree, a bush)
+//   also:     (optional) another tile the job works on too
 //   duration: how long the job takes, in ms
 //   going / doing: what the villager panel says while walking there / working
 const JOBS = {
   chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
   harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
+  uproot:  { tile: 'bush', also: 'emptyBush', duration: CLEAR_BUSH_TIME, going: 'Going to clear', doing: 'Clearing bush' },
   build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstruct: { tile: 'wallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },

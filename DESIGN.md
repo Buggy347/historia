@@ -18,11 +18,11 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 ## What's built so far
 
-The full list of steps (1–33), with details and how to test each one, is in **HISTORY.md**. In short:
+The full list of steps (1–34), with details and how to test each one, is in **HISTORY.md**. In short:
 
 - **The world:** an 80 × 60 map (grass or sand, trees, berry bushes) with a movable, zoomable camera; a start screen to pick the place (England, Egypt, Japan: different land) and era; a calendar with seasons (no berries regrow in winter); a summer harvest event (good, normal or bad, by place).
 - **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 6 villagers.
-- **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; gather mode (G) to box-mark trees and bushes; stockpile mode (Z) to add or remove stockpile areas anywhere. Idle villagers do all of this on their own.
+- **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Idle villagers do all of this on their own.
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`).
 - **Saving:** one save slot in the browser; every feature is saved.
 - **Offline:** Phaser is included in `libs/`, so no internet is needed.

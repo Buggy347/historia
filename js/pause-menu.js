@@ -64,7 +64,7 @@ Object.assign(UIScene.prototype, {
         '1 / 2 / 3:  find a villager\n' +
         'Space:  pause / carry on\n' +
         'B:  build mode (walls)\n' +
-        'G:  gather mode (mark trees, bushes)\n' +
+        'G:  actions (gather, clear bushes)\n' +
         'Z:  stockpile areas\n' +
         'Esc:  this menu\n' +
         '`:  dev tools', {

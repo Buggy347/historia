@@ -106,10 +106,11 @@ Object.assign(ColonyScene.prototype, {
       camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
       // The stockpile tiles: [{ x: 39, y: 29 }, ...] (older saves: the 3 x 3 square).
       stockpile: this.stockpileTiles().map((t) => ({ x: t.x, y: t.y })),
-      // Trees and bushes marked in gather mode, by tile: [{ x: 12, y: 30 }, ...].
+      // Trees and bushes marked in the Actions panel, by tile:
+      // [{ x: 12, y: 30, kind: 'gather' }, { x: 14, y: 30, kind: 'clear' }, ...].
       gatherMarks: Object.keys(this.gatherMarks).map((key) => {
         const [x, y] = key.split(',').map(Number);
-        return { x: x, y: y };
+        return { x: x, y: y, kind: this.gatherMarks[key] };
       }),
     };
   },
