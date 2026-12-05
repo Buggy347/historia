@@ -364,3 +364,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Planned: combat system** (not built yet)
 
 - The next feature is a combat system, planned in DESIGN.md ("Next feature"). Six small steps: hostile fighters, fighting rules, drafting villagers, walls and doors that matter, the raid event, then war/battle/invasion. It is built as reusable parts so those events come easily later.
+
+**Step 35: Beds** (done)
+
+- The Build panel has a third choice, **Bed** (10 wood). Drag over open ground to plan beds (one per tile); idle villagers fetch wood and build them. Villagers can walk over beds. Right-click a bed in build mode to mark it for taking down (5 wood back). Saved with the game. Villagers don't sleep in them yet (sleep comes later).
+- To test: press B, pick Bed, drag a few tiles, and watch a villager build them. Save, load, and right-click one to take it down.

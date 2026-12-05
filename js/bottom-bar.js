@@ -275,7 +275,8 @@ Object.assign(UIScene.prototype, {
     };
     const choices = {
       wall: this.add.text(10, 28, 'Wall  (' + WALL_COST + ' wood)', choiceStyle),
-      door: this.add.text(130, 28, 'Door  (' + DOOR_COST + ' wood, or on a wall)', choiceStyle),
+      door: this.add.text(120, 28, 'Door  (' + DOOR_COST + ' wood)', choiceStyle),
+      bed: this.add.text(235, 28, 'Bed  (' + BED_COST + ' wood)', choiceStyle),
     };
     for (const [name, button] of Object.entries(choices)) {
       button.setInteractive({ useHandCursor: true });
@@ -292,10 +293,10 @@ Object.assign(UIScene.prototype, {
     this.listen('buildChoice', showChoice);
     const help = this.add.text(10, 58,
       'Left-drag: a line     Right-click/drag: remove plans, mark walls\n' +
-      'and doors to take down (or unmark them)     B or Esc: close', {
+      'doors and beds to take down (a door can also go on a wall)     B or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([woodText, choices.wall, choices.door, help]);
+    panel.container.add([woodText, choices.wall, choices.door, choices.bed, help]);
     return panel;
   },
 

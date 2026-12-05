@@ -14,6 +14,9 @@ Object.assign(ColonyScene.prototype, {
   // stockpile. A door: the same, or on a finished wall (which becomes a door).
   planAt(x, y) {
     const open = this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+    if (this.buildChoice === 'bed') {
+      return open ? 'bedBlueprint' : null;
+    }
     if (this.buildChoice === 'door') {
       if (open) {
         return 'doorBlueprint';
@@ -54,7 +57,7 @@ Object.assign(ColonyScene.prototype, {
   // back to being a plain wall. (Anyone on their way to build it will notice
   // it's gone and give up; see continueBuild.)
   removeBlueprint(x, y) {
-    if (this.isTile(x, y, 'blueprint') || this.isTile(x, y, 'doorBlueprint')) {
+    if (this.isTile(x, y, 'blueprint') || this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'bedBlueprint')) {
       this.map[y][x] = 'grass';
       this.drawMap();
     } else if (this.isTile(x, y, 'wallDoorPlan')) {
@@ -72,6 +75,9 @@ Object.assign(ColonyScene.prototype, {
       this.drawMap();
     } else if (this.isTile(x, y, 'door')) {
       this.map[y][x] = 'doorRemove';
+      this.drawMap();
+    } else if (this.isTile(x, y, 'bed')) {
+      this.map[y][x] = 'bedRemove';
       this.drawMap();
     }
   },
@@ -158,6 +164,9 @@ Object.assign(ColonyScene.prototype, {
       this.drawMap();
     } else if (this.isTile(x, y, 'doorRemove')) {
       this.map[y][x] = 'door';
+      this.drawMap();
+    } else if (this.isTile(x, y, 'bedRemove')) {
+      this.map[y][x] = 'bed';
       this.drawMap();
     }
   },
@@ -275,8 +284,24 @@ Object.assign(ColonyScene.prototype, {
           g.lineStyle(1, 0x85c1e9);
           g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           g.strokeRect(px + 8, py + 6, TILE_SIZE - 16, TILE_SIZE - 8);
+        } else if (this.map[y][x] === 'bed' || this.map[y][x] === 'bedRemove') {
+          // A bed: a wooden frame, a red blanket and a white pillow.
+          g.fillStyle(0x6b4423);
+          g.fillRect(px + 3, py + 2, TILE_SIZE - 6, TILE_SIZE - 4);
+          g.fillStyle(0xc0392b);
+          g.fillRect(px + 5, py + 13, TILE_SIZE - 10, TILE_SIZE - 17);
+          g.fillStyle(0xf5f5f5);
+          g.fillRect(px + 6, py + 4, TILE_SIZE - 12, 8);
+        } else if (this.map[y][x] === 'bedBlueprint') {
+          // A bed plan: a see-through light blue square with a bed shape.
+          g.fillStyle(0x5dade2, 0.35);
+          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.lineStyle(1, 0x85c1e9);
+          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          g.strokeRect(px + 6, py + 4, TILE_SIZE - 12, 8);
+          g.strokeRect(px + 5, py + 13, TILE_SIZE - 10, TILE_SIZE - 17);
         }
-        if (this.map[y][x] === 'wallRemove' || this.map[y][x] === 'doorRemove') {
+        if (this.map[y][x] === 'wallRemove' || this.map[y][x] === 'doorRemove' || this.map[y][x] === 'bedRemove') {
           // Marked to be taken down: a red X and a red edge on top.
           g.lineStyle(3, 0xe74c3c);
           g.lineBetween(px + 6, py + 6, px + TILE_SIZE - 6, py + TILE_SIZE - 6);
@@ -389,6 +414,9 @@ Object.assign(ColonyScene.prototype, {
       doorRemove: 'Wooden door (marked to take down)',
       doorBlueprint: 'Door plan (needs ' + DOOR_COST + ' wood)',
       wallDoorPlan: 'Wall, to become a door (needs ' + (DOOR_COST - WALL_COST) + ' more wood)',
+      bed: 'Wooden bed',
+      bedRemove: 'Wooden bed (marked to take down)',
+      bedBlueprint: 'Bed plan (needs ' + BED_COST + ' wood)',
     };
     // Marked in gather mode? Say so.
     let marked = '';
@@ -405,7 +433,8 @@ Object.assign(ColonyScene.prototype, {
   // through doors (also ones marked to be taken down).
   isWalkable(x, y) {
     return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint') ||
-      this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'door') || this.isTile(x, y, 'doorRemove');
+      this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'door') || this.isTile(x, y, 'doorRemove') ||
+      this.isTile(x, y, 'bedBlueprint') || this.isTile(x, y, 'bed') || this.isTile(x, y, 'bedRemove');
   },
 
   // Convert a tile coordinate to the pixel at the center of that tile.

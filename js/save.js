@@ -15,9 +15,11 @@ const SAVE_KEY = 'historia-save-1';   // the one save slot
 // (Doors, step 32: 'd' door, 'o' door plan, 'v' wall that will become a door,
 // 'x' door marked to be taken down. Again, older saves just don't have them.)
 const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w', wallRemove: 'r',
-                       door: 'd', doorBlueprint: 'o', wallDoorPlan: 'v', doorRemove: 'x' };
+                       door: 'd', doorBlueprint: 'o', wallDoorPlan: 'v', doorRemove: 'x',
+                       bed: 'k', bedBlueprint: 'l', bedRemove: 'm' };   // beds: older saves just don't have them
 const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall', r: 'wallRemove',
-                       d: 'door', o: 'doorBlueprint', v: 'wallDoorPlan', x: 'doorRemove' };
+                       d: 'door', o: 'doorBlueprint', v: 'wallDoorPlan', x: 'doorRemove',
+                       k: 'bed', l: 'bedBlueprint', m: 'bedRemove' };
 
 // STORAGE: the only three functions that know WHERE a save is kept. Right
 // now that's the browser's "local storage" (a small notebook the browser

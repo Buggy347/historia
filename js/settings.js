@@ -118,6 +118,10 @@ const WALL_REFUND = 3;          // wood you get back (about half of WALL_COST)
 // ground, or on a finished wall (the wall's wood counts toward the door).
 const DOOR_COST = 8;            // wood one door needs
 const DOOR_REFUND = 4;          // wood you get back when a door is taken down
+// Beds: one tile each, built on open ground. Villagers can walk over them.
+// (They don't sleep in them yet: sleep comes later.)
+const BED_COST = 10;            // wood one bed needs
+const BED_REFUND = 5;           // wood you get back when a bed is taken down
 
 // The stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
@@ -166,6 +170,8 @@ const JOBS = {
   buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   convertDoor: { tile: 'wallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
 };
 
 // The kinds of plan (blueprint) villagers build, by tile type:
@@ -177,6 +183,7 @@ const BUILD_PLANS = {
   blueprint:     { job: 'build',       cost: WALL_COST,             becomes: 'wall' },
   doorBlueprint: { job: 'buildDoor',   cost: DOOR_COST,             becomes: 'door' },
   wallDoorPlan:  { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
+  bedBlueprint:  { job: 'buildBed',    cost: BED_COST,              becomes: 'bed' },
 };
 
 // The kinds of thing marked to be taken down, by tile type: which job does
@@ -184,6 +191,7 @@ const BUILD_PLANS = {
 const TAKE_DOWN = {
   wallRemove: { job: 'deconstruct',     refund: WALL_REFUND },
   doorRemove: { job: 'deconstructDoor', refund: DOOR_REFUND },
+  bedRemove:  { job: 'deconstructBed',  refund: BED_REFUND },
 };
 
 // The color of a food bar: green when fed, yellow when hungry (below

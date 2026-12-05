@@ -503,8 +503,9 @@ class ColonyScene extends Phaser.Scene {
       }
     }
     const l = this.wallLine;
-    const word = this.buildChoice === 'door' ? (count === 1 ? ' door · ' : ' doors · ')
-                                             : (count === 1 ? ' wall · ' : ' walls · ');
+    const word = this.buildChoice === 'bed' ? (count === 1 ? ' bed · ' : ' beds · ')
+               : this.buildChoice === 'door' ? (count === 1 ? ' door · ' : ' doors · ')
+               : (count === 1 ? ' wall · ' : ' walls · ');
     this.wallLineLabel
       .setText(count + word + wood + ' wood')
       .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
@@ -667,7 +668,8 @@ class ColonyScene extends Phaser.Scene {
     const tileY = Math.floor(world.y / TILE_SIZE);
     if (pointer.rightButtonDown()) {
       if (isStart) {
-        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove') || this.isTile(tileX, tileY, 'doorRemove');
+        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove') || this.isTile(tileX, tileY, 'doorRemove') ||
+          this.isTile(tileX, tileY, 'bedRemove');
       }
       if (this.dragUnmark) {
         this.unmarkWall(tileX, tileY);
