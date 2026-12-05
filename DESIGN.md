@@ -59,7 +59,19 @@ The colony scene is one big class whose methods live in several files. `colony-s
 
 ## What I want to build next
 
-The next feature hasn't been picked yet. Ideas:
+**Next feature: the combat system** (planned, not built yet). It is the base for later raids, invasions, battles and wars, so it is built as small reusable parts, and the events come after.
+
+Plan, in small steps (one at a time, test after each):
+1. **Hostile fighters.** A new kind of character next to villagers: has an `id`, a `side` (`'village'` or a hostile side such as `'raiders'`), health, and a position. Drawn like villagers but in another colour. Saved in `makeSaveData()`. A dev tool spawns a few at the map edge. New file `js/combat.js` (adds methods to `ColonyScene`; loaded after `villagers.js`).
+2. **Fighting rules.** One shared fight routine for both sides: find the nearest enemy, walk to it (existing pathfinding), hit in melee with a cooldown. Numbers (damage, speed, range, cooldown) go in `settings.js` in a `COMBAT` table, with a "weapon" per fighter so spears, bows and armour can be added later. All damage goes through `hurt()` and deaths through `killVillager` (or a shared death function), with a cause such as 'a raider'.
+3. **Villagers fight back.** A **Draft** toggle on the villager panel / Villagers table (like RimWorld): drafted villagers stop working, can be ordered with right-click to move or attack, and fight when enemies come close. Undrafted villagers flee from enemies. Fits the existing order queue and Stop button.
+4. **Walls and doors matter.** Enemies path around walls and doors; if there is no way in, they attack the wall or door (walls get health). Door open/closed rules for each side.
+5. **Raid event** (first real use). Through `showEvent()`: a group arrives at the edge, goes for the stockpile, steals food and wood, then flees. Size depends on the place, era and village wealth. Lives in `calendar.js` with the other events.
+6. **Later: war, battle, invasion.** The same parts with different goals and sizes: *invasion* = a big group that wants to kill or capture; *battle* = two sides in the field (maybe allies); *war* = a longer chain of raids and battles tied to the era. Needs groups/factions, morale (flee when losing), and healing/wounds.
+
+Rules for the combat code: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (target stored as an `id`); raise `SAVE_VERSION` when the save format changes.
+
+Other ideas:
 
 **First: quality of life (small steps that make the game nicer to play)**
 - Villager panel with status, and camera pan/follow: done (step 10).
@@ -91,7 +103,7 @@ The next feature hasn't been picked yet. Ideas:
 - Seasons that matter: done (step 17). No berries regrow in winter.
 - Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
   - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras). It can lower health with `hurt(villager, amount, 'the plague')` (step 22).
-  - **Raid**: raiders steal part of the stockpile (later: defences).
+  - **Raid**: raiders steal part of the stockpile (later: defences). Needs the combat system first (see "Next feature" above).
   - **Era-specific events**, for example the Black Death in medieval England (1348).
 
 ## Rules for working on this game

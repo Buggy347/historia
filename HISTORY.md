@@ -360,3 +360,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The **Gather** button is now **Actions** (still G). The panel has two choices: **Gather (chop, harvest)**, as before, and **Clear bushes**: drag a box over berry bushes (orange outline) and an idle villager digs them up for good, leaving open ground where a wall can go. Any berries on the bush are carried to the stockpile. Saved with the game.
 - To test: press G, pick Clear bushes, drag over some bushes, and watch a villager clear them ("Clearing bush"). Then build a wall on that spot.
+
+**Planned: combat system** (not built yet)
+
+- The next feature is a combat system, planned in DESIGN.md ("Next feature"). Six small steps: hostile fighters, fighting rules, drafting villagers, walls and doors that matter, the raid event, then war/battle/invasion. It is built as reusable parts so those events come easily later.
