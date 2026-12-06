@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after step 52 (wounds and healing, on top of the combat system).*
+*Last updated: 6 December 2026, after step 54 (only France 1345 for now, and all events in one `EVENTS` table).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 52 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 54 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–52)
+## What's built (steps 1–54)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -52,13 +52,13 @@ These rules come from DESIGN.md and the user's feedback:
 13. **Number keys:** 1/2/3 select a villager and pan the camera to them.
 14. **Hover info:** a label next to the mouse and an outline on the tile under it.
 15. **Start screen:**
-    - **Places:** England, Egypt (sand, few trees) or Japan (dense forest).
-    - **Eras:** Ancient (500 BC), Medieval (1200 AD) or Early modern (1600 AD).
+    - **Places:** only France for now (step 53; England, Egypt and Japan were removed, they are in git history).
+    - **Eras:** only Medieval (1345 AD) for now (step 53).
 16. **Calendar:** 1 day = 1 min at 1×, 10 days per season, 4 seasons. BC years count down, and there's no year 0.
 17. **Winter:** no berries regrow.
 18. **Harvest event:**
     - **When:** on the first day of each summer, the year is rolled as good, normal or bad. The odds and messages depend on the place.
-    - **Berries per bush:** 8 in a good year, 5 in a normal year, 2 in a bad year (1 in Egypt).
+    - **Berries per bush:** 8 in a good year, 5 in a normal year, 2 in a bad year (`badBerries` per place in `EVENTS.harvest.byPlace`, step 54).
     - **Banner:** it shows the news and pauses the game.
 19. **Visible stockpile:** wood is now carried to the stockpile too. Stacks of up to 10 per tile are drawn as shapes (berries and logs) with numbers, and the counters have matching icons.
 20. **Dev tools panel (` key):** +1 day, next season, 10× speed, ±10 food or wood, set hunger, force a harvest, and regrow all bushes.
@@ -161,11 +161,16 @@ These rules come from DESIGN.md and the user's feedback:
 48. **Hit chance and damage range:** each weapon has `hitChance` and `damage: [min, max]`. `floatText` shows "miss" or "-7" over the target.
 49. **Group selection** (colony-scene.js): left-drag on empty ground (`startSelectBox` / `updateSelectBox` / `finishSelectBox`), Shift adds, Shift+click toggles one. `this.selection` is the list, `this.selected` its first villager. `orderSelection` gives right-click orders to all (moves spread out with `spreadTiles`; attacks go to the drafted ones). R drafts the group. Saved as `selectedIds` (older saves: `selectedId`).
 50. **Walls and doors in fights:** `TILES` entries have `health`, `breaksTo` and `villageOnly` (doors are closed to raiders). `findPathToAny` takes an optional walking rule; raiders use `canWalk(who, x, y)`. With no way in, `breakThrough(fighter, goals)` follows a path as if walls were open and hits the first wall or door (`attackTile`, `damageTile`). Damage is in `this.tileDamage` (`'x,y'` → `{ family, damage }`, so it resets if the tile changes), drawn as red bars (`drawTileDamage`), shown on hover, saved as `tileDamage`. `WALL_HEALTH` 120, `DOOR_HEALTH` 80.
-51. **The raid event** (calendar.js: `checkRaid`, `raidSize`, `startRaid`): a daily chance (`RAID.chancePerDay` × the place's `raids.chance`), never in the first year, winter or during a raid. Size from `RAID.baseSize` + stockpile wealth, × place `raids.size` × era `raidSize`. Raiders with `goal: 'raid'` go for the stockpile (`raidStep`), fight only villagers within `RAID.engageRange`, `steal` up to `RAID.carry`, then run off the nearest edge (`leaveStep`, `fleeing`); hurt below `RAID.fleeHealth` they run too. A killed raider's `loot` goes back to the stock. `this.raid = { killed, escaped, stolen }` feeds the "The raid is over" banner (`checkRaidOver`). Dev tools: Village > Raid.
+51. **The raid event** (calendar.js: `checkRaid`, `raidSize`, `startRaid`): a daily chance (now `EVENTS.raid.chancePerDay` × its `byPlace` `chance`, see step 54), never in the first year, winter or during a raid. Size from `RAID.baseSize` + stockpile wealth, × the place's `size` (`EVENTS.raid.byPlace`) × era `raidSize`. Raiders with `goal: 'raid'` go for the stockpile (`raidStep`), fight only villagers within `RAID.engageRange`, `steal` up to `RAID.carry`, then run off the nearest edge (`leaveStep`, `fleeing`); hurt below `RAID.fleeHealth` they run too. A killed raider's `loot` goes back to the stock. `this.raid = { killed, escaped, stolen }` feeds the "The raid is over" banner (`checkRaidOver`). Dev tools: Village > Raid.
 
 52. **Wounds and healing** (villagers.js: `wound`, `updateWound`, `findTendWork`; `WOUND` table in settings.js): in `attack()`, a landed hit of at least `WOUND.minDamage` on a villager may set `bleeding` (50%). Bleeding drains health (`bleedLossTime`), stops healing, and clots by itself after `clotTime`; shown as a dark red outline and in hover text. `tend` is an ordinary job (`JOBS.tend`, with `patient: true`; job has a `patientId`) found by `findTendWork`, first entry in `WORK`: another idle villager walks next to the patient and, after `tendTime`, stops the bleeding, heals `tendHeal` and sets `bandaged` (heals at `bandagedRecoverTime` until full). `updateWound` replaced the old heal-when-not-starving code in `update()`. Saved per villager (`bleeding`, `bleedTime`, `bandaged`, job `patientId`); older saves still load, so `SAVE_VERSION` is unchanged. Nobody tends themselves.
 
-Other events (plague, era-specific events) are **on hold**. The user wants more basic colony features first.
+**One place and one events table (steps 53–54):**
+
+53. **Only France, 1345:** `PLACES` has only `france`, `ERAS` only `medieval` (1345). `DEFAULT_PLACE` / `DEFAULT_ERA` (first key of each table) replace all hard-coded England/Medieval fallbacks (start screen, colony, UI, calendar, save). A save from a removed place or era loads as the default (`create()` in colony-scene.js checks the key). The start screen keeps its button rows, one button each, so adding a place or era back is one table entry.
+54. **The `EVENTS` table** (settings.js) and `checkEvents()` (calendar.js, called from `nextDay()`, replacing the hard-coded harvest, newcomer and raid checks). Each entry: `run` (the colony method, gets the key) and optional conditions, all must fit: `places`, `fromYear`/`toYear`, `seasons` + `day` (yearly), `date` (one-off), `notFirstYear`, `chancePerDay` (× `byPlace` `chance`), `once` (keys kept in `this.eventsDone`, saved; older saves: empty). `eventCanHappen(key)` checks them (chance rolled last); `eventPlace(key)` returns the event's `byPlace` entry for this place. Harvest odds/texts and raid chance/size/who moved from `PLACES` into `EVENTS.harvest` / `EVENTS.raid`; `RAID.chancePerDay` moved to `EVENTS.raid.chancePerDay`. Current events: `harvest` (`rollHarvest`, Summer day 1), `newcomer` (`checkNewcomer`, day 1 of spring/summer/autumn), `raid` (`checkRaid`, not winter, not first year). A new place needs its own `byPlace` entry in `harvest` (or the harvest would crash there).
+
+The user wants to add more events and a research tree (knowledge, see DESIGN.md) soon, on top of the `EVENTS` table.
 
 ## Ideas for next (the user hasn't picked yet)
 
@@ -176,7 +181,7 @@ Other events (plague, era-specific events) are **on hold**. The user wants more 
 - (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
 - Huts and rooms (doors and beds are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
-- Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
+- **Next likely:** more events on the `EVENTS` table, for example the Black Death in France (1348: a `date` + `once` entry and a `startPlague` method using `hurt(villager, amount, 'the plague')`), and the research tree.
 
 ## How the code is organized (`js/` folder)
 
@@ -184,14 +189,14 @@ Other events (plague, era-specific events) are **on hold**. The user wants more 
 
   | File | Owns |
   |---|---|
-  | `settings.js` | constants, `PLACES`, `ERAS`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
+  | `settings.js` | constants, `PLACES`, `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EVENTS`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
   | `start-scene.js` | `StartScene` |
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
   | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
-  | `calendar.js` | `nextDay`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
+  | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
@@ -200,10 +205,10 @@ Other events (plague, era-specific events) are **on hold**. The user wants more 
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
 - **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
-  - `PLACES` (land, colors, tree and bush chances, harvest odds and texts) and `ERAS` (`startYear`, negative for BC).
+  - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
   - `JOBS` (chop, harvest, build: the target tile, duration, and panel texts).
   - Helpers: `foodColor()`, `drawItemIcon()`, `formatYear()`, `nextYear()`.
 - **Three scenes:**
@@ -238,7 +243,7 @@ Other events (plague, era-specific events) are **on hold**. The user wants more 
     - `this.gameOver` keeps the speed at 0.
 - **Time:**
   - **Speed:** `setSpeed()` sets `this.time.timeScale` and `this.tweens.timeScale` (0 means paused). Hunger and the calendar use `delta * this.speed`.
-  - **Calendar:** `nextDay()` rolls the harvest on Summer day 1.
+  - **Calendar:** `nextDay()` calls `checkEvents()`, which runs every `EVENTS` entry that fits the day.
   - **Regrowth:** `regrowLater()` retries after another wait if it lands in winter.
 - **Save and load:**
   - **Storage:** `writeSaveText`, `readSaveText` and `hasSave` are the only code touching `localStorage`, so they can be swapped for real file I/O in an .exe. `readSaveData()` parses the save and checks `SAVE_VERSION`.
