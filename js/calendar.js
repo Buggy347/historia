@@ -20,6 +20,17 @@ Object.assign(ColonyScene.prototype, {
     }
     this.registry.set('date', this.dateText());   // the UI shows it
 
+    // The old may die of old age; two villagers may become a couple (see family.js).
+    if (!this.gameOver) {
+      this.checkAges();
+    }
+    if (!this.gameOver) {
+      this.checkCouples();
+    }
+    if (!this.gameOver) {
+      this.checkBirths();   // children on the way, and being born
+    }
+
     // A new day: whatever events fit today happen (see EVENTS).
     this.checkEvents();
   },

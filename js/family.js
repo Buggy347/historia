@@ -1,0 +1,370 @@
+// family.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Ages and families: birth dates, how old someone is, dying of old age
+//  (AGE in settings.js), couples, children being born and growing up
+//  (FAMILY). Methods of the colony scene.
+
+// ----- DATES AS DAY NUMBERS -----
+// A date { year, season, day } as one number of days, so two dates can be
+// subtracted. There was no year 0 (1 BC was followed by 1 AD), so years are
+// counted from 1 AD = 0, 1 BC = -1.
+function dateNumber(date) {
+  const yearIndex = date.year > 0 ? date.year - 1 : date.year;
+  return yearIndex * DAYS_PER_YEAR + date.season * DAYS_PER_SEASON + (date.day - 1);
+}
+
+// And back: a day number to { year, season, day }.
+function dateFromNumber(number) {
+  const yearIndex = Math.floor(number / DAYS_PER_YEAR);
+  const rest = number - yearIndex * DAYS_PER_YEAR;
+  return {
+    year: yearIndex >= 0 ? yearIndex + 1 : yearIndex,
+    season: Math.floor(rest / DAYS_PER_SEASON),
+    day: (rest % DAYS_PER_SEASON) + 1,
+  };
+}
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- AGE -----
+
+  // Today as a day number (see dateNumber).
+  todayNumber() {
+    return dateNumber(this.calendar);
+  },
+
+  // A birth date "days" days before today.
+  bornDaysAgo(days) {
+    return dateFromNumber(this.todayNumber() - days);
+  },
+
+  // A birth date for someone "age" years old today: a random day within
+  // that year of their life, so not everyone has a birthday together.
+  birthDateForAge(age) {
+    return this.bornDaysAgo(age * DAYS_PER_YEAR + Phaser.Math.Between(0, DAYS_PER_YEAR - 1));
+  },
+
+  // How old they are, in whole years.
+  ageOf(villager) {
+    return Math.max(0, Math.floor((this.todayNumber() - dateNumber(villager.born)) / DAYS_PER_YEAR));
+  },
+
+  // Not grown up yet (see AGE.adult): no work, no fighting.
+  isChild(villager) {
+    return this.ageOf(villager) < AGE.adult;
+  },
+
+  // Too young for a bed of their own (see FAMILY.cradleAge).
+  isLittleChild(villager) {
+    return this.ageOf(villager) < FAMILY.cradleAge;
+  },
+
+  // How big their body is drawn: small as a baby, full size when grown up.
+  bodyScale(villager) {
+    const grown = Math.min(1, this.ageOf(villager) / AGE.adult);
+    return FAMILY.smallestBody + (1 - FAMILY.smallestBody) * grown;
+  },
+
+  // The bed they sleep in: their own, or (a little child) a parent's.
+  sleepBedOf(villager) {
+    if (villager.bed || !this.isLittleChild(villager)) {
+      return villager.bed;
+    }
+    for (const id of villager.parentIds) {
+      const parent = this.villagers.find((v) => v.id === id);
+      if (parent && parent.bed) {
+        return parent.bed;
+      }
+    }
+    return null;
+  },
+
+  // 'f' or 'm' for a villager from a save that has none: from the name
+  // lists if the name is there, otherwise at random.
+  guessSex(name) {
+    const starting = VILLAGERS.find((v) => v.name === name);
+    if (starting) return starting.sex;
+    for (const place of Object.values(PLACES)) {
+      if (place.names.female.includes(name)) return 'f';
+      if (place.names.male.includes(name)) return 'm';
+    }
+    return Math.random() < 0.5 ? 'f' : 'm';
+  },
+
+  // A name for a new woman ('f') or man ('m') from the place's names (see
+  // PLACES) that no living villager has yet. If all are taken: a name with
+  // a number, like "Jehan 2".
+  freeName(sex) {
+    const used = this.villagers.map((v) => v.name);
+    const names = this.place.names[sex === 'f' ? 'female' : 'male'];
+    const free = names.find((n) => !used.includes(n));
+    if (free) {
+      return free;
+    }
+    const base = Phaser.Utils.Array.GetRandom(names);
+    let number = 2;
+    while (used.includes(base + ' ' + number)) {
+      number += 1;
+    }
+    return base + ' ' + number;
+  },
+
+  // ----- GROWING UP AND OLD AGE -----
+  // Once a day (see nextDay): children grow (their body, and at AGE.adult a
+  // banner); everyone past AGE.oldAt may die of old age. The chance grows
+  // with every year (see AGE). Death goes through hurt(), like any other
+  // death: the news, mourning, the free bed.
+  checkAges() {
+    for (const villager of [...this.villagers]) {
+      const age = this.ageOf(villager);
+      villager.circle.setScale(this.bodyScale(villager));
+      const child = this.isChild(villager);
+      if (villager.wasChild && !child) {
+        this.showEvent(villager.name + ' has grown up',
+          villager.name + ' is ' + age + ' now, and from today works like everyone else.');
+      }
+      villager.wasChild = child;
+      if (age < AGE.oldAt) {
+        continue;
+      }
+      const perYear = AGE.oldDeathPerYear + (age - AGE.oldAt) * AGE.oldDeathRise;
+      if (Math.random() < perYear / DAYS_PER_YEAR) {
+        this.hurt(villager, villager.health, 'old age');
+      }
+    }
+    this.refreshHomes();   // a child old enough for their own bed takes a free one
+  },
+
+  // ----- COUPLES -----
+  // villager.partnerId: the id of their partner, or null (saved). The partner
+  // may have died or left: partnerOf then gives null, so they count as single.
+
+  // Their partner (a living villager), or null.
+  partnerOf(villager) {
+    if (villager.partnerId == null) {
+      return null;
+    }
+    return this.villagers.find((v) => v.id === villager.partnerId) || null;
+  },
+
+  // Could these two become a couple? Both single and old enough, a woman
+  // and a man, not too far apart in age, and neither unhappy (see FAMILY).
+  canPair(a, b) {
+    const ageA = this.ageOf(a);
+    const ageB = this.ageOf(b);
+    return a.sex !== b.sex && !this.partnerOf(a) && !this.partnerOf(b) &&
+      ageA >= FAMILY.coupleMinAge && ageB >= FAMILY.coupleMinAge &&
+      Math.abs(ageA - ageB) <= FAMILY.coupleMaxGap &&
+      this.moodLevel(a) !== 'unhappy' && this.moodLevel(b) !== 'unhappy';
+  },
+
+  // Once a day (see nextDay): with a small chance (FAMILY), two villagers
+  // who could pair up become a couple.
+  checkCouples() {
+    const pairs = [];
+    for (const a of this.villagers) {
+      for (const b of this.villagers) {
+        if (a.sex === 'f' && this.canPair(a, b)) {
+          pairs.push([a, b]);
+        }
+      }
+    }
+    if (pairs.length > 0 && Math.random() < FAMILY.coupleChancePerDay) {
+      const [a, b] = Phaser.Utils.Array.GetRandom(pairs);
+      this.makeCouple(a, b);
+    }
+  },
+
+  // These two are now a couple: they're glad (a memory), they move in
+  // together if there's a free bed in one of their rooms, and a banner tells
+  // the player.
+  makeCouple(a, b) {
+    a.partnerId = b.id;
+    b.partnerId = a.id;
+    this.addMemory(a, 'newCouple', b.name);
+    this.addMemory(b, 'newCouple', a.name);
+    const together = this.moveInTogether(a, b);
+    const home = together
+      ? 'They now share a home.'
+      : 'They have no home together yet: put two beds in one room, then right-click a bed to give it.';
+    this.showEvent(a.name + ' and ' + b.name + ' are a couple',
+      a.name + ' and ' + b.name + ' have fallen for each other.\n\n' + home);
+  },
+
+  // Put a couple's beds in one room: one of them takes a free bed in the
+  // other's home. Returns true if they live together (now or already).
+  moveInTogether(a, b) {
+    const homeA = this.homeOf(a);
+    const homeB = this.homeOf(b);
+    if (homeA && homeA === homeB) {
+      return true;
+    }
+    for (const [mover, home] of [[a, homeB], [b, homeA]]) {
+      const bed = home ? this.freeBedsIn(home)[0] : null;
+      if (bed) {
+        this.assignBed(mover, bed.x, bed.y);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The beds in this room that nobody owns: [{ x, y }, ...].
+  freeBedsIn(room) {
+    const beds = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        if (this.roomOf(x, y) === room && this.isBedAt(x, y) && !this.bedOwner(x, y)) {
+          beds.push({ x: x, y: y });
+        }
+      }
+    }
+    return beds;
+  },
+
+  // ----- CHILDREN -----
+  // villager.pregnant: { fatherId, daysLeft } while expecting, or null.
+  // villager.parentIds / parentNames: who their parents are (the names too,
+  // so they're still known after the parents have died). All saved.
+
+  // Once a day (see nextDay): expecting mothers get a day closer (and give
+  // birth on the last day); couples may start expecting a child.
+  checkBirths() {
+    for (const mother of [...this.villagers]) {
+      if (mother.pregnant) {
+        mother.pregnant.daysLeft -= 1;
+        if (mother.pregnant.daysLeft <= 0) {
+          this.giveBirth(mother);
+        }
+      }
+    }
+    for (const mother of this.villagers) {
+      if (this.canExpect(mother) && Math.random() < FAMILY.pregnancyChancePerDay) {
+        this.startPregnancy(mother);
+      }
+    }
+  },
+
+  // Room for one more in the village? Children on the way count too.
+  villageHasRoom() {
+    const expected = this.villagers.filter((v) => v.pregnant).length;
+    return this.villagers.length + expected < MAX_VILLAGERS;
+  },
+
+  // Could she start expecting a child? A woman of the right age (FAMILY),
+  // living with her partner, with room in the village and food to spare
+  // (the same rule as newcomers: NEWCOMER_FOOD_PER_VILLAGER each).
+  canExpect(v) {
+    const age = this.ageOf(v);
+    const enoughFood = this.stock.berries >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    return v.sex === 'f' && !v.pregnant && age >= FAMILY.motherMinAge && age <= FAMILY.motherMaxAge &&
+      this.moodWithPartner(v) && this.villageHasRoom() && enoughFood;
+  },
+
+  // She's expecting: a short note (no banner, the game carries on).
+  startPregnancy(mother) {
+    mother.pregnant = { fatherId: mother.partnerId, daysLeft: FAMILY.pregnancyDays };
+    this.scene.get('UI').showNote(mother.name + ' is expecting a child (in ' + FAMILY.pregnancyDays + ' days)');
+  },
+
+  // The child is born: a new villager (made like any other, see
+  // makeVillager) on the mother's tile, 0 years old, a mix of the parents'
+  // colors. The parents are glad (a memory), and a banner tells the player.
+  giveBirth(mother) {
+    const father = this.villagers.find((v) => v.id === mother.pregnant.fatherId) || null;
+    mother.pregnant = null;
+    const parents = father ? [mother, father] : [mother];
+    const sex = Math.random() < 0.5 ? 'f' : 'm';
+    const name = this.freeName(sex);
+    const child = this.makeVillager({
+      id: this.nextVillagerId++, name: name, color: this.childColor(mother, father),
+      tileX: mother.tileX, tileY: mother.tileY, food: 100, health: 100,
+      sex: sex, born: dateFromNumber(this.todayNumber()),
+      parentIds: parents.map((p) => p.id), parentNames: parents.map((p) => p.name),
+    });
+    this.villagers.push(child);
+    this.scene.get('UI').rebuildVillagerPanel();
+    for (const parent of parents) {
+      this.addMemory(parent, 'newChild', name);
+    }
+    this.nextAction(child);   // start their own loop, like a newcomer
+    const who = parents.map((p) => p.name).join(' and ');
+    this.showEvent('A child is born',
+      who + (father ? ' have' : ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.\n\n' +
+      'Children don\'t work or fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
+      ', and grow up at ' + AGE.adult + '.');
+  },
+
+  // A child's color: halfway between the parents' (a little to one side or
+  // the other, so brothers and sisters differ). With no father: the
+  // mother's, a bit lighter.
+  childColor(mother, father) {
+    const C = Phaser.Display.Color;
+    const other = father ? father.color : 0xffffff;
+    const mix = C.Interpolate.ColorWithColor(C.ValueToColor(mother.color), C.ValueToColor(other),
+      100, father ? Phaser.Math.Between(35, 65) : 30);
+    return C.GetColor(Math.round(mix.r), Math.round(mix.g), Math.round(mix.b));
+  },
+
+  // Dev tools: the selected women start expecting (no chance, food or
+  // home needed). Returns a note if nobody could.
+  devExpecting() {
+    const women = this.selection.filter((v) => v.sex === 'f' && !v.pregnant && !this.isChild(v));
+    if (women.length === 0) {
+      return 'Select a grown-up woman who is not expecting yet';
+    }
+    for (const woman of women) {
+      if (!this.villageHasRoom()) {
+        return 'The village is full (' + MAX_VILLAGERS + ' villagers, children on the way count)';
+      }
+      this.startPregnancy(woman);
+    }
+    return null;
+  },
+
+  // Dev tools: the selected women who are expecting give birth now.
+  devGiveBirth() {
+    const mothers = this.selection.filter((v) => v.pregnant);
+    if (mothers.length === 0) {
+      return 'Select a woman who is expecting';
+    }
+    for (const mother of mothers) {
+      this.giveBirth(mother);
+    }
+    return null;
+  },
+
+  // Dev tools: the two selected villagers become a couple (any earlier
+  // partners are single again). Returns a note if it can't be done.
+  devMakeCouple() {
+    if (this.selection.length !== 2) {
+      return 'Select two villagers first (drag a box, or Shift-click)';
+    }
+    const [a, b] = this.selection;
+    if (a.sex === b.sex) {
+      return 'A couple is a woman and a man';
+    }
+    for (const v of [a, b]) {
+      const old = this.partnerOf(v);
+      if (old) old.partnerId = null;
+      v.partnerId = null;
+    }
+    this.makeCouple(a, b);
+    return null;
+  },
+
+  // Dev tools: the selected villagers (or everyone) are single again.
+  devSplitCouples() {
+    for (const v of this.devTargets()) {
+      const old = this.partnerOf(v);
+      if (old) old.partnerId = null;
+      v.partnerId = null;
+    }
+  },
+
+  // Dev tools: make the selected villagers (or everyone) older.
+  devAge(years) {
+    for (const villager of this.devTargets()) {
+      villager.born = dateFromNumber(dateNumber(villager.born) - years * DAYS_PER_YEAR);
+    }
+  },
+});

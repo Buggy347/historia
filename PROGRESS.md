@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after steps 59–61 (the research tree).*
+*Last updated: 6 December 2026, after steps 62–69 (houses, rooms and families).*
 
 ## What this project is
 
@@ -8,11 +8,11 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 61 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 69 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 18 files (about 7,300 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 23 files (about 8,600 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–61)
+## What's built (steps 1–69)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -186,6 +186,17 @@ These rules come from DESIGN.md and the user's feedback:
 60. **The research table:** `TILES` `researchTable` (letter `q`, not walkable), `researchTablePlan` (`u`, 15 wood, `RESEARCH_TABLE_COST`), `researchTableRemove` (`n`, refund 7). `JOBS` `buildResearchTable`, `deconstructResearchTable`, and `research` (`research: true`, `RESEARCH.sessionTime` 5 s). `WORK` ends with Research: `findResearchWork` (only with a project) sends an idle villager to the closest free table (`researchTables()` scans the map for `JOBS.research.tile`); `finishJob` has a `research` branch (before the tile branch, no redraw) that calls `addResearch(RESEARCH.pointsPerSession)`. Short sessions mean they decide again after each one (eat, other work first). One villager per table. New shared helper `takeClosestJob(villager, targets)` in villagers.js, also used by `findDeconstructWork` and `findGatherWork`. The tree's header shows the table count (orange if none).
 61. **Unlocks:** the lock is written on the thing: `tech` on a `build` in `TILES` (door, bed: `carpentry`) and on an `ACTIONS` entry (plant: `forestry`). `isUnlocked(tech)`, `techUnlocks(key)` (names, for the hover strip "Unlocks: Door, Bed." and the banner "You can now use: ..."), `lockedNote(tech)`. `setBuildChoice` / `setActionChoice` refuse a locked choice with a note (so do number keys); `researchChanged` moves a now-locked choice back to the first free one. `highlightChoice(buttons, picked, isLocked)` greys locked buttons; the Build and Actions panels also listen to `known`. Plans and marks already placed still get done.
 
+**Houses, rooms and families (steps 62–69;** in HISTORY.md as "Houses step 1" to "6c"). Decided with the user: houses are **rooms made from walls** (RimWorld style), ages are **real** (calendar years), houses first, then families. All optional save fields with fallbacks; `SAVE_VERSION` still 1.
+
+62. **Rooms** (new `js/rooms.js`): `findRooms()` flood-fills the map inside `drawMap()` (runs on every map change): tiles with `encloses` in `TILES` (walls, doors and their plans/marks) close areas; a group touching the edge or bigger than `ROOM.maxSize` (60) is outdoors. `this.roomAt` (index per tile, -1 outdoors), `this.rooms = [{ size, beds, warmth }]`. `roomOf(x, y)`, `roomText` (hover, also on stockpile tiles). Room floors get a wooden tint.
+63. **Homes:** `villager.bed = {x, y}` (saved). `updateHomes()` frees vanished beds and gives bedless villagers a free bed (partner's room first, then rooms, then closest; little children skip); `refreshHomes()` also redraws. `assignBed` (right-click a bed with one villager selected, in `orderSelection`). `homeOf`, `roomOwners`, `bedOwner`, `bedText`, owner dots (`drawBedOwners`). Info section Home.
+64. **Night and sleep** (new `js/sleep.js`, `NIGHT`, `SLEEP`): night = last 30% of the day, UI `nightShade`. `villager.rest` (saved). `wantsSleep` / `goSleep` (to `sleepBedOf(v)`, else the ground) / `startSleeping` (500 ms `waitTimer` re-check, so orders and threats wake them; `wasAsleep` hysteresis set at the top of `nextAction`). Exhausted = slower walking and work. Closed eyes. Dev: Time > Dusk / Morning; Village > Rest.
+65. **Winter cold** (new `js/warmth.js`, `COLD`, `PLACES.temperature` per season, `insulation` in `TILES`): `outdoorTemperature`, `temperatureAt` (rooms add their walls' average insulation), `villager.warmth` (saved), `wantsWarmth` / `goWarmUp` (closest warm room tile, home first) / `startWarming`; at 0 `hurt(..., 'the cold')`. Light-blue outline; "Outdoors: X °C" top-left. Dev: Village > Warmth.
+66. **Mood** (new `js/mood.js`, `MOOD`, `MOOD_CAUSES`): mood 0–100 drifts toward 50 + causes. A cause is a `check` method (own room, shared, spacious, cramped, no bed, hungry, tired, cold, sick, hurt, with/apart from partner...) or a memory with `lasts` (`addMemory(v, key, about)`: slept in bed/on ground, mourning, new couple, lost partner, new child). Happy (70+) works 15% faster, unhappy (<30) 25% slower (`moodWorkFactor` in `startJob`). Saved `mood`, `memories`. Info section Mood.
+67. **Ages and old age** (new `js/family.js`, `AGE`, `DAYS_PER_YEAR`): `villager.sex` ('f'/'m') and `born` ({year, season, day}), both saved. `dateNumber` / `dateFromNumber` (no year 0), `ageOf`, `birthDateForAge`. `PLACES.names` is now `{ female, male }`; `freeName(sex)`. Daily `checkAges()` (from `nextDay`): growing up, old-age death from 60 via `hurt(..., 'old age')`. The calendar is now made before the villagers in `create()`. A **10×** speed button. Info section About. Dev: Time > Older +10/+40 years. The dev panel is now 576 px wide with two columns per tab (`{ column: true }` rows; rows that overflow move right).
+68. **Couples** (`FAMILY`): `partnerId` (saved), `partnerOf`, `canPair` (woman + man, 16+, ≤15 years apart, not unhappy), daily `checkCouples` (5%), `makeCouple` (banner, memory), `moveInTogether` (`freeBedsIn(room)`). A couple's room counts as their own room. A partner's death gives `lostPartner` instead of mourning. Dev: Village > Couple (Pair the 2 selected, Split up).
+69. **Children:** daily `checkBirths`: `canExpect` (16–45, lives with partner, `villageHasRoom` with `MAX_VILLAGERS` now 12 and pregnancies counted, newcomer food rule), 4%/day → `pregnant = { fatherId, daysLeft: 30 }` (a note); `giveBirth` makes a villager with `makeVillager` (born today, `parentIds`/`parentNames` saved, `childColor` mix), banner, `newChild` memory. `isChild` (<14): no `findWork`, no drafting, only walk orders; `bodyScale` shrinks the circle and eyes; under `FAMILY.cradleAge` (6) they sleep in a parent's bed (`sleepBedOf`) and miss no bed. Growing up gives a banner (`wasChild`, not saved). The info window moves left of the villager list when it wouldn't fit below. Dev: Village > Child (Expecting, Give birth now).
+
 ## Ideas for next (the user hasn't picked yet)
 
 - **Combat step 6 (later):** war, battle and invasion with the same parts (groups/factions, morale; wounds and healing are done, step 52). See DESIGN.md.
@@ -193,14 +204,14 @@ These rules come from DESIGN.md and the user's feedback:
 - More kinds of berries (the item rename prepared for this), and per-villager work priorities on top of `WORK`.
 - Goals or milestones are **on hold**: the user wants more basic features first.
 - (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
-- Huts and rooms (doors and beds are done).
-- Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
+- **Families, later:** family names carried on, inheritance, children learning (knowledge in heads), a faster "years pass" mode, very unhappy villagers leaving, a hearth that burns wood, stone walls (Masonry) that keep more warmth, furniture for mood.
+- Farming. Later: a real save file for the .exe, and more save slots. Later: a real save file for the .exe, and more save slots.
 - **Research, later** (also in DESIGN.md): knowledge in villagers' heads and in books (change `knows()`), scrolling the tree, cheaper techs past their `knownFrom`, a research queue, villager skill, real effects for the "coming later" techs (masonry → stone walls, plate armour, quarantine → slower plague, printing → books).
 - **Next likely:** more events on the `EVENTS` table (each a `date` or chance entry), more diseases, tending the sick, sick villagers resting in beds.
 
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 18 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 23 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
@@ -208,9 +219,14 @@ These rules come from DESIGN.md and the user's feedback:
   | `start-scene.js` | `StartScene` |
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
+  | `rooms.js` | rooms (`findRooms`, `roomOf`) and homes (`villager.bed`, `homeOf`, `assignBed`, `updateHomes`) |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
   | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
   | `sickness.js` | `DISEASES` in action: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`, `startOutbreak` |
+  | `sleep.js` | day and night, rest, `wantsSleep`, `goSleep`, `startSleeping` |
+  | `warmth.js` | temperatures, warmth, `goWarmUp` |
+  | `mood.js` | mood, `MOOD_CAUSES` checks, `addMemory`, `moodWorkFactor` |
+  | `family.js` | dates as day numbers, `ageOf`, old age, couples, pregnancy and birth, children |
   | `research.js` | `TECHS` in action: `knows`, `techLock`, `techState`, `setResearch`, `addResearch`, `completeResearch`, `findResearchWork`, `isUnlocked`, `techUnlocks` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
   | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
@@ -223,8 +239,8 @@ These rules come from DESIGN.md and the user's feedback:
   | `research-window.js` | the research tree panel (T), UIScene methods: `makeResearchPanel`, `refreshResearchPanel`, `clickTech`, `showTechDetails` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
-- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js`, `villager-info.js` and `research-window.js` add UIScene methods). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **ColonyScene spans several files:** `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js`, `villager-info.js` and `research-window.js` add UIScene methods). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), `ROOM`, `NIGHT`, `SLEEP`, `COLD`, `MOOD`, `MOOD_CAUSES`, `AGE`, `FAMILY`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
@@ -287,6 +303,7 @@ These rules come from DESIGN.md and the user's feedback:
   - A `<pre>` overlay can print values.
   - **Offline check:** add `--proxy-server="http://127.0.0.1:9"` to the Edge command. That blocks all web requests, while `file://` pages still load.
   - Mouse clicks and key presses can't be simulated this way, so the user tests input.
+  - **Simpler (used for the dev panel, step 67):** a copy of `index.html` in the scratchpad with absolute `file:///` script paths, a `hook.js` before Phaser that wraps `Phaser.Game` to set `window.game`, and a `drive.js` that polls until the scenes exist, then sets things up. Screenshot with headless Chrome: `chrome --headless=new --allow-file-access-from-files --window-size=800,576 --virtual-time-budget=10000 --screenshot=...`.
 - **Windows notes:**
   - The shell is PowerShell 5.1. Don't put double quotes inside a here-string commit message, because they break the arguments.
   - Read the `.js` files as UTF-8, because they contain "×" and "·".

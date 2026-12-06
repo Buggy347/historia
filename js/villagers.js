@@ -116,6 +116,17 @@ Object.assign(ColonyScene.prototype, {
     // Take them off the list of villagers, and redo the panel without them.
     this.villagers.splice(this.villagers.indexOf(villager), 1);
     this.scene.get('UI').rebuildVillagerPanel();
+    // Everyone mourns them (see mood.js); their partner takes it hardest,
+    // and is single again (see family.js).
+    for (const other of this.villagers) {
+      if (other.partnerId === villager.id) {
+        this.addMemory(other, 'lostPartner', villager.name);
+        other.partnerId = null;
+      } else {
+        this.addMemory(other, 'mourning', villager.name);
+      }
+    }
+    this.drawMap();   // their bed is free now: no owner dot, someone else may take it
 
     // The news. If that was the last villager, the game is over.
     const message = villager.name + ' has died of ' + cause + '.';
@@ -156,6 +167,7 @@ Object.assign(ColonyScene.prototype, {
       return this.makeVillager({
         id: this.nextVillagerId++,   // a number that's theirs for good
         name: info.name, color: info.color, tileX: x, tileY: y,
+        sex: info.sex, born: this.birthDateForAge(info.age),   // see family.js
         // Everyone starts a bit differently full (60 to 100), so they don't
         // all get hungry together.
         food: Phaser.Math.Between(60, 100), health: 100,
@@ -174,18 +186,20 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // A traveler asks to join: a banner with "Welcome" and "Turn away". Their
-  // name fits the place, and their color is one nobody has yet.
+  // A traveler asks to join: a banner with "Welcome" and "Turn away". A
+  // woman or a man, with a name that fits the place (one nobody has yet),
+  // a color nobody has yet, and a grown-up age (see AGE).
   offerNewcomer() {
-    const usedNames = this.villagers.map((v) => v.name);
     const usedColors = this.villagers.map((v) => v.color);
-    const name = this.place.names.find((n) => !usedNames.includes(n)) ||
-      'Newcomer ' + this.nextVillagerId;
+    const sex = Math.random() < 0.5 ? 'f' : 'm';
+    const name = this.freeName(sex);
     const color = NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0];
+    const age = Phaser.Math.Between(AGE.startMin, AGE.startMax);
     this.showEvent(name + ' asks to join',
-      'A traveler has heard that your village has food to spare, and asks to live with you.\n\n' +
+      'A traveler has heard that your village has food to spare, and asks to live with you. ' +
+      (sex === 'f' ? 'She' : 'He') + ' is ' + age + ' years old.\n\n' +
       'One more pair of hands, and one more mouth to feed.', false, [
-        { label: 'Welcome', action: () => this.addNewcomer(name, color) },
+        { label: 'Welcome', action: () => this.addNewcomer(name, color, sex, age) },
         { label: 'Turn away', action: () => {} },   // they go on their way
       ]);
   },
@@ -193,7 +207,7 @@ Object.assign(ColonyScene.prototype, {
   // The newcomer was welcomed: they appear at the edge of the map and walk
   // to the stockpile. Returns the new villager (or null if the village is
   // full, or there's no way in from any edge).
-  addNewcomer(name, color) {
+  addNewcomer(name, color, sex, age) {
     if (this.villagers.length >= MAX_VILLAGERS) {
       return null;
     }
@@ -210,9 +224,11 @@ Object.assign(ColonyScene.prototype, {
     const villager = this.makeVillager({
       id: this.nextVillagerId++, name: name, color: color,
       tileX: start.x, tileY: start.y, food: 80, health: 100,
+      sex: sex, born: age != null ? this.birthDateForAge(age) : null,
     });
     this.villagers.push(villager);
     this.scene.get('UI').rebuildVillagerPanel();
+    this.refreshHomes();   // a free bed, if there is one (see rooms.js)
 
     // Off they go, to the stockpile.
     villager.path = path;
@@ -272,6 +288,15 @@ Object.assign(ColonyScene.prototype, {
         id: s.id,          // their own number, used to point at them in a save
         name: info.name,
         color: info.color,
+        // 'f' or 'm', and their birth date { year, season, day } (see
+        // family.js). Older saves have neither: guessed from the name, and a
+        // random grown-up age.
+        sex: s.sex || this.guessSex(s.name),
+        born: s.born ? { ...s.born } : this.birthDateForAge(Phaser.Math.Between(AGE.startMin, AGE.startMax)),
+        partnerId: s.partnerId != null ? s.partnerId : null,   // their partner's id (see family.js)
+        pregnant: s.pregnant ? { ...s.pregnant } : null,       // { fatherId, daysLeft } while expecting
+        parentIds: s.parentIds ? [...s.parentIds] : [],         // their parents (ids and names; none
+        parentNames: s.parentNames ? [...s.parentNames] : [],   // for the first villagers and newcomers)
         task: 'Wandering', // what they're doing, shown in the villager panel
         tileX: x,          // which tile they're on (or stepping onto)
         tileY: y,
@@ -307,6 +332,14 @@ Object.assign(ColonyScene.prototype, {
         buildTarget: s.buildTarget || null, // the wall blueprint {x, y} they're building
         hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
         orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
+        bed: s.bed ? { x: s.bed.x, y: s.bed.y } : null,   // their own bed {x, y}, or null (see rooms.js)
+        rest: s.rest != null ? s.rest : 100,   // 100 = wide awake, 0 = exhausted (see sleep.js; older saves: 100)
+        sleeping: null,      // 'bed' or 'ground' while asleep (not saved: they decide again on load)
+        warmth: s.warmth != null ? s.warmth : 100,   // 100 = warm, 0 = freezing (see warmth.js; older saves: 100)
+        warming: false,      // true while warming up (not saved)
+        mood: s.mood != null ? s.mood : MOOD.base,   // 0 miserable .. 100 very happy (see mood.js)
+        // Things that happened and still affect mood: [{ key, timeLeft, about }]
+        memories: (s.memories || []).map((m) => ({ ...m })),
         held: s.held || false,              // true while stopped with the Stop button
         drafted: s.drafted || false,        // true while drafted to fight (see combat.js)
         attackTargetId: s.attackTargetId != null ? s.attackTargetId : null,  // the id of the enemy they were sent after
@@ -334,6 +367,11 @@ Object.assign(ColonyScene.prototype, {
         marker.setPosition(this.tileCenter(markerTile.x), this.tileCenter(markerTile.y));
         marker.setVisible(true);
       }
+
+      // Children are smaller (see bodyScale in family.js). wasChild tells
+      // checkAges when they grow up.
+      circle.setScale(this.bodyScale(villager));
+      villager.wasChild = this.isChild(villager);
 
       // Make the circle clickable. LEFT-click selects this villager.
       circle.setInteractive({ useHandCursor: true });
@@ -365,6 +403,12 @@ Object.assign(ColonyScene.prototype, {
     if (villager.dead) {
       return;   // (just in case a timer was already on its way)
     }
+    // Asleep until now? They wake up to decide, and may go straight back to
+    // sleep (see wantsSleep in sleep.js).
+    villager.wasAsleep = !!villager.sleeping;
+    villager.sleeping = null;
+    villager.wasWarming = villager.warming;   // the same for warming up (see warmth.js)
+    villager.warming = false;
     if (this.shouldFlee(villager)) {
       // 0. An enemy is close (and they're not drafted): run away (see combat.js).
       this.flee(villager);
@@ -414,9 +458,14 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
-    } else if (this.findWork(villager)) {
+    } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
+      // 6b. Cold: on the way to somewhere warm, or warming up (see warmth.js).
+    } else if (this.wantsSleep(villager)) {
+      // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
+      this.goSleep(villager);
+    } else if (!this.isChild(villager) && this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
-      // the villager is on the way to it.
+      // the villager is on the way to it. (Children don't work, see family.js.)
     } else {
       // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
@@ -847,18 +896,29 @@ Object.assign(ColonyScene.prototype, {
   drawEyes(villager) {
     const g = villager.eyes;
     const f = villager.facing;
-    const cx = villager.circle.x + f.dx * 4;   // the eyes sit toward the facing side...
-    const cy = villager.circle.y + f.dy * 4;
-    const sideX = -f.dy * 3.5;                 // ...side by side, across that direction
-    const sideY = f.dx * 3.5;
+    const s = villager.circle.scaleX;              // smaller for children (see bodyScale)
+    const cx = villager.circle.x + f.dx * 4 * s;   // the eyes sit toward the facing side...
+    const cy = villager.circle.y + f.dy * 4 * s;
+    const sideX = -f.dy * 3.5 * s;                 // ...side by side, across that direction
+    const sideY = f.dx * 3.5 * s;
     g.clear();
+    if (villager.sleeping) {
+      // Asleep: closed eyes, two short dark lines.
+      g.lineStyle(1.5, 0x111111);
+      for (const side of [-1, 1]) {
+        const ex = cx + side * sideX;
+        const ey = cy + side * sideY;
+        g.lineBetween(ex - 2 * s, ey, ex + 2 * s, ey);
+      }
+      return;
+    }
     for (const side of [-1, 1]) {
       const ex = cx + side * sideX;
       const ey = cy + side * sideY;
       g.fillStyle(0xffffff);
-      g.fillCircle(ex, ey, 2.6);                         // the white of the eye
+      g.fillCircle(ex, ey, 2.6 * s);                             // the white of the eye
       g.fillStyle(0x111111);
-      g.fillCircle(ex + f.dx * 1.1, ey + f.dy * 1.1, 1.4);   // the pupil, looking ahead
+      g.fillCircle(ex + f.dx * 1.1 * s, ey + f.dy * 1.1 * s, 1.4 * s);   // the pupil, looking ahead
     }
   },
 
@@ -906,6 +966,10 @@ Object.assign(ColonyScene.prototype, {
     if (this.isStarving(villager)) {
       duration *= STARVING_SLOWDOWN;
     }
+    // Exhausted ones too (see sleep.js).
+    if (this.isExhausted(villager)) {
+      duration *= SLEEP.exhaustedSlowdown;
+    }
 
     // Turn to face the way they're stepping.
     this.faceToward(villager, nextTile.x, nextTile.y);
@@ -950,8 +1014,10 @@ Object.assign(ColonyScene.prototype, {
     villager.workTween = this.tweens.add({
       targets: bar,
       scaleX: 1,
-      // Starving villagers work slower too.
-      duration: this.isStarving(villager) ? jobInfo.duration * STARVING_SLOWDOWN : jobInfo.duration,
+      // Starving and exhausted villagers work slower too.
+      // (And mood: happy villagers work faster, unhappy ones slower, see mood.js.)
+      duration: jobInfo.duration * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
+        (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.moodWorkFactor(villager),
       onComplete: () => this.finishJob(villager),
     });
   },

@@ -73,6 +73,13 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Set a need ('rest', 'warmth') from 0 to 100.
+  devSetNeed(need, level) {
+    for (const villager of this.devTargets()) {
+      villager[need] = level;
+    }
+  },
+
   // Set health. 0 kills them, through the normal hurt(), so the banner shows.
   devSetHealth(level) {
     for (const villager of this.devTargets()) {
@@ -224,13 +231,16 @@ Object.assign(UIScene.prototype, {
   //   { label, text }                             a label and some text
   //   { heading }                                 a small title
   //   { note }                                    a grey hint
+  //   { column: true }                            the rest goes in the right column
   // A label or text can be a function: then it's updated while the panel is open.
   makeDevPanel() {
     const x = 8;
     const y = 88;                 // just under the date and harvest (it covers the research line)
-    const width = 380;
+    // As wide as fits left of the villager list, so each tab has two columns.
+    const width = VIEW_WIDTH - 200 - 8 - x - 8;
     const height = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - y - 6;
     this.devWidth = width;
+    this.devHeight = height;
 
     // The date picked in "Go to a date" (set to today when the panel opens).
     this.devTarget = { year: 0, season: 0, day: 1 };
@@ -323,12 +333,22 @@ Object.assign(UIScene.prototype, {
           ['+1 year', () => colony.devAddYears(1)],
           ['+10 years', () => colony.devAddYears(10)],
         ] },
+        { label: 'Time of day', buttons: [
+          ['Dusk', () => { colony.calendar.timeToday = NIGHT.start * DAY_LENGTH - 2000; }],
+          ['Morning', () => colony.devNextDay()],
+        ] },
         { label: 'Speed', buttons: [
           ['Pause', () => colony.setSpeed(0)],
           ['1×', () => colony.setSpeed(1)],
           ['3×', () => colony.setSpeed(3)],
           ['10×', () => colony.setSpeed(10)],
         ] },
+        { label: 'Older', buttons: [
+          ['+10 years', () => colony.devAge(10)],
+          ['+40 years', () => colony.devAge(40)],
+        ] },
+        { note: 'Older: the selected villagers, or everyone. (Skipping years ages everyone too.)' },
+        { column: true },
         { heading: 'Go to a date' },
         { label: 'Date', text: () => SEASONS[t.season] + ', Day ' + t.day + ', ' + formatYear(t.year) },
         { label: 'Year', buttons: [
@@ -386,6 +406,16 @@ Object.assign(UIScene.prototype, {
           ['Hungry', () => colony.devSetHunger(25)],
           ['Starving', () => colony.devSetHunger(0)],
         ] },
+        { label: 'Rest', buttons: [
+          ['Full', () => colony.devSetNeed('rest', 100)],
+          ['Tired', () => colony.devSetNeed('rest', 20)],
+          ['Exhausted', () => colony.devSetNeed('rest', 0)],
+        ] },
+        { label: 'Warmth', buttons: [
+          ['Full', () => colony.devSetNeed('warmth', 100)],
+          ['Cold', () => colony.devSetNeed('warmth', 30)],
+          ['Freezing', () => colony.devSetNeed('warmth', 0)],
+        ] },
         { label: 'Health', buttons: [
           ['Full', () => colony.devSetHealth(100)],
           ['Half', () => colony.devSetHealth(50)],
@@ -397,7 +427,17 @@ Object.assign(UIScene.prototype, {
           ['Cure all', () => colony.devCureAll()],
         ] },
         { label: 'People', buttons: [['Newcomer asks to join', withNote(() => colony.devNewcomer())]] },
-        { note: 'Hunger, Health: the selected villagers, or everyone. Plague: the selected, or one at random.' },
+        { label: 'Couple', buttons: [
+          ['Pair the 2 selected', withNote(() => colony.devMakeCouple())],
+          ['Split up', () => colony.devSplitCouples()],
+        ] },
+        { label: 'Child', buttons: [
+          ['Expecting', withNote(() => colony.devExpecting())],
+          ['Give birth now', withNote(() => colony.devGiveBirth())],
+        ] },
+        { note: 'Hunger, Health, Split up: the selected villagers, or everyone. Plague: the selected, or one at random. ' +
+          'Pair: Shift-click two villagers (a woman and a man). Child: the selected women.' },
+        { column: true },
         { heading: 'Stockpile' },
         // One row per item (see ITEMS): berries, wood, tree seeds...
         ...ITEM_ORDER.map((item) => ({
@@ -447,12 +487,16 @@ Object.assign(UIScene.prototype, {
     };
   },
 
-  // Draw a tab's rows into its container. Buttons that don't fit on a line
-  // go on to the next one.
+  // Draw a tab's rows into its container, in two columns. A { column: true }
+  // row starts the right column; so does a row that would run past the
+  // bottom. Buttons that don't fit on a line go on to the next one.
   drawDevRows(page, rows) {
-    const width = this.devWidth;
-    const labelWidth = 92;
+    const columnWidth = Math.floor((this.devWidth - 10) / 2);
+    const labelWidth = 80;
     const lineHeight = 30;
+    const top = 66;                        // under the tabs
+    const bottom = this.devHeight - 46;    // above the status line
+    let left = 0;                          // where the current column starts
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
       backgroundColor: '#444444', padding: { x: 7, y: 4 },
@@ -467,38 +511,47 @@ Object.assign(UIScene.prototype, {
       return text;
     };
 
-    let rowY = 66;   // under the tabs
+    let rowY = top;
     for (const row of rows) {
+      // The right column: when asked, or when this row would not fit.
+      if (left === 0 && (row.column || rowY + lineHeight > bottom)) {
+        left = columnWidth + 10;
+        rowY = top;
+      }
+      if (row.column) {
+        continue;
+      }
       if (row.heading) {
-        addText(10, rowY + 6, row.heading, {
+        addText(left + 10, rowY + 6, row.heading, {
           fontFamily: 'Arial', fontSize: '13px', color: '#e67e22', fontStyle: 'bold',
         });
         rowY += lineHeight;
         continue;
       }
       if (row.note) {
-        const note = addText(10, rowY + 2, row.note, {
+        const note = addText(left + 10, rowY + 2, row.note, {
           fontFamily: 'Arial', fontSize: '11px', color: '#888888', fontStyle: 'italic',
-          wordWrap: { width: width - 20 },
+          wordWrap: { width: columnWidth - 20 },
         });
         rowY += note.height + 10;
         continue;
       }
-      addText(10, rowY + 4, row.label, {
+      addText(left + 10, rowY + 4, row.label, {
         fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa',
       });
       if (row.text) {
-        addText(labelWidth, rowY + 4, row.text, {
+        addText(left + labelWidth, rowY + 4, row.text, {
           fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
         });
       }
-      let buttonX = labelWidth;
+      const firstX = left + labelWidth;
+      let buttonX = firstX;
       for (const [text, action] of row.buttons || []) {
         const button = this.add.text(buttonX, rowY, text, buttonStyle)
           .setInteractive({ useHandCursor: true });
-        if (buttonX > labelWidth && buttonX + button.width > width - 8) {
+        if (buttonX > firstX && buttonX + button.width > left + columnWidth - 8) {
           rowY += lineHeight;   // no room left on this line: start a new one
-          buttonX = labelWidth;
+          buttonX = firstX;
           button.setPosition(buttonX, rowY);
         }
         button.on('pointerdown', () => {

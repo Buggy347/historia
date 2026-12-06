@@ -101,8 +101,15 @@ Object.assign(ColonyScene.prototype, {
       // Only the living (the dead are already off the list), in panel order.
       villagers: this.villagers.map((v) => ({
         id: v.id, name: v.name, color: v.color,
+        sex: v.sex, born: { ...v.born },   // see family.js (older saves: none)
+        partnerId: v.partnerId,            // their partner, by id (older saves: single)
+        pregnant: v.pregnant ? { ...v.pregnant } : null,   // (older saves: none)
+        parentIds: [...v.parentIds], parentNames: [...v.parentNames],
         tileX: v.tileX, tileY: v.tileY,
         food: v.food, health: v.health,
+        rest: v.rest,   // see sleep.js (older saves: none, they start rested)
+        warmth: v.warmth,   // see warmth.js (older saves: none, they start warm)
+        mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
         bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
         sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
         carried: { ...v.carried },   // (older saves: carrying and carryingWood)
@@ -112,6 +119,7 @@ Object.assign(ColonyScene.prototype, {
         buildTarget: tile(v.buildTarget),
         plantTarget: tile(v.plantTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
+        bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
         drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
         attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null

@@ -464,6 +464,10 @@ Object.assign(ColonyScene.prototype, {
   // and only fights (and moves where you send them). Click again to let them
   // go back to work.
   toggleDraft(villager) {
+    if (!villager.drafted && this.isChild(villager)) {
+      this.scene.get('UI').showNote('Children don\'t fight (' + villager.name + ' grows up at ' + AGE.adult + ')');
+      return;
+    }
     villager.drafted = !villager.drafted;
     villager.attackTargetId = null;
     if (villager.drafted) {

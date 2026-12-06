@@ -105,8 +105,20 @@ class ColonyScene extends Phaser.Scene {
     this.stockNumbers = [];
     this.registry.set('stockpileSize', this.stockpileTiles().length);   // the Stockpile panel shows it
 
+    // The calendar. The village is founded on day 1 of spring, in the
+    // starting year of the chosen era. "timeToday" counts how much of the
+    // current day has passed, in ms. The UI shows the date (see dateText).
+    // (Made before the villagers: their birth dates count back from today.)
+    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
+    this.calendar = save
+      ? { day: save.calendar.day, season: save.calendar.season,
+          year: save.calendar.year, timeToday: save.calendar.timeToday }
+      : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
+    this.registry.set('date', this.dateText());
+
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
+    this.refreshHomes();   // their beds (and the owner dots on them), see rooms.js
     // Fighters on other sides, like raiders (see combat.js). None in a new game.
     // Damaged walls and doors (see damageTile in combat.js): by "x,y".
     this.tileDamage = {};
@@ -145,16 +157,6 @@ class ColonyScene extends Phaser.Scene {
       this.listen(stockKey(item), () => this.drawStockpile());
     }
     this.drawStockpile();
-
-    // The calendar. The village is founded on day 1 of spring, in the
-    // starting year of the chosen era. "timeToday" counts how much of the
-    // current day has passed, in ms. The UI shows the date (see dateText).
-    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
-    this.calendar = save
-      ? { day: save.calendar.day, season: save.calendar.season,
-          year: save.calendar.year, timeToday: save.calendar.timeToday }
-      : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
-    this.registry.set('date', this.dateText());
 
     // This year's harvest: 'good', 'normal' or 'bad'. The first year starts
     // normal; on the first day of each summer a new one is rolled.
@@ -803,12 +805,18 @@ class ColonyScene extends Phaser.Scene {
     // ([...this.villagers] is a copy of the list, because someone might die
     // during this loop, and that removes them from the real list.)
     this.spreadSickness(delta);   // sick villagers may pass it on (see sickness.js)
+    this.updateMoods(delta);      // moods drift, memories fade (see mood.js)
     for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)
       villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100;
       if (villager.food < 0) {
         villager.food = 0;   // can't go below empty
+      }
+      this.updateRest(villager, delta);   // tired while awake, rested while asleep (see sleep.js)
+      this.updateWarmth(villager, delta); // cold outdoors in winter, warm in a room (see warmth.js)
+      if (villager.dead) {
+        continue;   // died of the cold
       }
 
       // Health: starving hurts, a little every frame. Otherwise (once they've
@@ -837,6 +845,8 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(3, WOUND.bleedColor);
       } else if (this.isSick(villager)) {
         villager.circle.setStrokeStyle(3, DISEASES[villager.sickness.disease].color);
+      } else if (this.isCold(villager)) {
+        villager.circle.setStrokeStyle(3, COLD.coldColor);
       } else {
         villager.circle.setStrokeStyle(2, 0x222222);
       }
@@ -915,8 +925,8 @@ class ColonyScene extends Phaser.Scene {
 
   // ----- GAME SPEED -----
 
-  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
-  // Phaser has a "timeScale" for its timers (this.time: rests, berry
+  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple,
+  // 10 = years go by quickly. Phaser has a "timeScale" for its timers (this.time: rests, berry
   // regrowth) and its animations (this.tweens: walking, work bars).
   // Setting both to 2 makes everything happen twice as fast, and 0 freezes
   // it all. The camera doesn't use either, so it keeps working while paused.
@@ -1103,17 +1113,33 @@ class ColonyScene extends Phaser.Scene {
       return;
     }
 
+    // On a bed: it becomes the selected villager's own bed (see rooms.js).
+    // (Drafted villagers just walk there.)
+    if (this.isBedAt(tileX, tileY) && !pointer.event.shiftKey && !group.some((v) => v.drafted)) {
+      if (group.length > 1) {
+        ui.showNote('Select one villager to give them this bed');
+      } else {
+        this.assignBed(group[0], tileX, tileY);
+        const room = this.homeOf(group[0]);
+        ui.showNote('This is now ' + group[0].name + "'s bed" +
+          (room ? ', in a room of ' + room.size + ' tiles' : ' (outdoors: no room around it)'));
+      }
+      return;
+    }
+
     // What kind of order is it? Depends on what was clicked.
-    let type = 'move';                                     // grass: walk there
+    let type = 'move';                                   // grass: walk there
     if (this.isTile(tileX, tileY, 'tree')) {
       type = 'chop';                                       // a tree: chop it
     } else if (this.isTile(tileX, tileY, 'bush')) {
       type = 'harvest';                                    // a bush: pick berries
     }
-    // Drafted villagers don't work: they can only be sent to walk somewhere.
-    const workers = type === 'move' ? group : group.filter((v) => !v.drafted);
+    // Drafted villagers and children don't work: they can only be sent to
+    // walk somewhere.
+    const workers = type === 'move' ? group : group.filter((v) => !v.drafted && !this.isChild(v));
     if (workers.length < group.length) {
-      ui.showNote('Drafted villagers can only move or attack');
+      ui.showNote(group.some((v) => this.isChild(v)) ? 'Children don\'t work: they can only be sent to walk'
+        : 'Drafted villagers can only move or attack');
     }
     // Where each one goes: for a move, spread over nearby free tiles.
     const spots = type === 'move' ? this.spreadTiles(tileX, tileY, workers.length) : [];

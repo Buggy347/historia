@@ -29,14 +29,20 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   leafColor:    the color of tree tops
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
-//   names: names for newcomers who join the village
+//   temperature: how warm it is outdoors by day in each season, in °C
+//   names: names for newcomers who join the village (and later children),
+//          women's and men's names
 // (What an event does in each place is in that event's byPlace, see EVENTS.)
 const PLACES = {
   france: {
     name: 'France', description: 'Rolling farmland and old forests',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
     treeChance: 0.10, bushChance: 0.05,
-    names: ['Jehan', 'Marie', 'Pierre', 'Jeanne', 'Guillaume', 'Perrette', 'Colin', 'Aalis'],
+    temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
+    names: {
+      female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
+      male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
+    },
   },
 };
 
@@ -57,6 +63,47 @@ const DEFAULT_ERA = Object.keys(ERAS)[0];
 const DAY_LENGTH = 60000;    // ms: one game day lasts 1 minute (at 1× speed)
 const DAYS_PER_SEASON = 10;   // so a season is 10 minutes, and a year 40
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length;   // 40
+
+// ----- AGE ----- (see family.js)
+// Ages are real years of the calendar (a year is 40 minutes at 1x speed;
+// the 10x button makes them pass quickly).
+//   adult:            grown up at this age (children don't work or fight)
+//   startMin/Max:     the age range of newcomers (and of villagers in older saves)
+//   oldAt:            from this age, they may die of old age
+//   oldDeathPerYear:  the chance of dying of old age in a year, at oldAt...
+//   oldDeathRise:     ...plus this much for each year older (rolled every day)
+const AGE = {
+  adult: 14,
+  startMin: 18, startMax: 40,
+  oldAt: 60,
+  oldDeathPerYear: 0.05,
+  oldDeathRise: 0.01,
+};
+const SEX_NAMES = { f: 'Woman', m: 'Man' };   // what the info window calls them
+
+// ----- FAMILY ----- (see family.js)
+//   coupleMinAge:       old enough to become a couple
+//   coupleMaxGap:       at most this many years apart
+//   coupleChancePerDay: the chance, each day, that two single villagers who
+//                       fit (a woman and a man, neither unhappy) become a couple
+//   motherMinAge/MaxAge: a woman can have a child between these ages
+//   pregnancyChancePerDay: the chance, each day, that a couple who live
+//                       together (and have food to spare) expect a child
+//   pregnancyDays:      days until the child is born (30 = 3 seasons)
+//   cradleAge:          younger children have no bed of their own: they
+//                       sleep in a parent's bed (and don't miss a bed)
+const FAMILY = {
+  coupleMinAge: 16,
+  coupleMaxGap: 15,
+  coupleChancePerDay: 0.05,   // about once in 20 days (half a year)
+  motherMinAge: 16,
+  motherMaxAge: 45,
+  pregnancyChancePerDay: 0.04,   // about once in 25 days
+  pregnancyDays: 30,
+  cradleAge: 6,
+  smallestBody: 0.55,         // a newborn's size (1 = grown up), see bodyScale
+};
 
 // Turn a year number into text: 1200 -> "1200 AD", -500 -> "500 BC".
 function formatYear(year) {
@@ -92,10 +139,20 @@ const DOOR_REFUND = 4;          // wood you get back when a door is taken down
 // How much damage walls and doors take before raiders break them.
 const WALL_HEALTH = 120;
 const DOOR_HEALTH = 80;
+// How well they keep a room warm: °C warmer than outdoors (see COLD).
+// (Later, stone walls can keep more warmth in than wood.)
+const WALL_INSULATION = 12;
+const DOOR_INSULATION = 8;
 // Beds: one tile each, built on open ground. Villagers can walk over them.
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
 const BED_REFUND = 5;           // wood you get back when a bed is taken down
+// Rooms (see rooms.js): an area closed in all round by walls and doors.
+const ROOM = {
+  maxSize: 60,           // bigger than this many tiles = a walled yard, still outdoors
+  floorColor: 0xc8a06a,  // the light wooden floor drawn inside a room...
+  floorAlpha: 0.35,      // ...this see-through (0 = invisible, 1 = solid)
+};
 // Research tables: one tile each. An idle villager researches next to one
 // (see research.js and TECHS). More tables, more researchers at once.
 const RESEARCH_TABLE_COST = 15;    // wood one research table needs
@@ -131,6 +188,81 @@ const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
 const HUNGRY_AT = 30;         // below this food level, villagers go and eat
 const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
 const FOOD_PER_MEAL = 5;      // stored food one meal uses up
+
+// Night and sleep (see sleep.js). A day starts at dawn; night is its last part.
+const NIGHT = {
+  start: 0.7,        // night falls at this part of the day (0 = dawn, 1 = the next dawn)
+  fade: 0.05,        // dusk and dawn: how long the light takes to change (part of a day)
+  darkness: 0.5,     // how dark the night gets (0 = not at all, 1 = black)
+  color: 0x0b1033,   // the night's colour (a dark blue)
+};
+// Rest goes from 100 (wide awake) to 0 (exhausted).
+const SLEEP = {
+  awakeTime: 72000,       // ms awake for rest to go from 100 to 0 (1.2 days)
+  bedTime: 15000,         // ms asleep in their own bed to go from 0 to 100
+  groundTime: 36000,      // ...on the ground (no bed, or it can't be reached): slower
+  tiredAt: 25,            // below this, they go to sleep even in the daytime
+  exhaustedSlowdown: 1.5, // at 0 rest, they walk and work this many times slower
+};
+
+// Cold and warmth (see warmth.js). Warmth goes from 100 (warm) to 0 (freezing).
+// Outdoors it's as warm as the place's temperature for the season (colder at
+// night); inside a room, warmer by how well its walls keep the warmth in
+// (the "insulation" of its walls and doors in TILES, on average).
+const COLD = {
+  comfortable: 10,       // °C: at or above this, villagers warm up; below, they get cold
+  nightDrop: 5,          // °C colder at night
+  freezeTime: 60000,     // ms to go from 100 warmth to 0 when it's 10 °C below comfortable
+                         // (twice as cold = twice as fast)
+  warmUpTime: 20000,     // ms to warm up from 0 to 100 somewhere comfortable
+  seekAt: 40,            // below this warmth (and cold where they are), they go somewhere warm
+  healthLossTime: 180000, // ms at 0 warmth to lose all health (dying of the cold)
+  coldColor: 0x9fd3ff,   // light blue outline on a cold villager
+};
+
+// Mood (see mood.js): 0 (miserable) to 100 (very happy). It drifts toward
+// MOOD.base plus the values of every cause in MOOD_CAUSES that fits.
+const MOOD = {
+  base: 50,             // mood with nothing good or bad going on
+  changeTime: 20000,    // ms for mood to drift all the way from 0 to 100
+  checkTime: 1000,      // ms between working out the causes again
+  happyAt: 70,          // at or above: happy (works faster)
+  unhappyAt: 30,        // below: unhappy (works slower)
+  happyWork: 0.85,      // happy: jobs take this long (0.85 = 15% faster)
+  unhappyWork: 1.25,    // unhappy: jobs take this long (25% slower)
+};
+// Everything that makes a villager happier or sadder. Each entry:
+//   text:  shown in the info window ({name} = who it's about, for memories)
+//   value: how much it adds to (or takes off) mood
+//   check: a method in mood.js that says whether it fits right now, or
+//   lasts:  (a memory) ms it lasts after it happened (see addMemory)
+// A new cause is one more entry (and its check method).
+const MOOD_CAUSES = {
+  ownRoom:       { text: 'A room of their own',          value: 6,   check: 'moodOwnRoom' },
+  sharedRoom:    { text: 'Shares a room',                value: 2,   check: 'moodSharedRoom' },
+  withPartner:   { text: 'Lives with their partner',     value: 4,   check: 'moodWithPartner' },
+  apartFromPartner: { text: 'Lives apart from their partner', value: -4, check: 'moodApartFromPartner' },
+  spacious:      { text: 'Spacious home',                value: 4,   check: 'moodSpacious' },
+  cramped:       { text: 'Cramped home',                 value: -4,  check: 'moodCramped' },
+  bedOutdoors:   { text: 'Bed outdoors, with no room',   value: -2,  check: 'moodBedOutdoors' },
+  noBed:         { text: 'No bed of their own',          value: -5,  check: 'moodNoBed' },
+  hungry:        { text: 'Hungry',                       value: -6,  check: 'moodHungry' },
+  starving:      { text: 'Starving',                     value: -15, check: 'moodStarving' },
+  tired:         { text: 'Tired',                        value: -5,  check: 'moodTired' },
+  exhausted:     { text: 'Exhausted',                    value: -10, check: 'moodExhausted' },
+  cold:          { text: 'Cold',                         value: -6,  check: 'moodCold' },
+  freezing:      { text: 'Freezing',                     value: -12, check: 'moodFreezing' },
+  sick:          { text: 'Sick',                         value: -8,  check: 'moodSick' },
+  hurt:          { text: 'Hurt',                         value: -5,  check: 'moodHurt' },
+  sleptInBed:    { text: 'Slept in their own bed',       value: 4,   lasts: DAY_LENGTH },
+  sleptOnGround: { text: 'Slept on the ground',          value: -6,  lasts: DAY_LENGTH },
+  mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH },
+  newCouple:     { text: 'Together with {name}',         value: 8,   lasts: 5 * DAY_LENGTH },
+  lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
+  newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
+};
+const MOOD_SPACIOUS = 16;   // tiles per person in their home room for "spacious"...
+const MOOD_CRAMPED = 6;     // ...and fewer than this for "cramped"
 
 // A villager whose food reaches 0 is starving. They walk and work this many
 // times slower (2 = half speed). Eating makes them normal again.
@@ -212,6 +344,9 @@ const JOBS = {
 //   breaksTo:  the tile it becomes when broken (see damageTile in combat.js)
 //   villageOnly: only the village's own people can walk through it (a door is
 //              closed to raiders: they have to break it)
+//   encloses:  (walls, doors) it closes in a room (see rooms.js)
+//   insulation: (walls, doors) °C warmer a room is than outdoors, if all its
+//              walls were this (a room uses the average of its walls and doors)
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
 const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
@@ -266,7 +401,7 @@ const TILES = {
   },
   wall: {
     name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
-    health: WALL_HEALTH, breaksTo: 'grass',
+    health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     build: { label: 'Wall', plan: 'blueprint' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8b5a2b },
@@ -278,7 +413,7 @@ const TILES = {
   },
   wallRemove: {
     name: 'Wooden wall (marked to take down)', letter: 'r', walkable: false,
-    like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass',
+    like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     takeDown: { job: 'deconstruct', refund: WALL_REFUND },
   },
 
@@ -294,7 +429,7 @@ const TILES = {
   // A wall that will become a door: a light blue door shape on it.
   wallDoorPlan: {
     name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false,
-    like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass',
+    like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     overlay: [
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
     ],
@@ -302,7 +437,7 @@ const TILES = {
   },
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
-    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true,
+    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
     build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' }, tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
@@ -315,7 +450,7 @@ const TILES = {
   doorRemove: {
     name: 'Wooden door (marked to take down)', letter: 'x', walkable: true,
     like: 'door', overlay: REMOVE_MARK, restoreTo: 'door',
-    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true,
+    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
     takeDown: { job: 'deconstructDoor', refund: DOOR_REFUND },
   },
 
@@ -573,7 +708,7 @@ function drawItemIcon(g, type, cx, cy) {
 // Newcomers: on the first day of spring, summer and autumn, a traveler asks
 // to join if the stockpile holds at least this much food per villager.
 const NEWCOMER_FOOD_PER_VILLAGER = 10;
-const MAX_VILLAGERS = 6;   // the village never grows bigger than this
+const MAX_VILLAGERS = 12;   // the village never grows bigger than this (newcomers and births)
 // Each newcomer gets a color nobody else has: purple, orange, teal, pink,
 // white, brown.
 const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63];
@@ -654,10 +789,13 @@ const SICKNESS_CHECK_TIME = 10000;
 // the section's text lines for a villager (see villager-info.js). A new
 // system (age, knowledge, family...) adds a section here.
 const VILLAGER_INFO = [
+  { title: 'About',    lines: 'infoAbout' },
   { title: 'Doing',    lines: 'infoStatus' },
   { title: 'Needs',    lines: 'infoNeeds' },
   { title: 'Health',   lines: 'infoHealth' },
   { title: 'Carrying', lines: 'infoCarrying' },
+  { title: 'Home',     lines: 'infoHome' },
+  { title: 'Mood',     lines: 'infoMood' },
 ];
 
 // ----- RESEARCH -----
@@ -782,10 +920,11 @@ const EVENTS = {
 };
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
+// sex: 'f' or 'm'; age: in years when the village is founded (see AGE).
 const VILLAGERS = [
-  { name: 'Ada',  color: 0xe74c3c }, // red
-  { name: 'Bram', color: 0x3498db }, // blue
-  { name: 'Cora', color: 0xf1c40f }, // yellow
+  { name: 'Ada',  color: 0xe74c3c, sex: 'f', age: 24 }, // red
+  { name: 'Bram', color: 0x3498db, sex: 'm', age: 27 }, // blue
+  { name: 'Cora', color: 0xf1c40f, sex: 'f', age: 31 }, // yellow
 ];
 
 

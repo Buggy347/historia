@@ -21,6 +21,11 @@ class UIScene extends Phaser.Scene {
       padding: { x: 6, y: 3 },
     };
 
+    // Night: a dark blue sheet over the whole map, under everything else on
+    // this layer. How see-through it is follows the time of day (see sleep.js).
+    this.nightShade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, NIGHT.color)
+      .setOrigin(0, 0).setAlpha(0).setDepth(-100);
+
     // Where and when the village is, top-left (from the start screen).
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
@@ -52,6 +57,10 @@ class UIScene extends Phaser.Scene {
     // What the village is researching, below the harvest (see research.js).
     const researchText = this.add.text(8, 86, this.registry.get('research'), { ...style, fontSize: '14px' });
     this.listen('research', (parent, value) => researchText.setText(value));
+
+    // How warm it is outdoors, below the research (see warmth.js). Light blue
+    // when it's cold. Updated every frame (setText only redraws on a change).
+    this.temperatureText = this.add.text(8, 112, '', { ...style, fontSize: '14px' });
 
     // (The list of controls is in the pause menu: Esc, then Controls.)
 
@@ -280,13 +289,15 @@ class UIScene extends Phaser.Scene {
   }
 
   // ----- SPEED CONTROLS (top-center) ----------------------------------
-  // Four buttons: Pause, 1x, 2x, 3x. The current one is yellow.
+  // Five buttons: Pause, 1x, 2x, 3x, 10x. The current one is yellow.
+  // (10x is for letting years go by: villagers grow up and grow old.)
   makeSpeedControls() {
     const choices = [
       { label: 'Pause', speed: 0 },
       { label: '1×', speed: 1 },
       { label: '2×', speed: 2 },
       { label: '3×', speed: 3 },
+      { label: '10×', speed: 10 },
     ];
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
@@ -462,6 +473,10 @@ class UIScene extends Phaser.Scene {
     if (!this.rows) {
       return;
     }
+    this.nightShade.setAlpha(this.colony.nightDarkness());
+    const outdoors = this.colony.outdoorTemperature();
+    this.temperatureText.setText('Outdoors: ' + outdoors + ' °C' + (this.colony.isNight() ? ' (night)' : ''))
+      .setColor(outdoors < COLD.comfortable ? '#9fd3ff' : '#ffffff');
     this.updateHoverInfo();
     this.updateVillagersPanel();
     this.updateInfoWindow();

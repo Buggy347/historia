@@ -204,6 +204,9 @@ Object.assign(ColonyScene.prototype, {
     if (this.tileDamageGraphics) {
       this.drawTileDamage();
     }
+    // ...and maybe the rooms and beds: work them out again (see rooms.js).
+    this.findRooms();
+    this.updateHomes();
 
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
@@ -217,6 +220,12 @@ Object.assign(ColonyScene.prototype, {
         const colors = this.place.groundColors;
         g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
         g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+        // Inside a room: a light wooden floor over the ground (see ROOM).
+        if (this.roomOf(x, y)) {
+          g.fillStyle(ROOM.floorColor, ROOM.floorAlpha);
+          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        }
 
         // The tile's picture on top (see TILES): its own, or another tile's
         // ("like"), and then anything "overlay"ed, like the red X.
@@ -238,6 +247,9 @@ Object.assign(ColonyScene.prototype, {
       g.lineStyle(2, ACTIONS[this.gatherMarks[key]].color);
       g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
     }
+
+    // Whose bed is whose: a dot in the owner's colour (see rooms.js).
+    this.drawBedOwners(g);
 
     // The stockpile: every stockpile tile see-through tan, with a brown
     // border only on the sides that don't touch another stockpile tile, so
@@ -346,7 +358,8 @@ Object.assign(ColonyScene.prototype, {
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
     if (this.isInStockpile(tileX, tileY)) {
-      return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')';
+      return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')' +
+        this.roomText(tileX, tileY);
     }
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood a plan needs.
@@ -370,7 +383,7 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked;
+    return name + marked + this.bedText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.

@@ -99,10 +99,15 @@ Object.assign(UIScene.prototype, {
       y += 15 + s.body.height + 8;
     }
 
-    // Size and place: on the right, just below the villager list.
+    // Size and place: on the right, just below the villager list. If the
+    // list is too long for it to fit there, next to the list instead.
     const height = y;
-    const x = VIEW_WIDTH - this.infoArea.width - 8;
-    const top = this.panel.y + this.panel.height + 8;
+    let x = VIEW_WIDTH - this.infoArea.width - 8;
+    let top = this.panel.y + this.panel.height + 8;
+    if (top + height > VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8) {
+      x = this.panel.x - this.infoArea.width - 8;
+      top = 40;   // under the speed buttons
+    }
     this.infoWindow.setPosition(x, top);
     this.infoBackground.setSize(this.infoArea.width, height);
     this.infoBackground.input.hitArea.setSize(this.infoArea.width, height);
@@ -111,6 +116,26 @@ Object.assign(UIScene.prototype, {
 
   // ----- THE SECTIONS (see VILLAGER_INFO) -----
   // Each returns a list of text lines about the villager.
+
+  // Who they are: woman or man, age and birth date (see family.js).
+  infoAbout(v) {
+    const age = this.colony.ageOf(v);
+    const born = SEASONS[v.born.season] + ' ' + formatYear(v.born.year);
+    const lines = [SEX_NAMES[v.sex] + ', ' + age + ' year' + (age === 1 ? '' : 's') + ' old (born ' + born + ')'];
+    if (age >= AGE.oldAt) lines.push('Old: may die of old age');
+    if (this.colony.isChild(v)) lines.push('Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
+    const partner = this.colony.partnerOf(v);
+    if (partner) lines.push('Partner: ' + partner.name);
+    else if (age >= FAMILY.coupleMinAge) lines.push('Single');
+    if (v.pregnant) {
+      const days = v.pregnant.daysLeft;
+      lines.push('Expecting a child (in ' + days + ' day' + (days === 1 ? '' : 's') + ')');
+    }
+    if (v.parentNames.length > 0) lines.push('Parents: ' + v.parentNames.join(', '));
+    const children = this.colony.villagers.filter((c) => c.parentIds.includes(v.id)).map((c) => c.name);
+    if (children.length > 0) lines.push('Children: ' + children.join(', '));
+    return lines;
+  },
 
   // What they're doing right now.
   infoStatus(v) {
@@ -126,7 +151,18 @@ Object.assign(UIScene.prototype, {
     let note = '';
     if (this.colony.isStarving(v)) note = ' (starving!)';
     else if (v.food < HUNGRY_AT) note = ' (hungry)';
-    return ['Food: ' + Math.floor(v.food) + '%' + note];
+    let restNote = '';
+    if (v.sleeping === 'bed') restNote = ' (asleep in bed)';
+    else if (v.sleeping) restNote = ' (asleep on the ground)';
+    else if (this.colony.isExhausted(v)) restNote = ' (exhausted!)';
+    else if (v.rest < SLEEP.tiredAt) restNote = ' (tired)';
+    let warmNote = '';
+    if (v.warmth <= 0) warmNote = ' (freezing!)';
+    else if (this.colony.isCold(v)) warmNote = ' (cold)';
+    const here = this.colony.temperatureAt(v.tileX, v.tileY);
+    const where = this.colony.roomOf(v.tileX, v.tileY) ? 'in a room' : 'outdoors';
+    return ['Food: ' + Math.floor(v.food) + '%' + note, 'Rest: ' + Math.floor(v.rest) + '%' + restNote,
+      'Warmth: ' + Math.floor(v.warmth) + '%' + warmNote + ' (' + here + ' °C ' + where + ')'];
   },
 
   // Health and wounds.
@@ -150,5 +186,34 @@ Object.assign(UIScene.prototype, {
       .filter((item) => this.colony.carriedOf(v, item) > 0)
       .map((item) => ITEMS[item].name + ': ' + this.colony.carriedOf(v, item));
     return lines.length > 0 ? lines : ['Nothing'];
+  },
+
+  // Mood and everything behind it (see mood.js), best first.
+  infoMood(v) {
+    const level = this.colony.moodLevel(v);
+    const effect = { happy: ' (happy: works faster)', content: ' (content)', unhappy: ' (unhappy: works slower)' };
+    const lines = ['Mood: ' + Math.round(v.mood) + '%' + effect[level]];
+    const causes = this.colony.moodCauses(v).sort((a, b) => b.value - a.value);
+    for (const c of causes) {
+      lines.push((c.value > 0 ? '+' : '') + c.value + '  ' + c.text);
+    }
+    return lines;
+  },
+
+  // Their bed and home (see rooms.js).
+  infoHome(v) {
+    if (!v.bed) {
+      return ['No bed of their own', 'Build a bed (B), or right-click one'];
+    }
+    const room = this.colony.homeOf(v);
+    if (!room) {
+      return ['Own bed, outdoors (no room around it)'];
+    }
+    const lines = ['Own bed, in a room of ' + room.size + ' tiles'];
+    const others = this.colony.roomOwners(room).filter((o) => o !== v).map((o) => o.name);
+    if (others.length > 0) {
+      lines.push('Shares it with ' + others.join(', '));
+    }
+    return lines;
   },
 });

@@ -8,7 +8,7 @@ const CONTROLS = [
   ['Mouse wheel', 'Zoom'],
   ['Left-click', 'Select a villager'],
   ['Left-drag', 'Select a group (Shift: add to it)'],
-  ['Right-click', 'Order: walk, chop, harvest'],
+  ['Right-click', 'Order: walk, chop, harvest; on a bed: make it theirs'],
   ['Shift + right-click', 'Queue an order'],
   ['1 / 2 / 3', 'Find a villager'],
   ['Space', 'Pause / carry on'],

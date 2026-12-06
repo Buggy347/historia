@@ -32,8 +32,8 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 The full list of steps (1–34), with details and how to test each one, is in **HISTORY.md**. In short:
 
 - **The world:** an 80 × 60 map (grass, trees, berry bushes) with a movable, zoomable camera; a start screen to pick the place and era (for now only France, 1345; more can be added back as table entries); a calendar with seasons (no berries regrow in winter); a summer harvest event (good, normal or bad, by place).
-- **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 6 villagers.
-- **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Idle villagers do all of this on their own.
+- **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 12 villagers.
+- **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Walls and doors closed all round make a room (wooden floor, shown in hover). Each villager owns a bed; its room is their home. Day and night: villagers sleep at night (rest need). Cold winters: rooms keep villagers warm (warmth need). A mood from many causes changes work speed. Villagers have real ages and can die of old age; couples form and share a home, and have children who grow up. Idle villagers do all of this on their own.
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs for time and date jumps, events, village, world).
 - **Research:** a tech tree like a focus tree (T): `TECHS` in `settings.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge belongs to the whole village for now.
 - **Saving:** one save slot in the browser; every feature is saved.
@@ -55,9 +55,14 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `start-scene.js` | The start screen: choosing a place and era, Start, Load saved game |
 | `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame. Also the camera, game speed, selecting a villager, and build-mode clicks |
 | `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile areas and their stacks, berry regrowth, and pathfinding |
+| `rooms.js` | Rooms: areas closed in by walls and doors (`findRooms`, `roomOf`), worked out from the map. Homes: each villager's own bed (`villager.bed`, `homeOf`, `assignBed`) |
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `combat.js` | Fighters on other sides (raiders...): making them, spawning a group at the edge, the shared fight routine (`fightStep`, `attack`), their death (`killFighter`) |
 | `sickness.js` | Diseases (`DISEASES` in `settings.js`): catching (`makeSick`), being sick, spreading to villagers close by, recovering and immunity |
+| `sleep.js` | Night and sleep (`NIGHT`, `SLEEP` in `settings.js`): time of day, rest, going to bed and waking up |
+| `warmth.js` | Cold and warmth (`COLD` in `settings.js`): temperatures outdoors and in rooms, warmth, warming up |
+| `mood.js` | Mood (`MOOD`, `MOOD_CAUSES` in `settings.js`): causes, memories (`addMemory`), work speed |
+| `family.js` | Ages and families (`AGE` in `settings.js`): birth dates as day numbers (`dateNumber`), `ageOf`, old age (`checkAges`), couples (`partnerOf`, `checkCouples`, `moveInTogether`), children (`checkBirths`, `giveBirth`, `isChild`, `sleepBedOf`) |
 | `research.js` | Research (`TECHS` in `settings.js`): what the village knows (`knows`), locks, the research project and its progress |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the events (`checkEvents` runs the `EVENTS` table each day: harvest, newcomers, raids), and event banners (`showEvent`) |
@@ -72,9 +77,21 @@ The game code is split into small files in the `js/` folder. There are no build 
 
 The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js`, `villager-info.js` and `research-window.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
-The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
+
+**Now: houses, rooms and families** (one step at a time). Houses are rooms made from walls and doors (RimWorld style: size = how big you draw it, material = the wall type). Ages are real (a child grows up at about 14).
+1. **Rooms (done).** Areas closed in by walls and doors (`rooms.js`).
+2. **Homes (done).** Each villager owns a bed (they take a free one, or right-click a bed to give it); their home is the room the bed is in.
+3. **Night and sleep (done).** Day and night; a rest need; villagers sleep in their own bed (or on the ground, slower) (`sleep.js`).
+4. **Winter cold and warmth (done).** Temperatures by place and season; rooms are warmer by their walls' insulation; a warmth need; cold villagers go into a warm room (`warmth.js`). Later: a hearth (burns wood) for warm nights, and stone walls (Masonry) warmer than wood.
+5. **Happiness (done).** A mood from the `MOOD_CAUSES` table (checks like own room, cold, hunger; memories like slept in a bed, mourning); happy villagers work faster, unhappy ones slower (`mood.js`). Later: very unhappy villagers leave; warm (stone) homes and furniture add mood.
+6. **Age, couples and children** (three parts, `family.js`):
+   - **6a. Ages and old age (done).** Sex and birth date; real ages; death of old age from 60; a 10× speed button.
+   - **6b. Couples (done).** Single adults pair up (`FAMILY`) and move into one room; mood for living together or apart, and for losing a partner.
+   - **6c. Children (done).** Pregnancy, birth (a mixed color), children don't work or fight, sleep in a parent's bed until 6, grow up at 14. Up to 12 villagers.
+   - Later: family names carried on, inheritance, children learning (knowledge in heads), a faster "years pass" mode, very unhappy villagers leaving.
 
 **Next feature: the combat system** (planned, not built yet). It is the base for later raids, invasions, battles and wars, so it is built as small reusable parts, and the events come after.
 

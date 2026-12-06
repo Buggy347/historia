@@ -67,6 +67,10 @@ Object.assign(ColonyScene.prototype, {
       this.deliverGoods(villager);
     } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
       this.goEat(villager);
+    } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
+      // cold: somewhere warm (see warmth.js)
+    } else if (this.wantsSleep(villager)) {
+      this.goSleep(villager);   // night or tired: to bed, like everyone (see sleep.js)
     } else {
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
