@@ -83,23 +83,19 @@ Object.assign(ColonyScene.prototype, {
     this.markGatherArea(x, y, x, y, false);
   },
 
-  // Mark (mark = true) or unmark (mark = false) every tree and bush in the
-  // box from (left, top) to (right, bottom), corners included. This is what a
-  // dragged box in gather mode does. Other tiles in the box are left alone.
-  // The map is redrawn only once at the end, so even a big box is quick.
-  // "kind" is what the Actions panel has picked: 'gather' (chop trees, harvest
-  // bushes) or 'clear' (dig up bushes for good; trees are left alone).
+  // Mark (mark = true) or unmark (mark = false) every tile in the box from
+  // (left, top) to (right, bottom), corners included, that the action can
+  // mark. This is what a dragged box in gather mode does. Other tiles in the
+  // box are left alone. The map is redrawn only once at the end, so even a big
+  // box is quick. "kind" is what the Actions panel has picked: a key of
+  // ACTIONS ('gather', 'clear', 'plant'...), which says what it can mark.
   markGatherArea(left, top, right, bottom, mark, kind) {
-    kind = kind || 'gather';
+    kind = kind || DEFAULT_ACTION;
     let changed = false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
-        const isBush = this.isTile(x, y, 'bush') || this.isTile(x, y, 'emptyBush');
-        let canMark = isBush || (kind === 'gather' && this.isTile(x, y, 'tree'));
-        if (kind === 'plant') {
-          // Planting: only open ground, not in the stockpile.
-          canMark = this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
-        }
+        const entry = ACTIONS[kind].tiles[this.map[y][x]];
+        const canMark = entry !== undefined && !(entry.outsideStockpile && this.isInStockpile(x, y));
         if (mark && canMark && this.gatherMarks[x + ',' + y] !== kind) {
           this.gatherMarks[x + ',' + y] = kind;   // (a marked bush can switch kind)
           changed = true;
@@ -129,26 +125,31 @@ Object.assign(ColonyScene.prototype, {
     return this.gatherMarks[x + ',' + y] !== undefined;
   },
 
-  // How much is marked, as text for the Actions panel: "3 trees, 2 bushes, 1 to clear".
+  // The ACTIONS entry for what the tile at (x, y) is marked for (see
+  // ACTIONS "tiles"): its job and hover text. Undefined if it isn't marked,
+  // or the tile has changed since.
+  markedEntry(x, y) {
+    const action = ACTIONS[this.gatherMarks[x + ',' + y]];
+    return action && action.tiles[this.map[y][x]];
+  },
+
+  // How much is marked, as text for the Actions panel, made from the
+  // "summary" of every action: "3 trees, 2 bushes, 1 to clear, 0 to plant".
   gatherSummary() {
-    let trees = 0;
-    let bushes = 0;
-    let clear = 0;
-    let plant = 0;
-    for (const key of Object.keys(this.gatherMarks)) {
-      const [x, y] = key.split(',').map(Number);
-      if (this.gatherMarks[key] === 'plant') {
-        plant++;
-      } else if (this.gatherMarks[key] === 'clear') {
-        clear++;
-      } else if (this.isTile(x, y, 'tree')) {
-        trees++;
-      } else {
-        bushes++;
+    const parts = [];
+    for (const [name, action] of Object.entries(ACTIONS)) {
+      for (const part of action.summary) {
+        let count = 0;
+        for (const key of Object.keys(this.gatherMarks)) {
+          const [x, y] = key.split(',').map(Number);
+          if (this.gatherMarks[key] === name && (!part.tiles || part.tiles.includes(this.map[y][x]))) {
+            count++;
+          }
+        }
+        parts.push(count + ' ' + (count === 1 ? part.one : part.many));
       }
     }
-    return trees + (trees === 1 ? ' tree, ' : ' trees, ') + bushes + (bushes === 1 ? ' bush, ' : ' bushes, ') +
-      clear + ' to clear, ' + plant + ' to plant';
+    return parts.join(', ');
   },
 
   // Changed your mind: a marked wall or door goes back to normal.
@@ -226,12 +227,11 @@ Object.assign(ColonyScene.prototype, {
       }
     }
 
-    // Trees and bushes marked in the Actions panel: an outline around the
-    // tile, yellow to gather, orange to clear.
+    // Tiles marked in the Actions panel: an outline around the tile, in the
+    // color of its action (yellow to gather, orange to clear, green to plant).
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
-      const kind = this.gatherMarks[key];
-      g.lineStyle(2, kind === 'clear' ? 0xe67e22 : kind === 'plant' ? 0x2ecc71 : 0xf1c40f);
+      g.lineStyle(2, ACTIONS[this.gatherMarks[key]].color);
       g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
     }
 
@@ -325,12 +325,9 @@ Object.assign(ColonyScene.prototype, {
       .replace('{cost}', tile.plan ? tile.plan.cost : '');
     // Marked in gather mode? Say so.
     let marked = '';
-    if (this.gatherMarks[tileX + ',' + tileY] === 'plant') {
-      marked = ' (marked to plant a tree)';
-    } else if (this.gatherMarks[tileX + ',' + tileY] === 'clear') {
-      marked = ' (marked to clear)';
-    } else if (this.isGatherMarked(tileX, tileY)) {
-      marked = this.isTile(tileX, tileY, 'tree') ? ' (marked to chop)' : ' (marked to harvest)';
+    const markedFor = this.markedEntry(tileX, tileY);
+    if (markedFor) {
+      marked = ' (' + markedFor.hover + ')';
     }
     // A plan: say whether there's enough wood in stock for it.
     const plan = BUILD_PLANS[this.map[tileY][tileX]];

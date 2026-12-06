@@ -394,3 +394,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - A building shows up in the Build menu by having a `build` entry in `TILES` (label, the plan placed on open ground, and other tiles it can go on, like a door on a wall). The Build panel buttons (in a row that wraps and makes the panel taller when full), keys 1, 2, 3... in build mode, the "3 walls · 15 wood" label, the help text and `planAt` all come from `BUILDABLE`, so a new building appears on its own. The game plays the same.
 - To test: press B; Wall, Door, Bed buttons with costs; keys 1/2/3 pick them; drag a line of each (door on a wall too); right-click to mark and unmark.
+
+**Step 41: Actions table** (done)
+
+- Gather, Clear bushes and Plant tree are now entries in the `ACTIONS` table (settings.js): button label, box and outline colour, which tiles each can mark and the job done there, hover text, and how the count is written. Marking, the "Marked: ..." summary, outlines, hover text, the Actions panel buttons (shared row-that-wraps code with the Build panel) and villagers' choice of work all read the table; `JOBS.plant` says what it plants (`PLANTS` has the seed item). A new action is one entry. The game plays the same.
+- **Bug fixed:** loading a save turned "plant" marks into "gather" marks, so marked planting spots were lost on load. They now load as plant marks.
+- To test: G, then Gather, Clear bushes and Plant tree work as before (colours, counts, hover text "marked to ..."); mark spots to plant with seeds, save, load: the green marks are still there.

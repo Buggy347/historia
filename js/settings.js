@@ -127,11 +127,11 @@ const BED_REFUND = 5;           // wood you get back when a bed is taken down
 // tree), it becomes a sapling that grows into a tree. Growing stops in winter.
 const SEED_DROP_CHANCE = 0.3;   // 30% of chopped trees drop a seed
 const PLANT_TIME = 1500;        // ms it takes to plant a seed
-// What can be planted. Each entry: the sapling tile it starts as, the tile it
-// becomes, and how long it takes to grow (ms, random between min and max).
+// What can be planted. Each entry: the item that is planted (a key of ITEMS),
+// the sapling tile it starts as, the tile it becomes, and how long it takes to grow (ms, random between min and max).
 // (Later, farm crops can be added here as new entries.)
 const PLANTS = {
-  tree: { sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
+  tree: { seed: 'seeds', sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
 };
 
 // The stockpile: a square storage area in the middle of the map.
@@ -181,7 +181,7 @@ const JOBS = {
   buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   convertDoor: { tile: 'wallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
-  plant:   { tile: 'grass', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
+  plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
 };
@@ -355,6 +355,54 @@ for (const [kind, tile] of Object.entries(TILES)) {
     TAKE_DOWN[kind] = tile.takeDown;
   }
 }
+
+// ----- ACTIONS -----
+// What you can mark with a dragged box in the Actions panel (G). Idle
+// villagers then do the marked ones by themselves. One entry per action:
+// adding an action is adding an entry here. Plain data only.
+//   label:     the button's name. showStock: an item whose stock the button
+//              shows, like "Plant tree (3 seeds)"
+//   color:     the color of the box and of the outline on marked tiles
+//   tiles:     which tiles it can mark, and for each one:
+//                job:  the villager job (in JOBS) done there. No job: the mark
+//                      just waits (a picked bush waits for its berries).
+//                      A job that plants (JOBS "plant") uses up a seed, which
+//                      the villager fetches from the stockpile first.
+//                hover: what hovering a marked tile says
+//                outsideStockpile: the stockpile can't be marked
+//   summary:   how the count of marks is written in the panel. Each part
+//              counts the marks on "tiles" (all of them if not given), with
+//              "one" or "many" as the word.
+const ACTIONS = {
+  gather: {
+    label: 'Gather (chop, harvest)', color: 0xf1c40f,
+    tiles: {
+      tree:      { job: 'chop',    hover: 'marked to chop' },
+      bush:      { job: 'harvest', hover: 'marked to harvest' },
+      emptyBush: { hover: 'marked to harvest' },
+    },
+    summary: [
+      { tiles: ['tree'], one: 'tree', many: 'trees' },
+      { tiles: ['bush', 'emptyBush'], one: 'bush', many: 'bushes' },
+    ],
+  },
+  clear: {
+    label: 'Clear bushes', color: 0xe67e22,
+    tiles: {
+      bush:      { job: 'uproot', hover: 'marked to clear' },
+      emptyBush: { job: 'uproot', hover: 'marked to clear' },
+    },
+    summary: [{ one: 'to clear', many: 'to clear' }],
+  },
+  plant: {
+    label: 'Plant tree', showStock: 'seeds', color: 0x2ecc71,
+    tiles: {
+      grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
+    },
+    summary: [{ one: 'to plant', many: 'to plant' }],
+  },
+};
+const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 
 // The color of a food bar: green when fed, yellow when hungry (below
 // HUNGRY_AT, so yellow always means "going to eat if there's food"),

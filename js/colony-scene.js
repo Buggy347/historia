@@ -27,13 +27,13 @@ class ColonyScene extends Phaser.Scene {
     // Picked bushes counting down to growing their berries back: a plain
     // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
     this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
-    // Trees and bushes marked in gather mode, for idle villagers to chop or
-    // harvest, or bushes to clear: { '12,30': 'gather', '14,30': 'clear' }
-    // (tile x,y). Saved as a list of {x, y, kind}; an older save has no kind
-    // (= 'gather'), or no marks at all.
+    // Tiles marked in gather mode, for idle villagers to do something with:
+    // { '12,30': 'gather', '14,30': 'clear', '5,7': 'plant' } (tile x,y, and
+    // a key of ACTIONS). Saved as a list of {x, y, kind}; an older save has
+    // no kind (= 'gather'), or no marks at all.
     this.gatherMarks = {};
     for (const m of (save && save.gatherMarks) || []) {
-      this.gatherMarks[m.x + ',' + m.y] = m.kind === 'clear' ? 'clear' : 'gather';
+      this.gatherMarks[m.x + ',' + m.y] = ACTIONS[m.kind] ? m.kind : DEFAULT_ACTION;
     }
 
     // Registry listeners and keyboard keys outlive a scene restart, so
@@ -314,8 +314,8 @@ class ColonyScene extends Phaser.Scene {
     this.gatherMode = false;
     this.registry.set('gatherMode', false);   // the Gather panel follows this
     this.registry.set('gatherSummary', this.gatherSummary());
-    // What a dragged box marks: 'gather' or 'clear' (picked in the Actions panel).
-    this.actionChoice = 'gather';
+    // What a dragged box marks: a key of ACTIONS (picked in the Actions panel).
+    this.actionChoice = DEFAULT_ACTION;
     this.registry.set('actionChoice', this.actionChoice);
     this.input.keyboard.addKey('G').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {
@@ -544,7 +544,7 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
 
-  // Pick what the Actions panel marks: 'gather' or 'clear'.
+  // Pick what the Actions panel marks: a key of ACTIONS.
   setActionChoice(choice) {
     this.actionChoice = choice;
     this.registry.set('actionChoice', choice);   // the Actions panel highlights it
@@ -633,8 +633,7 @@ class ColonyScene extends Phaser.Scene {
   drawGatherBox() {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
-    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c
-      : (this.actionChoice === 'clear' ? 0xe67e22 : this.actionChoice === 'plant' ? 0x2ecc71 : 0xf1c40f);
+    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c : ACTIONS[this.actionChoice].color;
     if (this.gatherBox.unmark) {
       color = 0xe74c3c;
     }

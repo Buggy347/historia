@@ -546,26 +546,26 @@ Object.assign(ColonyScene.prototype, {
     return false;
   },
 
-  // Look for a marked tree or bush (gather mode). Returns true if this
-  // villager took one on. It's the ordinary chop or harvest job, so it works
-  // exactly like a right-click order (but without the order). A picked bush
-  // that's still marked waits until its berries grow back. Like the other
-  // work, a mark is "taken" if a villager already has a job on that tile.
+  // The item a job uses up, or null if it uses none: only planting does (the
+  // seed of what it plants, see PLANTS).
+  jobSupply(jobType) {
+    const plant = JOBS[jobType].plant;
+    return plant ? PLANTS[plant].seed : null;
+  },
+
+  // Look for a marked tile (gather mode) with work that needs nothing fetched:
+  // chop a tree, harvest or clear a bush... Returns true if this villager took
+  // one on. What to do comes from the ACTIONS table. It's the ordinary job, so
+  // it works exactly like a right-click order (but without the order). A
+  // picked bush that's still marked waits until its berries grow back. Like
+  // the other work, a mark is "taken" if a villager already has a job on that
+  // tile.
   findGatherWork(villager) {
     const free = [];
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
-      let type = null;
-      if (this.gatherMarks[key] === 'clear') {
-        // Marked to clear: dig the bush up (berries or not).
-        if (this.isTile(x, y, 'bush') || this.isTile(x, y, 'emptyBush')) {
-          type = 'uproot';
-        }
-      } else if (this.isTile(x, y, 'tree')) {
-        type = 'chop';
-      } else if (this.isTile(x, y, 'bush')) {
-        type = 'harvest';
-      }
+      const entry = this.markedEntry(x, y);
+      const type = entry && entry.job && !this.jobSupply(entry.job) ? entry.job : null;
       const taken = this.villagers.some((v) => v.job && v.job.x === x && v.job.y === y);
       if (type && !taken) {
         free.push({ type: type, x: x, y: y });
@@ -597,21 +597,26 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- PLANTING -----
-  // Look for ground marked to plant (Actions: Plant tree). Returns true if
-  // this villager took it on. Only if a seed in the stockpile is free: seeds
-  // not yet fetched by other planters are "promised" to them (like wood for
-  // builders, see findBuildWork).
+  // The item the work marked at (x, y) uses up (the seed), or null.
+  supplyAt(x, y) {
+    const entry = this.markedEntry(x, y);
+    return entry && entry.job ? this.jobSupply(entry.job) : null;
+  },
+
+  // Look for ground marked for work that uses up an item (Actions: Plant
+  // tree). Returns true if this villager took it on. Only if one of the item
+  // (a seed) in the stockpile is free: items not yet fetched by other planters
+  // are "promised" to them (like wood for builders, see findBuildWork).
   findPlantWork(villager) {
-    const promised = this.villagers.filter((v) => v.plantTarget && this.carriedOf(v, 'seeds') < 1).length;
-    if (this.stock.seeds <= promised) {
-      return false;
-    }
     const free = [];
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
+      const item = this.supplyAt(x, y);
+      const promised = this.villagers.filter((v) =>
+        v.plantTarget && this.supplyAt(v.plantTarget.x, v.plantTarget.y) === item && this.carriedOf(v, item) < 1).length;
       const taken = this.villagers.some((v) =>
         (v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y));
-      if (this.gatherMarks[key] === 'plant' && this.isTile(x, y, 'grass') && !taken) {
+      if (item && this.stock[item] > promised && !taken) {
         free.push({ x: x, y: y });
       }
     }
@@ -632,15 +637,16 @@ Object.assign(ColonyScene.prototype, {
   // continueBuild, with a seed instead of wood.
   continuePlant(villager) {
     const target = villager.plantTarget;
+    const item = this.supplyAt(target.x, target.y);
     // The mark is gone, or something else is there now: give up. (A carried
     // seed goes back to the stockpile through nextAction.)
-    if (this.gatherMarks[target.x + ',' + target.y] !== 'plant' || !this.isTile(target.x, target.y, 'grass')) {
+    if (!item) {
       this.releaseBuild(villager);
       this.nextAction(villager);
       return;
     }
     // 1. No seed yet: fetch one.
-    if (this.carriedOf(villager, 'seeds') < 1) {
+    if (this.carriedOf(villager, item) < 1) {
       if (!this.isInStockpile(villager.tileX, villager.tileY)) {
         const path = this.shortestPath(villager, this.stockpileTiles());
         if (path === null) {
@@ -649,7 +655,7 @@ Object.assign(ColonyScene.prototype, {
           this.waitThenStep(villager);
           return;
         }
-        villager.task = 'Fetching a seed';
+        villager.task = 'Fetching ' + ITEMS[item].name.toLowerCase();
         villager.path = path;
         const goal = path[path.length - 1];
         villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -657,13 +663,13 @@ Object.assign(ColonyScene.prototype, {
         this.nextAction(villager);
         return;
       }
-      if (this.stock.seeds < 1) {   // someone else took the last one
+      if (this.stock[item] < 1) {   // someone else took the last one
         this.releaseBuild(villager);
         this.nextAction(villager);
         return;
       }
-      this.addStock('seeds', -1);
-      this.addCarried(villager, 'seeds', 1);
+      this.addStock(item, -1);
+      this.addCarried(villager, item, 1);
     }
     // 2. Got a seed: walk next to the tile and plant it.
     const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
@@ -673,8 +679,9 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     villager.path = path;
-    villager.job = { type: 'plant', x: target.x, y: target.y };
-    villager.task = JOBS.plant.going;
+    const jobType = this.markedEntry(target.x, target.y).job;
+    villager.job = { type: jobType, x: target.x, y: target.y };
+    villager.task = JOBS[jobType].going;
     villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
     villager.marker.setVisible(true);
     this.nextAction(villager);
@@ -902,12 +909,14 @@ Object.assign(ColonyScene.prototype, {
           this.addCarried(villager, 'seeds', 1);   // sometimes the tree drops a seed too
         }
         this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
-      } else if (job.type === 'plant') {
-        // The seed goes in the ground: a sapling that grows into a tree.
-        this.map[job.y][job.x] = PLANTS.tree.sapling;
-        this.addCarried(villager, 'seeds', -1);
+      } else if (JOBS[job.type].plant) {
+        // The seed goes in the ground: a sapling that grows into a tree (or
+        // whatever the job plants, see PLANTS).
+        const plant = PLANTS[JOBS[job.type].plant];
+        this.map[job.y][job.x] = plant.sapling;
+        this.addCarried(villager, plant.seed, -1);
         villager.plantTarget = null;
-        this.growLater(job.x, job.y, 'tree');
+        this.growLater(job.x, job.y, JOBS[job.type].plant);
         this.clearGatherMark(job.x, job.y);
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone

@@ -101,7 +101,7 @@ Other ideas:
 **Other reworks for scalability (next, one at a time, tables in pure data so mods can add to them later):**
 - **Tile types table (`TILES`): done (step 39).** Name, save letter, walkable, picture, plan and take-down data per tile, all in `settings.js`.
 - **Build menu from the table: done (step 40).** A building with a `build` entry in `TILES` appears in the Build panel, the number keys and the labels on its own.
-- **Actions table.** The Actions panel kinds (gather, clear, plant) are strings checked in several files (marking, outline colours, summary, hover). One `ACTIONS` table would hold what each can mark, its colour and its job.
+- **Actions table: done (step 41).** `ACTIONS` in `settings.js`: what each Actions-panel choice marks, its job, colour, hover text and summary.
 - **Work list for villagers.** `nextAction` is a long if/else chain (build, take down, gather, plant...). A list of "work finders" in priority order would make new work one entry, and later allow work priorities per villager, as in RimWorld.
 
 **Basic colony features.** The game needs more of the basics fleshed out before more events.

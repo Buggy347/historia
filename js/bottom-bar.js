@@ -258,6 +258,42 @@ Object.assign(UIScene.prototype, {
     }
   },
 
+  // A row of choice buttons for a panel (the Build and Actions panels): one
+  // per entry of "choices", a list of { name, text }. The row wraps when it's
+  // full, and the panel grows taller to fit. Clicking one calls onPick(name).
+  // Returns { buttons: { name: button }, rows: how many extra rows }.
+  makeChoiceButtons(panel, choices, onPick) {
+    const style = {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 10, y: 4 },
+    };
+    const buttons = {};
+    let x = 10;
+    let row = 0;
+    for (const choice of choices) {
+      const button = this.add.text(0, 0, choice.text, style);
+      if (x > 10 && x + button.width > 460) {
+        x = 10;
+        row++;
+      }
+      button.setPosition(x, 28 + row * 30);
+      x += button.width + 10;
+      button.setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => onPick(choice.name));
+      buttons[choice.name] = button;
+    }
+    this.setPanelHeight(panel, 96 + row * 30);   // taller if the buttons wrapped
+    return { buttons: buttons, rows: row };
+  },
+
+  // Color the picked button yellow, the others grey.
+  highlightChoice(buttons, picked) {
+    for (const [name, button] of Object.entries(buttons)) {
+      button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
+        .setColor(name === picked ? '#000000' : '#ffffff');
+    }
+  },
+
   // ----- BUILD PANEL -----
   // Open = build mode. Shows what you can build (every building in TILES with
   // a "build", one button each), the wood you have, and how the clicks work.
@@ -271,34 +307,13 @@ Object.assign(UIScene.prototype, {
     this.listen(stockKey('wood'), showWood);
     // The choice of building: click one to pick it (the picked one is
     // yellow). One button per building, in a row that wraps when it's full.
-    const choiceStyle = {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 10, y: 4 },
-    };
-    const choices = {};
-    let buttonX = 10;
-    let buttonRow = 0;
-    for (const name of BUILDABLE) {
-      const build = TILES[name].build;
-      const button = this.add.text(0, 0, build.label + '  (' + TILES[build.plan].plan.cost + ' wood)', choiceStyle);
-      if (buttonX > 10 && buttonX + button.width > 460) {
-        buttonX = 10;
-        buttonRow++;
-      }
-      button.setPosition(buttonX, 28 + buttonRow * 30);
-      buttonX += button.width + 10;
-      button.setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.colony.setBuildChoice(name));
-      choices[name] = button;
-    }
-    this.setPanelHeight(panel, 96 + buttonRow * 30);   // taller if the buttons wrapped
-    const showChoice = () => {
-      const picked = this.registry.get('buildChoice');
-      for (const [name, button] of Object.entries(choices)) {
-        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
-          .setColor(name === picked ? '#000000' : '#ffffff');
-      }
-    };
+    const { buttons: choices, rows: buttonRow } = this.makeChoiceButtons(panel,
+      BUILDABLE.map((name) => {
+        const build = TILES[name].build;
+        return { name: name, text: build.label + '  (' + TILES[build.plan].plan.cost + ' wood)' };
+      }),
+      (name) => this.colony.setBuildChoice(name));
+    const showChoice = () => this.highlightChoice(choices, this.registry.get('buildChoice'));
     showChoice();
     this.listen('buildChoice', showChoice);
     const things = BUILDABLE.map((name) => TILES[name].build.label.toLowerCase() + 's');
@@ -345,39 +360,29 @@ Object.assign(UIScene.prototype, {
     const showCount = () => countText.setText('Marked: ' + this.registry.get('gatherSummary'));
     showCount();
     this.listen('gatherSummary', showCount);
-    // The choice of action, like the Build panel's (the picked one is yellow).
-    const choiceStyle = {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 10, y: 4 },
-    };
-    const choices = {
-      gather: this.add.text(10, 28, 'Gather (chop, harvest)', choiceStyle),
-      clear: this.add.text(190, 28, 'Clear bushes', choiceStyle),
-      plant: this.add.text(300, 28, '', choiceStyle),
-    };
-    // The Plant button shows how many seeds there are.
-    const showSeeds = () => choices.plant.setText('Plant tree (' + this.registry.get(stockKey('seeds')) + ' seeds)');
-    showSeeds();
-    this.listen(stockKey('seeds'), showSeeds);
-    for (const [name, button] of Object.entries(choices)) {
-      button.setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.colony.setActionChoice(name));
-    }
-    const showChoice = () => {
-      const picked = this.registry.get('actionChoice');
-      for (const [name, button] of Object.entries(choices)) {
-        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
-          .setColor(name === picked ? '#000000' : '#ffffff');
+    // The choice of action, like the Build panel's (the picked one is yellow):
+    // one button per action in ACTIONS.
+    const actionText = (action) => action.label + (action.showStock
+      ? ' (' + this.registry.get(stockKey(action.showStock)) + ' ' + ITEMS[action.showStock].name.toLowerCase() + ')'
+      : '');
+    const { buttons: choices, rows: buttonRow } = this.makeChoiceButtons(panel,
+      Object.entries(ACTIONS).map(([name, action]) => ({ name: name, text: actionText(action) })),
+      (name) => this.colony.setActionChoice(name));
+    // A button that shows a stock (the seeds, for planting) keeps it up to date.
+    for (const [name, action] of Object.entries(ACTIONS)) {
+      if (action.showStock) {
+        this.listen(stockKey(action.showStock), () => choices[name].setText(actionText(action)));
       }
-    };
+    }
+    const showChoice = () => this.highlightChoice(choices, this.registry.get('actionChoice'));
     showChoice();
     this.listen('actionChoice', showChoice);
-    const help = this.add.text(10, 58,
+    const help = this.add.text(10, 58 + buttonRow * 30,
       'Left-drag a box: mark trees, bushes or ground for the action     Right-drag: unmark\n' +
       'Idle villagers do marked ones by themselves.     G or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([countText, choices.gather, choices.clear, choices.plant, help]);
+    panel.container.add([countText, ...Object.values(choices), help]);
     return panel;
   },
 });
