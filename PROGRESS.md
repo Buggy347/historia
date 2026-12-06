@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after step 57 (the villager info window, sickness that spreads, and the Black Death event).*
+*Last updated: 6 December 2026, after step 58 (bigger dev tools with tabs and date jumps).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 57 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 58 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–57)
+## What's built (steps 1–58)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -174,7 +174,11 @@ These rules come from DESIGN.md and the user's feedback:
 
 55. **Villager info window** (new `js/villager-info.js`, UIScene methods, loaded after `dev-tools.js`): select a villager and press **I** (I again, Esc or the X closes it; Esc closes it before anything else). It sits on the right below the villager list (`this.panel`), follows `colony.selected`, and closes when the villager dies. Its sections come from `VILLAGER_INFO` in settings.js: `{ title, lines }`, where `lines` names a UI method returning text lines (`infoStatus`, `infoNeeds`, `infoHealth`, `infoCarrying`). Later systems (age, knowledge, family) add a section there. `updateInfoWindow()` runs from `UIScene.update()`. I is in the Controls list.
 56. **Sickness** (new `js/sickness.js`, ColonyScene methods, loaded after `combat.js`; `DISEASES` and `SICKNESS_CHECK_TIME` in settings.js). `makeSick(villager, key)` rolls `timeLeft` (from `days`) and `damagePerDay`, drops self-found work (`dropEverything`, not player orders) and `interrupt`s. `updateSickness` (per villager per frame) takes health through `hurt(..., disease.cause)` and, when over, cures and adds to `villager.immune` (`immuneAfter`). `spreadSickness(delta)` every `SICKNESS_CHECK_TIME`: each sick villager → each healthy one within `spreadRange` (Manhattan) with `spreadChance`. In `nextAction` a sick branch (`sickAction`: deliver, eat, rest as "Sick (resting)") comes before building, planting and work; `updateWound` doesn't heal the sick. Outline `disease.color` (after starving, drafted, bleeding), hover "(sick: …)", list status "(sick)", info window days left and "Immune to". Plague: 3–6 days, 10–30 health a day (about half die), range 2, chance 0.12. Saved: `sickness`, `immune` per villager, `sicknessTimer`. Dev tools: Sickness row (Plague on the selection or a random villager, Cure all).
-57. **The Black Death** (`EVENTS.blackDeath`): France, `date` Summer day 1 of 1348, `once`. Runs `startOutbreak(key)` (sickness.js), a reusable disease event: the entry gives `disease`, `firstSick`, `title`, `text`; random villagers who can still catch it fall sick, then `showEvent`. Dev tools: Sickness > Black Death.
+57. **The Black Death** (`EVENTS.blackDeath`): France, `date` Summer day 1 of 1348, `once`. Runs `startOutbreak(key)` (sickness.js), a reusable disease event: the entry gives `disease`, `firstSick`, `title`, `text`; random villagers who can still catch it fall sick, then `showEvent`. Dev tools: Events > blackDeath (Run now, or Go to its date).
+
+**Dev tools (step 58):**
+
+58. **Bigger dev panel with tabs** (all dev-only code is in `js/dev-tools.js`; `cureAll` and `removeAllFighters` moved there as `devCureAll` / `devRemoveAllFighters`). The panel (` key) is 380 px wide, from y 88 down to the bottom bar, with tabs **Time / Events / Village / World**. `devTabs()` returns each tab as plain-data rows (`{ label, buttons }`, `{ label, text }`, `{ heading }`, `{ note }`; a label or text may be a function, kept live in `this.devLive` and refreshed every 250 ms while open by `refreshDevPanel`). `drawDevRows` wraps buttons that don't fit; `showDevTab` hides other tabs and disables their buttons. Time: `devGoToDate(year, season, day)` sets the calendar directly (quiet: no events on skipped days) then runs `checkEvents()` for the landing day; +1 day (not quiet), Next season, +1/+10 years (`devAddYears`, skips year 0), speed, and a "Go to a date" picker (`this.devTarget`, set to today when the panel opens). Events: one row per `EVENTS` key (Run now = `devRunEvent`, ignores conditions; "Go to <date>" for dated events; ✓ when in `eventsDone`), Reset once-only events (`devResetEvents`), harvest. Village: hunger, health, plague, cure, newcomer, stock −10/+10/+100 per item, Empty. World: bushes, saplings, raid, raiders. Status line: date, speed, villagers, selected, fighters. No save changes.
 
 The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
 
@@ -201,14 +205,14 @@ The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
   | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
-  | `sickness.js` | `DISEASES` in action: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`, `startOutbreak`, `cureAll` |
+  | `sickness.js` | `DISEASES` in action: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`, `startOutbreak` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
   | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
   | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather and Stockpile panels (UIScene methods) |
-  | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
+  | `dev-tools.js` | all dev-only code: the colony's `dev…` methods (date jumps, events, villagers, stock, nature, fighters) and the UI's tabbed dev panel (`makeDevPanel`, `devTabs`, `drawDevRows`) |
   | `villager-info.js` | the villager info window (I), UIScene methods; sections from `VILLAGER_INFO` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
