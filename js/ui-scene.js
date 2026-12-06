@@ -56,6 +56,7 @@ class UIScene extends Phaser.Scene {
     this.uiAreas = [];
 
     this.makeVillagerPanel();
+    this.makeInfoWindow();   // the villager info window (I), see villager-info.js
     this.makeSpeedControls();
     this.makeHoverInfo();
     this.makeBanner();
@@ -459,6 +460,7 @@ class UIScene extends Phaser.Scene {
     }
     this.updateHoverInfo();
     this.updateVillagersPanel();
+    this.updateInfoWindow();
     for (const row of this.rows) {
       const v = row.villager;
       const starving = this.colony.isStarving(v);
@@ -468,7 +470,7 @@ class UIScene extends Phaser.Scene {
       // redraws, so we only do it when "starving" actually flips.)
       // "+2" means two more orders are waiting in their queue.
       const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
-      row.status.setText(v.task + queued + (starving ? ' (starving)' : ''));
+      row.status.setText(v.task + queued + (starving ? ' (starving)' : '') + (v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : ''));
       if (row.wasStarving !== starving) {
         row.status.setColor(starving ? '#ff6b6b' : '#cccccc');
         row.wasStarving = starving;

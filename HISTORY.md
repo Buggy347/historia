@@ -480,3 +480,18 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - All events live in one `EVENTS` table in `settings.js`. Each entry names the colony method that starts it (`run`) and optional conditions: `places`, `fromYear`/`toYear`, `seasons` + `day` (repeats every year), `date` (a one-off on the timeline), `notFirstYear`, `chancePerDay`, `once` (never again; remembered in the save as `eventsDone`). Place-specific numbers and texts are in the event's `byPlace` (read with `eventPlace(key)`), so `PLACES` no longer holds harvest and raid data. `checkEvents()` in `calendar.js` runs every new day and replaces the hard-coded harvest, newcomer and raid checks. No new events yet.
 - To test: the harvest banner still comes on the first day of summer; newcomers still ask to join (with food to spare); raids still come after the first year, never in winter (or use dev tools > Raid). Save and load in between.
+
+**Villager info window** (done)
+
+- Select a villager and press **I** (or I again, Esc or X to close): a window on the right, below the villager list, shows their details, live. It follows the selection. Its sections come from the `VILLAGER_INFO` table in `settings.js` (Doing, Needs, Health, Carrying); each names a method in the new `js/villager-info.js` (UI scene) that returns the lines. Later systems (sickness, age, knowledge) add a section there.
+- To test: click a villager, press I; watch food and health change; click another villager and the window follows; close with I, Esc or X.
+
+**Sickness** (done)
+
+- Diseases are in the `DISEASES` table in `settings.js` (now: the plague). New file `js/sickness.js`: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`. A sick villager doesn't work (they still deliver, eat and rest), doesn't heal, and loses health each day (rolled per villager: about half die of the plague). Every `SICKNESS_CHECK_TIME` a sick villager may pass it to healthy villagers within `spreadRange` tiles. When it's over they recover and are immune. Shown as a green-brown outline, in the hover text, the villager list and the info window. Saved (`sickness`, `immune`, `sicknessTimer`).
+- To test: dev tools > Sickness > Plague (on the selected villagers, or a random one): they stop working and lose health; villagers close by may catch it; survivors show "Immune to: the plague" in the info window (I). Cure all makes everyone well.
+
+**The Black Death** (done)
+
+- The first one-off timeline event: `EVENTS.blackDeath` (France, Summer day 1 of 1348, `once`). It runs `startOutbreak(key)` (sickness.js), a reusable disease event: the entry names the disease (`plague`), how many fall sick first (`firstSick`), and the banner's title and text. Remembered in `eventsDone`, so it never comes back. Dev tools > Sickness > Black Death starts it right away.
+- To test: dev tools > Sickness > Black Death: the banner shows and one villager falls sick (and can spread it). Or play to Summer 1348 (10× and Next season help).

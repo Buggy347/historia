@@ -21,6 +21,8 @@ class ColonyScene extends Phaser.Scene {
     // Things that must start fresh, even when the scene is restarted to load
     // a game (a restarted scene keeps its old fields otherwise).
     this.gameOver = save ? save.gameOver : false;
+    // Counts up to the next time sickness may spread (see spreadSickness).
+    this.sicknessTimer = save && save.sicknessTimer ? save.sicknessTimer : 0;
     this.pendingEvent = null;   // a banner to show once the UI is ready
     this.choicePending = false; // true while a banner asks a question (Welcome / Turn away)
     this.nextVillagerId = save ? save.nextVillagerId : 1;
@@ -326,6 +328,14 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
+    // I opens (or closes) the info window of the selected villager.
+    this.input.keyboard.addKey('I').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (!ui.menuOpen) {
+        ui.toggleInfo();
+      }
+    });
+
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
         this.setBuildMode(!this.buildMode);
@@ -363,7 +373,9 @@ class ColonyScene extends Phaser.Scene {
     // open or close the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
-      if (this.buildMode) {
+      if (ui.infoVillager) {
+        ui.closeInfo();   // the villager info window first
+      } else if (this.buildMode) {
         this.setBuildMode(false);
       } else if (this.gatherMode) {
         this.setGatherMode(false);
@@ -765,6 +777,7 @@ class ColonyScene extends Phaser.Scene {
     // these little bits add up to 100, from full to empty.
     // ([...this.villagers] is a copy of the list, because someone might die
     // during this loop, and that removes them from the real list.)
+    this.spreadSickness(delta);   // sick villagers may pass it on (see sickness.js)
     for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)
@@ -781,6 +794,9 @@ class ColonyScene extends Phaser.Scene {
       if (!villager.dead) {
         this.updateWound(villager, delta);   // bleeding, or healing (see villagers.js)
       }
+      if (!villager.dead) {
+        this.updateSickness(villager, delta);   // a disease (see sickness.js)
+      }
       if (villager.dead) {
         continue;   // they've just died: nothing more to do for them
       }
@@ -794,6 +810,8 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(3, 0xf1c40f);
       } else if (villager.bleeding) {
         villager.circle.setStrokeStyle(3, WOUND.bleedColor);
+      } else if (this.isSick(villager)) {
+        villager.circle.setStrokeStyle(3, DISEASES[villager.sickness.disease].color);
       } else {
         villager.circle.setStrokeStyle(2, 0x222222);
       }

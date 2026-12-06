@@ -38,7 +38,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Every frame: a bleeding villager loses health and clots after a while;
-  // otherwise they heal (faster when bandaged). Starving stops healing.
+  // otherwise they heal (faster when bandaged). Starving or sickness stops healing.
   updateWound(villager, delta) {
     const ms = delta * this.speed;
     if (villager.bleeding) {
@@ -48,7 +48,7 @@ Object.assign(ColonyScene.prototype, {
       } else {
         this.hurt(villager, (ms / WOUND.bleedLossTime) * 100, 'bleeding');
       }
-    } else if (!this.isStarving(villager)) {
+    } else if (!this.isStarving(villager) && !this.isSick(villager)) {
       const time = villager.bandaged ? WOUND.bandagedRecoverTime : HEALTH_RECOVER_TIME;
       this.heal(villager, (ms / time) * 100);
       if (villager.health >= 100) {
@@ -289,6 +289,10 @@ Object.assign(ColonyScene.prototype, {
         bleeding: s.bleeding || false,   // a wound that drains health (see WOUND)
         bleedTime: s.bleedTime || 0,     // ms it has been bleeding
         bandaged: s.bandaged || false,   // tended: heals faster until fully healed
+        // A disease they have: { disease: 'plague', timeLeft, damagePerDay }
+        // (see sickness.js), or null. immune: diseases they can't catch again.
+        sickness: s.sickness ? { ...s.sickness } : null,
+        immune: s.immune ? [...s.immune] : [],
         // What they're carrying to the stockpile: { berries: 3, wood: 5 } (see
         // ITEMS). Saves from before the item rework have carrying, carryingWood
         // and carryingSeeds instead.
@@ -395,6 +399,9 @@ Object.assign(ColonyScene.prototype, {
       } else {
         this.holdStill(villager);
       }
+    } else if (this.isSick(villager)) {
+      // Sick: no work. Deliver, eat and rest (see sickness.js).
+      this.sickAction(villager);
     } else if (villager.buildTarget) {
       // 4. Busy building a wall: carry on with the next part of that.
       this.continueBuild(villager);

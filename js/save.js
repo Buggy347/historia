@@ -96,6 +96,7 @@ Object.assign(ColonyScene.prototype, {
       harvest: this.harvest,
       lastSpeed: this.lastSpeed,
       gameOver: this.gameOver,
+      sicknessTimer: this.sicknessTimer,
       nextVillagerId: this.nextVillagerId,
       // Only the living (the dead are already off the list), in panel order.
       villagers: this.villagers.map((v) => ({
@@ -103,6 +104,7 @@ Object.assign(ColonyScene.prototype, {
         tileX: v.tileX, tileY: v.tileY,
         food: v.food, health: v.health,
         bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
+        sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
         carried: { ...v.carried },   // (older saves: carrying and carryingWood)
         hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
         path: v.path.map(tile),

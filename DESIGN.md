@@ -56,6 +56,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile areas and their stacks, berry regrowth, and pathfinding |
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `combat.js` | Fighters on other sides (raiders...): making them, spawning a group at the edge, the shared fight routine (`fightStep`, `attack`), their death (`killFighter`) |
+| `sickness.js` | Diseases (`DISEASES` in `settings.js`): catching (`makeSick`), being sick, spreading to villagers close by, recovering and immunity |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the events (`checkEvents` runs the `EVENTS` table each day: harvest, newcomers, raids), and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
@@ -63,11 +64,12 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
 | `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build, Gather and Stockpile |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
+| `villager-info.js` | The villager info window (I): its sections come from `VILLAGER_INFO` in `settings.js` |
 | `main.js` | Starts the game. It must stay last |
 
-The UI scene works the same way: `pause-menu.js`, `bottom-bar.js` and `dev-tools.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
+The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js` and `villager-info.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
-The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
 
@@ -125,10 +127,10 @@ All five scalability reworks (items, tiles, build menu, actions, work list) are 
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
 - A calendar with days, seasons and years: done (step 16).
 - Seasons that matter: done (step 17). No berries regrow in winter.
-- Historical events (plagues, wars, harvests) that depend on the place and era you chose. All events are entries in the `EVENTS` table in `settings.js` (places, years, yearly days, one-off dates, daily chance, once-only, per-place data in `byPlace`). The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
-  - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras). It can lower health with `hurt(villager, amount, 'the plague')` (step 22).
+- Historical events (plagues, wars, harvests) that depend on the place and era you chose. All events are entries in the `EVENTS` table in `settings.js` (places, years, yearly days, one-off dates, daily chance, once-only, per-place data in `byPlace`). Done: the harvest (step 18), raids, and the Black Death (France, 1348). Ideas for later:
+  - **Sickness: done.** Diseases in `DISEASES` (sickness.js): sick villagers rest, lose health, spread it to those close by; survivors are immune. Disease events use `startOutbreak`. Later: more diseases, tending the sick, beds.
   - **Raid**: raiders steal part of the stockpile (later: defences). Needs the combat system first (see "Next feature" above).
-  - **Era-specific events**, for example the Black Death in medieval England (1348).
+  - **Era-specific events**: the Black Death (1348) is done; more timeline events can be added as `EVENTS` entries with a `date`.
 
 ## Rules for working on this game
 

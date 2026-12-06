@@ -136,6 +136,20 @@ Object.assign(UIScene.prototype, {
           }
         }],
       ]],
+      ['Sickness', [
+        // The selected villagers (or a random one) catch the plague.
+        ['Plague', () => {
+          const targets = colony.selection.length > 0 ? colony.selection
+            : [Phaser.Utils.Array.GetRandom(colony.villagers)];
+          const caught = targets.filter((v) => colony.makeSick(v, 'plague')).length;
+          if (caught === 0) {
+            this.showNote('Already sick or immune');
+          }
+        }],
+        ['Cure all', () => colony.cureAll()],
+        // The Black Death event right now (it still happens on its date too).
+        ['Black Death', () => colony.startOutbreak('blackDeath')],
+      ]],
       ['Raiders', [
         ['Spawn ' + DEV_RAIDER_GROUP, () => {
           if (colony.spawnFighters('raiders', DEV_RAIDER_GROUP) === 0) {

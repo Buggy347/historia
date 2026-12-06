@@ -1,0 +1,124 @@
+// sickness.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Sickness: villagers catching a disease (see DISEASES in settings.js), being
+//  sick (no work, losing health), passing it to villagers close by, and
+//  getting better (then immune). Methods of the colony scene.
+
+Object.assign(ColonyScene.prototype, {
+
+  // Is this villager sick right now?
+  isSick(villager) {
+    return villager.sickness !== null;
+  },
+
+  // A villager catches a disease (a key of DISEASES). How long it lasts and
+  // how hard it hits them is rolled now, so it's different for everyone.
+  // Returns true if they caught it (not if they're already sick or immune).
+  makeSick(villager, diseaseKey) {
+    const disease = DISEASES[diseaseKey];
+    if (villager.dead || this.isSick(villager) || villager.immune.includes(diseaseKey)) {
+      return false;
+    }
+    const days = Phaser.Math.FloatBetween(disease.days[0], disease.days[1]);
+    villager.sickness = {
+      disease: diseaseKey,
+      timeLeft: days * DAY_LENGTH,   // ms of game time until it's over
+      damagePerDay: Phaser.Math.Between(disease.damagePerDay[0], disease.damagePerDay[1]),
+    };
+    this.floatText(villager, 'sick', '#c5d86d');
+    // Sick villagers don't work: drop the work they were doing (but not a
+    // player's order), and decide again right now.
+    if (!villager.hasOrder && !villager.drafted) {
+      this.dropEverything(villager);
+      villager.plantTarget = null;
+    }
+    this.interrupt(villager);
+    return true;
+  },
+
+  // Every frame, for each villager: a sick villager loses health (through
+  // hurt, so death is told as "died of the plague"), and when the sickness
+  // is over they get better and, for some diseases, can't catch it again.
+  updateSickness(villager, delta) {
+    if (!this.isSick(villager)) {
+      return;
+    }
+    const ms = delta * this.speed;
+    const s = villager.sickness;
+    const disease = DISEASES[s.disease];
+    this.hurt(villager, (ms / DAY_LENGTH) * s.damagePerDay, disease.cause);
+    if (villager.dead) {
+      return;
+    }
+    s.timeLeft -= ms;
+    if (s.timeLeft <= 0) {
+      villager.sickness = null;
+      if (disease.immuneAfter) {
+        villager.immune.push(s.disease);
+      }
+      this.floatText(villager, 'recovered', '#7bed9f');
+      this.interrupt(villager);   // back to work
+    }
+  },
+
+  // What a sick villager does when nothing else needs doing (see nextAction):
+  // bring what they carry to the stockpile, eat when hungry, else rest.
+  sickAction(villager) {
+    if (this.isCarrying(villager)) {
+      this.deliverGoods(villager);
+    } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
+      this.goEat(villager);
+    } else {
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      villager.task = 'Sick (resting)';   // (after waitThenStep, which says "Wandering")
+    }
+  },
+
+  // Once per frame: every SICKNESS_CHECK_TIME (game time), each sick villager
+  // may pass their disease to each healthy villager close by.
+  spreadSickness(delta) {
+    this.sicknessTimer += delta * this.speed;
+    if (this.sicknessTimer < SICKNESS_CHECK_TIME) {
+      return;
+    }
+    this.sicknessTimer -= SICKNESS_CHECK_TIME;
+    const sick = this.villagers.filter((v) => this.isSick(v));
+    for (const from of sick) {
+      const disease = DISEASES[from.sickness.disease];
+      for (const to of this.villagers) {
+        const distance = Math.abs(to.tileX - from.tileX) + Math.abs(to.tileY - from.tileY);
+        if (to !== from && !this.isSick(to) && distance <= disease.spreadRange
+            && Math.random() < disease.spreadChance) {
+          this.makeSick(to, from.sickness.disease);
+        }
+      }
+    }
+  },
+
+  // A disease event (see EVENTS, for example blackDeath): some villagers who
+  // can still catch it fall sick, and a banner tells the player. Any disease
+  // event can use this: the event's entry says which disease, how many and
+  // the banner text.
+  startOutbreak(key) {
+    const event = EVENTS[key];
+    const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
+      !this.isSick(v) && !v.immune.includes(event.disease)));
+    const sick = healthy.slice(0, event.firstSick || 1);
+    for (const v of sick) {
+      this.makeSick(v, event.disease);
+    }
+    if (sick.length > 0) {
+      this.showEvent(event.title, event.text);
+    }
+  },
+
+  // Dev tools: make everyone well again (no immunity).
+  cureAll() {
+    for (const v of this.villagers) {
+      if (this.isSick(v)) {
+        v.sickness = null;
+        this.interrupt(v);
+      }
+    }
+  },
+});

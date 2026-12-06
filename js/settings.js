@@ -574,6 +574,45 @@ const RAID = {
   fleeHealth: 30,       // a raider hurt down to this health gives up and runs
 };
 
+// ----- DISEASES -----
+// Every sickness a villager can catch (see sickness.js). Adding a disease is
+// adding an entry here. Plain data only.
+//   name:         shown in the info window and hover text
+//   cause:        for the death message: "Ada has died of the plague."
+//   days:         how long it lasts, in game days: [shortest, longest]
+//   damagePerDay: health lost per day while sick, rolled once for each
+//                 villager: [lowest, highest]
+//   spreadRange:  tiles: healthy villagers this close can catch it
+//   spreadChance: the chance, at each check, that one sick villager passes it
+//                 to one healthy villager in range
+//   immuneAfter:  true = someone who got better never catches it again
+//   color:        the outline of a sick villager
+const DISEASES = {
+  // The plague. About half of those who catch it die (3 to 6 days at 10 to
+  // 30 health a day, with no healing while sick).
+  plague: {
+    name: 'The plague', cause: 'the plague',
+    days: [3, 6], damagePerDay: [10, 30],
+    spreadRange: 2, spreadChance: 0.12,
+    immuneAfter: true,
+    color: 0x9aa84a,
+  },
+};
+// How often (ms of game time) sick villagers may pass their disease on.
+const SICKNESS_CHECK_TIME = 10000;
+
+// ----- VILLAGER INFO -----
+// The sections of the villager info window (select a villager, press I).
+// Each entry: a title, and "lines", the name of the UI method that returns
+// the section's text lines for a villager (see villager-info.js). A new
+// system (age, knowledge, family...) adds a section here.
+const VILLAGER_INFO = [
+  { title: 'Doing',    lines: 'infoStatus' },
+  { title: 'Needs',    lines: 'infoNeeds' },
+  { title: 'Health',   lines: 'infoHealth' },
+  { title: 'Carrying', lines: 'infoCarrying' },
+];
+
 // ----- EVENTS -----
 // Everything that can happen to the village on a given day, in one table
 // (see checkEvents in calendar.js). Adding an event is adding an entry here,
@@ -621,6 +660,21 @@ const EVENTS = {
     byPlace: {
       france: { chance: 1.1, size: 1, who: 'Bandits and routiers' },
     },
+  },
+  // The Black Death reaches France: in 1348 it spread from the ports of the
+  // south to Paris by the summer. A one-off on the timeline.
+  // An outbreak (startOutbreak in sickness.js) also needs:
+  //   disease:   a key of DISEASES
+  //   firstSick: how many villagers catch it at the start
+  //   title, text: the banner
+  blackDeath: {
+    run: 'startOutbreak', places: ['france'],
+    date: { year: 1348, season: 'Summer', day: 1 }, once: true,
+    disease: 'plague', firstSick: 1,
+    title: 'The Black Death',
+    text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +
+      'Now it has reached the village: one of your people has fallen sick with fever and dark swellings.\n\n' +
+      'The sickness passes to those who stay close. The sick cannot work, and many will not recover.',
   },
 };
 

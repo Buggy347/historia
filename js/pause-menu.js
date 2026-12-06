@@ -16,6 +16,7 @@ const CONTROLS = [
   ['G', 'Actions (chop, harvest, clear, plant)'],
   ['Z', 'Stockpile areas'],
   ['R', 'Draft / undraft (then right-click a raider)'],
+  ['I', 'Info window of the selected villager'],
   ['Esc', 'This menu'],
   ['`', 'Dev tools'],
 ];
