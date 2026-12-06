@@ -455,3 +455,13 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The Medieval era now starts in 1345 (three years before the Black Death reaches England), ready for the plague event. New place **France** in `PLACES`: green farmland, its own names, raiders ("Bandits and routiers") and harvest messages. It shows up on the start screen on its own.
 - To test: start screen > France + Medieval shows "Medieval (1345 AD)"; start a game and check the year and the hover text.
+
+**Slim villager list** (done)
+
+- The right-hand panel is now slimmer: each row shows only dot, number, name, what they are doing, and food and health bars. Follow, Stop and Draft are in the Villagers table (bottom bar). Click a row to select and find a villager.
+- To test: start a game; the right panel is narrower with no buttons; open Villagers in the bottom bar to Follow, Stop or Draft.
+
+**Hand button and bar icons** (done)
+
+- The right-hand list has a hand button next to the bars that drafts the villager (red while drafted; same as R). Drafting already stops work, so the Stop button is removed from the list and the Villagers table. The food bar has a small apple icon and the health bar a pink cross.
+- To test: click the hand on a villager: they stop working and the hand turns red; click again to release. Check the icons by the bars.

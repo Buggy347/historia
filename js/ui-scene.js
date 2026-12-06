@@ -338,14 +338,14 @@ class UIScene extends Phaser.Scene {
 
   // ----- VILLAGER PANEL (top-right) -----------------------------------
   // One row per villager: color dot, name, what they're doing, food bar,
-  // and a Follow button. Click a row to find them, Follow to lock on.
+  // and health bar. Click a row to select them and find them.
   makeVillagerPanel() {
     // The colony scene, so we can read its villagers and move its camera.
     this.colony = this.scene.get('Colony');
     const villagers = this.colony.villagers;
 
-    const rowHeight = 44;
-    const width = 250;
+    const rowHeight = 40;
+    const width = 200;
     const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
     const y = 8;                        // 8 pixels from the top
     // Remember where the panel is, so clicks on it can be ignored by the map.
@@ -388,61 +388,51 @@ class UIScene extends Phaser.Scene {
     });
 
     // Color dot and name.
-    const dot = this.add.circle(x + 14, y + 20, 7, villager.color).setStrokeStyle(1, 0x222222);
+    const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x222222);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
     const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
-      { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
+      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold' });
 
-    // What they're doing (filled in by update()). fixedWidth cuts off long
-    // text, so it never runs under the Draft and Stop buttons.
-    const status = this.add.text(x + 28, y + 21, '',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 122 });
+    // What they're doing (filled in by update()). fixedWidth cuts off long text.
+    const status = this.add.text(x + 28, y + 22, '',
+      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 60 });
 
-    // Two small bars: food on top, health (pink) below. Each is a dark back
-    // with a colored bar on top.
-    const foodBack = this.add.rectangle(x + 96, y + 8, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
-    const foodBar = this.add.rectangle(x + 96, y + 8, 44, 5, 0x2ecc71).setOrigin(0, 0.5);
-    const healthBack = this.add.rectangle(x + 96, y + 15, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
-    const healthBar = this.add.rectangle(x + 96, y + 15, 44, 5, HEALTH_COLOR).setOrigin(0, 0.5);
+    // Two small bars, each with a small icon: food (an apple) on top, health
+    // (a pink cross) below.
+    const barX = x + width - 72;
+    const icons = this.add.graphics();
+    icons.fillStyle(0xe74c3c, 1).fillCircle(barX - 8, y + 8, 3.5);       // apple
+    icons.fillStyle(0x2ecc71, 1).fillRect(barX - 7, y + 3, 3, 2);        // its leaf
+    icons.fillStyle(HEALTH_COLOR, 1);                                    // cross
+    icons.fillRect(barX - 11, y + 18, 7, 3).fillRect(barX - 9, y + 16, 3, 7);
+    const foodBack = this.add.rectangle(barX, y + 8, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
+    const foodBar = this.add.rectangle(barX, y + 8, 44, 5, 0x2ecc71).setOrigin(0, 0.5);
+    const healthBack = this.add.rectangle(barX, y + 19, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
+    const healthBar = this.add.rectangle(barX, y + 19, 44, 5, HEALTH_COLOR).setOrigin(0, 0.5);
 
-    // The Follow button. Clicking it locks/unlocks the camera on them.
-    // It's created after the background, so it sits on top and gets the
-    // click instead of the row.
-    const followButton = this.add.text(x + width - 4, y + 4, 'Follow',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
-        backgroundColor: '#444444', padding: { x: 5, y: 2 } })
-      .setOrigin(1, 0)   // anchor at its top-right corner
+    // The hand button: drafts the villager (they stop working and fight; R
+    // does the same). Red while drafted. Drafting also stops them, so there
+    // is no separate Stop button any more.
+    const bx = x + width - 24;
+    const by = y + 4;
+    const handButton = this.add.rectangle(bx, by, 20, 20, 0x444444)
+      .setOrigin(0, 0)
       .setInteractive({ useHandCursor: true });
-    followButton.on('pointerdown', () => {
-      this.colony.select(villager);
-      this.colony.toggleFollow(villager);
-    });
+    // The hand is drawn with shapes: four fingers, a palm and a thumb.
+    const hand = this.add.graphics();
+    hand.fillStyle(0xffffff, 1);
+    hand.fillRect(bx + 5, by + 3, 2, 8).fillRect(bx + 8, by + 2, 2, 9)
+        .fillRect(bx + 11, by + 2, 2, 9).fillRect(bx + 14, by + 4, 2, 7);
+    hand.fillRoundedRect(bx + 5, by + 9, 11, 8, 3);
+    hand.fillRect(bx + 3, by + 10, 3, 3);
+    handButton.on('pointerdown', () => this.colony.toggleDraft(villager));
 
-    // The Stop button, under Follow: the villager stops and stays put. While
-    // they're stopped it says "Go" (in yellow); click it to let them go again.
-    const stopButton = this.add.text(x + width - 4, y + 22, 'Stop',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
-        backgroundColor: '#444444', padding: { x: 5, y: 2 }, fixedWidth: 38, align: 'center' })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    stopButton.on('pointerdown', () => this.colony.toggleHold(villager));
+    // (Follow lives in the Villagers table in the bottom bar.)
+    this.panelContainer.add([background, dot, name, status, icons, foodBack, foodBar,
+                             healthBack, healthBar, handButton, hand]);
 
-    // The Draft button, left of Stop: the villager stops working and fights
-    // (see combat.js). Red while they're drafted. (R does the same.)
-    const draftButton = this.add.text(x + width - 46, y + 22, 'Draft',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
-        backgroundColor: '#444444', padding: { x: 5, y: 2 }, fixedWidth: 38, align: 'center' })
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    draftButton.on('pointerdown', () => this.colony.toggleDraft(villager));
-
-    // Put the whole row in the panel's container (in this order, so the
-    // buttons stay on top of the row's background).
-    this.panelContainer.add([background, dot, name, status, foodBack, foodBar,
-                             healthBack, healthBar, followButton, stopButton, draftButton]);
-
-    return { villager, background, status, foodBar, healthBar, followButton, stopButton, draftButton };
+    return { villager, background, status, foodBar, healthBar, handButton };
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or
@@ -496,29 +486,9 @@ class UIScene extends Phaser.Scene {
         row.background.setStrokeStyle();   // no outline
       }
 
-      // The Follow button turns yellow while the camera follows them.
-      // (Again, only change the colors when following actually changes.)
-      const followed = this.colony.following === v;
-      if (row.wasFollowed !== followed) {
-        if (followed) {
-          row.followButton.setBackgroundColor('#f1c40f').setColor('#000000');
-        } else {
-          row.followButton.setBackgroundColor('#444444').setColor('#ffffff');
-        }
-        row.wasFollowed = followed;
-      }
-
-      // The Stop button says "Go" (in yellow) while the villager is stopped.
-      // (Only changed when "stopped" actually flips, like the colors above.)
-      if (row.wasHeld !== v.held) {
-        row.stopButton.setText(v.held ? 'Go' : 'Stop')
-          .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
-          .setColor(v.held ? '#000000' : '#ffffff');
-        row.wasHeld = v.held;
-      }
-      // The Draft button turns red while the villager is drafted.
+      // The hand button turns red while the villager is drafted.
       if (row.wasDrafted !== v.drafted) {
-        row.draftButton.setBackgroundColor(v.drafted ? '#c0392b' : '#444444');
+        row.handButton.setFillStyle(v.drafted ? 0xc0392b : 0x444444);
         row.wasDrafted = v.drafted;
       }
     }

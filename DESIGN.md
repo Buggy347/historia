@@ -97,7 +97,7 @@ Other ideas:
 **Now: UI cleanup (three steps).**
 - Pause menu (Esc): done (step 25).
 - Bottom bar with Villagers and Build panels: done (step 26).
-- Still to do: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
+- Slim villager list on the right: done. Follow, Stop and Draft are in the Villagers table.
 
 **Item rework: done (step 38).** All items (food, wood, seeds) are in one `ITEMS` table in `settings.js`. The stockpile is `this.stock`, a villager's load is `villager.carried`, and stacks, counters, hover text, dot markers, dev tools and saving all loop over `ITEMS`. A new item is one entry (name, unit, stack, side, icon, dot).
 

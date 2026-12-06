@@ -153,7 +153,7 @@ Object.assign(UIScene.prototype, {
   makeVillagersPanel(barY) {
     const panel = this.makePanelFrame(barY, 664, 70, 'VILLAGERS');
     const head = { fontFamily: 'Arial', fontSize: '11px', color: '#999999' };
-    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, stop: 574, draft: 618 };
+    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, draft: 574 };
     const c = this.villagerColumns;
     // Column headings, on the line under the title.
     panel.container.add([
@@ -212,17 +212,13 @@ Object.assign(UIScene.prototype, {
         this.colony.select(villager);
         this.colony.toggleFollow(villager);
       });
-      // Stop / Go, the same as the button in the panel on the right.
-      const stop = this.add.text(c.stop, y, 'Stop', { ...smallButton, fixedWidth: 38, align: 'center' })
-        .setInteractive({ useHandCursor: true });
-      stop.on('pointerdown', () => this.colony.toggleHold(villager));
-      // Draft, the same as the button in the panel on the right (and R).
+      // Draft, the same as the hand button in the panel on the right (and R).
       const draft = this.add.text(c.draft, y, 'Draft', { ...smallButton, fixedWidth: 38, align: 'center' })
         .setInteractive({ useHandCursor: true });
       draft.on('pointerdown', () => this.colony.toggleDraft(villager));
-      const things = [background, dot, name, doing, food, health, carrying, find, follow, stop, draft];
+      const things = [background, dot, name, doing, food, health, carrying, find, follow, draft];
       panel.container.add(things);
-      return { villager, doing, food, health, carrying, follow, stop, draft, things };
+      return { villager, doing, food, health, carrying, follow, draft, things };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
     // Just tall enough for the rows (and the title and headings).
@@ -256,9 +252,6 @@ Object.assign(UIScene.prototype, {
       const followed = this.colony.following === v;
       row.follow.setBackgroundColor(followed ? '#f1c40f' : '#444444')
         .setColor(followed ? '#000000' : '#ffffff');
-      row.stop.setText(v.held ? 'Go' : 'Stop')
-        .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
-        .setColor(v.held ? '#000000' : '#ffffff');
       row.draft.setBackgroundColor(v.drafted ? '#c0392b' : '#444444');
     }
   },
