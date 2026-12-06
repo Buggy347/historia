@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after step 54 (only France 1345 for now, and all events in one `EVENTS` table).*
+*Last updated: 6 December 2026, after step 57 (the villager info window, sickness that spreads, and the Black Death event).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 54 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 57 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–54)
+## What's built (steps 1–57)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -170,7 +170,13 @@ These rules come from DESIGN.md and the user's feedback:
 53. **Only France, 1345:** `PLACES` has only `france`, `ERAS` only `medieval` (1345). `DEFAULT_PLACE` / `DEFAULT_ERA` (first key of each table) replace all hard-coded England/Medieval fallbacks (start screen, colony, UI, calendar, save). A save from a removed place or era loads as the default (`create()` in colony-scene.js checks the key). The start screen keeps its button rows, one button each, so adding a place or era back is one table entry.
 54. **The `EVENTS` table** (settings.js) and `checkEvents()` (calendar.js, called from `nextDay()`, replacing the hard-coded harvest, newcomer and raid checks). Each entry: `run` (the colony method, gets the key) and optional conditions, all must fit: `places`, `fromYear`/`toYear`, `seasons` + `day` (yearly), `date` (one-off), `notFirstYear`, `chancePerDay` (× `byPlace` `chance`), `once` (keys kept in `this.eventsDone`, saved; older saves: empty). `eventCanHappen(key)` checks them (chance rolled last); `eventPlace(key)` returns the event's `byPlace` entry for this place. Harvest odds/texts and raid chance/size/who moved from `PLACES` into `EVENTS.harvest` / `EVENTS.raid`; `RAID.chancePerDay` moved to `EVENTS.raid.chancePerDay`. Current events: `harvest` (`rollHarvest`, Summer day 1), `newcomer` (`checkNewcomer`, day 1 of spring/summer/autumn), `raid` (`checkRaid`, not winter, not first year). A new place needs its own `byPlace` entry in `harvest` (or the harvest would crash there).
 
-The user wants to add more events and a research tree (knowledge, see DESIGN.md) soon, on top of the `EVENTS` table.
+**Villager info, sickness and the Black Death (steps 55–57):**
+
+55. **Villager info window** (new `js/villager-info.js`, UIScene methods, loaded after `dev-tools.js`): select a villager and press **I** (I again, Esc or the X closes it; Esc closes it before anything else). It sits on the right below the villager list (`this.panel`), follows `colony.selected`, and closes when the villager dies. Its sections come from `VILLAGER_INFO` in settings.js: `{ title, lines }`, where `lines` names a UI method returning text lines (`infoStatus`, `infoNeeds`, `infoHealth`, `infoCarrying`). Later systems (age, knowledge, family) add a section there. `updateInfoWindow()` runs from `UIScene.update()`. I is in the Controls list.
+56. **Sickness** (new `js/sickness.js`, ColonyScene methods, loaded after `combat.js`; `DISEASES` and `SICKNESS_CHECK_TIME` in settings.js). `makeSick(villager, key)` rolls `timeLeft` (from `days`) and `damagePerDay`, drops self-found work (`dropEverything`, not player orders) and `interrupt`s. `updateSickness` (per villager per frame) takes health through `hurt(..., disease.cause)` and, when over, cures and adds to `villager.immune` (`immuneAfter`). `spreadSickness(delta)` every `SICKNESS_CHECK_TIME`: each sick villager → each healthy one within `spreadRange` (Manhattan) with `spreadChance`. In `nextAction` a sick branch (`sickAction`: deliver, eat, rest as "Sick (resting)") comes before building, planting and work; `updateWound` doesn't heal the sick. Outline `disease.color` (after starving, drafted, bleeding), hover "(sick: …)", list status "(sick)", info window days left and "Immune to". Plague: 3–6 days, 10–30 health a day (about half die), range 2, chance 0.12. Saved: `sickness`, `immune` per villager, `sicknessTimer`. Dev tools: Sickness row (Plague on the selection or a random villager, Cure all).
+57. **The Black Death** (`EVENTS.blackDeath`): France, `date` Summer day 1 of 1348, `once`. Runs `startOutbreak(key)` (sickness.js), a reusable disease event: the entry gives `disease`, `firstSick`, `title`, `text`; random villagers who can still catch it fall sick, then `showEvent`. Dev tools: Sickness > Black Death.
+
+The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
 
 ## Ideas for next (the user hasn't picked yet)
 
@@ -181,20 +187,21 @@ The user wants to add more events and a research tree (knowledge, see DESIGN.md)
 - (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
 - Huts and rooms (doors and beds are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
-- **Next likely:** more events on the `EVENTS` table, for example the Black Death in France (1348: a `date` + `once` entry and a `startPlague` method using `hurt(villager, amount, 'the plague')`), and the research tree.
+- **Next likely:** the research tree (knowledge in villagers' heads and in items, see DESIGN.md), more events on the `EVENTS` table (each a `date` or chance entry), more diseases, tending the sick, sick villagers resting in beds.
 
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 14 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 16 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
-  | `settings.js` | constants, `PLACES`, `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EVENTS`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
+  | `settings.js` | constants, `PLACES`, `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
   | `start-scene.js` | `StartScene` |
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
   | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
+  | `sickness.js` | `DISEASES` in action: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`, `startOutbreak`, `cureAll` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
   | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
@@ -202,10 +209,11 @@ The user wants to add more events and a research tree (knowledge, see DESIGN.md)
   | `pause-menu.js` | the pause menu (UIScene methods) |
   | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather and Stockpile panels (UIScene methods) |
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
+  | `villager-info.js` | the villager info window (I), UIScene methods; sections from `VILLAGER_INFO` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
-- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js` and `villager-info.js` add UIScene methods). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
