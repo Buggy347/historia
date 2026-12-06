@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 5 December 2026, after step 51 (the combat system: fighters, fighting, drafting, fleeing, drag-select, walls and doors in fights, the raid event).*
+*Last updated: 6 December 2026, after step 52 (wounds and healing, on top of the combat system).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 51 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 52 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–51)
+## What's built (steps 1–52)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -153,7 +153,7 @@ These rules come from DESIGN.md and the user's feedback:
     - Actions: Gather split into **Chop trees** (`chop`) and **Harvest berries** (`harvest`). Old `'gather'` marks load as chop on trees, harvest on bushes.
 44. **Fixes:** the game was off-centre (the page and Phaser both centred it; now only Phaser does). The Stockpile panel has **Draw stockpile** / **Remove stockpile** buttons (`colony.zoneChoice`, registry `zoneChoice`): they set what a left-drag does; a right-drag always removes.
 
-**The combat system (steps 45–51),** all in the new `js/combat.js` (loaded after `villagers.js`) unless said otherwise:
+**The combat system (steps 45–52),** all in the new `js/combat.js` (loaded after `villagers.js`) unless said otherwise:
 
 45. **Fighters:** `this.fighters`, characters on a side from `SIDES` (only `raiders` now). Made by `makeFighter(s)`, placed as a group at a map edge by `spawnFighters(side, count, goal)` (edge picking shared with newcomers: `edgeStart()` in map.js). IDs come from `nextVillagerId`, so fighters and villagers never share one. `hurt()` works on fighters too (→ `killFighter`, a short note, not a banner). Dev tools: Raiders row (Spawn 3, Hurt all, Remove all).
 46. **Fighting rules:** `fightAction(who, enemy, onStepDone)` is the ONE fight action for every side: hit if in weapon range (`tilesApart`, diagonals count), else one step toward the enemy (`stepTo`), else 'stuck'. Raiders loop through `fightStep` with timers in `fighter.fightTimer`. `WEAPONS` (fists, club) and `COMBAT` (step time, think time, ranges) in settings.js. Death text from `SIDES[...].killer`.
@@ -163,15 +163,17 @@ These rules come from DESIGN.md and the user's feedback:
 50. **Walls and doors in fights:** `TILES` entries have `health`, `breaksTo` and `villageOnly` (doors are closed to raiders). `findPathToAny` takes an optional walking rule; raiders use `canWalk(who, x, y)`. With no way in, `breakThrough(fighter, goals)` follows a path as if walls were open and hits the first wall or door (`attackTile`, `damageTile`). Damage is in `this.tileDamage` (`'x,y'` → `{ family, damage }`, so it resets if the tile changes), drawn as red bars (`drawTileDamage`), shown on hover, saved as `tileDamage`. `WALL_HEALTH` 120, `DOOR_HEALTH` 80.
 51. **The raid event** (calendar.js: `checkRaid`, `raidSize`, `startRaid`): a daily chance (`RAID.chancePerDay` × the place's `raids.chance`), never in the first year, winter or during a raid. Size from `RAID.baseSize` + stockpile wealth, × place `raids.size` × era `raidSize`. Raiders with `goal: 'raid'` go for the stockpile (`raidStep`), fight only villagers within `RAID.engageRange`, `steal` up to `RAID.carry`, then run off the nearest edge (`leaveStep`, `fleeing`); hurt below `RAID.fleeHealth` they run too. A killed raider's `loot` goes back to the stock. `this.raid = { killed, escaped, stolen }` feeds the "The raid is over" banner (`checkRaidOver`). Dev tools: Village > Raid.
 
+52. **Wounds and healing** (villagers.js: `wound`, `updateWound`, `findTendWork`; `WOUND` table in settings.js): in `attack()`, a landed hit of at least `WOUND.minDamage` on a villager may set `bleeding` (50%). Bleeding drains health (`bleedLossTime`), stops healing, and clots by itself after `clotTime`; shown as a dark red outline and in hover text. `tend` is an ordinary job (`JOBS.tend`, with `patient: true`; job has a `patientId`) found by `findTendWork`, first entry in `WORK`: another idle villager walks next to the patient and, after `tendTime`, stops the bleeding, heals `tendHeal` and sets `bandaged` (heals at `bandagedRecoverTime` until full). `updateWound` replaced the old heal-when-not-starving code in `update()`. Saved per villager (`bleeding`, `bleedTime`, `bandaged`, job `patientId`); older saves still load, so `SAVE_VERSION` is unchanged. Nobody tends themselves.
+
 Other events (plague, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
-- **Combat step 6 (later):** war, battle and invasion with the same parts (groups/factions, morale, healing and wounds). See DESIGN.md.
+- **Combat step 6 (later):** war, battle and invasion with the same parts (groups/factions, morale; wounds and healing are done, step 52). See DESIGN.md.
 - Combat leftovers worth knowing: raiders re-plan their path every step (fine for small groups, maybe too slow for big battles); raiders don't prefer the weaker door when breaking in; villagers only have fists.
 - More kinds of berries (the item rename prepared for this), and per-villager work priorities on top of `WORK`.
 - Goals or milestones are **on hold**: the user wants more basic features first.
-- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.
+- (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
 - Huts and rooms (doors and beds are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
