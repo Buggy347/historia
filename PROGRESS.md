@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after step 58 (bigger dev tools with tabs and date jumps).*
+*Last updated: 6 December 2026, after steps 59–61 (the research tree).*
 
 ## What this project is
 
@@ -8,11 +8,11 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 58 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 61 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 14 files (about 5,500 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 18 files (about 7,300 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–58)
+## What's built (steps 1–61)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -180,7 +180,11 @@ These rules come from DESIGN.md and the user's feedback:
 
 58. **Bigger dev panel with tabs** (all dev-only code is in `js/dev-tools.js`; `cureAll` and `removeAllFighters` moved there as `devCureAll` / `devRemoveAllFighters`). The panel (` key) is 380 px wide, from y 88 down to the bottom bar, with tabs **Time / Events / Village / World**. `devTabs()` returns each tab as plain-data rows (`{ label, buttons }`, `{ label, text }`, `{ heading }`, `{ note }`; a label or text may be a function, kept live in `this.devLive` and refreshed every 250 ms while open by `refreshDevPanel`). `drawDevRows` wraps buttons that don't fit; `showDevTab` hides other tabs and disables their buttons. Time: `devGoToDate(year, season, day)` sets the calendar directly (quiet: no events on skipped days) then runs `checkEvents()` for the landing day; +1 day (not quiet), Next season, +1/+10 years (`devAddYears`, skips year 0), speed, and a "Go to a date" picker (`this.devTarget`, set to today when the panel opens). Events: one row per `EVENTS` key (Run now = `devRunEvent`, ignores conditions; "Go to <date>" for dated events; ✓ when in `eventsDone`), Reset once-only events (`devResetEvents`), harvest. Village: hunger, health, plague, cure, newcomer, stock −10/+10/+100 per item, Empty. World: bushes, saplings, raid, raiders. Status line: date, speed, villagers, selected, fighters. No save changes.
 
-The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
+**The research tree (steps 59–61),** like a Hearts of Iron 4 focus tree. Decided with the user: knowledge belongs to the **whole village** for now (heads and books later, everything asks `knows()`), and a village starts knowing what was common before its founding year, so the things already in the game are "already researched" in 1345.
+
+59. **The tech tree** (new `js/research.js`, ColonyScene methods, loaded after `sickness.js`; new `js/research-window.js`, UIScene methods, loaded after `villager-info.js`). `TECHS` in settings.js: `name`, `text`, `cost` (points), `col`/`row` (place in the tree), `needs`, `fromYear` (can't research before), `places` (other places' techs are hidden), `knownFrom` (founded in/after that year = known at start), `later` ("Coming later: ..." for techs with no effect yet). Now 9 techs: Carpentry, Smithing, Writing, Woodland care (known in 1345); Masonry, Plate armour (from 1330) available; Printing press (1450), Quarantine (1377), Hand cannon (1380, needs Plate armour) locked. State: `this.known` (keys), `this.researchCurrent` (one project, like a focus), `this.researchProgress` (`{ key: points }`, kept when switching). Methods: `makeResearch(save)`, `startingKnowledge()`, `knows`, `techShown`, `techLock` (reason text or null), `techState` ('known' / 'current' / 'available' / 'locked'), `researchDone`, `setResearch` (returns a note or null), `addResearch(points)`, `completeResearch(key, quiet)` (banner via `showEvent`), `researchChanged()` (registry `research` = the top-left text "Research: Masonry 40%", `known` = joined keys). The window is a bottom-bar panel (`research` in `this.panels`, button **Research**, key **T**; Esc now closes an open panel before the pause menu): boxes at `TREE` positions, elbow lines from each `needs`, colours from `TECH_COLORS`, a progress bar, a hover strip at the bottom; it refreshes on the `research`, `known` and `date` registry keys and when opened. The tree is a fixed size (3 rows fit): no scrolling yet. Saved: `known`, `researchCurrent`, `researchProgress` (older saves get `startingKnowledge()`; `SAVE_VERSION` unchanged). Dev tools: a **Research** tab (+10, Finish project, Learn all, Forget all, Starting; `devAddResearch`, `devSetKnown`).
+60. **The research table:** `TILES` `researchTable` (letter `q`, not walkable), `researchTablePlan` (`u`, 15 wood, `RESEARCH_TABLE_COST`), `researchTableRemove` (`n`, refund 7). `JOBS` `buildResearchTable`, `deconstructResearchTable`, and `research` (`research: true`, `RESEARCH.sessionTime` 5 s). `WORK` ends with Research: `findResearchWork` (only with a project) sends an idle villager to the closest free table (`researchTables()` scans the map for `JOBS.research.tile`); `finishJob` has a `research` branch (before the tile branch, no redraw) that calls `addResearch(RESEARCH.pointsPerSession)`. Short sessions mean they decide again after each one (eat, other work first). One villager per table. New shared helper `takeClosestJob(villager, targets)` in villagers.js, also used by `findDeconstructWork` and `findGatherWork`. The tree's header shows the table count (orange if none).
+61. **Unlocks:** the lock is written on the thing: `tech` on a `build` in `TILES` (door, bed: `carpentry`) and on an `ACTIONS` entry (plant: `forestry`). `isUnlocked(tech)`, `techUnlocks(key)` (names, for the hover strip "Unlocks: Door, Bed." and the banner "You can now use: ..."), `lockedNote(tech)`. `setBuildChoice` / `setActionChoice` refuse a locked choice with a note (so do number keys); `researchChanged` moves a now-locked choice back to the first free one. `highlightChoice(buttons, picked, isLocked)` greys locked buttons; the Build and Actions panels also listen to `known`. Plans and marks already placed still get done.
 
 ## Ideas for next (the user hasn't picked yet)
 
@@ -191,21 +195,23 @@ The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
 - (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
 - Huts and rooms (doors and beds are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
-- **Next likely:** the research tree (knowledge in villagers' heads and in items, see DESIGN.md), more events on the `EVENTS` table (each a `date` or chance entry), more diseases, tending the sick, sick villagers resting in beds.
+- **Research, later** (also in DESIGN.md): knowledge in villagers' heads and in books (change `knows()`), scrolling the tree, cheaper techs past their `knownFrom`, a research queue, villager skill, real effects for the "coming later" techs (masonry → stone walls, plate armour, quarantine → slower plague, printing → books).
+- **Next likely:** more events on the `EVENTS` table (each a `date` or chance entry), more diseases, tending the sick, sick villagers resting in beds.
 
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 16 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 18 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
-  | `settings.js` | constants, `PLACES`, `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
+  | `settings.js` | constants, `PLACES`, `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `TECHS`, `RESEARCH`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
   | `start-scene.js` | `StartScene` |
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
   | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
   | `sickness.js` | `DISEASES` in action: `makeSick`, `updateSickness`, `spreadSickness`, `sickAction`, `startOutbreak` |
+  | `research.js` | `TECHS` in action: `knows`, `techLock`, `techState`, `setResearch`, `addResearch`, `completeResearch`, `findResearchWork`, `isUnlocked`, `techUnlocks` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
   | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
@@ -214,10 +220,11 @@ The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
   | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather and Stockpile panels (UIScene methods) |
   | `dev-tools.js` | all dev-only code: the colony's `dev…` methods (date jumps, events, villagers, stock, nature, fighters) and the UI's tabbed dev panel (`makeDevPanel`, `devTabs`, `drawDevRows`) |
   | `villager-info.js` | the villager info window (I), UIScene methods; sections from `VILLAGER_INFO` |
+  | `research-window.js` | the research tree panel (T), UIScene methods: `makeResearchPanel`, `refreshResearchPanel`, `clickTech`, `showTechDetails` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
-- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js` and `villager-info.js` add UIScene methods). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js`, `villager-info.js` and `research-window.js` add UIScene methods). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
@@ -227,7 +234,7 @@ The user wants a research tree (knowledge, see DESIGN.md) and more events soon.
   - `StartScene` ('Start'): place and era buttons. Start writes `place` and `era` to the registry and starts 'Colony'.
   - `ColonyScene` ('Colony'): the world. It launches 'UI'.
   - `UIScene` ('UI'): the HUD, with a fixed camera. It holds place/era, date and harvest (top-left), the villager panel, speed buttons, hover info, event banner, pause menu, bottom bar and dev panel.
-- **The registry** is shared data between scenes. Keys include `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `buildMode`, `gatherMode`, `zoneMode`, `buildChoice`, `actionChoice`, `zoneChoice`, `gatherSummary`, `stockpileSize`, `place`, `era`. Scenes use `listen(key, fn)`. The colony listens to the stock keys to redraw the stockpile stacks.
+- **The registry** is shared data between scenes. Keys include `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `buildMode`, `gatherMode`, `zoneMode`, `buildChoice`, `actionChoice`, `zoneChoice`, `gatherSummary`, `stockpileSize`, `place`, `era`, `research`, `known`. Scenes use `listen(key, fn)`. The colony listens to the stock keys to redraw the stockpile stacks.
 - **The map:**
   - `map[y][x]` holds one of `'grass'` (open walkable ground, even when drawn as sand), `'tree'`, `'bush'`, `'emptyBush'`, `'blueprint'` (walkable) or `'wall'`.
   - It's drawn with an off-screen Graphics object copied into a RenderTexture (`drawMap()`), and redrawn only when tiles change.
