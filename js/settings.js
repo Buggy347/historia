@@ -51,6 +51,19 @@ const PLACES = {
       bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
     },
   },
+  france: {
+    name: 'France', description: 'Rolling farmland and old forests',
+    groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
+    treeChance: 0.10, bushChance: 0.05,
+    names: ['Jehan', 'Marie', 'Pierre', 'Jeanne', 'Guillaume', 'Perrette', 'Colin', 'Aalis'],
+    raids: { chance: 1.1, size: 1, who: 'Bandits and routiers' },
+    harvest: {
+      goodChance: 0.25, badChance: 0.25, badBerries: 2,
+      good: 'A mild spring and good rain. The bushes are heavy with berries.',
+      normal: 'An ordinary year. The bushes give what they usually give.',
+      bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
+    },
+  },
   egypt: {
     name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
     groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
@@ -86,7 +99,7 @@ const PLACES = {
 // raidSize: times the number of raiders in a raid (see RAID).
 const ERAS = {
   ancient:     { name: 'Ancient',      startYear: -500, raidSize: 0.8 },
-  medieval:    { name: 'Medieval',     startYear: 1200, raidSize: 1 },
+  medieval:    { name: 'Medieval',     startYear: 1345, raidSize: 1 },
   earlyModern: { name: 'Early modern', startYear: 1600, raidSize: 1.2 },
 };
 

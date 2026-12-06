@@ -450,3 +450,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - Each day (not in the first year, not in winter, not during a raid) there's a small chance of a **raid** (`RAID` in `settings.js`, times `raids.chance` of the place). A banner warns ("Outlaws from the woods are coming: 3 raiders"). Size: `RAID.baseSize` plus one per 50 things in the stockpile, times the place's `raids.size` and the era's `raidSize`, at most 8. Raiders (`goal: 'raid'`) head for the stockpile (breaking walls and doors if needed), fight only villagers within 3 tiles, steal up to 10 things each, then run to the nearest map edge and are gone. A raider hurt down to 30 health runs too. A killed raider's loot goes back to the stockpile. When the last raider is dead or gone, a banner sums up the raid (killed, got away, what was taken). Hover a raider to see what they carry. Saved (goal, fleeing, loot, raid summary).
 - To test: dev tools > Village > Raid; watch them go for the stockpile, steal and run; or draft villagers and fight them; check the end banner; Save/Load mid-raid.
+
+**Medieval starts in 1345, and France** (done)
+
+- The Medieval era now starts in 1345 (three years before the Black Death reaches England), ready for the plague event. New place **France** in `PLACES`: green farmland, its own names, raiders ("Bandits and routiers") and harvest messages. It shows up on the start screen on its own.
+- To test: start screen > France + Medieval shows "Medieval (1345 AD)"; start a game and check the year and the hover text.
