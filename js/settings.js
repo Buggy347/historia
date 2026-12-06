@@ -16,6 +16,8 @@ const MAP_HEIGHT = 60;     // how many tiles down
 const VIEW_WIDTH = 800;
 const VIEW_HEIGHT = 576;
 const BOTTOM_BAR_HEIGHT = 34;   // the bar along the bottom of the screen (Villagers, Build)
+const GOOD_COLOR = '#2ecc71';   // text colour for good numbers (+10 mood...)
+const BAD_COLOR = '#e74c3c';    // text colour for bad numbers (-15 mood...)
 
 const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)

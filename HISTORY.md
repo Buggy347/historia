@@ -647,3 +647,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - New disease **ergotism** in `DISEASES` (3–7 days, 3–9 health a day, doesn't spread) and event **ergotism**: only in a bad harvest year (new `EVENTS` condition **`harvest`**) while there's rye in the stockpile (new condition **`inStock`**), 3% a day in Autumn, Winter and Spring. Two villagers fall ill.
 - Outbreaks can now offer a choice (`throwAway`, `throwLabel`, `keepLabel` in the event): **Burn the rye** (all of it, seed too: it stops more cases) or **Keep the rye**. Nothing new to save.
 - To test: dev tools > Village: add rye; Events > harvest buttons: Bad. Events > ergotism > Run now: two villagers fall sick (red outline), with Burn the rye / Keep the rye. Burn: the rye counter goes to 0, and it can't happen again this year.
+
+**Coloured mood numbers** (done)
+
+- In the villager info window (I), good mood causes (+N) are green and bad ones (-N) are red (`GOOD_COLOR`, `BAD_COLOR` in `settings.js`). Any info line starting with + or - gets the colour.
+- To test: select a villager, press I, look at the Mood section.

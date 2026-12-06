@@ -40,8 +40,17 @@ Object.assign(UIScene.prototype, {
         fontFamily: 'Arial', fontSize: '12px', color: '#dddddd',
         wordWrap: { width: width - 20 },
       });
-      this.infoWindow.add([title, body]);
-      return { section, title, body };
+      // Lines that start with + or - go in these, in green and red.
+      const good = this.add.text(10, 0, '', {
+        fontFamily: 'Arial', fontSize: '12px', color: GOOD_COLOR,
+        wordWrap: { width: width - 20 },
+      });
+      const bad = this.add.text(10, 0, '', {
+        fontFamily: 'Arial', fontSize: '12px', color: BAD_COLOR,
+        wordWrap: { width: width - 20 },
+      });
+      this.infoWindow.add([title, body, good, bad]);
+      return { section, title, body, good, bad };
     });
 
     // Its screen area, so clicks on it are ignored by the map (see isOverUI).
@@ -94,9 +103,18 @@ Object.assign(UIScene.prototype, {
     let y = 32;
     for (const s of this.infoSections) {
       s.title.setY(y);
-      s.body.setY(y + 15);
-      s.body.setText(this[s.section.lines](v).join('\n'));
-      y += 15 + s.body.height + 8;
+      // Plain lines first, then the good (+) ones in green, then the bad (-)
+      // ones in red. Lines are sorted best first, so the order stays the same.
+      const lines = this[s.section.lines](v);
+      const good = lines.filter((l) => l.startsWith('+'));
+      const bad = lines.filter((l) => l.startsWith('-'));
+      const plain = lines.filter((l) => !l.startsWith('+') && !l.startsWith('-'));
+      y += 15;
+      for (const [text, part] of [[s.body, plain], [s.good, good], [s.bad, bad]]) {
+        text.setY(y).setText(part.join('\n')).setVisible(part.length > 0);
+        if (part.length > 0) y += text.height;
+      }
+      y += 8;
     }
 
     // Size and place: on the right, just below the villager list. If the
