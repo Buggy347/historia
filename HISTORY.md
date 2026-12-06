@@ -470,3 +470,13 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - A hit from a fighter that lands hard enough (5+) can make a villager bleed (dark red outline, "bleeding" text). Bleeding drains health and stops by itself after about 45 s. Idle villagers go and tend a bleeding villager (a normal job, `tend`, first in `WORK`): the bleeding stops, they get +10 health and are "bandaged", which heals twice as fast until full health. Numbers are in `WOUND` in `settings.js`; saved with the villager (old saves still load).
 - To test: dev tools: spawn raiders and fight; when a villager starts bleeding, another idle one should walk over, tend them and show "bandaged". Hover shows "(bleeding)" or "(bandaged)".
+
+**Only France, 1345** (done)
+
+- England, Egypt and Japan, and the Ancient and Early modern eras, are removed for now (they're in git history), so development can focus on one place and start time. `DEFAULT_PLACE` and `DEFAULT_ERA` in `settings.js` are the first entry of `PLACES` and `ERAS`; they replace the old hard-coded England/Medieval fallbacks. A save from a removed place or era loads as France / Medieval. Adding a place or era back is one table entry.
+- To test: the start screen shows only France and Medieval (1345 AD); a new game says "France · Medieval"; loading an older save still works.
+
+**Events table** (done)
+
+- All events live in one `EVENTS` table in `settings.js`. Each entry names the colony method that starts it (`run`) and optional conditions: `places`, `fromYear`/`toYear`, `seasons` + `day` (repeats every year), `date` (a one-off on the timeline), `notFirstYear`, `chancePerDay`, `once` (never again; remembered in the save as `eventsDone`). Place-specific numbers and texts are in the event's `byPlace` (read with `eventPlace(key)`), so `PLACES` no longer holds harvest and raid data. `checkEvents()` in `calendar.js` runs every new day and replaces the hard-coded harvest, newcomer and raid checks. No new events yet.
+- To test: the harvest banner still comes on the first day of summer; newcomers still ask to join (with food to spare); raids still come after the first year, never in winter (or use dev tools > Raid). Save and load in between.

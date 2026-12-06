@@ -20,31 +20,61 @@ Object.assign(ColonyScene.prototype, {
     }
     this.registry.set('date', this.dateText());   // the UI shows it
 
-    // The first day of summer: time to find out how this year's harvest is.
-    if (c.day === 1 && SEASONS[c.season] === 'Summer') {
-      this.rollHarvest();
-    }
+    // A new day: whatever events fit today happen (see EVENTS).
+    this.checkEvents();
+  },
 
-    // The first day of spring, summer and autumn (nobody travels in winter):
-    // maybe a newcomer asks to join (see checkNewcomer).
-    if (c.day === 1 && SEASONS[c.season] !== 'Winter') {
-      this.checkNewcomer();
+  // ----- EVENTS -----
+  // Go through the EVENTS table, and start every event that can happen today.
+  checkEvents() {
+    for (const key of Object.keys(EVENTS)) {
+      if (this.gameOver) {
+        return;
+      }
+      if (this.eventCanHappen(key)) {
+        if (EVENTS[key].once) {
+          this.eventsDone.push(key);   // never again (saved)
+        }
+        this[EVENTS[key].run](key);
+      }
     }
+  },
 
-    // Any day: maybe raiders come (see checkRaid).
-    this.checkRaid();
+  // Does today fit everything the event asks for (see EVENTS)? The chance
+  // is rolled last, so it's only rolled on days that fit.
+  eventCanHappen(key) {
+    const e = EVENTS[key];
+    const c = this.calendar;
+    const season = SEASONS[c.season];
+    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
+    if (e.places && !e.places.includes(this.registry.get('place'))) return false;
+    if (e.fromYear !== undefined && c.year < e.fromYear) return false;
+    if (e.toYear !== undefined && c.year > e.toYear) return false;
+    if (e.seasons && !e.seasons.includes(season)) return false;
+    if (e.day !== undefined && c.day !== e.day) return false;
+    if (e.date && (c.year !== e.date.year || season !== e.date.season || c.day !== e.date.day)) return false;
+    if (e.notFirstYear && c.year === era.startYear) return false;
+    if (e.once && this.eventsDone.includes(key)) return false;
+    if (e.chancePerDay !== undefined) {
+      const place = this.eventPlace(key);
+      const times = place && place.chance !== undefined ? place.chance : 1;
+      if (Math.random() >= e.chancePerDay * times) return false;
+    }
+    return true;
+  },
+
+  // The event's own numbers and texts for the village's place (its byPlace
+  // entry in EVENTS), or null if it has none for this place.
+  eventPlace(key) {
+    const byPlace = EVENTS[key].byPlace;
+    return (byPlace && byPlace[this.registry.get('place')]) || null;
   },
 
   // ----- RAIDS -----
-  // Each day there's a small chance of a raid (RAID.chancePerDay, times the
-  // place's raids.chance). Never in the first year (the village needs time
-  // to get going), never in winter, and never while a raid is still going on.
+  // The raid event fits today (see EVENTS.raid: its chance, no winter, not
+  // in the first year). It starts unless a raid is still going on.
   checkRaid() {
-    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
-    if (this.gameOver || this.raid || this.isWinter() || this.calendar.year === era.startYear) {
-      return;
-    }
-    if (Math.random() < RAID.chancePerDay * this.place.raids.chance) {
+    if (!this.gameOver && !this.raid) {
       this.startRaid();
     }
   },
@@ -52,10 +82,10 @@ Object.assign(ColonyScene.prototype, {
   // How many raiders come: a few, plus more for a richer stockpile (one more
   // per RAID.wealthPerRaider things stored), times the place's and era's size.
   raidSize() {
-    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      this.place.raids.size * (era.raidSize || 1);
+      (this.eventPlace('raid') || { size: 1 }).size * (era.raidSize || 1);
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
@@ -69,16 +99,16 @@ Object.assign(ColonyScene.prototype, {
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
     this.showEvent('Raiders!',
-      this.place.raids.who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
+      (this.eventPlace('raid') || { who: 'Raiders' }).who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
       ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +
       'what they can carry. Villagers who aren\'t drafted will run.');
   },
 
-  // ----- EVENTS -----
+  // ----- THE HARVEST -----
   // The harvest event: roll a good, normal or bad year, using the chances
-  // of the place the village is in, and tell the player.
+  // of the place the village is in (EVENTS.harvest), and tell the player.
   rollHarvest() {
-    const h = this.place.harvest;
+    const h = this.eventPlace('harvest');
     const roll = Math.random();
     if (roll < h.goodChance) {
       this.setHarvest('good');
@@ -92,7 +122,7 @@ Object.assign(ColonyScene.prototype, {
   // Make this year's harvest 'good', 'normal' or 'bad', and announce it.
   // (rollHarvest picks one at random; the dev tools can pick one directly.)
   setHarvest(kind) {
-    const h = this.place.harvest;
+    const h = this.eventPlace('harvest');
     this.harvest = kind;
     this.registry.set('harvest', this.harvest);   // the UI shows it
 
@@ -107,7 +137,7 @@ Object.assign(ColonyScene.prototype, {
     if (this.harvest === 'good') {
       return GOOD_HARVEST_BERRIES;
     } else if (this.harvest === 'bad') {
-      return this.place.harvest.badBerries;
+      return this.eventPlace('harvest').badBerries;
     }
     return BERRIES_PER_BUSH;
   },

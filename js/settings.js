@@ -22,86 +22,36 @@ const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
 const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 
 // The places you can found your village in, chosen on the start screen.
+// (Only France for now. Adding a place back is one more entry here.)
 // Each place has its own land:
 //   groundName:   what the open ground is called (shown by hover info)
 //   groundColors: two shades, in a checkerboard so you can see the tiles
 //   leafColor:    the color of tree tops
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
-//   harvest: the harvest event at the start of each summer.
-//     goodChance / badChance: how likely a good / bad year is (the rest is normal)
-//     badBerries: berries per bush in a bad year
-//     good / normal / bad: the message shown for each kind of year
 //   names: names for newcomers who join the village
-//   raids: the raid event (see RAID and startRaid in calendar.js)
-//     chance: times RAID.chancePerDay (2 = twice as often)
-//     size:   times the number of raiders
-//     who:    who the raiders are, for the banner
+// (What an event does in each place is in that event's byPlace, see EVENTS.)
 const PLACES = {
-  england: {
-    name: 'England', description: 'Green fields and woods',
-    groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
-    treeChance: 0.12, bushChance: 0.04,
-    names: ['Edda', 'Hugh', 'Maud', 'Wat', 'Agnes', 'Osric', 'Alys', 'Godwin'],   // for newcomers
-    raids: { chance: 1, size: 1, who: 'Outlaws from the woods' },
-    harvest: {
-      goodChance: 0.25, badChance: 0.25, badBerries: 2,
-      good: 'A warm spring and gentle rain. The bushes are heavy with berries.',
-      normal: 'An ordinary year. The bushes give what they usually give.',
-      bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
-    },
-  },
   france: {
     name: 'France', description: 'Rolling farmland and old forests',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
     treeChance: 0.10, bushChance: 0.05,
     names: ['Jehan', 'Marie', 'Pierre', 'Jeanne', 'Guillaume', 'Perrette', 'Colin', 'Aalis'],
-    raids: { chance: 1.1, size: 1, who: 'Bandits and routiers' },
-    harvest: {
-      goodChance: 0.25, badChance: 0.25, badBerries: 2,
-      good: 'A mild spring and good rain. The bushes are heavy with berries.',
-      normal: 'An ordinary year. The bushes give what they usually give.',
-      bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
-    },
-  },
-  egypt: {
-    name: 'Egypt', description: 'Desert by the Nile: few trees, little food',
-    groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
-    treeChance: 0.03, bushChance: 0.02,
-    names: ['Ahmose', 'Nefret', 'Kha', 'Meryt', 'Tiy', 'Senu', 'Ipi', 'Henut'],
-    raids: { chance: 1.3, size: 0.8, who: 'Desert nomads' },
-    harvest: {
-      goodChance: 0.30, badChance: 0.10, badBerries: 1,
-      good: 'The Nile flooded just right. The land is rich this year.',
-      normal: 'The Nile flood was ordinary. An ordinary harvest.',
-      bad: 'The Nile flood failed! Almost nothing grows along the river.',
-    },
-  },
-  japan: {
-    name: 'Japan', description: 'Thick forests: lots of wood, hard to get around',
-    groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
-    treeChance: 0.20, bushChance: 0.04,
-    names: ['Haru', 'Kiku', 'Taro', 'Yuki', 'Sora', 'Hana', 'Ren', 'Aiko'],
-    raids: { chance: 0.8, size: 1.2, who: 'Bandits from the mountains' },
-    harvest: {
-      goodChance: 0.20, badChance: 0.30, badBerries: 2,
-      good: 'Calm weather all spring. The forest bushes are full.',
-      normal: 'An ordinary year in the mountains.',
-      bad: 'A typhoon swept through the valley. Most of the berries are lost.',
-    },
   },
 };
 
 // The eras you can choose. startYear is the year the village is founded,
-// where the calendar starts. Years BC are written as negative numbers
-// (-500 means 500 BC), which makes counting forward easy. Later the
-// historical events will use the era too.
+// where the calendar starts. (Only 1345 for now: one more entry adds an era.
+// Years BC would be negative numbers: -500 means 500 BC.)
 // raidSize: times the number of raiders in a raid (see RAID).
 const ERAS = {
-  ancient:     { name: 'Ancient',      startYear: -500, raidSize: 0.8 },
-  medieval:    { name: 'Medieval',     startYear: 1345, raidSize: 1 },
-  earlyModern: { name: 'Early modern', startYear: 1600, raidSize: 1.2 },
+  medieval: { name: 'Medieval', startYear: 1345, raidSize: 1 },
 };
+
+// What a new game starts with, and what a save from a place or era that's
+// no longer in the tables falls back to: the first entry of each table.
+const DEFAULT_PLACE = Object.keys(PLACES)[0];
+const DEFAULT_ERA = Object.keys(ERAS)[0];
 
 // ----- CALENDAR -----
 const DAY_LENGTH = 60000;    // ms: one game day lasts 1 minute (at 1× speed)
@@ -127,7 +77,7 @@ const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
 const CLEAR_BUSH_TIME = 3000; // ms it takes to dig up a berry bush for good (Actions: Clear bushes)
 const BERRIES_PER_BUSH = 5;   // food you get from each bush in a normal year
 const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
-// (In a bad year it depends on the place: see badBerries in PLACES.)
+// (In a bad year it depends on the place: see badBerries in EVENTS.harvest.)
 
 // Building. Walls are planned as blueprints; idle villagers build them.
 const WALL_COST = 5;          // wood one wall needs
@@ -616,14 +566,62 @@ const DEV_RAIDER_GROUP = 3;   // how many raiders the dev tools spawn at once
 // The raid event (see startRaid in calendar.js). Raiders come for the
 // stockpile, steal what they can carry, and run back off the map.
 const RAID = {
-  chancePerDay: 0.04,   // chance of a raid each day (times the place's raids.chance);
-                        // never in the first year, never in winter
   baseSize: 2,          // raiders in a raid on a poor village...
   wealthPerRaider: 50,  // ...plus one for every 50 things in the stockpile
   maxSize: 8,           // never more than this
   carry: 10,            // how much one raider can carry away
   engageRange: 3,       // tiles: raiders fight villagers this close, and ignore the rest
   fleeHealth: 30,       // a raider hurt down to this health gives up and runs
+};
+
+// ----- EVENTS -----
+// Everything that can happen to the village on a given day, in one table
+// (see checkEvents in calendar.js). Adding an event is adding an entry here,
+// plus the colony method that starts it. Plain data only. Every condition is
+// optional; all the ones given must fit for the event to happen that day:
+//   run:          the colony method that starts it (it gets the event's key)
+//   places:       only in these places (keys of PLACES); left out = everywhere
+//   fromYear / toYear: only in these years (for an event tied to a time)
+//   seasons, day: only on these days, every year: seasons: ['Summer'], day: 1
+//   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
+//   notFirstYear: never in the year the village was founded
+//   chancePerDay: a random chance on each day that fits (times the place's
+//                 chance in byPlace, if it has one)
+//   once:         never again after it has happened (remembered in the save)
+//   byPlace:      the event's own numbers and texts for each place; the run
+//                 method reads them with eventPlace(key)
+const EVENTS = {
+  // The harvest, at the start of each summer: a good, normal or bad year.
+  //   goodChance / badChance: how likely a good / bad year is (the rest is normal)
+  //   badBerries: berries per bush in a bad year
+  //   good / normal / bad: the message shown for each kind of year
+  harvest: {
+    run: 'rollHarvest', seasons: ['Summer'], day: 1,
+    byPlace: {
+      france: {
+        goodChance: 0.25, badChance: 0.25, badBerries: 2,
+        good: 'A mild spring and good rain. The bushes are heavy with berries.',
+        normal: 'An ordinary year. The bushes give what they usually give.',
+        bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
+      },
+    },
+  },
+  // A traveler may ask to join, on the first day of each season but winter
+  // (only if the village has food to spare, see checkNewcomer).
+  newcomer: {
+    run: 'checkNewcomer', seasons: ['Spring', 'Summer', 'Autumn'], day: 1,
+  },
+  // Raiders (see RAID and startRaid). Any day but in winter, after the first year.
+  //   chance: times chancePerDay (2 = twice as often)
+  //   size:   times the number of raiders
+  //   who:    who the raiders are, for the banner
+  raid: {
+    run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
+    chancePerDay: 0.04,
+    byPlace: {
+      france: { chance: 1.1, size: 1, who: 'Bandits and routiers' },
+    },
+  },
 };
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).

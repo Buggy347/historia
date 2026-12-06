@@ -22,8 +22,8 @@ class UIScene extends Phaser.Scene {
     };
 
     // Where and when the village is, top-left (from the start screen).
-    const place = PLACES[this.registry.get('place')] || PLACES.england;
-    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
+    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     this.add.text(8, 8, place.name + ' · ' + era.name,
       { ...style, fontSize: '14px' });
 

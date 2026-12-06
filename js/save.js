@@ -80,8 +80,8 @@ Object.assign(ColonyScene.prototype, {
     const cam = this.cameras.main;
     return {
       version: SAVE_VERSION,
-      place: this.registry.get('place') || 'england',
-      era: this.registry.get('era') || 'medieval',
+      place: this.registry.get('place') || DEFAULT_PLACE,
+      era: this.registry.get('era') || DEFAULT_ERA,
       // The map as 60 lines of 80 letters (see TILE_LETTERS).
       map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),
       regrowing: this.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })),
@@ -123,6 +123,7 @@ Object.assign(ColonyScene.prototype, {
         goal: f.goal, fleeing: f.fleeing, loot: { ...f.loot },   // (older saves: fight, no loot)
       })),
       // A raid going on: { killed, escaped, stolen }, or null.
+      eventsDone: [...this.eventsDone],   // one-off events that already happened
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {

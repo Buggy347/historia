@@ -12,8 +12,8 @@ class StartScene extends Phaser.Scene {
 
   create() {
     // What's chosen right now. These are keys of PLACES and ERAS.
-    this.chosenPlace = 'england';
-    this.chosenEra = 'medieval';
+    this.chosenPlace = DEFAULT_PLACE;
+    this.chosenEra = DEFAULT_ERA;
 
     const centerX = VIEW_WIDTH / 2;
 
@@ -86,7 +86,7 @@ class StartScene extends Phaser.Scene {
   }
 
   // Make a centered row of buttons, one for each entry in "options" (PLACES
-  // or ERAS). Clicking one calls onChoose with its key ('egypt', 'ancient'...).
+  // or ERAS). Clicking one calls onChoose with its key ('france', 'medieval'...).
   makeButtonRow(options, y, onChoose) {
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',

@@ -172,9 +172,9 @@ Object.assign(ColonyScene.prototype, {
     for (let y = 0; y < MAP_HEIGHT; y++) {
       const row = [];
       for (let x = 0; x < MAP_WIDTH; x++) {
-        // Math.random() gives a number from 0 to 1. In England, below 0.12
-        // is a tree (12%), from 0.12 to 0.16 is a bush (4%), the rest is
-        // open ground. Other places have other chances (see PLACES).
+        // Math.random() gives a number from 0 to 1. In France, below 0.10
+        // is a tree (10%), from 0.10 to 0.15 is a bush (5%), the rest is
+        // open ground. Each place has its own chances (see PLACES).
         // 'grass' means open ground you can walk on, even if it's sand.
         // The stockpile area is always open, so villagers can walk on it.
         const roll = Math.random();
@@ -347,7 +347,7 @@ Object.assign(ColonyScene.prototype, {
     if (this.isInStockpile(tileX, tileY)) {
       return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')';
     }
-    // The tile's name from TILES: {ground} is Grass (or Sand in Egypt), {cost}
+    // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood a plan needs.
     const tile = this.tileInfo(tileX, tileY);
     const name = (this.isWinter() && tile.winterName ? tile.winterName : tile.name)

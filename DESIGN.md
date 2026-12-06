@@ -31,7 +31,7 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 The full list of steps (1–34), with details and how to test each one, is in **HISTORY.md**. In short:
 
-- **The world:** an 80 × 60 map (grass or sand, trees, berry bushes) with a movable, zoomable camera; a start screen to pick the place (England, Egypt, Japan: different land) and era; a calendar with seasons (no berries regrow in winter); a summer harvest event (good, normal or bad, by place).
+- **The world:** an 80 × 60 map (grass, trees, berry bushes) with a movable, zoomable camera; a start screen to pick the place and era (for now only France, 1345; more can be added back as table entries); a calendar with seasons (no berries regrow in winter); a summer harvest event (good, normal or bad, by place).
 - **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 6 villagers.
 - **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Idle villagers do all of this on their own.
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`).
@@ -57,7 +57,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `combat.js` | Fighters on other sides (raiders...): making them, spawning a group at the edge, the shared fight routine (`fightStep`, `attack`), their death (`killFighter`) |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
-| `calendar.js` | Days, seasons and winter, the harvest event, and event banners (`showEvent`) |
+| `calendar.js` | Days, seasons and winter, the events (`checkEvents` runs the `EVENTS` table each day: harvest, newcomers, raids), and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
@@ -125,7 +125,7 @@ All five scalability reworks (items, tiles, build menu, actions, work list) are 
 - A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
 - A calendar with days, seasons and years: done (step 16).
 - Seasons that matter: done (step 17). No berries regrow in winter.
-- Historical events (plagues, wars, harvests) that depend on the place and era you chose. The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
+- Historical events (plagues, wars, harvests) that depend on the place and era you chose. All events are entries in the `EVENTS` table in `settings.js` (places, years, yearly days, one-off dates, daily chance, once-only, per-place data in `byPlace`). The harvest is done (step 18), and the banner can be reused for more events. **On hold** until more basic features are built. Ideas for later:
   - **Plague**: a villager falls sick and can't work for a few days (more likely in some eras). It can lower health with `hurt(villager, amount, 'the plague')` (step 22).
   - **Raid**: raiders steal part of the stockpile (later: defences). Needs the combat system first (see "Next feature" above).
   - **Era-specific events**, for example the Black Death in medieval England (1348).

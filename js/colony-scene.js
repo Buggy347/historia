@@ -42,14 +42,16 @@ class ColonyScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.input.keyboard.removeAllKeys(true));
 
     // A loaded game remembers its own place and era.
+    // (A save from a place or era that's no longer in the game uses the
+    // default one instead, see DEFAULT_PLACE.)
     if (save) {
-      this.registry.set('place', save.place);
-      this.registry.set('era', save.era);
+      this.registry.set('place', PLACES[save.place] ? save.place : DEFAULT_PLACE);
+      this.registry.set('era', ERAS[save.era] ? save.era : DEFAULT_ERA);
     }
 
     // The place chosen on the start screen. It decides what the land looks
-    // like. (If there's no choice, for example while testing, use England.)
-    this.place = PLACES[this.registry.get('place')] || PLACES.england;
+    // like. (If there's no choice, for example while testing, use the default.)
+    this.place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
 
     // The stockpile: the tiles where the village keeps its food and wood, as
     // a set like { '39,29': true, ... } (tile x,y). The player can add and
@@ -113,6 +115,9 @@ class ColonyScene extends Phaser.Scene {
     this.drawTileDamage();
     this.fighters = this.makeFighters(save ? save.fighters : null);
     // A raid going on right now (see startRaid): how it's going, or null.
+    // The one-off events that have already happened (keys of EVENTS, see
+    // checkEvents). Older saves have none.
+    this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
     this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen } } : null;
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
@@ -142,7 +147,7 @@ class ColonyScene extends Phaser.Scene {
     // The calendar. The village is founded on day 1 of spring, in the
     // starting year of the chosen era. "timeToday" counts how much of the
     // current day has passed, in ms. The UI shows the date (see dateText).
-    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     this.calendar = save
       ? { day: save.calendar.day, season: save.calendar.season,
           year: save.calendar.year, timeToday: save.calendar.timeToday }
