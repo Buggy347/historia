@@ -93,7 +93,7 @@ Object.assign(UIScene.prototype, {
         ['Next season', () => colony.devNextSeason()],
         ['10×', () => colony.setSpeed(10)],
       ]],
-      // One row per item (see ITEMS): food, wood, seeds...
+      // One row per item (see ITEMS): berries, wood, tree seeds...
       ...ITEM_ORDER.map((item) => [ITEMS[item].name, [
         ['-10', () => colony.devAddStock(item, -10)],
         ['+10', () => colony.devAddStock(item, 10)],

@@ -28,12 +28,13 @@ class ColonyScene extends Phaser.Scene {
     // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
     this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
     // Tiles marked in gather mode, for idle villagers to do something with:
-    // { '12,30': 'gather', '14,30': 'clear', '5,7': 'plant' } (tile x,y, and
-    // a key of ACTIONS). Saved as a list of {x, y, kind}; an older save has
-    // no kind (= 'gather'), or no marks at all.
+    // { '12,30': 'chop', '14,30': 'clear', '5,7': 'plant' } (tile x,y, and
+    // a key of ACTIONS). Saved as a list of {x, y, kind}. An older save has
+    // kind 'gather' (before chop and harvest were split) or none: it is
+    // sorted by tile once the map exists (see below).
     this.gatherMarks = {};
     for (const m of (save && save.gatherMarks) || []) {
-      this.gatherMarks[m.x + ',' + m.y] = ACTIONS[m.kind] ? m.kind : DEFAULT_ACTION;
+      this.gatherMarks[m.x + ',' + m.y] = ACTIONS[m.kind] ? m.kind : 'gather';
     }
 
     // Registry listeners and keyboard keys outlive a scene restart, so
@@ -75,6 +76,13 @@ class ColonyScene extends Phaser.Scene {
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
     this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
+    // Old 'gather' marks: a tree is chopped, anything else harvested.
+    for (const key of Object.keys(this.gatherMarks)) {
+      if (this.gatherMarks[key] === 'gather') {
+        const [mx, my] = key.split(',').map(Number);
+        this.gatherMarks[key] = this.map[my][mx] === 'tree' ? 'chop' : 'harvest';
+      }
+    }
     // How the map gets on screen:
     //  - mapGraphics is a drawing pen. It's NOT shown directly, because a big
     //    drawing gets redrawn every frame, and that's slow for 4,800 tiles.
@@ -100,7 +108,10 @@ class ColonyScene extends Phaser.Scene {
     // a shared notebook that every scene can read. The UI scene shows them.
     // What the stockpile holds, one number per item (see ITEMS). Saves from
     // before the item rework have storedFood and wood (and maybe seeds) instead.
-    const saved = save ? (save.stock || { food: save.storedFood, wood: save.wood, seeds: save.seeds }) : {};
+    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : {};
+    // Saves from before the rename have food and seeds: now berries and treeSeeds.
+    if (saved.food !== undefined) { saved.berries = saved.food; }
+    if (saved.seeds !== undefined) { saved.treeSeeds = saved.seeds; }
     this.stock = {};
     for (const item of ITEM_ORDER) {
       this.setStock(item, saved[item] || 0);
@@ -328,6 +339,8 @@ class ColonyScene extends Phaser.Scene {
     // stockpile tiles).
     this.zoneMode = false;
     this.registry.set('zoneMode', false);   // the Stockpile panel follows this
+    // What a left-drag does in stockpile mode: 'add' (Draw) or 'remove'.
+    this.setZoneChoice('add');
     this.input.keyboard.addKey('Z').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {
         this.setZoneMode(!this.zoneMode);
@@ -544,6 +557,12 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
 
+  // Pick what a left-drag does in stockpile mode: 'add' or 'remove'.
+  setZoneChoice(choice) {
+    this.zoneChoice = choice;
+    this.registry.set('zoneChoice', choice);   // the Stockpile panel highlights it
+  }
+
   // Pick what the Actions panel marks: a key of ACTIONS.
   setActionChoice(choice) {
     this.actionChoice = choice;
@@ -606,7 +625,9 @@ class ColonyScene extends Phaser.Scene {
       kind: kind || 'gather',
       startX: tile.x, startY: tile.y,   // where the drag started
       endX: tile.x, endY: tile.y,       // where the mouse is now
-      unmark: pointer.rightButtonDown(),
+      // Right button: always unmark/remove. In stockpile mode the left
+      // button removes too if the Stockpile panel has "Remove" picked.
+      unmark: pointer.rightButtonDown() || (kind === 'zone' && this.zoneChoice === 'remove'),
     };
     this.drawGatherBox();
   }

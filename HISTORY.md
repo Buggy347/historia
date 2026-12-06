@@ -405,3 +405,13 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - What an idle villager looks for is now the `WORK` table in settings.js, in order of importance: Build, Take down, Gather, Plant. `nextAction` just asks `findWork`, which tries each entry until one finds something. New work is one entry plus its finder method. (Per-villager work priorities, like RimWorld's table, can be built on this later.) The game plays the same.
 - To test: play as before; with several things to do (a plan, a marked wall, a marked tree, a planting spot with seeds), villagers still do them in that order.
+
+**Step 43: Small fixes** (done)
+
+- Bottom panels (Build, Actions, Stockpile) lost their control hints and are slimmer. The top-left item counters are gone (date and place moved up). The window now scales to fill the browser (shape kept). Esc > Controls is a Key / What it does table. Items renamed: `food` is `berries`, `seeds` is `treeSeeds` ("Tree seeds"); old saves are converted when loaded. Actions: Gather is split into **Chop trees** and **Harvest berries** (old gather marks load as chop on trees, harvest on bushes).
+- To test: resize the window; Esc > Controls; press G and see Chop trees / Harvest berries / Clear bushes / Plant tree (n tree seeds); load an old save.
+
+**Step 44: Fixes** (done)
+
+- The game was pushed to the right in the browser (the page and Phaser both centred it): now only Phaser centres it. The harvest text sits right under the date. The Stockpile panel has **Draw stockpile** and **Remove stockpile** buttons: they set what a left-drag does (a right-drag still removes).
+- To test: open the game, it's centred; Z, pick Draw or Remove, drag a box; check the harvest line is under the date.

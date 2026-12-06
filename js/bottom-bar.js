@@ -282,7 +282,7 @@ Object.assign(UIScene.prototype, {
       button.on('pointerdown', () => onPick(choice.name));
       buttons[choice.name] = button;
     }
-    this.setPanelHeight(panel, 96 + row * 30);   // taller if the buttons wrapped
+    this.setPanelHeight(panel, 66 + row * 30);   // taller if the buttons wrapped
     return { buttons: buttons, rows: row };
   },
 
@@ -296,9 +296,9 @@ Object.assign(UIScene.prototype, {
 
   // ----- BUILD PANEL -----
   // Open = build mode. Shows what you can build (every building in TILES with
-  // a "build", one button each), the wood you have, and how the clicks work.
+  // a "build", one button each) and the wood you have.
   makeBuildPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 96, 'BUILD');
+    const panel = this.makePanelFrame(barY, 470, 66, 'BUILD');
     const woodText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
@@ -316,16 +316,7 @@ Object.assign(UIScene.prototype, {
     const showChoice = () => this.highlightChoice(choices, this.registry.get('buildChoice'));
     showChoice();
     this.listen('buildChoice', showChoice);
-    const things = BUILDABLE.map((name) => TILES[name].build.label.toLowerCase() + 's');
-    // "(a door can also go on a wall)", for buildings that can go on another tile.
-    const onTileNote = BUILDABLE.filter((name) => TILES[name].build.onTile).map((name) =>
-      ' (a ' + TILES[name].build.label.toLowerCase() + ' can also go on a ' + Object.keys(TILES[name].build.onTile).join(' or a ') + ')').join('');
-    const help = this.add.text(10, 58 + buttonRow * 30,
-      'Left-drag: a line     Right-click/drag: remove plans, mark ' + things.slice(0, -1).join(', ') + '\n' +
-      'and ' + things[things.length - 1] + ' to take down' + onTileNote + '     B or Esc: close', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
-      });
-    panel.container.add([woodText, ...Object.values(choices), help]);
+    panel.container.add([woodText, ...Object.values(choices)]);
     return panel;
   },
 
@@ -333,19 +324,21 @@ Object.assign(UIScene.prototype, {
   // Open = stockpile mode: drag boxes to add or remove stockpile tiles.
   // Shows how big the stockpile is.
   makeZonePanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 80, 'STOCKPILE');
+    const panel = this.makePanelFrame(barY, 470, 66, 'STOCKPILE');
     const sizeText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
     const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles');
     showSize();
     this.listen('stockpileSize', showSize);
-    const help = this.add.text(10, 28,
-      'Left-drag a box: add open ground to the stockpile     Right-drag: remove\n' +
-      'Villagers use the nearest stockpile tile.     Z or Esc: close', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 5,
-      });
-    panel.container.add([sizeText, help]);
+    // Draw or remove: what a left-drag does (a right-drag always removes).
+    const { buttons: choices } = this.makeChoiceButtons(panel,
+      [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' }],
+      (name) => this.colony.setZoneChoice(name));
+    const showChoice = () => this.highlightChoice(choices, this.registry.get('zoneChoice'));
+    showChoice();
+    this.listen('zoneChoice', showChoice);
+    panel.container.add([sizeText, ...Object.values(choices)]);
     return panel;
   },
 
@@ -353,7 +346,7 @@ Object.assign(UIScene.prototype, {
   // Open = gather mode: mark trees and bushes, and idle villagers chop,
   // harvest or clear them on their own. Pick the action, see how much is marked.
   makeGatherPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 96, 'ACTIONS');
+    const panel = this.makePanelFrame(barY, 470, 66, 'ACTIONS');
     const countText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
@@ -377,12 +370,7 @@ Object.assign(UIScene.prototype, {
     const showChoice = () => this.highlightChoice(choices, this.registry.get('actionChoice'));
     showChoice();
     this.listen('actionChoice', showChoice);
-    const help = this.add.text(10, 58 + buttonRow * 30,
-      'Left-drag a box: mark trees, bushes or ground for the action     Right-drag: unmark\n' +
-      'Idle villagers do marked ones by themselves.     G or Esc: close', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
-      });
-    panel.container.add([countText, ...Object.values(choices), help]);
+    panel.container.add([countText, ...Object.values(choices)]);
     return panel;
   },
 });

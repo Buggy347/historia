@@ -112,7 +112,7 @@ Object.assign(ColonyScene.prototype, {
   // well fed (at least NEWCOMER_FOOD_PER_VILLAGER stored food per villager)
   // and not full, a traveler asks to join.
   checkNewcomer() {
-    const enoughFood = this.stock.food >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    const enoughFood = this.stock.berries >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
     if (!this.gameOver && this.villagers.length < MAX_VILLAGERS && enoughFood) {
       this.offerNewcomer();
     }
@@ -241,11 +241,11 @@ Object.assign(ColonyScene.prototype, {
         food: s.food,        // 100 = full, 0 = starving
         health: s.health,    // 100 = healthy, 0 = dead (see hurt and heal)
         dead: false,         // set when they die, so nothing tries to move them again
-        // What they're carrying to the stockpile: { food: 3, wood: 5 } (see
+        // What they're carrying to the stockpile: { berries: 3, wood: 5 } (see
         // ITEMS). Saves from before the item rework have carrying, carryingWood
         // and carryingSeeds instead.
-        carried: s.carried ? { ...s.carried }
-          : { food: s.carrying || 0, wood: s.carryingWood || 0, seeds: s.carryingSeeds || 0 },
+        carried: s.carried ? this.renamedItems(s.carried)
+          : { berries: s.carrying || 0, wood: s.carryingWood || 0, treeSeeds: s.carryingSeeds || 0 },
         carryDots: carryDots, // the markers that show what they're carrying
         plantTarget: s.plantTarget || null,    // the tile {x, y} they're going to plant
         eyes: eyes,          // their two eyes
@@ -327,7 +327,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.
-      if (villager.food < HUNGRY_AT && this.stock.food > 0) {
+      if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
         this.goEat(villager);
       } else {
         this.holdStill(villager);
@@ -341,7 +341,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isCarrying(villager)) {
       // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.stock.food > 0) {
+    } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
     } else if (this.findWork(villager)) {
@@ -355,6 +355,14 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- CARRYING -----
+  // Old saves call the items food and seeds: now berries and treeSeeds.
+  renamedItems(items) {
+    const out = { ...items };
+    if (out.food !== undefined) { out.berries = out.food; delete out.food; }
+    if (out.seeds !== undefined) { out.treeSeeds = out.seeds; delete out.seeds; }
+    return out;
+  },
+
   // How much of one item (a key of ITEMS) this villager is carrying.
   carriedOf(villager, item) {
     return villager.carried[item] || 0;
@@ -739,8 +747,8 @@ Object.assign(ColonyScene.prototype, {
 
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
-    if (this.stock.food > 0) {
-      this.addStock('food', -FOOD_PER_MEAL);   // the UI shows it
+    if (this.stock.berries > 0) {
+      this.addStock('berries', -FOOD_PER_MEAL);   // the UI shows it
       villager.food = 100;   // a full belly
     }
 
@@ -899,7 +907,7 @@ Object.assign(ColonyScene.prototype, {
       if (job.type === 'uproot') {
         // The bush is dug up for good. Any berries on it aren't wasted.
         if (this.isTile(job.x, job.y, 'bush')) {
-          this.addCarried(villager, 'food', this.berriesPerBush());
+          this.addCarried(villager, 'berries', this.berriesPerBush());
         }
         this.map[job.y][job.x] = 'grass';      // open ground: a wall can go here now
         this.clearGatherMark(job.x, job.y);
@@ -907,7 +915,7 @@ Object.assign(ColonyScene.prototype, {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
         this.addCarried(villager, 'wood', WOOD_PER_TREE); // ...and the villager carries the wood
         if (Math.random() < SEED_DROP_CHANCE) {
-          this.addCarried(villager, 'seeds', 1);   // sometimes the tree drops a seed too
+          this.addCarried(villager, 'treeSeeds', 1);   // sometimes the tree drops a seed too
         }
         this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
       } else if (JOBS[job.type].plant) {
@@ -921,7 +929,7 @@ Object.assign(ColonyScene.prototype, {
         this.clearGatherMark(job.x, job.y);
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
-        this.addCarried(villager, 'food', this.berriesPerBush()); // ...and now the villager carries them
+        this.addCarried(villager, 'berries', this.berriesPerBush()); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
         this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
       } else if (BUILD_PLANS[JOBS[job.type].tile]) {

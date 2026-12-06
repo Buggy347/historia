@@ -363,7 +363,7 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- STOCKPILE STACKS -----
   // Work out what goes on each stockpile tile, from the stock: { food: 12,
-  // wood: 3, ... }. Returns a list with one entry per tile: { type: 'food',
+  // wood: 3, ... }. Returns a list with one entry per tile: { type: 'berries',
   // amount: 10 }, or null for an empty tile. Each tile holds one stack of up
   // to the item's "stack" size. Items marked from: 'start' fill from the first
   // tile forwards, the others from the last tile backwards (see ITEMS). If

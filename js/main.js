@@ -14,9 +14,11 @@
 // ---------------------------------------------------------------------
 new Phaser.Game({
   type: Phaser.AUTO,                   // let Phaser pick the best renderer
-  width: VIEW_WIDTH,                   // the game window: 800 x 576 pixels
+  width: VIEW_WIDTH,                   // the game's own size: 800 x 576 pixels
   height: VIEW_HEIGHT,
   backgroundColor: '#000000',
+  // Stretch to fill the browser window (keeping the shape), centered.
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // All the scenes. Only the first one (the start screen) starts by itself.
   // Its Start button starts the colony, which launches the UI on top.
   scene: [StartScene, ColonyScene, UIScene],

@@ -21,45 +21,15 @@ class UIScene extends Phaser.Scene {
       padding: { x: 6, y: 3 },
     };
 
-    // The counters have extra room on the left for an item icon, the same
-    // shape as the stacks in the stockpile.
-    const counterStyle = {
-      ...style, fontSize: '16px',
-      padding: { left: 28, right: 6, top: 3, bottom: 3 },
-    };
-
-    // A counter for every item that has one (see ITEMS), top-left, in the
-    // order of their "counter" row. Each starts with whatever the registry
-    // says, and whenever the colony writes a new number for the item in the
-    // registry, Phaser tells us, and we update the text.
-    const iconSpots = [];   // where each icon goes (drawn after the texts, so they sit on top)
-    for (const item of ITEM_ORDER) {
-      const row = ITEMS[item].counter;
-      if (row === undefined) {
-        continue;
-      }
-      const name = ITEMS[item].name;
-      const text = this.add.text(8, 8 + row * 28, name + ': ' + this.registry.get(stockKey(item)), counterStyle);
-      iconSpots.push({ item: item, y: 8 + row * 28 + text.height / 2 });
-      this.listen(stockKey(item), (parent, value) => {
-        text.setText(name + ': ' + value);
-      });
-    }
-    // The icons, drawn on top of the counters' left side.
-    const icons = this.add.graphics();
-    for (const spot of iconSpots) {
-      drawItemIcon(icons, spot.item, 8 + 15, spot.y);
-    }
-
-    // Where and when the village is, under Food (from the start screen).
+    // Where and when the village is, top-left (from the start screen).
     const place = PLACES[this.registry.get('place')] || PLACES.england;
     const era = ERAS[this.registry.get('era')] || ERAS.medieval;
-    this.add.text(8, 64, place.name + ' · ' + era.name,
+    this.add.text(8, 8, place.name + ' · ' + era.name,
       { ...style, fontSize: '14px' });
 
     // The calendar date, just below. The colony writes a new 'date' in the
     // registry each new day, and we show it.
-    const dateText = this.add.text(8, 90, this.registry.get('date'),
+    const dateText = this.add.text(8, 34, this.registry.get('date'),
       { ...style, fontSize: '14px' });
     // In winter the date is light blue, as a reminder that nothing grows.
     const showDate = (value) => {
@@ -70,7 +40,7 @@ class UIScene extends Phaser.Scene {
     this.listen('date', (parent, value) => showDate(value));
 
     // This year's harvest, below the date: green when good, red when bad.
-    const harvestText = this.add.text(8, 116, '', { ...style, fontSize: '14px' });
+    const harvestText = this.add.text(8, 60, '', { ...style, fontSize: '14px' });
     const showHarvest = (value) => {
       const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
       const colors = { good: '#2ecc71', normal: '#ffffff', bad: '#ff6b6b' };

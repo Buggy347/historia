@@ -131,7 +131,7 @@ const PLANT_TIME = 1500;        // ms it takes to plant a seed
 // the sapling tile it starts as, the tile it becomes, and how long it takes to grow (ms, random between min and max).
 // (Later, farm crops can be added here as new entries.)
 const PLANTS = {
-  tree: { seed: 'seeds', sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
+  tree: { seed: 'treeSeeds', sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
 };
 
 // The stockpile: a square storage area in the middle of the map.
@@ -374,17 +374,20 @@ for (const [kind, tile] of Object.entries(TILES)) {
 //              counts the marks on "tiles" (all of them if not given), with
 //              "one" or "many" as the word.
 const ACTIONS = {
-  gather: {
-    label: 'Gather (chop, harvest)', color: 0xf1c40f,
+  chop: {
+    label: 'Chop trees', color: 0xf1c40f,
     tiles: {
-      tree:      { job: 'chop',    hover: 'marked to chop' },
+      tree: { job: 'chop', hover: 'marked to chop' },
+    },
+    summary: [{ one: 'tree', many: 'trees' }],
+  },
+  harvest: {
+    label: 'Harvest berries', color: 0xe84393,
+    tiles: {
       bush:      { job: 'harvest', hover: 'marked to harvest' },
       emptyBush: { hover: 'marked to harvest' },
     },
-    summary: [
-      { tiles: ['tree'], one: 'tree', many: 'trees' },
-      { tiles: ['bush', 'emptyBush'], one: 'bush', many: 'bushes' },
-    ],
+    summary: [{ one: 'bush', many: 'bushes' }],
   },
   clear: {
     label: 'Clear bushes', color: 0xe67e22,
@@ -395,7 +398,7 @@ const ACTIONS = {
     summary: [{ one: 'to clear', many: 'to clear' }],
   },
   plant: {
-    label: 'Plant tree', showStock: 'seeds', color: 0x2ecc71,
+    label: 'Plant tree', showStock: 'treeSeeds', color: 0x2ecc71,
     tiles: {
       grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
     },
@@ -438,13 +441,12 @@ function foodColor(food) {
 //   unit:   what it's called when carried ("Carrying berries")
 //   stack:  how many fit on one stockpile tile
 //   from:   'start' or 'end': which side of the stockpile its stacks fill from
-//   counter: (optional) the row of its counter, top-left of the screen
 //   icon:   its picture, a list of shapes (see drawShapes)
 //   dot:    the marker over a villager carrying it (shape, size, color, and
 //           where it sits next to the villager's middle)
 const ITEMS = {
-  food: {
-    name: 'Food', unit: 'berries', stack: STACK_SIZE, from: 'start', counter: 1,
+  berries: {
+    name: 'Berries', unit: 'berries', stack: STACK_SIZE, from: 'start',
     // A little pile of berries: three red circles with dark outlines.
     icon: [
       { shape: 'circle', x: -4, y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
@@ -454,7 +456,7 @@ const ITEMS = {
     dot: { shape: 'circle', size: 4, color: 0xc0392b, dx: 8, dy: -8 },
   },
   wood: {
-    name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end', counter: 0,
+    name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
     icon: [
       { shape: 'rect',   x: -9, y: 1,    w: 16, h: 5, color: 0x8b5a2b },
@@ -464,8 +466,8 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 7, color: 0x8b5a2b, dx: -8, dy: -8 },
   },
-  seeds: {
-    name: 'Seeds', unit: 'seeds', stack: STACK_SIZE, from: 'end',
+  treeSeeds: {
+    name: 'Tree seeds', unit: 'tree seeds', stack: STACK_SIZE, from: 'end',
     // A few small tan seeds.
     icon: [
       { shape: 'circle', x: -4, y: 2,  r: 3, color: 0xd4a017, outline: 0x6b4f0a },
@@ -477,7 +479,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['food', 'wood', 'seeds'];
+const ITEM_ORDER = ['berries', 'wood', 'treeSeeds'];
 
 // The name of an item's number in the registry (the shared notebook): the
 // colony writes it, the screens listen to it.

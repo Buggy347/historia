@@ -2,14 +2,30 @@
 //  The pause menu (Esc, or the Menu button): Resume, Save, Load, Controls,
 //  Quit to start screen. Methods of the UI scene.
 
+// The Controls page: one row per key, as [key, what it does].
+const CONTROLS = [
+  ['Arrows / WASD', 'Move the camera'],
+  ['Mouse wheel', 'Zoom'],
+  ['Left-click', 'Select a villager'],
+  ['Right-click', 'Order: walk, chop, harvest'],
+  ['Shift + right-click', 'Queue an order'],
+  ['1 / 2 / 3', 'Find a villager'],
+  ['Space', 'Pause / carry on'],
+  ['B', 'Build mode (walls, doors)'],
+  ['G', 'Actions (chop, harvest, clear, plant)'],
+  ['Z', 'Stockpile areas'],
+  ['Esc', 'This menu'],
+  ['`', 'Dev tools'],
+];
+
 Object.assign(UIScene.prototype, {
 
   // Build the menu once (hidden). It has three "pages" that take turns:
   // the main buttons, the list of controls, and "are you sure?" for Quit.
   makePauseMenu() {
     this.menuOpen = false;
-    const width = 320;
-    const height = 360;
+    const width = 460;
+    const height = 70 + 24 * (CONTROLS.length + 1) + 90;
     const x = VIEW_WIDTH / 2 - width / 2;
     const y = VIEW_HEIGHT / 2 - height / 2;
 
@@ -52,26 +68,27 @@ Object.assign(UIScene.prototype, {
       button(cx, y + 272, 'Quit to start screen', () => this.showMenuPage('quit')),
     ]);
 
-    // Page 2: the controls (this used to be the hint at the bottom-left).
+    // Page 2: the controls, as a table (a header, then one row per key).
     const controls = this.add.container(0, 0);
+    const keyX = x + 24;
+    const actionX = x + 190;
+    const rowH = 24;
+    const headStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#999999', fontStyle: 'bold' };
     controls.add([
-      this.add.text(x + 24, y + 70,
-        'Arrows / WASD:  move the camera\n' +
-        'Mouse wheel:  zoom\n' +
-        'Left-click:  select a villager\n' +
-        'Right-click:  order (walk, chop, harvest)\n' +
-        'Shift + right-click:  queue an order\n' +
-        '1 / 2 / 3:  find a villager\n' +
-        'Space:  pause / carry on\n' +
-        'B:  build mode (walls)\n' +
-        'G:  actions (gather, clear bushes)\n' +
-        'Z:  stockpile areas\n' +
-        'Esc:  this menu\n' +
-        '`:  dev tools', {
-          fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', lineSpacing: 3,
-        }),
-      button(cx, y + 316, 'Back', () => this.showMenuPage('main')),
+      this.add.text(keyX, y + 62, 'KEY', headStyle),
+      this.add.text(actionX, y + 62, 'WHAT IT DOES', headStyle),
     ]);
+    CONTROLS.forEach(([key, what], i) => {
+      const ry = y + 82 + i * rowH;
+      if (i % 2 === 0) {
+        controls.add(this.add.rectangle(x + 12, ry - 2, width - 24, rowH, 0xffffff, 0.06).setOrigin(0, 0));
+      }
+      controls.add([
+        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '14px', color: '#f1c40f', fontStyle: 'bold' }),
+        this.add.text(actionX, ry + 2, what, { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff' }),
+      ]);
+    });
+    controls.add(button(cx, y + 82 + CONTROLS.length * rowH + 14, 'Back', () => this.showMenuPage('main')));
 
     // Page 3: are you sure you want to quit?
     const quit = this.add.container(0, 0);
