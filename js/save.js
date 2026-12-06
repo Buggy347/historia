@@ -140,6 +140,8 @@ Object.assign(ColonyScene.prototype, {
       })),
       // A raid going on: { killed, escaped, stolen }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
+      // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
+      effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
       // Research (see research.js): techs known, the project, points per tech.
       // Older saves: none (they get the founding year's knowledge).
       known: [...this.known],

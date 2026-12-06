@@ -22,7 +22,10 @@ const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
 const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 
 // The places you can found your village in, chosen on the start screen.
-// (Only France for now. Adding a place back is one more entry here.)
+// France is split into regions, so events can differ by region (the war is
+// in Périgord and Brittany in 1345, in Normandy in 1346...). They share one
+// land, FRANCE_LAND; the list FRANCE holds them all, for EVENTS and TECHS.
+// Adding a place is one more entry here.
 // Each place has its own land:
 //   groundName:   what the open ground is called (shown by hover info)
 //   groundColors: two shades, in a checkerboard so you can see the tiles
@@ -33,18 +36,41 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   names: names for newcomers who join the village (and later children),
 //          women's and men's names
 // (What an event does in each place is in that event's byPlace, see EVENTS.)
-const PLACES = {
-  france: {
-    name: 'France', description: 'Rolling farmland and old forests',
-    groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
-    treeChance: 0.10, bushChance: 0.05,
-    temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
-    names: {
-      female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
-      male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
-    },
+// name, description: shown on the start screen (and the name top-left).
+const FRANCE_LAND = {
+  groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
+  treeChance: 0.10, bushChance: 0.05,
+  temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
+  names: {
+    female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
+    male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
   },
 };
+// (Île-de-France comes first: it's the default, and old saves from before
+// the regions, with place 'france', load as Île-de-France.)
+const PLACES = {
+  ileDeFrance: { ...FRANCE_LAND, name: 'Île-de-France',
+    description: 'The king\'s own lands around Paris: rich grain fields, far from the fighting' },
+  normandy: { ...FRANCE_LAND, name: 'Normandy',
+    description: 'Farms and orchards in the north, facing the English across the sea' },
+  brittany: { ...FRANCE_LAND, name: 'Brittany',
+    description: 'Woods, moors and hedged fields, torn by a war over who will be duke' },
+  perigord: { ...FRANCE_LAND, name: 'Périgord',
+    description: 'Wooded hills on the edge of English Gascony, where the war is close' },
+  languedoc: { ...FRANCE_LAND, name: 'Languedoc',
+    description: 'The warm south of vines and olives, on the trade roads from the sea' },
+};
+const FRANCE = ['ileDeFrance', 'normandy', 'brittany', 'perigord', 'languedoc'];
+
+// The same data for each of these places, for an event's byPlace:
+// byPlace: forPlaces(FRANCE, { chance: 1 }) gives every French region { chance: 1 }.
+function forPlaces(places, data) {
+  const byPlace = {};
+  for (const place of places) {
+    byPlace[place] = data;
+  }
+  return byPlace;
+}
 
 // The eras you can choose. startYear is the year the village is founded,
 // where the calendar starts. (Only 1345 for now: one more entry adds an era.
@@ -397,6 +423,8 @@ const MOOD_CAUSES = {
   newCouple:     { text: 'Together with {name}',         value: 8,   lasts: 5 * DAY_LENGTH },
   lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
+  feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
+  heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
 };
 const MOOD_SPACIOUS = 16;   // tiles per person in their home room for "spacious"...
 const MOOD_CRAMPED = 6;     // ...and fewer than this for "cramped"
@@ -1001,6 +1029,25 @@ const DISEASES = {
     immuneAfter: true,
     color: 0x9aa84a,
   },
+  // The bloody flux (dysentery): common everywhere, and worst where soldiers
+  // and refugees pass. Milder than the plague: most get better (2 to 5 days
+  // at 3 to 12 health a day), but you can catch it again.
+  flux: {
+    name: 'The bloody flux', cause: 'the bloody flux',
+    days: [2, 5], damagePerDay: [3, 12],
+    spreadRange: 1, spreadChance: 0.08,
+    immuneAfter: false,
+    color: 0x9c6b3c,
+  },
+  // St Anthony's fire (ergotism): poisoning from mouldy rye. It doesn't spread
+  // (spreadChance 0). Slow and painful; the weak may die.
+  ergotism: {
+    name: 'Saint Anthony\'s fire', cause: 'Saint Anthony\'s fire',
+    days: [3, 7], damagePerDay: [3, 9],
+    spreadRange: 0, spreadChance: 0,
+    immuneAfter: false,
+    color: 0xc0392b,
+  },
 };
 // How often (ms of game time) sick villagers may pass their disease on.
 const SICKNESS_CHECK_TIME = 10000;
@@ -1076,6 +1123,47 @@ const TECHS = {
   },
 };
 
+// ----- EFFECTS -----
+// Things that hold for a while after an event, like a war close by (see
+// addEffect in calendar.js). An event starts one with "effect" and
+// "effectDays" (usually in its byPlace, so only some regions get it).
+// Shown top-left while they last. Saved. Plain data only.
+//   name:    shown top-left, with the days left
+//   text:    added to the banner of the event that starts it
+//   chance:  times the chancePerDay of these events (keys of EVENTS) while it
+//            lasts. An event made more likely can also happen in the first
+//            year (it ignores notFirstYear).
+//   endNote: a note when it ends
+//   harvest: { good, bad }: times the chance of a good / bad harvest (see
+//            rollHarvest); such an effect ends when the harvest comes
+//   cold:    °C colder outdoors while it lasts (see outdoorTemperature)
+const EFFECTS = {
+  wetYear: {
+    name: 'A wet year', harvest: { good: 0.5, bad: 2 },
+    text: 'A bad harvest is now twice as likely this summer, and a good one half as likely. ' +
+      'Food stored now may be needed.',
+  },
+  hardWinter: {
+    name: 'A hard winter', cold: 8,
+    text: 'This winter will be 8 °C colder than usual. Warm rooms and wood will matter.',
+    endNote: 'The hard winter is over.',
+  },
+  warNearby: {
+    name: 'War nearby', chance: { raid: 2, flux: 2 },
+    text: 'While the fighting is close, raids are twice as likely, even in the first year, and sickness travels with the soldiers.',
+    endNote: 'The war has moved away from the village.',
+  },
+  armyNearby: {
+    name: 'An army nearby', chance: { raid: 4, flux: 3 },
+    text: 'While the army is near, its foragers make raids four times as likely, and the flux follows armies.',
+    endNote: 'The army has moved on.',
+  },
+  defiedTheKing: {
+    name: 'Defied the king\'s men', chance: { raid: 2 },
+    endNote: 'The king\'s men seem to have forgotten the village.',
+  },
+};
+
 // ----- EVENTS -----
 // Everything that can happen to the village on a given day, in one table
 // (see checkEvents in calendar.js). Adding an event is adding an entry here,
@@ -1086,13 +1174,58 @@ const TECHS = {
 //   fromYear / toYear: only in these years (for an event tied to a time)
 //   seasons, day: only on these days, every year: seasons: ['Summer'], day: 1
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
+//                 (a byPlace entry can give its own date: the event comes to
+//                 each region at a different time)
 //   notFirstYear: never in the year the village was founded
 //   chancePerDay: a random chance on each day that fits (times the place's
 //                 chance in byPlace, if it has one)
 //   once:         never again after it has happened (remembered in the save)
+//   after:        only once this other event has happened (it must be a
+//                 "once" event, as only those are remembered): a chain of news
+//   effects:      only while one of these EFFECTS is going on
+//   notDuring:    never while one of these EFFECTS is going on
+//   harvest:      only when this year's harvest is this ('good', 'normal', 'bad')
+//   inStock:      only when the stockpile has some of this item
 //   byPlace:      the event's own numbers and texts for each place; the run
 //                 method reads them with eventPlace(key)
+// A news event (run: 'showNews', see calendar.js) only needs:
+//   title, text:  the banner (a byPlace entry can give its own)
+//   memory:       optional, a key of MOOD_CAUSES every villager gets...
+//   about:        ...with this as its {name}
+//   effect:       optional, a key of EFFECTS that starts (or lasts longer)...
+//   effectDays:   ...for this many days
 const EVENTS = {
+  // Feast days of the church year, the same days every year. Each gives every
+  // villager a happy memory for a couple of days. (Easter moves from year to
+  // year in real life; here it's always early spring.)
+  easter: {
+    run: 'showNews', places: FRANCE, seasons: ['Spring'], day: 4,
+    memory: 'feast', about: 'Easter',
+    title: 'Easter',
+    text: 'The bells ring out for Easter. Lent is over: after forty days without meat, eggs or butter, ' +
+      'the village goes to Mass in its best clothes and breaks its fast together.',
+  },
+  saintJohn: {
+    run: 'showNews', places: FRANCE, seasons: ['Summer'], day: 3,
+    memory: 'feast', about: 'Saint John\'s Eve',
+    title: 'Saint John\'s Eve',
+    text: 'Midsummer. The young people have gathered wood all day for the fires of Saint John. ' +
+      'Tonight the village dances around the flames, and leaps over the embers for luck.',
+  },
+  martinmas: {
+    run: 'showNews', places: FRANCE, seasons: ['Autumn'], day: 8,
+    memory: 'feast', about: 'Martinmas',
+    title: 'Martinmas',
+    text: 'The Feast of Saint Martin. The autumn work is done and the new wine is tasted. ' +
+      'Before the long winter, the village eats well one last time.',
+  },
+  christmas: {
+    run: 'showNews', places: FRANCE, seasons: ['Winter'], day: 3,
+    memory: 'feast', about: 'Christmas',
+    title: 'Christmas',
+    text: 'The village walks through the cold to the midnight Mass. ' +
+      'The twelve days of Christmas begin: little work, and what food can be spared is shared.',
+  },
   // The harvest, at the start of each summer: a good, normal or bad year.
   //   goodChance / badChance: how likely a good / bad year is (the rest is normal)
   //   badBerries: berries per bush in a bad year
@@ -1100,14 +1233,12 @@ const EVENTS = {
   //   good / normal / bad: the message shown for each kind of year
   harvest: {
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
-    byPlace: {
-      france: {
-        goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
-        good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
-        normal: 'An ordinary year. The bushes and fields give what they usually give.',
-        bad: 'A cold, wet summer. Most of the berries rot on the bushes, and the grain lies flat in the mud.',
-      },
-    },
+    byPlace: forPlaces(FRANCE, {
+      goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
+      good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
+      normal: 'An ordinary year. The bushes and fields give what they usually give.',
+      bad: 'A cold, wet summer. Most of the berries rot on the bushes, and the grain lies flat in the mud.',
+    }),
   },
   // A traveler may ask to join, on the first day of each season but winter
   // (only if the village has food to spare, see checkNewcomer).
@@ -1122,23 +1253,332 @@ const EVENTS = {
     run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
     chancePerDay: 0.04,
     byPlace: {
-      france: { chance: 1.1, size: 1, who: 'Bandits and routiers' },
+      ...forPlaces(FRANCE, { chance: 1.1, size: 1, who: 'Bandits and routiers' }),
+      perigord: { chance: 1.1, size: 1, who: 'Soldiers and bandits from the Gascon march' },
+      brittany: { chance: 1.1, size: 1, who: 'Men-at-arms of the Breton war' },
     },
   },
-  // The Black Death reaches France: in 1348 it spread from the ports of the
-  // south to Paris by the summer. A one-off on the timeline.
+
+  // Refugees: while the war is close, people whose villages were burned ask
+  // to join, even when there's no food to spare (see offerRefugee). They
+  // arrive hungry. Any season. {name}, {age}, {She}, {she}, {him}, {his}:
+  // see offerNewcomer.
+  //   food: how fed they arrive (HUNGRY_AT is 30)
+  refugees: {
+    run: 'offerRefugee', places: FRANCE, effects: ['warNearby', 'armyNearby'],
+    chancePerDay: 0.04, food: 20,
+    title: '{name}, a refugee',
+    text: '{name} has come down the road with a bundle and nothing else. Soldiers burned {his} village ' +
+      'and drove off the animals, and {his} family is scattered or dead. {She} is {age} years old.\n\n' +
+      'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+    byPlace: {
+      perigord: {
+        text: '{name} has fled up the Dordogne with nothing but a bundle. Anglo-Gascon soldiers burned {his} ' +
+          'village near Bergerac and drove off the cattle. {She} is {age} years old.\n\n' +
+          'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+      },
+      brittany: {
+        text: '{name} has fled the fighting between the Montfort and Blois parties. Men of one side or the other ' +
+          '(who can tell?) took everything {his} family had. {She} is {age} years old.\n\n' +
+          'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+      },
+      normandy: {
+        text: '{name} has fled from the Cotentin, where the English army burned every village in its path. ' +
+          '{She} is {age} years old, and has walked for days.\n\n' +
+          'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+      },
+      ileDeFrance: {
+        text: '{name} has fled from the villages along the Seine that the English burned on their way to Paris. ' +
+          '{She} is {age} years old.\n\n' +
+          'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+      },
+    },
+  },
+
+  // Bad weather, a warning a season ahead (random, any year). A wet spring
+  // makes a bad harvest likelier (it ends when the harvest comes, see
+  // rollHarvest); a hard winter is colder (from the end of autumn to spring).
+  wetSpring: {
+    run: 'showNews', places: FRANCE, seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'],
+    title: 'Rain, and more rain',
+    text: 'It has rained for weeks. The fields are mud, the young grain is yellow and thin, ' +
+      'and the old people shake their heads and remember the hungry years of their childhood.',
+    effect: 'wetYear', effectDays: 20,
+  },
+  hardWinterComing: {
+    run: 'showNews', places: FRANCE, seasons: ['Autumn'], day: 9, chancePerDay: 0.2,
+    title: 'A hard winter coming',
+    text: 'The geese flew south early, the first frost came weeks before Martinmas, and the wind ' +
+      'from the north has an edge to it. Everyone says the winter will be a hard one.',
+    effect: 'hardWinter', effectDays: 12,
+  },
+
+  // Dues: someone takes a share of the stockpile (demandDues in calendar.js).
+  //   take:       { group: share }: group 'crops' (field crops), 'food' (any
+  //               food) or an item; share 0.1 = a tenth of what's stored
+  //   pay, refuse: the two buttons
+  //   refuseText: added to the banner: what refusing will cost
+  //   refuseMemory: a MOOD_CAUSES memory everyone gets on refusing
+  //   refuseEffect, refuseEffectDays: an EFFECTS entry that starts on refusing
+//   refuseRaid: on refusing, a raid starts: { who, size } (see startRaid)
+  //   nothing:    the text when there's nothing to take
+  // The tithe: a tenth of the crops for the church, every year at Michaelmas
+  // (29 September).
+  tithe: {
+    run: 'demandDues', places: FRANCE, seasons: ['Autumn'], day: 2,
+    take: { crops: 0.1 },
+    title: 'The tithe',
+    text: 'It is Michaelmas, and the priest\'s man has come with his cart for the tithe: ' +
+      'one sheaf in ten of everything the fields gave, for the Church.',
+    pay: 'Pay the tithe', refuse: 'Hold it back',
+    refuseText: 'Holding it back keeps the grain, but your villagers will fear for their souls.',
+    refuseMemory: 'heldBackTithe',
+    nothing: 'But your barns are empty, and he goes away with nothing.',
+  },
+  // Requisition: the king's officers buy up or simply seize food and wood for
+  // the army (the "prise"). Once in spring 1346, when the Duke of Normandy
+  // gathered a great army against Aiguillon, and now and then in the war years.
+  requisitionAiguillon: {
+    run: 'demandDues', places: FRANCE, once: true,
+    date: { year: 1346, season: 'Spring', day: 6 },
+    take: { food: 0.2, wood: 0.2 },
+    title: 'The king\'s purveyors',
+    text: 'Royal sergeants have come with carts and a sealed letter. The Duke of Normandy is gathering ' +
+      'a great army to win back Aiguillon from the English, and the army must eat.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'Refusing the king\'s men will make enemies: raids twice as likely for 20 days.',
+    refuseEffect: 'defiedTheKing', refuseEffectDays: 20,
+    nothing: 'They search your stockpile, find nothing worth taking, and ride on.',
+  },
+  requisition: {
+    run: 'demandDues', places: FRANCE, fromYear: 1345, toYear: 1347,
+    seasons: ['Summer', 'Autumn'], chancePerDay: 0.01,
+    take: { food: 0.15, wood: 0.15 },
+    title: 'The king\'s purveyors',
+    text: 'Royal sergeants have come with carts. The king\'s garrisons and armies must be fed, ' +
+      'and they have a list of what each village owes.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'Refusing the king\'s men will make enemies: raids twice as likely for 20 days.',
+    refuseEffect: 'defiedTheKing', refuseEffectDays: 20,
+    nothing: 'They search your stockpile, find nothing worth taking, and ride on.',
+  },
+
+  // Soldiers living off the land: while the war is close, a band of soldiers
+  // wants food "for the protection" of the village (the pâtis of the
+  // garrisons in Gascony and Brittany). Pay, or they take it by force.
+  soldiers: {
+    run: 'demandDues', places: FRANCE, effects: ['warNearby', 'armyNearby'],
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
+    take: { food: 0.25 },
+    title: 'Soldiers on the road',
+    text: 'A band of soldiers has stopped at the edge of the village. Their captain wants food for his men, ' +
+      '"for the protection of the village", he says. They are armed, and in no mood to be refused.',
+    pay: 'Give them food', refuse: 'Refuse',
+    refuseText: 'If you refuse, they will come and take it.',
+    refuseRaid: { who: 'The soldiers', size: 1.5 },
+    nothing: 'But your stockpile is bare. They curse the village and ride on.',
+    byPlace: {
+      perigord: {
+        text: 'A band of Anglo-Gascon soldiers from a garrison nearby has stopped at the edge of the village. ' +
+          'Their captain wants food for his men, "for the protection of the village", he says. ' +
+          'They are armed, and in no mood to be refused.',
+        refuseRaid: { who: 'The Anglo-Gascon soldiers', size: 1.5 },
+      },
+      brittany: {
+        text: 'Men-at-arms from one of the castles of the Breton war have stopped at the edge of the village. ' +
+          'Their captain wants food for his men, "for the protection of the village", he says. ' +
+          'Which duke they fight for hardly matters: they are armed, and in no mood to be refused.',
+        refuseRaid: { who: 'The men-at-arms', size: 1.5 },
+      },
+      normandy: {
+        text: 'A band of English foragers has found the village. Their sergeant wants food for the king\'s army, ' +
+          'and his archers are already looking at your stores.',
+        refuseRaid: { who: 'The English foragers', size: 1.5 },
+      },
+      ileDeFrance: {
+        text: 'A band of English foragers has found the village. Their sergeant wants food for the king\'s army, ' +
+          'and his archers are already looking at your stores.',
+        refuseRaid: { who: 'The English foragers', size: 1.5 },
+      },
+    },
+  },
+
+  // ----- THE HUNDRED YEARS' WAR, 1345-47 (news on the timeline) -----
+  // Every region hears the big news; where the fighting is, it brings an
+  // effect (see EFFECTS) for a while. Dates: a season is 10 days, so Summer
+  // day 5 is about mid-July.
+  // The Earl of Derby's campaign in Gascony: Bergerac (late August 1345)...
+  newsBergerac: {
+    run: 'showNews', places: FRANCE, once: true,
+    date: { year: 1345, season: 'Summer', day: 9 },
+    title: 'News from Gascony',
+    text: 'Merchants bring troubling news from the southwest. An English army under the Earl of Derby ' +
+      'has come to Gascony and taken the town of Bergerac, scattering the French who held it.\n\n' +
+      'The war is far from here, but at market people talk of little else.',
+    byPlace: {
+      perigord: {
+        text: 'People fleeing up the Dordogne valley bring dreadful news: an English army under the Earl of Derby ' +
+          'has taken Bergerac, a few days\' walk from here. Anglo-Gascon soldiers are spreading over the country, ' +
+          'taking castles and driving off cattle.',
+        effect: 'warNearby', effectDays: 40,
+      },
+    },
+  },
+  // ...and Auberoche (21 October 1345), then La Réole.
+  newsAuberoche: {
+    run: 'showNews', places: FRANCE, once: true,
+    date: { year: 1345, season: 'Autumn', day: 6 },
+    title: 'Defeat at Auberoche',
+    text: 'More bad news from the southwest. A great French army besieging the castle of Auberoche, in the Périgord, ' +
+      'was surprised by the Earl of Derby\'s much smaller force and routed. Many lords were killed or taken for ransom.\n\n' +
+      'The English are taking town after town along the Garonne.',
+    byPlace: {
+      perigord: {
+        text: 'Not far from here, the great French army besieging Auberoche was surprised by the Earl of Derby\'s ' +
+          'small force and routed. With the French army scattered, nobody stands between the village and the ' +
+          'Anglo-Gascon garrisons, and the English are taking town after town along the Garonne.',
+        effect: 'warNearby', effectDays: 40,
+      },
+    },
+  },
+  // The War of the Breton Succession (Brittany only): Montfort's party, with
+  // English help, against Charles of Blois, the French king's nephew.
+  warCadoret: {
+    run: 'showNews', places: ['brittany'], once: true,
+    date: { year: 1345, season: 'Summer', day: 2 },   // 17 June 1345
+    title: 'War in Brittany',
+    text: 'The war over who shall be Duke of Brittany flares up again. John of Montfort has escaped from the ' +
+      'French king\'s prison and come back with an English army, and English soldiers under Thomas Dagworth ' +
+      'have beaten Charles of Blois at Cadoret.\n\nArmed men of both sides ride through the country, living off the villages.',
+    effect: 'warNearby', effectDays: 40,
+  },
+  warSaintPol: {
+    run: 'showNews', places: ['brittany'], once: true,
+    date: { year: 1346, season: 'Summer', day: 2 },   // 9 June 1346
+    title: 'Battle at Saint-Pol-de-Léon',
+    text: 'News from the west of Brittany: Charles of Blois trapped Thomas Dagworth\'s small English force ' +
+      'at Saint-Pol-de-Léon with a large army, and was beaten again.\n\nJohn of Montfort died last autumn, ' +
+      'but his party fights on with English help, in the name of his young son.',
+    effect: 'warNearby', effectDays: 40,
+  },
+  warLaRocheDerrien: {
+    run: 'showNews', places: ['brittany'], once: true,
+    date: { year: 1347, season: 'Summer', day: 3 },   // 20 June 1347
+    title: 'Charles of Blois taken',
+    text: 'Charles of Blois besieged La Roche-Derrien with a great army, and Thomas Dagworth fell on his camp ' +
+      'before dawn. Blois was wounded and taken prisoner; he will be sent to England.\n\n' +
+      'The war is not over: his wife, Jeanne de Penthièvre, carries on the fight.',
+    effect: 'warNearby', effectDays: 40,
+  },
+  // Edward III's campaign of 1346: he lands in the Cotentin (12 July)...
+  englishLanding: {
+    run: 'showNews', places: FRANCE, once: true,
+    date: { year: 1346, season: 'Summer', day: 5 },
+    title: 'The English land in Normandy',
+    text: 'Alarming news from the north: King Edward of England has landed in the Cotentin, in Normandy, ' +
+      'with a great army. His soldiers are marching through the country, burning as they go.',
+    byPlace: {
+      normandy: {
+        text: 'King Edward of England has landed with a great army at Saint-Vaast-la-Hougue, in the Cotentin. ' +
+          'His soldiers burn villages and drive off the cattle as they march, and people say they are making for Caen.\n\n' +
+          'Get the harvest in and keep your people close.',
+        effect: 'armyNearby', effectDays: 15,
+      },
+    },
+  },
+  // ...comes up the Seine almost to Paris (mid-August)...
+  englishNearParis: {
+    run: 'showNews', places: ['ileDeFrance'], once: true,
+    date: { year: 1346, season: 'Summer', day: 9 },
+    title: 'The English before Paris',
+    text: 'King Edward\'s army has come up the Seine almost to Paris. His soldiers burned Saint-Germain-en-Laye ' +
+      'and Saint-Cloud, and the smoke could be seen from the walls of the city. The country is full of foragers.',
+    effect: 'armyNearby', effectDays: 10,
+  },
+  // ...and beats the French king at Crécy (26 August 1346).
+  newsCrecy: {
+    run: 'showNews', places: FRANCE, once: true,
+    date: { year: 1346, season: 'Summer', day: 10 },
+    title: 'Disaster at Crécy',
+    text: 'Terrible news: King Philip\'s army has been destroyed by the English at Crécy, in Ponthieu. ' +
+      'The English archers shot down the French knights in heaps, and the blind King of Bohemia and many ' +
+      'great lords lie dead.\n\nKing Edward is marching north, towards Calais.',
+  },
+  // The pestilence comes closer, as news: a chain on the timeline. In 1347 it
+  // reached Constantinople (summer) and Sicily (October), then the port of
+  // Marseille in Provence (November 1347). Then the blackDeath event below.
+  plagueRumours: {
+    run: 'showNews', places: FRANCE, once: true,
+    date: { year: 1347, season: 'Summer', day: 8 },
+    title: 'A pestilence in the East',
+    text: 'Merchants coming up from the south tell strange stories. A great sickness has broken out ' +
+      'in the lands of the Tartars and at Constantinople, and they say whole towns lie empty.\n\n' +
+      'It is very far away. Most people cross themselves and go back to work.',
+  },
+  plagueMarseille: {
+    run: 'showNews', places: FRANCE, once: true, after: 'plagueRumours',
+    date: { year: 1347, season: 'Autumn', day: 9 },
+    title: 'The pestilence at Marseille',
+    text: 'The news is worse now. Galleys from the East brought the sickness to Sicily, ' +
+      'and now to the port of Marseille. People there fall ill with fever and black swellings, ' +
+      'and most of them die within days.\n\nTravelers on the roads are looked at with fear.',
+  },
+  // The bloody flux: now and then in the warm months (about 1 year in 8),
+  // more often with the war nearby (see EFFECTS). Any year.
+  flux: {
+    run: 'startOutbreak', places: FRANCE, seasons: ['Summer', 'Autumn'], chancePerDay: 0.006,
+    disease: 'flux', firstSick: 1,
+    title: 'The bloody flux',
+    text: 'One of your people has the bloody flux: cramps, fever, and blood in the stool. ' +
+      'It passes by dirty hands and fouled water to those who live close by.\n\n' +
+      'The sick cannot work. Most get better in a few days, but the weak may not.',
+  },
+  // St Anthony's fire (ergotism): after a bad, wet harvest, a mould grows on
+  // the rye, and eating it poisons people. Only in a bad harvest year, while
+  // there's rye in the stockpile (3% a day, not in summer, when the new
+  // harvest is still in the fields). It doesn't spread. Throwing out the rye
+  // ends it, but the rye is food (and seed).
+  //   throwAway, throwLabel, keepLabel: see startOutbreak
+  ergotism: {
+    run: 'startOutbreak', places: FRANCE, seasons: ['Autumn', 'Winter', 'Spring'],
+    harvest: 'bad', inStock: 'rye', chancePerDay: 0.03,
+    disease: 'ergotism', firstSick: 2,
+    title: 'Saint Anthony\'s fire',
+    text: 'Two of your people burn with a fire no one can see: their hands and feet tingle and burn, ' +
+      'and one cries out at visions in the night. The priest calls it Saint Anthony\'s fire. ' +
+      'The old women blame the black, swollen grains in this year\'s wet rye.\n\n' +
+      'It does not pass from one person to another, but as long as the village eats that rye, more will fall ill.',
+    throwAway: 'rye', throwLabel: 'Burn the rye', keepLabel: 'Keep the rye',
+  },
+  // The Black Death reaches France: from Marseille (November 1347) it spread
+  // through Languedoc by January 1348, to Bordeaux in the summer, Paris by
+  // August, and Normandy and Brittany in the autumn. A one-off on the
+  // timeline: each region has its own date (a "date" in byPlace).
+  // (Winter 1347 is December 1347 to February 1348: the year turns in spring.)
   // An outbreak (startOutbreak in sickness.js) also needs:
   //   disease:   a key of DISEASES
   //   firstSick: how many villagers catch it at the start
-  //   title, text: the banner
+  //   title, text: the banner (a byPlace entry can give its own)
   blackDeath: {
-    run: 'startOutbreak', places: ['france'],
+    run: 'startOutbreak', places: FRANCE,
     date: { year: 1348, season: 'Summer', day: 1 }, once: true,
     disease: 'plague', firstSick: 1,
     title: 'The Black Death',
     text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +
       'Now it has reached the village: one of your people has fallen sick with fever and dark swellings.\n\n' +
       'The sickness passes to those who stay close. The sick cannot work, and many will not recover.',
+    byPlace: {
+      languedoc: {
+        date: { year: 1347, season: 'Winter', day: 5 },
+        text: 'Only weeks after the news from Marseille, the pestilence has come along the roads of the south. ' +
+          'Now it is in the village: one of your people has fallen sick with fever and dark swellings.\n\n' +
+          'The sickness passes to those who stay close. The sick cannot work, and many will not recover.',
+      },
+      perigord: { date: { year: 1348, season: 'Summer', day: 3 } },
+      ileDeFrance: { date: { year: 1348, season: 'Summer', day: 8 } },
+      normandy: { date: { year: 1348, season: 'Autumn', day: 2 } },
+      brittany: { date: { year: 1348, season: 'Autumn', day: 5 } },
+    },
   },
 };
 

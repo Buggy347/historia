@@ -8,10 +8,15 @@ Object.assign(ColonyScene.prototype, {
   // ----- TEMPERATURE -----
 
   // How warm it is outdoors right now, in °C: the place's temperature for
-  // this season (see PLACES), a bit colder at night.
+  // this season (see PLACES), a bit colder at night, and colder still in a
+  // hard winter (the "cold" of an effect going on, see EFFECTS).
   outdoorTemperature() {
     const temps = this.place.temperature || [12, 20, 12, 2];
-    return temps[this.calendar.season] - (this.isNight() ? COLD.nightDrop : 0);
+    let colder = 0;
+    for (const e of this.effects) {
+      colder += EFFECTS[e.key].cold || 0;
+    }
+    return temps[this.calendar.season] - (this.isNight() ? COLD.nightDrop : 0) - colder;
   },
 
   // How warm it is on the tile (x, y): outdoors, plus the room's warmth if

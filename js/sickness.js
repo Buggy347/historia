@@ -104,14 +104,24 @@ Object.assign(ColonyScene.prototype, {
   // event can use this: the event's entry says which disease, how many and
   // the banner text.
   startOutbreak(key) {
-    const event = EVENTS[key];
+    const event = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };   // with this place's own text
     const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
       !this.isSick(v) && !v.immune.includes(event.disease)));
     const sick = healthy.slice(0, event.firstSick || 1);
     for (const v of sick) {
       this.makeSick(v, event.disease);
     }
-    if (sick.length > 0) {
+    if (sick.length === 0) {
+      return;
+    }
+    // A choice to throw away what causes it (see EVENTS.ergotism): "throwAway"
+    // is an item, with the labels of the two buttons.
+    if (event.throwAway && this.stock[event.throwAway] > 0) {
+      this.showEvent(event.title, event.text, false, [
+        { label: event.throwLabel, action: () => this.setStock(event.throwAway, 0) },
+        { label: event.keepLabel, action: () => {} },
+      ]);
+    } else {
       this.showEvent(event.title, event.text);
     }
   },

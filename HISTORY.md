@@ -581,3 +581,69 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Every field tile has **soil**, 0 to 100 (`ROTATION` in `settings.js`; new fields start at 100). Each harvest changes it by the crop's `soil` in `CROPS`: grain and vegetables use it up (wheat -25, barley, rye and cabbage -20, oats and onions -15, turnips -10), peas and beans feed it (+20). The same crop twice in a row on a tile costs 10 more. Empty fields rest (+0.5 a day, not in winter). A crop gives less on poor soil: down to 30% of its yield at soil 0 (`cropYield`).
 - New **Fallow** choice in the Farm panel (`FALLOW`): nothing is sown and the soil rests 4× faster (+2 a day): the third field of the three-field system. Like a crop, it can be set as the next use of a sown field. Tired soil looks paler; hover says "soil 75%, last: wheat"; the panel's info line says how a crop changes the soil. Saved (`soil`, `last` per field; older fields start rich). Dev tools > World > Field soil: Worn out / Rich.
 - To test: draw a Barley field, dev tools > World > Ripen crops, let it be reaped: hover says "soil 80%, last: barley", and the soil is a little paler. Field soil > Worn out: the next harvest gives much less. Draw Fallow over it: "Fallow field: resting", and the soil comes back each day. Peas on worn-out soil raise it by 20.
+
+**Historical events step 1: news events and feast days** (done)
+
+- A new kind of event, **news** (`run: 'showNews'` in `EVENTS`, `showNews` in `calendar.js`): a banner with the entry's `title` and `text` (a `byPlace` entry can have its own). If the entry has a `memory` (a key of `MOOD_CAUSES`), every villager gets it, with `about` as its `{name}`. New news events are just table entries.
+- Four **feast days** each year (France): Easter (Spring day 4), Saint John's Eve (Summer day 3), Martinmas (Autumn day 8), Christmas (Winter day 3). Each gives everyone the memory "Celebrated Easter" (+8 mood for 2 days). Memories were already saved, so nothing new to save.
+- To test: dev tools (`) > Events > easter > Run now: the Easter banner; select a villager, press I: Mood shows "Celebrated Easter". Or jump to Summer day 3 and watch Saint John's Eve come on its own.
+
+**Historical events step 2: news chains and the plague rumours** (done)
+
+- New `EVENTS` condition **`after`**: an event only happens once another (once-only) event has happened (`eventCanHappen` checks `eventsDone`). Lets news come in order.
+- Two news events before the Black Death (France): **A pestilence in the East** (Summer day 8, 1347: Constantinople) and **The pestilence at Marseille** (Autumn day 9, 1347, only after the first). The Black Death itself still comes in Summer 1348.
+- Dev tools: Run now on a once-only event now counts it as done (a ✓), so the events after it can follow.
+- To test: dev tools > Events > plagueMarseille > Go to Autumn 9, 1347: nothing happens (the rumours never came). Reset once-only events, plagueRumours > Run now (✓), then plagueMarseille > Go to its date: the Marseille banner.
+
+**Historical events step 3: the regions of France** (done)
+
+- France is now five places on the start screen (`PLACES` in `settings.js`): **Île-de-France, Normandy, Brittany, Périgord, Languedoc**. They share one land (`FRANCE_LAND`) for now; the list `FRANCE` holds them all for `places:` in `EVENTS`, and `forPlaces(FRANCE, {...})` gives them all the same `byPlace` data (harvest, raid).
+- A `byPlace` entry can now have its own `date` (`eventDate` in `calendar.js`), and outbreaks read `byPlace` texts too. The **Black Death** comes at its historical time in each region: Languedoc Winter 1347 (January 1348, with its own text), Périgord Summer day 3 1348, Île-de-France Summer day 8, Normandy Autumn day 2, Brittany Autumn day 5.
+- Old saves (place `france`) load as Île-de-France. Nothing new to save.
+- To test: the start screen shows five regions with their descriptions; pick Languedoc, the name shows top-left. Dev tools > Events: blackDeath says "Go to Winter 5, 1347"; for Brittany it says Autumn 5, 1348.
+
+**Historical events step 4: effects and the war news of 1345–47** (done)
+
+- **Effects** (`EFFECTS` in `settings.js`, `addEffect` / `effectChance` / `endEffects` in `calendar.js`): something that holds for a number of days after an event. `warNearby` makes raids 2× as likely, `armyNearby` 4×; a raid made more likely can come in the first year too. Shown top-left in orange with the days left; a note when one ends. A news event starts one with `effect` and `effectDays` (often in `byPlace`). Saved (`effects`; older saves: none).
+- **War news** (one-offs on the timeline, `showNews`): News from Gascony (Bergerac, Summer 9, 1345) and Defeat at Auberoche (Autumn 6, 1345) for all regions, with War nearby in Périgord; in Brittany, War in Brittany (Cadoret, 1345), Saint-Pol-de-Léon (1346), Charles of Blois taken (1347), each with War nearby; The English land in Normandy (Summer 5, 1346; An army nearby in Normandy), The English before Paris (Summer 9, 1346, Île-de-France only, An army nearby), Disaster at Crécy (Summer 10, 1346) for all. Raiders in Périgord and Brittany have their own names.
+- Dev tools: the Events tab now has only the yearly events of this place (plus End all effects); a new **Timeline** tab has the one-offs of this place in date order. "Go to" buttons show the day too.
+- To test: new game in Périgord, dev tools > Timeline > newsBergerac > Go to Summer 9, 1345: the banner, then "War nearby (40 days)" top-left. Raids can now come in 1345. Save, Load: still there. Events > End all effects clears it.
+
+**Historical events step 5: refugees** (done)
+
+- New event **refugees** (`offerRefugee` in `villagers.js`): while War nearby or An army nearby is on (new `EVENTS` condition **`effects`**), a refugee may ask to join (4% a day, any season), even when there's no food to spare (the village is still capped at 12). Welcome or Turn away. They arrive hungry (`food: 20`). Each war region has its own story (`byPlace`).
+- `offerNewcomer(story)` takes an optional title and text, with `{name}`, `{age}`, `{She}`, `{she}`, `{him}`, `{his}` filled in. Nothing new to save.
+- To test: new game in Périgord, dev tools > Timeline > newsBergerac > Go to: War nearby. Then Events > refugees > Run now: the refugee banner; Welcome: they walk in, hungry, and go to eat. Without an effect, refugees never come by themselves.
+
+**Historical events step 6: the tithe and the king's purveyors** (done)
+
+- New kind of event, **dues** (`demandDues` / `duesAmounts` in `calendar.js`): someone wants a share of the stockpile (`take: { crops: 0.1 }`: groups `crops`, `food`, or one item). The banner lists what they want; the player pays or refuses, and refusing can give a mood memory or start an effect. All from the event's entry.
+- **The tithe** every Autumn day 2 (Michaelmas): a tenth of every field crop. Pay the tithe, or Hold it back (everyone: "Held back the tithe: afraid for their soul", -5 mood for 5 days).
+- **The king's purveyors**: once in Spring day 6, 1346 (the army against Aiguillon, 20% of food and wood), and now and then in Summer and Autumn 1345–47 (1% a day, 15%). Refuse: new effect **Defied the king's men** (raids 2× for 20 days).
+- The event banner now grows to fit long texts. Nothing new to save.
+- To test: dev tools > Village: add some crops and wood. Events > tithe > Run now: the banner lists a tenth of each crop; Pay: the counters drop. Run it again, Hold it back: mood memory in the info window (I). Timeline > requisitionAiguillon > Run now, Refuse: "Defied the king's men (20 days)" top-left.
+
+**Historical events step 7: soldiers living off the land** (done)
+
+- New event **soldiers** (a dues event, `demandDues`): while War nearby or An army nearby is on, 3% a day (not in winter), a band of soldiers wants a quarter of the food "for the protection of the village". Give them food, or Refuse: then they raid the village (new `refuseRaid: { who, size }` in dues events), with 1.5× the usual number of raiders. Each war region has its own soldiers (Anglo-Gascons in Périgord, men-at-arms in Brittany, English foragers in Normandy and around Paris).
+- `startRaid(options)` takes an optional `who` (for the banner) and `size` (times the raiders). Nothing new to save.
+- To test: new game in Périgord, add food (dev tools > Village). Events > soldiers > Run now: the banner lists a quarter of the food. Give them food: counters drop. Run again, Refuse: "Raiders! The Anglo-Gascon soldiers are coming", a bigger group.
+
+**Historical events step 8: bad weather** (done)
+
+- **Rain, and more rain** (`wetSpring`, 2% a day in spring, not twice in one spring: new `EVENTS` condition **`notDuring`**): effect **A wet year** until the harvest: a bad harvest 2× as likely, a good one half as likely (`harvest` in `EFFECTS`, used by `rollHarvest`, which then ends the effect).
+- **A hard winter coming** (`hardWinterComing`, Autumn day 9, 20% a year): effect **A hard winter** until spring: 8 °C colder outdoors (`cold` in `EFFECTS`, used by `outdoorTemperature` in `warmth.js`), so rooms and warmth matter more.
+- Both are random, never scheduled: there's no good record of a failed harvest in France in 1345–47. Nothing new to save (effects were already saved).
+- To test: dev tools > Events > wetSpring > Run now: "A wet year" top-left; harvest > Run now: the effect ends (bad years now more likely). hardWinterComing > Run now: "A hard winter", and the temperature top-left drops by 8 °C.
+
+**Historical events step 9: the bloody flux** (done)
+
+- New disease **flux** in `DISEASES` (dysentery): 2–5 days, 3–12 health a day, spreads only to villagers right next to the sick (range 1, 8%), no immunity after. Most get better; the hurt, hungry or weak may die.
+- New event **flux** (`startOutbreak`, no new code): Summer and Autumn, 0.6% a day (about 1 year in 8), times 2 with War nearby and 3 with An army nearby (`chance` in `EFFECTS`). Nothing new to save.
+- To test: dev tools > Events > flux > Run now: one villager falls sick (brown outline), the info window says "The bloody flux". They rest, and get better after a few days; a villager standing next to them may catch it.
+
+**Historical events step 10: Saint Anthony's fire** (done)
+
+- New disease **ergotism** in `DISEASES` (3–7 days, 3–9 health a day, doesn't spread) and event **ergotism**: only in a bad harvest year (new `EVENTS` condition **`harvest`**) while there's rye in the stockpile (new condition **`inStock`**), 3% a day in Autumn, Winter and Spring. Two villagers fall ill.
+- Outbreaks can now offer a choice (`throwAway`, `throwLabel`, `keepLabel` in the event): **Burn the rye** (all of it, seed too: it stops more cases) or **Keep the rye**. Nothing new to save.
+- To test: dev tools > Village: add rye; Events > harvest buttons: Bad. Events > ergotism > Run now: two villagers fall sick (red outline), with Burn the rye / Keep the rye. Burn: the rye counter goes to 0, and it can't happen again this year.

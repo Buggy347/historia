@@ -30,7 +30,14 @@ Object.assign(ColonyScene.prototype, {
     c.day = day;
     c.timeToday = 0;
     this.registry.set('date', this.dateText());
+    this.endEffects();   // effects whose time is up by then end
     this.checkEvents();
+  },
+
+  // End every effect now (see EFFECTS).
+  devEndEffects() {
+    this.effects = [];
+    this.showEffects();
   },
 
   // Day 1 of the next season (quietly).
@@ -51,6 +58,10 @@ Object.assign(ColonyScene.prototype, {
   // Start an event right now, whatever its conditions (date, season, chance).
   // Its own method may still check things (the newcomer needs spare food).
   devRunEvent(key) {
+    // A once-only event counts as done, so events "after" it can follow.
+    if (EVENTS[key].once && !this.eventsDone.includes(key)) {
+      this.eventsDone.push(key);
+    }
     this[EVENTS[key].run](key);
   },
 
@@ -340,7 +351,32 @@ Object.assign(UIScene.prototype, {
       const note = fn();
       if (note) this.showNote(note);
     };
-    const seasonDate = (d) => d.season + ' ' + formatYear(d.year);
+    const seasonDate = (d) => d.season + ' ' + d.day + ', ' + formatYear(d.year);
+    // A date like { year, season: 'Summer', day } as a day number, to sort by.
+    const dayOf = (d) => dateNumber({ year: d.year, season: SEASONS.indexOf(d.season), day: d.day });
+
+    // The events that can happen in this place (see EVENTS), and one row for
+    // an event: Run now, and Go to its date if it has one.
+    const place = this.registry.get('place');
+    const eventKeys = Object.keys(EVENTS).filter((key) => !EVENTS[key].places || EVENTS[key].places.includes(place));
+    const eventRow = (key) => {
+      const e = EVENTS[key];
+      const buttons = [['Run now', () => colony.devRunEvent(key)]];
+      const date = colony.eventDate(key);   // this place's date
+      if (date) {
+        buttons.push(['Go to ' + seasonDate(date), () => {
+          if (e.once && colony.eventsDone.includes(key)) {
+            this.showNote('Already happened: reset once-only events first');
+            return;
+          }
+          colony.devGoToDate(date.year, SEASONS.indexOf(date.season), date.day);
+        }]);
+      }
+      return {
+        label: () => key + (colony.eventsDone.includes(key) ? ' ✓' : ''),
+        buttons: buttons,
+      };
+    };
 
     return {
       Time: [
@@ -388,34 +424,28 @@ Object.assign(UIScene.prototype, {
         { note: 'Skips are quiet: no events on the days in between. The day you land on has its events, like any new day.' },
       ],
 
-      // One row per event in EVENTS, so a new event shows up here by itself.
+      // One row per event in EVENTS that can happen in this place, so a new
+      // event shows up here by itself: the ones that come again and again on
+      // this tab, the one-offs with a date on the Timeline tab.
       Events: [
-        ...Object.keys(EVENTS).map((key) => {
-          const e = EVENTS[key];
-          const buttons = [['Run now', () => colony.devRunEvent(key)]];
-          if (e.date) {
-            buttons.push(['Go to ' + seasonDate(e.date), () => {
-              if (e.once && colony.eventsDone.includes(key)) {
-                this.showNote('Already happened: reset once-only events first');
-                return;
-              }
-              colony.devGoToDate(e.date.year, SEASONS.indexOf(e.date.season), e.date.day);
-            }]);
-          }
-          return {
-            label: () => key + (colony.eventsDone.includes(key) ? ' ✓' : ''),
-            buttons: buttons,
-          };
-        }),
-        { label: '', buttons: [['Reset once-only events', () => colony.devResetEvents()]] },
+        ...eventKeys.filter((key) => !colony.eventDate(key)).map(eventRow),
+        { label: 'Effects', buttons: [['End all effects', () => colony.devEndEffects()]] },
         { heading: 'This year\'s harvest' },
         { label: 'Harvest', buttons: [
           ['Good', () => colony.setHarvest('good')],
           ['Normal', () => colony.setHarvest('normal')],
           ['Bad', () => colony.setHarvest('bad')],
         ] },
-        { note: 'Run now ignores the date, season and chance. ✓ = a once-only event that has happened. ' +
+        { note: 'Run now ignores the date, season and chance. ' +
           'The newcomer event still needs spare food (Village tab: Newcomer does not).' },
+      ],
+
+      Timeline: [
+        ...eventKeys.filter((key) => colony.eventDate(key))
+          .sort((a, b) => dayOf(colony.eventDate(a)) - dayOf(colony.eventDate(b)))
+          .map(eventRow),
+        { label: '', buttons: [['Reset once-only events', () => colony.devResetEvents()]] },
+        { note: 'Only the events of this place, in date order. ✓ = it has happened.' },
       ],
 
       Village: [

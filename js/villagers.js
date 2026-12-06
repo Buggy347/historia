@@ -189,19 +189,42 @@ Object.assign(ColonyScene.prototype, {
   // A traveler asks to join: a banner with "Welcome" and "Turn away". A
   // woman or a man, with a name that fits the place (one nobody has yet),
   // a color nobody has yet, and a grown-up age (see AGE).
-  offerNewcomer() {
+  // "story" (optional, for example a refugee, see offerRefugee): its own
+  // { title, text, food }. In the title and text, {name}, {age}, {She},
+  // {she}, {him} and {his} are filled in. food: how fed they arrive (0 to 100).
+  offerNewcomer(story) {
     const usedColors = this.villagers.map((v) => v.color);
     const sex = Math.random() < 0.5 ? 'f' : 'm';
     const name = this.freeName(sex);
     const color = NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0];
     const age = Phaser.Math.Between(AGE.startMin, AGE.startMax);
-    this.showEvent(name + ' asks to join',
-      'A traveler has heard that your village has food to spare, and asks to live with you. ' +
-      (sex === 'f' ? 'She' : 'He') + ' is ' + age + ' years old.\n\n' +
-      'One more pair of hands, and one more mouth to feed.', false, [
-        { label: 'Welcome', action: () => this.addNewcomer(name, color, sex, age) },
-        { label: 'Turn away', action: () => {} },   // they go on their way
-      ]);
+    const s = story || {
+      title: '{name} asks to join',
+      text: 'A traveler has heard that your village has food to spare, and asks to live with you. ' +
+        '{She} is {age} years old.\n\nOne more pair of hands, and one more mouth to feed.',
+    };
+    const f = sex === 'f';
+    const fill = (text) => text.replaceAll('{name}', name).replaceAll('{age}', age)
+      .replaceAll('{She}', f ? 'She' : 'He').replaceAll('{she}', f ? 'she' : 'he')
+      .replaceAll('{him}', f ? 'her' : 'him').replaceAll('{his}', f ? 'her' : 'his');
+    this.showEvent(fill(s.title), fill(s.text), false, [
+      { label: 'Welcome', action: () => {
+        const villager = this.addNewcomer(name, color, sex, age);
+        if (villager && s.food !== undefined) {
+          villager.food = s.food;
+        }
+      } },
+      { label: 'Turn away', action: () => {} },   // they go on their way
+    ]);
+  },
+
+  // The refugees event (see EVENTS.refugees): someone fleeing the war asks
+  // to join, even when the village has no food to spare. The text can be the
+  // place's own (byPlace). Not when the village is full.
+  offerRefugee(key) {
+    if (!this.gameOver && this.villagers.length < MAX_VILLAGERS) {
+      this.offerNewcomer({ ...EVENTS[key], ...(this.eventPlace(key) || {}) });
+    }
   },
 
   // The newcomer was welcomed: they appear at the edge of the map and walk

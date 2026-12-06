@@ -148,6 +148,11 @@ class ColonyScene extends Phaser.Scene {
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.
     this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
+    // Effects going on, like a war nearby (see EFFECTS and addEffect). Older
+    // saves have none; one no longer in EFFECTS is dropped.
+    this.effects = save && save.effects
+      ? save.effects.filter((e) => EFFECTS[e.key]).map((e) => ({ key: e.key, until: e.until }))
+      : [];
     this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen } } : null;
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
@@ -179,6 +184,7 @@ class ColonyScene extends Phaser.Scene {
     // normal; on the first day of each summer a new one is rolled.
     this.harvest = save ? save.harvest : 'normal';
     this.registry.set('harvest', this.harvest);
+    this.showEffects();   // the effects going on, for the UI (see calendar.js)
 
     // What the village knows, and what it's researching (see research.js).
     this.makeResearch(save);

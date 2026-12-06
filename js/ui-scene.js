@@ -62,6 +62,12 @@ class UIScene extends Phaser.Scene {
     // when it's cold. Updated every frame (setText only redraws on a change).
     this.temperatureText = this.add.text(8, 112, '', { ...style, fontSize: '14px' });
 
+    // Effects going on, like a war nearby (see EFFECTS), below the
+    // temperature, in orange: one line each, with the days left.
+    const effectsText = this.add.text(8, 138, this.registry.get('effects') || '',
+      { ...style, fontSize: '14px', color: '#ffa94d' });
+    this.listen('effects', (parent, value) => effectsText.setText(value));
+
     // (The list of controls is in the pause menu: Esc, then Controls.)
 
     // Rectangles on screen that belong to the UI (the panel, the speed
@@ -131,6 +137,7 @@ class UIScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setStrokeStyle(2, 0xf1c40f)
       .setInteractive();   // so clicks on the box don't fall through to the map
+    this.bannerBox = box;
     this.bannerTitle = this.add.text(width / 2, 20, '', {
       fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
     }).setOrigin(0.5, 0);
@@ -205,8 +212,24 @@ class UIScene extends Phaser.Scene {
         button.setText(this.bannerChoices[i].label);
       }
     });
+    this.fitBanner();
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
+  }
+
+  // Make the banner tall enough for its text (220 at least), still in the
+  // middle of the screen, with the buttons at its bottom.
+  fitBanner() {
+    const width = this.bannerBox.width;
+    const height = Math.max(220, Math.ceil(62 + this.bannerText.height + 60));
+    this.bannerBox.setSize(width, height);
+    this.bannerOk.y = height - 22;
+    for (const button of this.bannerChoiceButtons) {
+      button.y = height - 22;
+    }
+    this.banner.y = VIEW_HEIGHT / 2 - height / 2;
+    this.bannerArea.y = this.banner.y;
+    this.bannerArea.height = height;
   }
 
   // A choice button was clicked: do what it says, then carry on (like OK).

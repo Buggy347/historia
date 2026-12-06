@@ -36,6 +36,9 @@ Object.assign(ColonyScene.prototype, {
       this.checkBirths();   // children on the way, and being born
     }
 
+    // Effects that have run their time end (see EFFECTS).
+    this.endEffects();
+
     // A new day: whatever events fit today happen (see EVENTS).
     this.checkEvents();
   },
@@ -68,13 +71,20 @@ Object.assign(ColonyScene.prototype, {
     if (e.toYear !== undefined && c.year > e.toYear) return false;
     if (e.seasons && !e.seasons.includes(season)) return false;
     if (e.day !== undefined && c.day !== e.day) return false;
-    if (e.date && (c.year !== e.date.year || season !== e.date.season || c.day !== e.date.day)) return false;
-    if (e.notFirstYear && c.year === era.startYear) return false;
+    const date = this.eventDate(key);
+    if (date && (c.year !== date.year || season !== date.season || c.day !== date.day)) return false;
+    // (An event an effect makes more likely can happen in the first year too.)
+    if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return false;
     if (e.once && this.eventsDone.includes(key)) return false;
+    if (e.after && !this.eventsDone.includes(e.after)) return false;
+    if (e.effects && !this.effects.some((on) => e.effects.includes(on.key))) return false;
+    if (e.notDuring && this.effects.some((on) => e.notDuring.includes(on.key))) return false;
+    if (e.harvest && this.harvest !== e.harvest) return false;
+    if (e.inStock && !(this.stock[e.inStock] > 0)) return false;
     if (e.chancePerDay !== undefined) {
       const place = this.eventPlace(key);
       const times = place && place.chance !== undefined ? place.chance : 1;
-      if (Math.random() >= e.chancePerDay * times) return false;
+      if (Math.random() >= e.chancePerDay * times * this.effectChance(key)) return false;
     }
     return true;
   },
@@ -84,6 +94,140 @@ Object.assign(ColonyScene.prototype, {
   eventPlace(key) {
     const byPlace = EVENTS[key].byPlace;
     return (byPlace && byPlace[this.registry.get('place')]) || null;
+  },
+
+  // The day a one-off event happens in the village's place: its byPlace date
+  // if it has one, or else its own date (or undefined: not a one-off).
+  eventDate(key) {
+    const place = this.eventPlace(key);
+    return (place && place.date) || EVENTS[key].date;
+  },
+
+  // ----- NEWS -----
+  // A news event (run: 'showNews'): a banner with the entry's title and text.
+  // A byPlace entry for this place can give its own title and text. If the
+  // entry has a "memory" (a key of MOOD_CAUSES), every villager gets it, with
+  // "about" as the {name} in its text (for example a feast day's name). If it
+  // has an "effect" (a key of EFFECTS), that starts for "effectDays" days, and
+  // the banner says what it does.
+  showNews(key) {
+    const e = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };
+    if (e.memory) {
+      for (const v of this.villagers) {
+        this.addMemory(v, e.memory, e.about);
+      }
+    }
+    let text = e.text;
+    if (e.effect) {
+      this.addEffect(e.effect, e.effectDays);
+      text += '\n\n' + EFFECTS[e.effect].text;
+    }
+    this.showEvent(e.title, text);
+  },
+
+  // ----- DUES -----
+  // Someone comes to take a share of the stockpile (run: 'demandDues'), like
+  // the tithe or the king's purveyors. The banner says what they want, and
+  // the player pays or refuses. All from the event's entry (see EVENTS.tithe).
+  demandDues(key) {
+    const e = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };
+    const amounts = this.duesAmounts(e.take);
+    const items = Object.keys(amounts);
+    if (items.length === 0) {
+      this.showEvent(e.title, e.text + '\n\n' + e.nothing);   // nothing worth taking
+      return;
+    }
+    const list = items.map((item) => amounts[item] + ' ' + ITEMS[item].unit).join(', ');
+    let text = e.text + '\n\nThey want: ' + list + '.';
+    if (e.refuseText) {
+      text += '\n' + e.refuseText;
+    }
+    this.showEvent(e.title, text, false, [
+      { label: e.pay, action: () => {
+        for (const item of items) {
+          this.addStock(item, -amounts[item]);
+        }
+      } },
+      { label: e.refuse, action: () => {
+        if (e.refuseMemory) {
+          for (const v of this.villagers) {
+            this.addMemory(v, e.refuseMemory);
+          }
+        }
+        if (e.refuseEffect) {
+          this.addEffect(e.refuseEffect, e.refuseEffectDays);
+        }
+        if (e.refuseRaid && !this.raid && !this.gameOver) {
+          this.startRaid(e.refuseRaid);   // they come to take it anyway
+        }
+      } },
+    ]);
+  },
+
+  // How much of each item dues take: take is { group: share }, where a group
+  // is 'crops' (what the fields give, see CROPS), 'food' (any food) or one
+  // item. { crops: 0.1 } = a tenth of every crop in the stockpile.
+  duesAmounts(take) {
+    const cropItems = Object.keys(CROPS).map((crop) => CROPS[crop].item);
+    const amounts = {};
+    for (const group of Object.keys(take)) {
+      const items = group === 'crops' ? cropItems : group === 'food' ? FOOD_ITEMS : [group];
+      for (const item of items) {
+        const count = Math.floor((this.stock[item] - (amounts[item] || 0)) * take[group]);
+        if (count > 0) {
+          amounts[item] = (amounts[item] || 0) + count;
+        }
+      }
+    }
+    return amounts;
+  },
+
+  // ----- EFFECTS -----
+  // Something that holds for a while (see EFFECTS), like a war close by.
+  // this.effects (saved): [{ key: 'warNearby', until: a day number }].
+  // Starting one that's already on makes it last longer, never shorter.
+  addEffect(key, days) {
+    const until = this.todayNumber() + days;
+    const old = this.effects.find((e) => e.key === key);
+    if (old) {
+      old.until = Math.max(old.until, until);
+    } else {
+      this.effects.push({ key: key, until: until });
+    }
+    this.showEffects();
+  },
+
+  // How many times more likely the effects going on make an event (1 = no change).
+  effectChance(eventKey) {
+    let times = 1;
+    for (const e of this.effects) {
+      const chance = EFFECTS[e.key].chance;
+      if (chance && chance[eventKey] !== undefined) {
+        times *= chance[eventKey];
+      }
+    }
+    return times;
+  },
+
+  // Once a day: effects whose time is up end, with a note.
+  endEffects() {
+    const today = this.todayNumber();
+    for (const e of this.effects) {
+      if (e.until <= today && EFFECTS[e.key].endNote) {
+        this.scene.get('UI').showNote(EFFECTS[e.key].endNote);
+      }
+    }
+    this.effects = this.effects.filter((e) => e.until > today);
+    this.showEffects();
+  },
+
+  // Tell the UI which effects are on, with the days left (shown top-left).
+  showEffects() {
+    const today = this.todayNumber();
+    this.registry.set('effects', this.effects.map((e) => {
+      const days = e.until - today;
+      return EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day)' : ' days)');
+    }).join('\n'));
   },
 
   // ----- RAIDS -----
@@ -96,26 +240,31 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // How many raiders come: a few, plus more for a richer stockpile (one more
-  // per RAID.wealthPerRaider things stored), times the place's and era's size.
-  raidSize() {
+  // per RAID.wealthPerRaider things stored), times the place's and era's size
+  // (and "times", for a bigger raid, like angry soldiers).
+  raidSize(times) {
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      (this.eventPlace('raid') || { size: 1 }).size * (era.raidSize || 1);
+      (this.eventPlace('raid') || { size: 1 }).size * (era.raidSize || 1) * (times || 1);
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
   // A raid: a group of raiders appears at one edge, heading for the stockpile
   // (see raidStep in combat.js), and a banner warns the player.
-  startRaid() {
-    const count = this.spawnFighters('raiders', this.raidSize(), 'raid');
+  // "options" (optional, from another event, see refuseRaid in demandDues):
+  //   who: who they are, for the banner; size: times the number of raiders.
+  startRaid(options) {
+    const o = options || {};
+    const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
     if (count === 0) {
       return;   // no edge with a way in: no raid
     }
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
+    const who = o.who || (this.eventPlace('raid') || { who: 'Raiders' }).who;
     this.showEvent('Raiders!',
-      (this.eventPlace('raid') || { who: 'Raiders' }).who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
+      who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
       ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +
       'what they can carry. Villagers who aren\'t drafted will run.');
   },
@@ -123,12 +272,28 @@ Object.assign(ColonyScene.prototype, {
   // ----- THE HARVEST -----
   // The harvest event: roll a good, normal or bad year, using the chances
   // of the place the village is in (EVENTS.harvest), and tell the player.
+  // An effect with "harvest" (like a wet year, see EFFECTS) changes the
+  // chances, and ends once the harvest has come.
   rollHarvest() {
     const h = this.eventPlace('harvest');
+    let good = h.goodChance;
+    let bad = h.badChance;
+    for (const e of this.effects) {
+      const change = EFFECTS[e.key].harvest;
+      if (change) {
+        good *= change.good !== undefined ? change.good : 1;
+        bad *= change.bad !== undefined ? change.bad : 1;
+      }
+    }
+    bad = Math.min(bad, 1);
+    good = Math.min(good, 1 - bad);
+    this.effects = this.effects.filter((e) => !EFFECTS[e.key].harvest);
+    this.showEffects();
+
     const roll = Math.random();
-    if (roll < h.goodChance) {
+    if (roll < good) {
       this.setHarvest('good');
-    } else if (roll < h.goodChance + h.badChance) {
+    } else if (roll < good + bad) {
       this.setHarvest('bad');
     } else {
       this.setHarvest('normal');
