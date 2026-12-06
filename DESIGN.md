@@ -13,9 +13,8 @@ At the start of a game you pick a **place** and an **era** to found your village
 So every place and era plays differently, and part of the fun is seeing how your village handles the history of its time.
 
 **The long game: centuries.** Eventually a player can keep one village going for hundreds of years, almost like a grand strategy game. The village lives through one era into the next (for example medieval England into the Tudor age), as history moves on around it. This means, over time:
-- **Generations:** villagers age, have children, grow old and die; families and names carry on.
+- **Generations:** villagers age, have children, grow old and die.
 - **Eras that change:** new technology, buildings and events arrive as the years pass, and old ones fade.
-- **Time at two speeds:** close-up colony play (days), and faster stretches where years pass quickly with less micromanaging.
 - **A village that grows:** from a few huts to a town; later maybe the wider region (neighbours, a lord, trade, wars).
 - **Knowledge and a tech tree** (like Hearts of Iron 4): technologies (farming methods, buildings, tools, weapons) are locked in a tree and unlocked by **knowledge**. Knowledge lives in two places:
   - **In villagers' heads:** each villager knows some things. They can teach another villager (a job), who learns it. If everyone who knows something dies, the village loses it.
@@ -83,6 +82,16 @@ The colony scene is one big class whose methods live in several files. `colony-s
 
 ## What I want to build next
 
+**High priority: clean-up and known risks.** These come before new features. When a new feature touches one of them, fix it in the same step.
+1. **Old saves must still load.** `SAVE_VERSION` is still 1. Every new save field needs a default when it is missing (`save.js`). Check that an older save still loads after each save change.
+2. **Knowledge is village-wide** (`research.js`). Change it to heads and books, as in "Knowledge in heads and books" below. This is the biggest gap from the design.
+3. **The event table is France 1345 only.** Before adding more 1345 events, check that `EVENTS` works for other places and later years (the era change).
+4. **Large files.** `villagers.js` (about 1,200 lines), `colony-scene.js` (about 1,250) and `settings.js` (about 1,600) are getting big. Split `villagers.js` by topic (eating, health, jobs) and `settings.js` into data files by topic (items, crops, techs, events) before they grow more. Keep the `Object.assign` pattern.
+5. **Combat is pulling focus.** Pause combat step 6 (war, invasion, battle). Raids are the only combat use until the core loop is done.
+6. **Big villages are untested.** Every frame loops over villagers and the map. Check speed with a large village. The 12-villager cap should be revisited as the village grows.
+7. **Interactions between features.** Check new systems against old ones, for example raids and food spoiling, sickness and mood, wounds and drafting, children and events.
+8. **Testing is syntax only.** Keep steps small and say what to test, since you test in the game.
+
 **Now: farming** (one step at a time). Historically, France in 1345 used the three-field system: winter grain (wheat, rye), a spring crop (barley, oats, peas, beans), and a fallow field; gardens grew cabbage, onions, leeks and turnips (orange carrots only came around 1600).
 1. **Fields and barley (done).** Field zones (F), plow, sow with seed from the stockpile, grow, reap, eat (`farming.js`).
 2. **More crops and seasons (done).** Barley, oats, wheat, rye, peas, beans, cabbage, onions, turnips; winter-hardy crops wait through winter; a sown field can get a next crop; seed for the fields is kept back from meals.
@@ -101,7 +110,7 @@ The colony scene is one big class whose methods live in several files. `colony-s
    - **6a. Ages and old age (done).** Sex and birth date; real ages; death of old age from 60; a 10× speed button.
    - **6b. Couples (done).** Single adults pair up (`FAMILY`) and move into one room; mood for living together or apart, and for losing a partner.
    - **6c. Children (done).** Pregnancy, birth (a mixed color), children don't work or fight, sleep in a parent's bed until 6, grow up at 14. Up to 12 villagers.
-   - Later: family names carried on, inheritance, children learning (knowledge in heads), a faster "years pass" mode, very unhappy villagers leaving.
+   - Later: children learning (knowledge in heads), very unhappy villagers leaving.
 
 **Next feature: the combat system** (planned, not built yet). It is the base for later raids, invasions, battles and wars, so it is built as small reusable parts, and the events come after.
 
@@ -147,6 +156,8 @@ Other ideas:
 
 All five scalability reworks (items, tiles, build menu, actions, work list) are done.
 
+**Dev tools rework (when the user asks).** The dev tool window (`dev-tools.js`) gets refined after each new feature. A whole rework would tidy its tabs and shortcuts in one go. Not started.
+
 **Basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
@@ -172,6 +183,9 @@ All five scalability reworks (items, tiles, build menu, actions, work list) are 
 
 - Keep it simple.
 - Add one feature at a time.
+- **Clean-up passes.** Every few features, stop and check how new and old features work together. Work through the High priority list first.
+- **Dev tools with new features.** When a new feature is finished and would be easier to test with a shortcut (spawn, set a state, jump a date, trigger an event), add or update that shortcut in `dev-tools.js` in the same step, and say in the final message what was added. Features that need no testing help skip this.
+- **Dev tool rework reminder.** When a finished feature's step number in HISTORY.md ends in 0 or 5, add this line to the final message: "Reminder: you can ask for a whole dev tool rework when you want one." Don't start a rework unless the user asks.
 - Explain each step in plain language. I'm a beginner.
 - Always tell me how to run and test the new feature.
 - Stop after each feature so I can try it before moving on.
