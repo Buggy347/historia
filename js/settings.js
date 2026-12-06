@@ -404,6 +404,19 @@ const ACTIONS = {
 };
 const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 
+// ----- WORK -----
+// The jobs an idle villager looks for on their own, in order of importance:
+// the first one that finds something to do wins. Each entry: a name (for
+// showing in the game later) and "find", the name of the colony method that
+// looks for that work and returns true if the villager took it on. Adding a
+// kind of work is adding an entry here, and the method (see villagers.js).
+const WORK = [
+  { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
+  { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
+  { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
+  { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
+];
+
 // The color of a food bar: green when fed, yellow when hungry (below
 // HUNGRY_AT, so yellow always means "going to eat if there's food"),
 // red when nearly starving. Used by the bar on the map AND the panel.

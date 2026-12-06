@@ -400,3 +400,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Gather, Clear bushes and Plant tree are now entries in the `ACTIONS` table (settings.js): button label, box and outline colour, which tiles each can mark and the job done there, hover text, and how the count is written. Marking, the "Marked: ..." summary, outlines, hover text, the Actions panel buttons (shared row-that-wraps code with the Build panel) and villagers' choice of work all read the table; `JOBS.plant` says what it plants (`PLANTS` has the seed item). A new action is one entry. The game plays the same.
 - **Bug fixed:** loading a save turned "plant" marks into "gather" marks, so marked planting spots were lost on load. They now load as plant marks.
 - To test: G, then Gather, Clear bushes and Plant tree work as before (colours, counts, hover text "marked to ..."); mark spots to plant with seeds, save, load: the green marks are still there.
+
+**Step 42: Work list** (done)
+
+- What an idle villager looks for is now the `WORK` table in settings.js, in order of importance: Build, Take down, Gather, Plant. `nextAction` just asks `findWork`, which tries each entry until one finds something. New work is one entry plus its finder method. (Per-villager work priorities, like RimWorld's table, can be built on this later.) The game plays the same.
+- To test: play as before; with several things to do (a plan, a marked wall, a marked tree, a planting spot with seeds), villagers still do them in that order.

@@ -344,16 +344,11 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.food < HUNGRY_AT && this.stock.food > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
-    } else if (this.findBuildWork(villager)) {
-      // 7. A wall blueprint is waiting and there's wood: started building it.
-    } else if (this.findDeconstructWork(villager)) {
-      // 8. A wall is marked to be taken down: on the way to do that.
-    } else if (this.findGatherWork(villager)) {
-      // 9. A tree or bush is marked (gather mode): on the way to chop or harvest it.
-    } else if (this.findPlantWork(villager)) {
-      // 9b. Ground is marked for planting and there's a seed: off to plant it.
+    } else if (this.findWork(villager)) {
+      // 7. Work was found (see WORK: build, take down, gather, plant...) and
+      // the villager is on the way to it.
     } else {
-      // 10. Nothing to do: hide the marker, rest a moment, then wander.
+      // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
     }
@@ -373,6 +368,12 @@ Object.assign(ColonyScene.prototype, {
   // Is the villager carrying anything at all?
   isCarrying(villager) {
     return ITEM_ORDER.some((item) => this.carriedOf(villager, item) > 0);
+  },
+
+  // Look for work, in the order of the WORK table. Returns true if this
+  // villager took some on (the first finder that has something wins).
+  findWork(villager) {
+    return WORK.some((work) => this[work.find](villager));
   },
 
   // Bring everything carried to the stockpile: drop it off if we're standing
