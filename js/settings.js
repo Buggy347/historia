@@ -182,7 +182,19 @@ const STARVING_SLOWDOWN = 2;
 // hurts the villager. Right now that's starving; later, things like a plague.
 const HEALTH_LOSS_TIME = 120000;     // ms of starving to lose all health (2 minutes)
 const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minutes)
-const HEALTH_COLOR = 0xe84393;       // pink, so the health bar doesn't look like the food bar
+// Wounds (see wound() in villagers.js): a villager hurt in a fight may start
+// bleeding, which drains health until it clots by itself or someone tends it.
+const WOUND = {
+  bleedChance: 0.5,       // chance a hit that lands makes a villager bleed
+  minDamage: 5,           // ...only hits at least this hard
+  bleedLossTime: 90000,   // ms of bleeding to lose all health (1.5 minutes)
+  clotTime: 45000,        // ms until an untended wound stops bleeding by itself
+  tendTime: 3000,         // ms for a villager to tend a wound
+  tendHeal: 10,           // health a tended villager gets back at once
+  bandagedRecoverTime: 120000,  // ms to heal 0 to full while bandaged (HEALTH_RECOVER_TIME otherwise)
+  bleedColor: 0x9b1b30,   // outline of a bleeding villager
+};
+const HEALTH_COLOR = 0xe84393;      // pink, so the health bar doesn't look like the food bar
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
@@ -197,6 +209,7 @@ const DIRECTIONS = [
 //   duration: how long the job takes, in ms
 //   going / doing: what the villager panel says while walking there / working
 const JOBS = {
+  tend:    { patient: true, duration: WOUND.tendTime, going: 'Going to tend wounds', doing: 'Tending wounds' },
   chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
   harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
   uproot:  { tile: 'bush', also: 'emptyBush', duration: CLEAR_BUSH_TIME, going: 'Going to clear', doing: 'Clearing bush' },
@@ -445,6 +458,7 @@ const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 // looks for that work and returns true if the villager took it on. Adding a
 // kind of work is adding an entry here, and the method (see villagers.js).
 const WORK = [
+  { name: 'Tend',      find: 'findTendWork' },         // someone is bleeding
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked

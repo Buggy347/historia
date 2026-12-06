@@ -28,6 +28,57 @@ Object.assign(ColonyScene.prototype, {
     villager.health = Math.min(100, villager.health + amount);
   },
 
+  // A hit that landed on a villager: it may leave a bleeding wound (see WOUND).
+  wound(villager, damage) {
+    if (!villager.dead && !villager.bleeding && damage >= WOUND.minDamage && Math.random() < WOUND.bleedChance) {
+      villager.bleeding = true;
+      villager.bleedTime = 0;
+      this.floatText(villager, 'bleeding', '#c0392b');
+    }
+  },
+
+  // Every frame: a bleeding villager loses health and clots after a while;
+  // otherwise they heal (faster when bandaged). Starving stops healing.
+  updateWound(villager, delta) {
+    const ms = delta * this.speed;
+    if (villager.bleeding) {
+      villager.bleedTime += ms;
+      if (villager.bleedTime >= WOUND.clotTime) {
+        villager.bleeding = false;   // it stopped by itself
+      } else {
+        this.hurt(villager, (ms / WOUND.bleedLossTime) * 100, 'bleeding');
+      }
+    } else if (!this.isStarving(villager)) {
+      const time = villager.bandaged ? WOUND.bandagedRecoverTime : HEALTH_RECOVER_TIME;
+      this.heal(villager, (ms / time) * 100);
+      if (villager.health >= 100) {
+        villager.bandaged = false;   // fully healed: the bandage comes off
+      }
+    }
+  },
+
+  // Look for a bleeding villager nobody is tending yet. Returns true if this
+  // villager took it on: an ordinary job (see JOBS) aimed at the patient.
+  findTendWork(villager) {
+    const patients = this.villagers.filter((p) => p !== villager && p.bleeding && !p.dead
+      && !this.villagers.some((v) => v.job && v.job.patientId === p.id));
+    const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
+    patients.sort((a, b) => distance(a) - distance(b));
+    for (const patient of patients) {
+      const path = this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY));
+      if (path !== null) {
+        villager.path = path;
+        villager.job = { type: 'tend', x: patient.tileX, y: patient.tileY, patientId: patient.id };
+        villager.task = JOBS.tend.going;
+        villager.marker.setPosition(this.tileCenter(patient.tileX), this.tileCenter(patient.tileY));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // walks there, then starts the job
+        return true;
+      }
+    }
+    return false;
+  },
+
   // A villager dies: stop everything they were doing, remove them from the
   // map and the panel, and tell the player. What they carried is lost.
   killVillager(villager, cause) {
@@ -235,6 +286,9 @@ Object.assign(ColonyScene.prototype, {
         food: s.food,        // 100 = full, 0 = starving
         health: s.health,    // 100 = healthy, 0 = dead (see hurt and heal)
         dead: false,         // set when they die, so nothing tries to move them again
+        bleeding: s.bleeding || false,   // a wound that drains health (see WOUND)
+        bleedTime: s.bleedTime || 0,     // ms it has been bleeding
+        bandaged: s.bandaged || false,   // tended: heals faster until fully healed
         // What they're carrying to the stockpile: { berries: 3, wood: 5 } (see
         // ITEMS). Saves from before the item rework have carrying, carryingWood
         // and carryingSeeds instead.
@@ -912,7 +966,17 @@ Object.assign(ColonyScene.prototype, {
 
     // Only if the tree or bush is still there (two villagers might have
     // been sent to the same one, and only the first one gets it).
-    if (this.isJobTile(job)) {
+    if (job.type === 'tend') {
+      // Bandage the patient (if they're still bleeding and still close by).
+      const patient = this.villagers.find((p) => p.id === job.patientId);
+      if (patient && !patient.dead && patient.bleeding
+          && Math.abs(patient.tileX - villager.tileX) + Math.abs(patient.tileY - villager.tileY) <= 2) {
+        patient.bleeding = false;
+        patient.bandaged = true;
+        this.heal(patient, WOUND.tendHeal);
+        this.floatText(patient, 'bandaged', '#7bed9f');
+      }
+    } else if (this.isJobTile(job)) {
       if (job.type === 'uproot') {
         // The bush is dug up for good. Any berries on it aren't wasted.
         if (this.isTile(job.x, job.y, 'bush')) {
@@ -964,6 +1028,10 @@ Object.assign(ColonyScene.prototype, {
   // Is the right thing still on the job's tile (its JOBS tile, or its "also" tile)?
   isJobTile(job) {
     const info = JOBS[job.type];
+    if (info.patient) {
+      // Tending: the patient must still be alive and bleeding.
+      return this.villagers.some((p) => p.id === job.patientId && !p.dead && p.bleeding);
+    }
     return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
   },
 

@@ -465,3 +465,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The right-hand list has a hand button next to the bars that drafts the villager (red while drafted; same as R). Drafting already stops work, so the Stop button is removed from the list and the Villagers table. The food bar has a small apple icon and the health bar a pink cross.
 - To test: click the hand on a villager: they stop working and the hand turns red; click again to release. Check the icons by the bars.
+
+**Wounds and healing** (done)
+
+- A hit from a fighter that lands hard enough (5+) can make a villager bleed (dark red outline, "bleeding" text). Bleeding drains health and stops by itself after about 45 s. Idle villagers go and tend a bleeding villager (a normal job, `tend`, first in `WORK`): the bleeding stops, they get +10 health and are "bandaged", which heals twice as fast until full health. Numbers are in `WOUND` in `settings.js`; saved with the villager (old saves still load).
+- To test: dev tools: spawn raiders and fight; when a villager starts bleeding, another idle one should walk over, tend them and show "bandaged". Hover shows "(bleeding)" or "(bandaged)".

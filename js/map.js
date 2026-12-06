@@ -330,7 +330,7 @@ Object.assign(ColonyScene.prototype, {
       if (distance < TILE_SIZE / 2) {
         // Health is only mentioned when it isn't full, to keep it short.
         const health = v.health < 100 ? ' (health ' + Math.floor(v.health) + '%)' : '';
-        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '') + health;
+        return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '') + (v.bleeding ? ' (bleeding)' : v.bandaged ? ' (bandaged)' : '') + health;
       }
     }
     // A fighter (a raider...)? Their health is always shown.

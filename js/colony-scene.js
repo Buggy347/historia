@@ -772,11 +772,12 @@ class ColonyScene extends Phaser.Scene {
       // eaten) they slowly heal. Same speed maths as hunger.
       if (this.isStarving(villager)) {
         this.hurt(villager, (delta * this.speed / HEALTH_LOSS_TIME) * 100, 'starvation');
-        if (villager.dead) {
-          continue;   // they've just died: nothing more to do for them
-        }
-      } else {
-        this.heal(villager, (delta * this.speed / HEALTH_RECOVER_TIME) * 100);
+      }
+      if (!villager.dead) {
+        this.updateWound(villager, delta);   // bleeding, or healing (see villagers.js)
+      }
+      if (villager.dead) {
+        continue;   // they've just died: nothing more to do for them
       }
 
       // A starving villager gets a red outline, so you can spot them
@@ -786,6 +787,8 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(2, 0xff0000);
       } else if (villager.drafted) {
         villager.circle.setStrokeStyle(3, 0xf1c40f);
+      } else if (villager.bleeding) {
+        villager.circle.setStrokeStyle(3, WOUND.bleedColor);
       } else {
         villager.circle.setStrokeStyle(2, 0x222222);
       }

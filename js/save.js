@@ -102,10 +102,11 @@ Object.assign(ColonyScene.prototype, {
         id: v.id, name: v.name, color: v.color,
         tileX: v.tileX, tileY: v.tileY,
         food: v.food, health: v.health,
+        bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
         carried: { ...v.carried },   // (older saves: carrying and carryingWood)
         hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
         path: v.path.map(tile),
-        job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y } : null,
+        job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y, patientId: v.job.patientId } : null,
         buildTarget: tile(v.buildTarget),
         plantTarget: tile(v.plantTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),

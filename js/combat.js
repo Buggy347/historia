@@ -430,6 +430,9 @@ Object.assign(ColonyScene.prototype, {
     // How a death is told: "...died of wounds from a raider" or "(wounds from Ada)".
     const killer = fighter.side ? SIDES[fighter.side].killer : 'wounds from ' + fighter.name;
     this.hurt(enemy, damage, killer);
+    if (!enemy.side) {
+      this.wound(enemy, damage);   // a villager may start bleeding
+    }
   },
 
   // A little text ("miss", "-7") that rises above someone and fades away.
