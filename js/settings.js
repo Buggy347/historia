@@ -173,8 +173,145 @@ const PLANTS = {
   tree: { seed: 'treeSeeds', sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
 };
 
+// ----- FARMING ----- (see farming.js)
+// Fields: drag an area in the Farm panel (F) and pick a crop. Idle villagers
+// plow it, sow it with seed from the stockpile, and reap it when it's ripe.
+const PLOW_TIME = 2000;   // ms to plow one field tile
+const SOW_TIME = 1500;    // ms to sow one tile (uses one seed)
+const REAP_TIME = 2000;   // ms to reap one ripe tile
+// Repeat some shapes at every point of a grid (xs across, ys down): a row of
+// plants on a field tile. Gives plain shapes, like any other picture.
+function gridShapes(xs, ys, shapes) {
+  const out = [];
+  for (const y of ys) {
+    for (const x of xs) {
+      for (const s of shapes) {
+        const moved = { ...s };
+        for (const k of ['x', 'x1', 'x2']) if (moved[k] !== undefined) moved[k] += x;
+        for (const k of ['y', 'y1', 'y2']) if (moved[k] !== undefined) moved[k] += y;
+        out.push(moved);
+      }
+    }
+  }
+  return out;
+}
+// What crops look like at each stage, made from a few colours, so a new crop
+// doesn't need a whole picture of its own. (Each gives plain shapes.)
+const SPROUT_ART = gridShapes([6, 15, 24], [7, 15, 23], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 4, color: 0x8fd16a }]);
+// Grain: rows of stalks, ripe with ears of grain on top.
+function grainArt(stalk, ear) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([5, 12, 19, 26], [4, 18], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 11, color: 0x5fa843 }]),
+    ripe: gridShapes([5, 12, 19, 26], [6, 20], [
+      { shape: 'rect', x: 0, y: 0, w: 2, h: 10, color: stalk },
+      { shape: 'circle', x: 1, y: -1, r: 2.5, color: ear },
+    ]),
+  };
+}
+// Leafy heads (cabbage): four round heads, small and green, then big.
+function headArt(color, outline) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 4, color: 0x5fa843 }]),
+    ripe: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 6.5, color: color, outline: outline }]),
+  };
+}
+// Roots (onions, turnips): green tops, ripe with the root showing.
+function rootArt(color, outline) {
+  const leaves = [
+    { shape: 'line', x1: 0, y1: 0, x2: -2, y2: -6, color: 0x5fa843, width: 2 },
+    { shape: 'line', x1: 0, y1: 0, x2: 2, y2: -6, color: 0x5fa843, width: 2 },
+  ];
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([8, 24], [12, 27], leaves),
+    ripe: gridShapes([8, 24], [12, 27], [...leaves, { shape: 'circle', x: 0, y: 1, r: 4, color: color, outline: outline }]),
+  };
+}
+// Pods (peas, beans): green vines, ripe with pods hanging on them.
+function podArt(pod) {
+  const vine = { shape: 'rect', x: 0, y: 0, w: 2, h: 12, color: 0x4e8f36 };
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([6, 15, 24], [3, 17], [vine]),
+    ripe: gridShapes([6, 15, 24], [3, 17], [vine,
+      { shape: 'rect', x: 2, y: 3, w: 3, h: 6, color: pod },
+      { shape: 'rect', x: -3, y: 6, w: 3, h: 5, color: pod }]),
+  };
+}
+
+// Every crop that can be grown in a field. A new crop is one more entry
+// (and its item in ITEMS). Plain data only. The first one is picked when the
+// Farm panel opens. These are the crops of France around 1345 (the three-
+// field system: winter grain, a spring crop, and a field left to rest).
+//   name:       shown in the Farm panel and hover text
+//   seed:       the item sown (one per tile), fetched from the stockpile
+//   item:       the item the harvest gives
+//   sowSeasons: when it can be sown (names from SEASONS)
+//   growDays:   days of growing from sowing to ripe (nothing grows in winter)
+//   winterHardy: true = it waits through the winter in the field; otherwise a
+//               crop still in the field when winter comes dies of the frost
+//   yield:      how much one tile gives in a normal year (times goodCrop or
+//               badCrop of the harvest event in a good or bad year)
+//   badYear:    (optional) its own yield factor in a bad year, for crops that
+//               stand a cold, wet summer better than the place's badCrop
+//   soil:       how each harvest changes the field's soil (see ROTATION):
+//               negative uses it up, positive feeds it (peas and beans)
+//   art:        its picture at each stage, drawn over the plowed field
+const CROPS = {
+  // The spring grains: sown in spring, reaped in summer.
+  barley: { name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
+    art: grainArt(0xb8902e, 0xe6c35c) },
+  // Oats stand a wet, cold year better than the other grains.
+  oats:   { name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
+    art: grainArt(0xbfae6a, 0xe8dca0) },
+  // The winter grains: sown in autumn, they wait under the snow and are ripe
+  // in early summer.
+  wheat:  { name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
+    art: grainArt(0xc08a2e, 0xd9a441) },
+  // Rye gives less than wheat, but grows on poor soil and in bad years.
+  rye:    { name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
+    art: grainArt(0x8a7a50, 0x9c8a5e) },
+  // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
+  peas:   { name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
+    art: podArt(0x8bc34a) },
+  beans:  { name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
+    art: podArt(0x6b8e23) },
+  // The garden: cabbages and onions in the warm months; turnips are sown in
+  // summer and can stay in the ground through the winter.
+  cabbage: { name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
+    art: headArt(0x9ccc65, 0x5a8a2e) },
+  onions:  { name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
+    art: rootArt(0xc9955b, 0x7a5230) },
+  turnips: { name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
+    art: rootArt(0xf0e6f0, 0x8e5a9e) },
+};
+const DEFAULT_CROP = Object.keys(CROPS)[0];
+// A field can also be left fallow (the Farm panel's "Fallow"): nothing is
+// sown, and the soil rests faster (sheep graze it and manure it).
+const FALLOW = 'fallow';
+
+// Crop rotation: every field tile has soil, from 0 (worn out) to 100 (rich).
+//   start:        the soil of a new field
+//   sameCrop:     extra soil lost when a tile grows the same crop as last time
+//   restPerDay:   soil an empty field gets back each day (not in winter)
+//   fallowPerDay: ...and a fallow field
+//   poorYield:    the share of its yield a crop gives on soil 0 (100 = all of it)
+const ROTATION = {
+  start: 100,
+  sameCrop: -10,
+  restPerDay: 0.5,
+  fallowPerDay: 2,
+  poorYield: 0.3,
+};
+// What a new game starts with in the stockpile: seed for the first year.
+const STARTING_STOCK = {
+  barley: 15, oats: 10, wheat: 15, rye: 10, peas: 10, beans: 10, cabbage: 5, onions: 5, turnips: 5,
+};
+
 // The stockpile: a square storage area in the middle of the map.
-const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
+const STOCKPILE_SIZE = 4;     // 4 x 4 tiles
 const STACK_SIZE = 10;        // how many items fit on one stockpile tile
 
 // After a bush is harvested, its berries grow back after a random wait
@@ -315,6 +452,11 @@ const JOBS = {
   deconstructResearchTable: { tile: 'researchTableRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
+  // Farming (see farming.js). check: a colony method that says whether the
+  // job can still be done there; done: the colony method that finishes it.
+  plow: { tile: 'grass', check: 'canPlow', done: 'finishPlow', duration: PLOW_TIME, going: 'Going to plow', doing: 'Plowing' },
+  sow:  { tile: 'field', check: 'canSow', done: 'finishSow', duration: SOW_TIME, going: 'Going to sow', doing: 'Sowing' },
+  reap: { tile: 'field', check: 'canReap', done: 'finishReap', duration: REAP_TIME, going: 'Going to reap', doing: 'Reaping' },
 };
 
 // ----- TILES -----
@@ -390,6 +532,18 @@ const TILES = {
       { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6b4423 },
       { shape: 'circle', x: 13, y: 13, r: 3, color: 0x27ae60 },
       { shape: 'circle', x: 19, y: 12, r: 3, color: 0x27ae60 },
+    ],
+  },
+  // A plowed field: brown soil with darker furrows (crops are drawn on top,
+  // see CROPS and farming.js).
+  field: {
+    name: 'Plowed field', letter: 'f', walkable: true,
+    art: [
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x7a5230 },
+      { shape: 'line', x1: 0, y1: 4,  x2: TS, y2: 4,  color: 0x5e3d22, width: 2 },
+      { shape: 'line', x1: 0, y1: 12, x2: TS, y2: 12, color: 0x5e3d22, width: 2 },
+      { shape: 'line', x1: 0, y1: 20, x2: TS, y2: 20, color: 0x5e3d22, width: 2 },
+      { shape: 'line', x1: 0, y1: 28, x2: TS, y2: 28, color: 0x5e3d22, width: 2 },
     ],
   },
 
@@ -592,6 +746,7 @@ const WORK = [
   { name: 'Tend',      find: 'findTendWork' },         // someone is bleeding
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
+  { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
   { name: 'Research',  find: 'findResearchWork' },      // a project is picked and a research table is free
@@ -621,9 +776,35 @@ function foodColor(food) {
 //   icon:   its picture, a list of shapes (see drawShapes)
 //   dot:    the marker over a villager carrying it (shape, size, color, and
 //           where it sits next to the villager's middle)
+//   food:   true = villagers eat it (what spoils fastest first, but not the
+//           seed kept back for the fields, see eatMeal)
+//   spoils: the share of it that rots each day in the stockpile (0.1 = a
+//           tenth a day; left out = it keeps). See SPOIL.
+// Small pictures for crop items (see ITEMS): a sheaf of grain, a pile of three
+// round things (peas, onions...), and the dot over a villager carrying one.
+function sheafIcon(stalk, ear) {
+  return [
+    { shape: 'line', x1: -5, y1: 8, x2: -2, y2: -3, color: stalk, width: 2 },
+    { shape: 'line', x1: 0,  y1: 8, x2: 0,  y2: -4, color: stalk, width: 2 },
+    { shape: 'line', x1: 5,  y1: 8, x2: 2,  y2: -3, color: stalk, width: 2 },
+    { shape: 'circle', x: -3, y: -5, r: 3, color: ear, outline: 0x6b5a2a },
+    { shape: 'circle', x: 3,  y: -5, r: 3, color: ear, outline: 0x6b5a2a },
+    { shape: 'circle', x: 0,  y: -7, r: 3, color: ear, outline: 0x6b5a2a },
+  ];
+}
+function pileIcon(color, outline, r) {
+  return [
+    { shape: 'circle', x: -r, y: r * 0.7,  r: r, color: color, outline: outline },
+    { shape: 'circle', x: r,  y: r * 0.7,  r: r, color: color, outline: outline },
+    { shape: 'circle', x: 0,  y: -r * 0.7, r: r, color: color, outline: outline },
+  ];
+}
+function cropDot(color) {
+  return { shape: 'circle', size: 4, color: color, dx: 8, dy: 8 };
+}
 const ITEMS = {
   berries: {
-    name: 'Berries', unit: 'berries', stack: STACK_SIZE, from: 'start',
+    name: 'Berries', unit: 'berries', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.1,
     // A little pile of berries: three red circles with dark outlines.
     icon: [
       { shape: 'circle', x: -4, y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
@@ -632,6 +813,38 @@ const ITEMS = {
     ],
     dot: { shape: 'circle', size: 4, color: 0xc0392b, dx: 8, dy: -8 },
   },
+  // Grains (see CROPS): a sheaf each, in its own colours. Dry grain keeps.
+  barley: { name: 'Barley', unit: 'barley', stack: STACK_SIZE, from: 'start', food: true,
+    icon: sheafIcon(0xb8902e, 0xe6c35c), dot: cropDot(0xe6c35c) },
+  oats:   { name: 'Oats', unit: 'oats', stack: STACK_SIZE, from: 'start', food: true,
+    icon: sheafIcon(0xbfae6a, 0xe8dca0), dot: cropDot(0xe8dca0) },
+  wheat:  { name: 'Wheat', unit: 'wheat', stack: STACK_SIZE, from: 'start', food: true,
+    icon: sheafIcon(0xc08a2e, 0xd9a441), dot: cropDot(0xd9a441) },
+  rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true,
+    icon: sheafIcon(0x8a7a50, 0x9c8a5e), dot: cropDot(0x9c8a5e) },
+  // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
+  peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
+    icon: pileIcon(0x8bc34a, 0x3e5f1c, 3.5), dot: cropDot(0x8bc34a) },
+  beans:   { name: 'Beans', unit: 'beans', stack: STACK_SIZE, from: 'start', food: true,
+    icon: pileIcon(0xa0522d, 0x4a2410, 3.5), dot: cropDot(0xa0522d) },
+  cabbage: { name: 'Cabbage', unit: 'cabbage', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.04,
+    icon: [
+      { shape: 'circle', x: 0, y: 0, r: 8, color: 0x9ccc65, outline: 0x3e6b1f },
+      { shape: 'line', x1: 0, y1: -7, x2: 0, y2: 7, color: 0x3e6b1f },
+      { shape: 'line', x1: -5, y1: -4, x2: 0, y2: 2, color: 0x3e6b1f },
+      { shape: 'line', x1: 5, y1: -4, x2: 0, y2: 2, color: 0x3e6b1f },
+    ],
+    dot: cropDot(0x9ccc65) },
+  onions:  { name: 'Onions', unit: 'onions', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
+    icon: pileIcon(0xc9955b, 0x6b4423, 4.5), dot: cropDot(0xc9955b) },
+  turnips: { name: 'Turnips', unit: 'turnips', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+    icon: [
+      { shape: 'line', x1: -2, y1: -3, x2: -4, y2: -9, color: 0x5fa843, width: 2 },
+      { shape: 'line', x1: 2, y1: -3, x2: 4, y2: -9, color: 0x5fa843, width: 2 },
+      { shape: 'circle', x: 0, y: 2, r: 6, color: 0xf0e6f0, outline: 0x8e5a9e },
+      { shape: 'rect', x: -5, y: -3, w: 10, h: 3, color: 0x9b59b6 },
+    ],
+    dot: cropDot(0xf0e6f0) },
   wood: {
     name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
@@ -656,7 +869,16 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'wood', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'wood', 'treeSeeds'];
+// The items villagers eat.
+const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
+
+// Food spoiling in the stockpile (see spoilFood in map.js), once a day: each
+// item loses its "spoils" share (ITEMS), times these.
+const SPOIL = {
+  season: [1, 1.5, 1, 0.25],   // spring, summer (heat: faster), autumn, winter (cold: slower)
+  underRoof: 0.5,              // stockpile tiles inside a room spoil half as fast
+};
 
 // The name of an item's number in the registry (the shared notebook): the
 // colony writes it, the screens listen to it.
@@ -874,15 +1096,16 @@ const EVENTS = {
   // The harvest, at the start of each summer: a good, normal or bad year.
   //   goodChance / badChance: how likely a good / bad year is (the rest is normal)
   //   badBerries: berries per bush in a bad year
+  //   goodCrop / badCrop: field crops give this many times their yield (see CROPS)
   //   good / normal / bad: the message shown for each kind of year
   harvest: {
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
     byPlace: {
       france: {
-        goodChance: 0.25, badChance: 0.25, badBerries: 2,
-        good: 'A mild spring and good rain. The bushes are heavy with berries.',
-        normal: 'An ordinary year. The bushes give what they usually give.',
-        bad: 'A cold, wet summer. Most of the berries rot on the bushes.',
+        goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
+        good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
+        normal: 'An ordinary year. The bushes and fields give what they usually give.',
+        bad: 'A cold, wet summer. Most of the berries rot on the bushes, and the grain lies flat in the mud.',
       },
     },
   },

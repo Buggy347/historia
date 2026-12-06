@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['research', 'Research']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -39,6 +39,7 @@ Object.assign(UIScene.prototype, {
       build: this.makeBuildPanel(barY),
       gather: this.makeGatherPanel(barY),
       zone: this.makeZonePanel(barY),
+      farm: this.makeFarmPanel(barY),
       research: this.makeResearchPanel(barY),   // the research tree (see research-window.js)
     };
 
@@ -66,6 +67,13 @@ Object.assign(UIScene.prototype, {
         this.setOpenPanel(null);
       }
     });
+    this.listen('farmMode', (parent, on) => {
+      if (on) {
+        this.setOpenPanel('farm');
+      } else if (this.openPanel === 'farm') {
+        this.setOpenPanel(null);
+      }
+    });
   },
 
   // A bar button was clicked: open that panel, or close it if it's open.
@@ -86,19 +94,16 @@ Object.assign(UIScene.prototype, {
       this.colony.setZoneMode(!this.colony.zoneMode);
       return;
     }
+    if (name === 'farm') {
+      // ...and for the Farm panel and farm mode.
+      this.colony.setFarmMode(!this.colony.farmMode);
+      return;
+    }
     if (this.openPanel === name) {
       this.setOpenPanel(null);
     } else {
-      // Leaving the Build, Gather or Stockpile panel = leaving that mode.
-      if (this.colony.buildMode) {
-        this.colony.setBuildMode(false);
-      }
-      if (this.colony.gatherMode) {
-        this.colony.setGatherMode(false);
-      }
-      if (this.colony.zoneMode) {
-        this.colony.setZoneMode(false);
-      }
+      // Leaving the Build, Gather, Stockpile or Farm panel = leaving that mode.
+      this.colony.otherModesOff(null);
       this.setOpenPanel(name);
     }
   },
@@ -347,6 +352,51 @@ Object.assign(UIScene.prototype, {
     showChoice();
     this.listen('zoneChoice', showChoice);
     panel.container.add([sizeText, ...Object.values(choices)]);
+    return panel;
+  },
+
+  // ----- FARM PANEL -----
+  // Open = farm mode: drag boxes to draw fields of a crop (one button per
+  // crop in CROPS, showing the seed in stock) or remove them (see farming.js).
+  // A line at the bottom tells about the picked crop.
+  makeFarmPanel(barY) {
+    const panel = this.makePanelFrame(barY, 470, 66, 'FARM');
+    const sizeText = this.add.text(460, 6, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
+    }).setOrigin(1, 0);
+    const showSize = () => sizeText.setText('Fields: ' + this.registry.get('fieldSize') + ' tiles');
+    showSize();
+    this.listen('fieldSize', showSize);
+    const cropText = (crop) => CROPS[crop].name + ' (' + this.registry.get(stockKey(CROPS[crop].seed)) + ')';
+    const { buttons: choices, rows } = this.makeChoiceButtons(panel,
+      [...Object.keys(CROPS).map((crop) => ({ name: crop, text: cropText(crop) })),
+       { name: FALLOW, text: 'Fallow' }, { name: 'remove', text: 'Remove field' }],
+      (name) => this.colony.setFarmChoice(name));
+    // Room for the info line under the buttons (see makeChoiceButtons).
+    const infoY = 66 + rows * 30 - 6;
+    this.setPanelHeight(panel, infoY + 52);   // up to three lines
+    const infoText = this.add.text(10, infoY, '', {
+      fontFamily: 'Arial', fontSize: '12px', color: '#dddddd', wordWrap: { width: 450 },
+    });
+    // The seed in stock on each crop's button stays up to date.
+    for (const crop of Object.keys(CROPS)) {
+      this.listen(stockKey(CROPS[crop].seed), () => choices[crop].setText(cropText(crop)));
+    }
+    const showChoice = () => {
+      const picked = this.registry.get('farmChoice');
+      this.highlightChoice(choices, picked);
+      if (CROPS[picked]) {
+        infoText.setText(CROPS[picked].name + ': ' + this.colony.cropInfo(picked) + '. (The number on a button is its seed in stock.)');
+      } else if (picked === FALLOW) {
+        infoText.setText('Fallow: nothing is sown, and the soil rests ' + (ROTATION.fallowPerDay / ROTATION.restPerDay) +
+          ' times faster (sheep graze it and manure it). Rotate: grain, then peas or beans, then fallow.');
+      } else {
+        infoText.setText('Drag over fields to stop farming them (the soil turns back into grass).');
+      }
+    };
+    showChoice();
+    this.listen('farmChoice', showChoice);
+    panel.container.add([sizeText, infoText, ...Object.values(choices)]);
     return panel;
   },
 

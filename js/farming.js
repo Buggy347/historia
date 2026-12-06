@@ -1,0 +1,281 @@
+// farming.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Fields and crops (CROPS in settings.js): the field zones drawn in the Farm
+//  panel, plowing, sowing, growing and reaping. (Methods of the colony scene.)
+//
+//  this.fields holds every field tile, by "x,y":
+//    { crop: 'barley', sown: false, growth: 0, soil: 80, last: 'wheat', next: 'oats' }
+//  crop: what grows there (a key of CROPS, or FALLOW: left to rest);
+//  sown: is a crop in the ground;
+//  growth: days it has grown since sowing (ripe at CROPS growDays);
+//  next: (optional) the crop the player picked for it while something else
+//  was growing there: it's sown after this one is reaped;
+//  soil: how rich the soil is, 0 to 100 (see ROTATION: crops use it up or
+//  feed it, resting gives it back); last: the crop reaped there last time.
+//  The ground itself is on the map: 'grass' until it's plowed, then 'field'.
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- FIELD ZONES (the Farm panel) -----
+  // Make every open tile in the box from (left, top) to (right, bottom) a
+  // field of "crop" (a key of CROPS), or, with crop = null, stop farming it
+  // (plowed ground turns back into grass). Only grass and fields, never the
+  // stockpile. Returns nothing; the map is redrawn once at the end.
+  setFieldArea(left, top, right, bottom, crop) {
+    let changed = false;
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const key = x + ',' + y;
+        const field = this.fields[key];
+        if (crop) {
+          const open = this.isTile(x, y, 'grass') || this.isTile(x, y, 'field');
+          if (!field && open && !this.isInStockpile(x, y)) {
+            this.fields[key] = { crop: crop, sown: false, growth: 0, soil: ROTATION.start, last: null };
+            changed = true;
+          } else if (field && field.crop !== crop && field.next !== crop) {
+            // Another crop: an empty field changes now; a sown one after the reaping.
+            if (field.sown) {
+              field.next = crop;
+            } else {
+              field.crop = crop;
+              delete field.next;
+            }
+            changed = true;
+          } else if (field && field.crop === crop && field.next) {
+            delete field.next;   // changed your mind: keep the crop that's there
+            changed = true;
+          }
+        } else if (field) {
+          delete this.fields[key];
+          if (this.isTile(x, y, 'field')) {
+            this.map[y][x] = 'grass';
+          }
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Farm panel shows it
+      this.drawMap();
+    }
+  },
+
+  // The field at (x, y), or undefined if it isn't one.
+  fieldAt(x, y) {
+    return this.fields[x + ',' + y];
+  },
+
+  // How far along a sown crop is: 'sprout', 'growing' or 'ripe' (or null if
+  // nothing is sown). The picture and hover text follow this.
+  cropStage(field) {
+    if (!field || !field.sown) {
+      return null;
+    }
+    const share = field.growth / CROPS[field.crop].growDays;
+    return share >= 1 ? 'ripe' : share < 0.4 ? 'sprout' : 'growing';
+  },
+
+  // Can this crop be sown today? (Its sowSeasons, see CROPS.) Never a fallow field.
+  isSowingTime(crop) {
+    return crop !== FALLOW && CROPS[crop].sowSeasons.includes(SEASONS[this.calendar.season]);
+  },
+
+  // The name of a field's crop ("Wheat"), or "Fallow".
+  cropName(crop) {
+    return crop === FALLOW ? 'Fallow' : CROPS[crop].name;
+  },
+
+  // ----- THE JOB CHECKS (JOBS "check": can the job still be done here?) -----
+  // Plow: grass in a field zone (not the stockpile).
+  canPlow(x, y) {
+    return this.fieldAt(x, y) !== undefined && this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+  },
+
+  // Sow: plowed, nothing in the ground yet, and the right season.
+  canSow(x, y) {
+    const field = this.fieldAt(x, y);
+    return field !== undefined && !field.sown && this.isTile(x, y, 'field') && this.isSowingTime(field.crop);
+  },
+
+  // Reap: the crop is ripe.
+  canReap(x, y) {
+    return this.isTile(x, y, 'field') && this.cropStage(this.fieldAt(x, y)) === 'ripe';
+  },
+
+  // ----- WORK (see WORK in settings.js) -----
+  // Look for farm work, most urgent first: reap what's ripe, then sow (if
+  // there's seed), then plow. Returns true if this villager took some on.
+  findFarmWork(villager) {
+    const keys = Object.keys(this.fields);
+    const jobsWhere = (type, check) => keys
+      .map((key) => key.split(',').map(Number))
+      .filter(([x, y]) => this[check](x, y))
+      .map(([x, y]) => ({ type: type, x: x, y: y }));
+    return this.takeClosestJob(villager, jobsWhere('reap', 'canReap')) ||
+      this.takeClosestPlanting(villager, keys) ||   // sowing: fetch a seed first (see villagers.js)
+      this.takeClosestJob(villager, jobsWhere('plow', 'canPlow'));
+  },
+
+  // ----- FINISHING THE JOBS (JOBS "done") -----
+  // Plowed: the grass becomes a field, ready to sow.
+  finishPlow(villager, job) {
+    this.map[job.y][job.x] = 'field';
+  },
+
+  // Sown: the seed the villager carried goes into the ground.
+  finishSow(villager, job) {
+    const field = this.fieldAt(job.x, job.y);
+    this.addCarried(villager, CROPS[field.crop].seed, -1);
+    field.sown = true;
+    field.growth = 0;
+    villager.plantTarget = null;
+  },
+
+  // Reaped: the villager carries the harvest to the stockpile (less on poor
+  // soil), and the field waits to be sown again next sowing season. The crop
+  // changes the soil (its "soil" in CROPS), more so the same crop twice in a row.
+  finishReap(villager, job) {
+    const field = this.fieldAt(job.x, job.y);
+    const crop = CROPS[field.crop];
+    this.addCarried(villager, crop.item, this.cropYield(field.crop, field.soil));
+    const change = crop.soil + (field.last === field.crop ? ROTATION.sameCrop : 0);
+    field.soil = Phaser.Math.Clamp(field.soil + change, 0, 100);
+    field.last = field.crop;
+    this.emptyField(field);
+  },
+
+  // Nothing grows in the field any more (reaped, or killed by the frost). It
+  // waits to be sown again, with the next crop if the player picked one.
+  emptyField(field) {
+    field.sown = false;
+    field.growth = 0;
+    if (field.next) {
+      field.crop = field.next;
+      delete field.next;
+    }
+  },
+
+  // ----- SEED -----
+  // How much of each item the fields still need as seed: one for every field
+  // tile that isn't sown yet, like { barley: 25, wheat: 10 }. Villagers keep
+  // this back and only eat it when there's no other food (see eatMeal).
+  seedNeeds() {
+    const needs = {};
+    for (const field of Object.values(this.fields)) {
+      if (!field.sown && field.crop !== FALLOW) {
+        const seed = CROPS[field.crop].seed;
+        needs[seed] = (needs[seed] || 0) + 1;
+      }
+    }
+    return needs;
+  },
+
+  // How much one tile of this crop gives this year: its yield, times the
+  // harvest's goodCrop or badCrop in a good or bad year (see EVENTS.harvest).
+  // A crop that stands bad years better has its own badYear (see CROPS).
+  // On poorer soil (0 to 100, left out = 100) it gives less: down to
+  // ROTATION.poorYield of it on worn-out soil.
+  cropYield(crop, soil) {
+    const h = this.eventPlace('harvest');
+    const bad = CROPS[crop].badYear !== undefined ? CROPS[crop].badYear : h.badCrop;
+    const factor = this.harvest === 'good' ? h.goodCrop : this.harvest === 'bad' ? bad : 1;
+    const soilFactor = ROTATION.poorYield + (1 - ROTATION.poorYield) * (soil === undefined ? 100 : soil) / 100;
+    return Math.max(1, Math.round(CROPS[crop].yield * factor * soilFactor));
+  },
+
+  // ----- GROWING (once a day, from nextDay in calendar.js) -----
+  // Every sown crop grows one day. In winter nothing grows: winter-hardy crops
+  // (wheat, rye, turnips) wait for spring, the others die of the frost. Empty
+  // fields rest: their soil comes back a little (faster when fallow), but not
+  // in winter. The map is redrawn only if a field looks different.
+  growCrops() {
+    const winter = this.isWinter();
+    let changed = false;
+    let died = 0;
+    for (const field of Object.values(this.fields)) {
+      if (!field.sown) {
+        if (!winter && field.soil < 100) {
+          const before = Math.floor(field.soil / 10);   // (the soil's colour changes every 10)
+          field.soil = Math.min(100, field.soil + (field.crop === FALLOW ? ROTATION.fallowPerDay : ROTATION.restPerDay));
+          changed = changed || Math.floor(field.soil / 10) !== before;
+        }
+        continue;
+      }
+      if (winter && !CROPS[field.crop].winterHardy) {
+        this.emptyField(field);
+        died++;
+        changed = true;
+      } else if (winter) {
+        continue;   // waiting under the snow
+      } else if (field.growth < CROPS[field.crop].growDays) {
+        const before = this.cropStage(field);
+        field.growth++;
+        changed = changed || this.cropStage(field) !== before;
+      }
+    }
+    if (died > 0) {
+      this.scene.get('UI').showNote('The frost has killed ' + died + (died === 1 ? ' field tile' : ' field tiles') + ' of crops');
+    }
+    if (changed) {
+      this.drawMap();
+    }
+  },
+
+  // ----- DRAWING AND HOVER -----
+  // Draw the fields with the map pen "g" (see drawMap): poor soil paler,
+  // each sown crop's picture for its stage, and a thin golden edge on field
+  // tiles not yet plowed.
+  drawFields(g) {
+    for (const [key, field] of Object.entries(this.fields)) {
+      const [x, y] = key.split(',').map(Number);
+      const stage = this.cropStage(field);
+      if (this.isTile(x, y, 'field') && field.soil < 100) {
+        g.fillStyle(0xd8c890, (1 - field.soil / 100) * 0.5);   // tired, dusty soil
+        g.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+      if (stage && this.isTile(x, y, 'field')) {
+        drawShapes(g, CROPS[field.crop].art[stage], x * TILE_SIZE, y * TILE_SIZE);
+      } else if (this.isTile(x, y, 'grass')) {
+        g.lineStyle(1, 0xe6c35c, 0.8);
+        g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      }
+    }
+  },
+
+  // Hover text for a field tile, like " (Barley field: growing, 40%; soil
+  // 75%, last: wheat)", or ''.
+  fieldText(x, y) {
+    const field = this.fieldAt(x, y);
+    if (!field) {
+      return '';
+    }
+    const crop = CROPS[field.crop];
+    let state;
+    if (this.isTile(x, y, 'grass')) {
+      state = 'to plow';
+    } else if (field.crop === FALLOW) {
+      state = 'resting';
+    } else if (!field.sown) {
+      state = this.isSowingTime(field.crop) ? 'to sow' : 'sow in ' + crop.sowSeasons.join(' or ');
+    } else if (this.cropStage(field) === 'ripe') {
+      state = 'ripe, to reap';
+    } else {
+      state = 'growing, ' + Math.floor(100 * field.growth / crop.growDays) + '%' +
+        (this.isWinter() ? ', waiting for spring' : '');
+    }
+    const next = field.next ? '; then ' + this.cropName(field.next).toLowerCase() : '';
+    const soil = '; soil ' + Math.floor(field.soil) + '%' + (field.last ? ', last: ' + CROPS[field.last].name.toLowerCase() : '');
+    return ' (' + this.cropName(field.crop) + ' field: ' + state + next + soil + ')';
+  },
+
+  // A short description of a crop, for the Farm panel:
+  // "Sow in Autumn · ripe after 20 days · survives the winter · 6 per tile · keeps".
+  cropInfo(crop) {
+    const c = CROPS[crop];
+    const spoils = ITEMS[c.item].spoils;
+    return 'Sow in ' + c.sowSeasons.join(' or ') + ' · ripe after ' + c.growDays + ' days · ' +
+      (c.winterHardy ? 'survives the winter' : 'dies in winter') + ' · ' + c.yield + ' per tile' +
+      (c.badYear !== undefined ? ' (stands bad years)' : '') + ' · ' +
+      (!spoils ? 'keeps in store' : spoils >= 0.03 ? 'spoils quickly' : 'spoils slowly') + ' · ' +
+      (c.soil > 0 ? 'feeds the soil (+' + c.soil + ')' : 'uses up the soil (' + c.soil + ')');
+  },
+});

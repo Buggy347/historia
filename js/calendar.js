@@ -20,6 +20,11 @@ Object.assign(ColonyScene.prototype, {
     }
     this.registry.set('date', this.dateText());   // the UI shows it
 
+    // Crops in the fields grow (or die when winter comes), see farming.js,
+    // and food in the stockpile spoils (see spoilFood in map.js).
+    this.growCrops();
+    this.spoilFood();
+
     // The old may die of old age; two villagers may become a couple (see family.js).
     if (!this.gameOver) {
       this.checkAges();
@@ -140,7 +145,10 @@ Object.assign(ColonyScene.prototype, {
     const titles = { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' };
     const count = this.berriesPerBush();
     const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';
-    this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries);
+    // Field crops too (see CROPS): "Per field tile: barley 5, oats 6, ..."
+    const crops = 'Per field tile: ' + Object.keys(CROPS).map((crop) =>
+      CROPS[crop].name.toLowerCase() + ' ' + this.cropYield(crop)).join(', ') + '.';
+    this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops);
   },
 
   // How many berries one bush gives right now, depending on the harvest.

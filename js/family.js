@@ -255,7 +255,7 @@ Object.assign(ColonyScene.prototype, {
   // (the same rule as newcomers: NEWCOMER_FOOD_PER_VILLAGER each).
   canExpect(v) {
     const age = this.ageOf(v);
-    const enoughFood = this.stock.berries >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    const enoughFood = this.spareFood() >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
     return v.sex === 'f' && !v.pregnant && age >= FAMILY.motherMinAge && age <= FAMILY.motherMaxAge &&
       this.moodWithPartner(v) && this.villageHasRoom() && enoughFood;
   },

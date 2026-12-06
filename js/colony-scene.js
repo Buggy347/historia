@@ -77,6 +77,22 @@ class ColonyScene extends Phaser.Scene {
       }
     }
 
+    // Fields (see farming.js): { 'x,y': { crop, sown, growth } }. Saved as a
+    // list of { x, y, crop, sown, growth, soil, last, next }; older saves have
+    // none (and older fields have no soil yet: they start rich).
+    this.fields = {};
+    const knownCrop = (crop) => CROPS[crop] !== undefined || crop === FALLOW;
+    for (const f of (save && save.fields) || []) {
+      this.fields[f.x + ',' + f.y] = {
+        crop: knownCrop(f.crop) ? f.crop : DEFAULT_CROP, sown: f.sown && CROPS[f.crop] !== undefined, growth: f.growth,
+        soil: f.soil !== undefined ? f.soil : ROTATION.start, last: CROPS[f.last] ? f.last : null,
+      };
+      if (knownCrop(f.next)) {
+        this.fields[f.x + ',' + f.y].next = f.next;   // the crop picked for after the reaping
+      }
+    }
+    this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Farm panel shows it
+
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
     this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
@@ -139,7 +155,8 @@ class ColonyScene extends Phaser.Scene {
     // a shared notebook that every scene can read. The UI scene shows them.
     // What the stockpile holds, one number per item (see ITEMS). Saves from
     // before the item rework have storedFood and wood (and maybe seeds) instead.
-    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : {};
+    // (A new game starts with STARTING_STOCK: seed for the first spring.)
+    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : { ...STARTING_STOCK };
     // Saves from before the rename have food and seeds: now berries and treeSeeds.
     if (saved.food !== undefined) { saved.berries = saved.food; }
     if (saved.seeds !== undefined) { saved.treeSeeds = saved.seeds; }
@@ -295,6 +312,11 @@ class ColonyScene extends Phaser.Scene {
         this.startGatherBox(pointer, 'zone');
         return;
       }
+      // In farm mode the same kind of box draws (or removes) fields.
+      if (this.farmMode) {
+        this.startGatherBox(pointer, 'field');
+        return;
+      }
 
       // RIGHT-click: give the selected villager(s) an order.
       if (pointer.rightButtonDown()) {
@@ -382,7 +404,19 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
-    // Esc: leave build, gather or stockpile mode if one is on, or close an
+    // ----- FARM MODE -----
+    // F turns farm mode on and off (drag boxes to draw or remove fields,
+    // see farming.js). What a left-drag does: a key of CROPS, or 'remove'.
+    this.farmMode = false;
+    this.registry.set('farmMode', false);   // the Farm panel follows this
+    this.setFarmChoice(DEFAULT_CROP);
+    this.input.keyboard.addKey('F').on('down', () => {
+      if (!this.scene.get('UI').menuOpen) {
+        this.setFarmMode(!this.farmMode);
+      }
+    });
+
+    // Esc: leave build, gather, stockpile or farm mode if one is on, or close an
     // open panel; otherwise open or close the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
@@ -394,6 +428,8 @@ class ColonyScene extends Phaser.Scene {
         this.setGatherMode(false);
       } else if (this.zoneMode) {
         this.setZoneMode(false);
+      } else if (this.farmMode) {
+        this.setFarmMode(false);
       } else if (ui.menuOpen) {
         ui.closeMenu();
       } else if (ui.openPanel) {
@@ -509,11 +545,8 @@ class ColonyScene extends Phaser.Scene {
   // Turn build mode on or off. (Build, gather and stockpile mode are never
   // on together: turning one on turns the others off.)
   setBuildMode(on) {
-    if (on && this.gatherMode) {
-      this.setGatherMode(false);
-    }
-    if (on && this.zoneMode) {
-      this.setZoneMode(false);
+    if (on) {
+      this.otherModesOff('build');
     }
     this.buildMode = on;
     this.registry.set('buildMode', on);
@@ -630,11 +663,8 @@ class ColonyScene extends Phaser.Scene {
   // Turn gather mode on or off. (Only one of build, gather and stockpile
   // mode is on at a time.)
   setGatherMode(on) {
-    if (on && this.buildMode) {
-      this.setBuildMode(false);
-    }
-    if (on && this.zoneMode) {
-      this.setZoneMode(false);
+    if (on) {
+      this.otherModesOff('gather');
     }
     this.gatherMode = on;
     this.registry.set('gatherMode', on);
@@ -648,11 +678,8 @@ class ColonyScene extends Phaser.Scene {
   // Turn stockpile mode on or off. (Only one of build, gather and stockpile
   // mode is on at a time.)
   setZoneMode(on) {
-    if (on && this.buildMode) {
-      this.setBuildMode(false);
-    }
-    if (on && this.gatherMode) {
-      this.setGatherMode(false);
+    if (on) {
+      this.otherModesOff('zone');
     }
     this.zoneMode = on;
     this.registry.set('zoneMode', on);
@@ -661,6 +688,36 @@ class ColonyScene extends Phaser.Scene {
       this.gatherBox = null;
       this.gatherBoxGraphics.clear();
     }
+  }
+
+  // Turn farm mode on or off (draw fields, see farming.js).
+  setFarmMode(on) {
+    if (on) {
+      this.otherModesOff('farm');
+    }
+    this.farmMode = on;
+    this.registry.set('farmMode', on);
+    if (!on && this.gatherBox && this.gatherBox.kind === 'field') {
+      // Leaving farm mode in the middle of a drag: forget the box.
+      this.gatherBox = null;
+      this.gatherBoxGraphics.clear();
+    }
+  }
+
+  // Only one of build, gather, stockpile and farm mode is on at a time:
+  // turn off every mode but "keep".
+  otherModesOff(keep) {
+    if (keep !== 'build' && this.buildMode) this.setBuildMode(false);
+    if (keep !== 'gather' && this.gatherMode) this.setGatherMode(false);
+    if (keep !== 'zone' && this.zoneMode) this.setZoneMode(false);
+    if (keep !== 'farm' && this.farmMode) this.setFarmMode(false);
+  }
+
+  // Pick what a left-drag does in farm mode: a key of CROPS (draw a field of
+  // it), or 'remove'.
+  setFarmChoice(choice) {
+    this.farmChoice = choice;
+    this.registry.set('farmChoice', choice);   // the Farm panel highlights it
   }
 
   // ----- THE GATHER BOX (drag to mark many at once) -----
@@ -685,7 +742,8 @@ class ColonyScene extends Phaser.Scene {
       endX: tile.x, endY: tile.y,       // where the mouse is now
       // Right button: always unmark/remove. In stockpile mode the left
       // button removes too if the Stockpile panel has "Remove" picked.
-      unmark: pointer.rightButtonDown() || (kind === 'zone' && this.zoneChoice === 'remove'),
+      unmark: pointer.rightButtonDown() || (kind === 'zone' && this.zoneChoice === 'remove') ||
+        (kind === 'field' && this.farmChoice === 'remove'),
     };
     this.drawGatherBox();
   }
@@ -712,7 +770,8 @@ class ColonyScene extends Phaser.Scene {
   drawGatherBox() {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
-    let color = this.gatherBox.kind === 'zone' ? 0xd2b48c : ACTIONS[this.actionChoice].color;
+    const kind = this.gatherBox.kind;
+    let color = kind === 'zone' ? 0xd2b48c : kind === 'field' ? 0xe6c35c : ACTIONS[this.actionChoice].color;
     if (this.gatherBox.unmark) {
       color = 0xe74c3c;
     }
@@ -735,7 +794,9 @@ class ColonyScene extends Phaser.Scene {
     const kind = this.gatherBox.kind;
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
-    if (kind === 'zone') {
+    if (kind === 'field') {
+      this.setFieldArea(area.left, area.top, area.right, area.bottom, mark ? this.farmChoice : null);
+    } else if (kind === 'zone') {
       const allDone = this.setStockpileArea(area.left, area.top, area.right, area.bottom, mark);
       if (!allDone) {
         this.scene.get('UI').showNote('The stockpile keeps at least 2 tiles');

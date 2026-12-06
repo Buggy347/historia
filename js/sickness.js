@@ -65,7 +65,7 @@ Object.assign(ColonyScene.prototype, {
   sickAction(villager) {
     if (this.isCarrying(villager)) {
       this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
+    } else if (villager.food < HUNGRY_AT && this.foodInStock() > 0) {
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // cold: somewhere warm (see warmth.js)

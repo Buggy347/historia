@@ -89,6 +89,12 @@ Object.assign(ColonyScene.prototype, {
       // (Older saves have storedFood, wood and seeds instead: see create().)
       stock: { ...this.stock },
       growing: this.growing.map((g) => ({ x: g.x, y: g.y, plant: g.plant, timeLeft: g.timeLeft })),
+      // Fields (see farming.js): [{ x, y, crop: 'barley', sown: true, growth: 5, soil: 80, last: 'wheat', next: null }]. Older saves: none.
+      fields: Object.keys(this.fields).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        const f = this.fields[key];
+        return { x: x, y: y, crop: f.crop, sown: f.sown, growth: f.growth, soil: f.soil, last: f.last, next: f.next || null };
+      }),
       calendar: {
         day: this.calendar.day, season: this.calendar.season,
         year: this.calendar.year, timeToday: this.calendar.timeToday,

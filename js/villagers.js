@@ -180,7 +180,7 @@ Object.assign(ColonyScene.prototype, {
   // well fed (at least NEWCOMER_FOOD_PER_VILLAGER stored food per villager)
   // and not full, a traveler asks to join.
   checkNewcomer() {
-    const enoughFood = this.stock.berries >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    const enoughFood = this.spareFood() >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
     if (!this.gameOver && this.villagers.length < MAX_VILLAGERS && enoughFood) {
       this.offerNewcomer();
     }
@@ -438,7 +438,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.
-      if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
+      if (villager.food < HUNGRY_AT && this.foodInStock() > 0) {
         this.goEat(villager);
       } else {
         this.holdStill(villager);
@@ -455,7 +455,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isCarrying(villager)) {
       // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.stock.berries > 0) {
+    } else if (villager.food < HUNGRY_AT && this.foodInStock() > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
@@ -717,19 +717,37 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- PLANTING -----
-  // The item the work marked at (x, y) uses up (the seed), or null.
-  supplyAt(x, y) {
+  // The work at (x, y) that uses up an item: { job, item }, or null. That's a
+  // field waiting to be sown (see farming.js), or ground marked in the
+  // Actions panel for a job that uses a seed (Plant tree).
+  plantWorkAt(x, y) {
+    if (this.canSow(x, y)) {
+      return { job: 'sow', item: CROPS[this.fields[x + ',' + y].crop].seed };
+    }
     const entry = this.markedEntry(x, y);
-    return entry && entry.job ? this.jobSupply(entry.job) : null;
+    const item = entry && entry.job ? this.jobSupply(entry.job) : null;
+    return item ? { job: entry.job, item: item } : null;
+  },
+
+  // The item the work at (x, y) uses up (the seed), or null.
+  supplyAt(x, y) {
+    const work = this.plantWorkAt(x, y);
+    return work ? work.item : null;
   },
 
   // Look for ground marked for work that uses up an item (Actions: Plant
-  // tree). Returns true if this villager took it on. Only if one of the item
-  // (a seed) in the stockpile is free: items not yet fetched by other planters
-  // are "promised" to them (like wood for builders, see findBuildWork).
+  // tree). Returns true if this villager took it on.
   findPlantWork(villager) {
+    return this.takeClosestPlanting(villager, Object.keys(this.gatherMarks));
+  },
+
+  // Of some tiles ("x,y" keys), take the closest one with work that uses up
+  // an item (planting a tree, sowing a field). Only if one of the item (a
+  // seed) in the stockpile is free: items not yet fetched by other planters
+  // are "promised" to them (like wood for builders, see findBuildWork).
+  takeClosestPlanting(villager, keys) {
     const free = [];
-    for (const key of Object.keys(this.gatherMarks)) {
+    for (const key of keys) {
       const [x, y] = key.split(',').map(Number);
       const item = this.supplyAt(x, y);
       const promised = this.villagers.filter((v) =>
@@ -799,7 +817,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     villager.path = path;
-    const jobType = this.markedEntry(target.x, target.y).job;
+    const jobType = this.plantWorkAt(target.x, target.y).job;
     villager.job = { type: jobType, x: target.x, y: target.y };
     villager.task = JOBS[jobType].going;
     villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
@@ -858,12 +876,42 @@ Object.assign(ColonyScene.prototype, {
 
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
-    if (this.stock.berries > 0) {
-      this.addStock('berries', -FOOD_PER_MEAL);   // the UI shows it
+    if (this.foodInStock() > 0) {
+      this.eatMeal();        // the UI shows it
       villager.food = 100;   // a full belly
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // All the food in the stockpile (every item with "food" in ITEMS).
+  foodInStock() {
+    return FOOD_ITEMS.reduce((sum, item) => sum + this.stock[item], 0);
+  },
+
+  // Food beyond the seed the fields need (see seedNeeds in farming.js): what
+  // the village has to spare (for newcomers and children).
+  spareFood() {
+    const needs = this.seedNeeds();
+    return FOOD_ITEMS.reduce((sum, item) => sum + Math.max(0, this.stock[item] - (needs[item] || 0)), 0);
+  },
+
+  // Use up one meal (FOOD_PER_MEAL) from the stockpile, one bite at a time.
+  // Not the seed kept back for the fields (only when nothing else is left);
+  // of the rest, what spoils fastest first (see "spoils" in ITEMS), then
+  // whatever there's most of.
+  eatMeal() {
+    const needs = this.seedNeeds();
+    const spare = (item) => this.stock[item] - (needs[item] || 0);
+    const spoils = (item) => ITEMS[item].spoils || 0;
+    for (let bite = 0; bite < FOOD_PER_MEAL; bite++) {
+      const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0);
+      if (food.length === 0) {
+        return;
+      }
+      food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) || spare(b) - spare(a));
+      this.addStock(food[0], -1);
+    }
   },
 
   // A stopped villager stands still. Every half second they ask "what now?"
@@ -1048,7 +1096,10 @@ Object.assign(ColonyScene.prototype, {
         this.addResearch(RESEARCH.pointsPerSession);
       }
     } else if (this.isJobTile(job)) {
-      if (job.type === 'uproot') {
+      if (JOBS[job.type].done) {
+        // A job with its own finishing method (plow, sow, reap: see farming.js).
+        this[JOBS[job.type].done](villager, job);
+      } else if (job.type === 'uproot') {
         // The bush is dug up for good. Any berries on it aren't wasted.
         if (this.isTile(job.x, job.y, 'bush')) {
           this.addCarried(villager, 'berries', this.berriesPerBush());
@@ -1102,6 +1153,9 @@ Object.assign(ColonyScene.prototype, {
     if (info.patient) {
       // Tending: the patient must still be alive and bleeding.
       return this.villagers.some((p) => p.id === job.patientId && !p.dead && p.bleeding);
+    }
+    if (info.check && !this[info.check](job.x, job.y)) {
+      return false;   // the job's own check says no (a field that's no longer ripe...)
     }
     return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
   },

@@ -35,6 +35,7 @@ The full list of steps (1–34), with details and how to test each one, is in **
 - **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 12 villagers.
 - **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Walls and doors closed all round make a room (wooden floor, shown in hover). Each villager owns a bed; its room is their home. Day and night: villagers sleep at night (rest need). Cold winters: rooms keep villagers warm (warmth need). A mood from many causes changes work speed. Villagers have real ages and can die of old age; couples form and share a home, and have children who grow up. Idle villagers do all of this on their own.
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs for time and date jumps, events, village, world).
+- **Farming:** field zones (F) for a crop (`CROPS` in `settings.js`: nine crops of 1345 France, each with its sowing seasons): villagers plow, sow (seed from the stockpile, kept back from meals), and reap; crops grow by the day; in winter hardy ones wait, others die; the harvest event sets the yield. Food spoils in the stockpile (slower under a roof, grain keeps); villagers eat what spoils first. Crop rotation: soil per field tile, used up by grain, fed by peas and beans and fallow.
 - **Research:** a tech tree like a focus tree (T): `TECHS` in `settings.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge belongs to the whole village for now.
 - **Saving:** one save slot in the browser; every feature is saved.
 - **Offline:** Phaser is included in `libs/`, so no internet is needed.
@@ -63,6 +64,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `warmth.js` | Cold and warmth (`COLD` in `settings.js`): temperatures outdoors and in rooms, warmth, warming up |
 | `mood.js` | Mood (`MOOD`, `MOOD_CAUSES` in `settings.js`): causes, memories (`addMemory`), work speed |
 | `family.js` | Ages and families (`AGE` in `settings.js`): birth dates as day numbers (`dateNumber`), `ageOf`, old age (`checkAges`), couples (`partnerOf`, `checkCouples`, `moveInTogether`), children (`checkBirths`, `giveBirth`, `isChild`, `sleepBedOf`) |
+| `farming.js` | Farming (`CROPS` in `settings.js`): field zones (`setFieldArea`), plowing, sowing, reaping (`findFarmWork`), daily growth (`growCrops`), yields (`cropYield`) |
 | `research.js` | Research (`TECHS` in `settings.js`): what the village knows (`knows`), locks, the research project and its progress |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the events (`checkEvents` runs the `EVENTS` table each day: harvest, newcomers, raids), and event banners (`showEvent`) |
@@ -77,11 +79,19 @@ The game code is split into small files in the `js/` folder. There are no build 
 
 The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js`, `villager-info.js` and `research-window.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
-The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `farming.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
 
-**Now: houses, rooms and families** (one step at a time). Houses are rooms made from walls and doors (RimWorld style: size = how big you draw it, material = the wall type). Ages are real (a child grows up at about 14).
+**Now: farming** (one step at a time). Historically, France in 1345 used the three-field system: winter grain (wheat, rye), a spring crop (barley, oats, peas, beans), and a fallow field; gardens grew cabbage, onions, leeks and turnips (orange carrots only came around 1600).
+1. **Fields and barley (done).** Field zones (F), plow, sow with seed from the stockpile, grow, reap, eat (`farming.js`).
+2. **More crops and seasons (done).** Barley, oats, wheat, rye, peas, beans, cabbage, onions, turnips; winter-hardy crops wait through winter; a sown field can get a next crop; seed for the fields is kept back from meals.
+3. **Storing food for winter (done).** Food spoils per day (`spoils` in `ITEMS`, `SPOIL`): faster in summer, slower in winter and under a roof; grain, peas and beans keep. Villagers eat what spoils first. Some crops stand bad years better (`badYear`).
+4. **Crop rotation (done).** Soil per field tile (`ROTATION`): crops use it up or feed it (`soil` in `CROPS`), the same crop twice costs more, empty and fallow fields rest; yield depends on it. Later maybe a "Three-field system" tech (it would only matter for eras before about 800 AD).
+5. Later: a mill and an oven (bread), manure, droughts.
+
+
+**Houses, rooms and families (done).** Houses are rooms made from walls and doors (RimWorld style: size = how big you draw it, material = the wall type). Ages are real (a child grows up at about 14).
 1. **Rooms (done).** Areas closed in by walls and doors (`rooms.js`).
 2. **Homes (done).** Each villager owns a bed (they take a free one, or right-click a bed to give it); their home is the room the bed is in.
 3. **Night and sleep (done).** Day and night; a rest need; villagers sleep in their own bed (or on the ground, slower) (`sleep.js`).

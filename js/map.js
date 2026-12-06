@@ -10,12 +10,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The plan that would be placed at (x, y) with the current Build choice,
-  // or null if it can't go there. On open ground, not in the stockpile, it's
-  // the building's plan. Some buildings can also go on another tile (a door
-  // on a finished wall, which becomes a door): see "build" in TILES.
+  // or null if it can't go there. On open ground, not in the stockpile or a
+  // field, it's the building's plan. Some buildings can also go on another
+  // tile (a door on a finished wall, which becomes a door): see "build" in TILES.
   planAt(x, y) {
     const build = TILES[this.buildChoice].build;
-    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y)) {
+    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y) && !this.fieldAt(x, y)) {
       return build.plan;
     }
     return (build.onTile && build.onTile[this.map[y][x]]) || null;
@@ -240,6 +240,9 @@ Object.assign(ColonyScene.prototype, {
       }
     }
 
+    // Fields: the crops growing on them (see farming.js).
+    this.drawFields(g);
+
     // Tiles marked in the Actions panel: an outline around the tile, in the
     // color of its action (yellow to gather, orange to clear, green to plant).
     for (const key of Object.keys(this.gatherMarks)) {
@@ -293,7 +296,7 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key]) {
+        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key] && !this.fields[key]) {
           this.stockpileZone[key] = true;
           changed = true;
         } else if (!add && this.stockpileZone[key]) {
@@ -358,8 +361,10 @@ Object.assign(ColonyScene.prototype, {
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
     if (this.isInStockpile(tileX, tileY)) {
-      return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')' +
-        this.roomText(tileX, tileY);
+      // (Only what's there; "under a roof" for a tile in a room: food keeps longer.)
+      const held = ITEM_ORDER.filter((item) => this.stock[item] > 0);
+      return 'Stockpile (' + (held.length ? held.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') : 'empty') + ')' +
+        (this.roomOf(tileX, tileY) ? ' (under a roof: food keeps longer)' : '') + this.roomText(tileX, tileY);
     }
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood a plan needs.
@@ -383,7 +388,7 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked + this.bedText(tileX, tileY) + this.roomText(tileX, tileY);
+    return name + marked + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.
@@ -473,6 +478,34 @@ Object.assign(ColonyScene.prototype, {
   // never goes below 0.
   addStock(item, amount) {
     this.setStock(item, Math.max(0, this.stock[item] + amount));
+  },
+
+  // ----- SPOILING (once a day, from nextDay in calendar.js) -----
+  // Food rots in the stockpile: each item loses its "spoils" share (ITEMS),
+  // faster in summer and slower in winter (SPOIL.season), and slower for the
+  // part of the stockpile that's under a roof (in a room). A share is rounded
+  // up or down at random, so small piles spoil too. A note says what was lost.
+  spoilFood() {
+    const roofed = this.stockUnderRoof();
+    const factor = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof);
+    const lost = [];
+    for (const item of ITEM_ORDER) {
+      const share = (ITEMS[item].spoils || 0) * factor;
+      const amount = Math.min(this.stock[item], Math.floor(this.stock[item] * share + Math.random()));
+      if (share > 0 && amount > 0) {
+        this.addStock(item, -amount);
+        lost.push(amount + ' ' + ITEMS[item].unit);
+      }
+    }
+    if (lost.length > 0) {
+      this.scene.get('UI').showNote('Spoiled in the stockpile: ' + lost.join(', '));
+    }
+  },
+
+  // The share of stockpile tiles that are under a roof (inside a room): 0 to 1.
+  stockUnderRoof() {
+    const tiles = this.stockpileTiles();
+    return tiles.length === 0 ? 0 : tiles.filter((t) => this.roomOf(t.x, t.y)).length / tiles.length;
   },
 
   // Draw the stacks: an item shape and a number on each tile that's used.

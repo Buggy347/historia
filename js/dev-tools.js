@@ -161,6 +161,24 @@ Object.assign(ColonyScene.prototype, {
     this.drawMap();
   },
 
+  // Every sown crop in the fields is ripe right now (see farming.js).
+  devRipenCrops() {
+    for (const field of Object.values(this.fields)) {
+      if (field.sown) {
+        field.growth = CROPS[field.crop].growDays;
+      }
+    }
+    this.drawMap();
+  },
+
+  // Every field's soil is this rich right now (0 to 100, see ROTATION).
+  devSetSoil(soil) {
+    for (const field of Object.values(this.fields)) {
+      field.soil = soil;
+    }
+    this.drawMap();
+  },
+
   // ----- DEV TOOLS: RESEARCH -----
 
   // Points for the current project (all it still needs, with "finish").
@@ -448,13 +466,18 @@ Object.assign(UIScene.prototype, {
             ['+100', () => colony.devAddStock(item, 100)],
           ],
         })),
-        { label: '', buttons: [['Empty the stockpile', () => colony.devEmptyStock()]] },
+        { label: '', buttons: [['Empty the stockpile', () => colony.devEmptyStock()], ['Spoil a day', () => colony.spoilFood()]] },
       ],
 
       World: [
         { label: 'Nature', buttons: [
           ['Regrow all bushes', () => colony.devRegrowAll()],
           ['Grow saplings', () => colony.devGrowAll()],
+          ['Ripen crops', () => colony.devRipenCrops()],
+        ] },
+        { label: 'Field soil', buttons: [
+          ['Worn out (10%)', () => colony.devSetSoil(10)],
+          ['Rich (100%)', () => colony.devSetSoil(100)],
         ] },
         { heading: 'Raids and fighters' },
         { label: 'Raid', buttons: [['Start a raid', withNote(() => colony.devRaid())]] },
