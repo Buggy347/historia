@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 5 December 2026, after step 44 (small fixes: berries/tree seeds, chop and harvest split, scalable window, stockpile Draw/Remove).*
+*Last updated: 5 December 2026, after step 51 (the combat system: fighters, fighting, drafting, fleeing, drag-select, walls and doors in fights, the raid event).*
 
 ## What this project is
 
@@ -8,11 +8,11 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 44 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 51 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 13 files (about 4,900 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 14 files (about 5,500 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–44)
+## What's built (steps 1–51)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -153,11 +153,22 @@ These rules come from DESIGN.md and the user's feedback:
     - Actions: Gather split into **Chop trees** (`chop`) and **Harvest berries** (`harvest`). Old `'gather'` marks load as chop on trees, harvest on bushes.
 44. **Fixes:** the game was off-centre (the page and Phaser both centred it; now only Phaser does). The Stockpile panel has **Draw stockpile** / **Remove stockpile** buttons (`colony.zoneChoice`, registry `zoneChoice`): they set what a left-drag does; a right-drag always removes.
 
-Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
+**The combat system (steps 45–51),** all in the new `js/combat.js` (loaded after `villagers.js`) unless said otherwise:
+
+45. **Fighters:** `this.fighters`, characters on a side from `SIDES` (only `raiders` now). Made by `makeFighter(s)`, placed as a group at a map edge by `spawnFighters(side, count, goal)` (edge picking shared with newcomers: `edgeStart()` in map.js). IDs come from `nextVillagerId`, so fighters and villagers never share one. `hurt()` works on fighters too (→ `killFighter`, a short note, not a banner). Dev tools: Raiders row (Spawn 3, Hurt all, Remove all).
+46. **Fighting rules:** `fightAction(who, enemy, onStepDone)` is the ONE fight action for every side: hit if in weapon range (`tilesApart`, diagonals count), else one step toward the enemy (`stepTo`), else 'stuck'. Raiders loop through `fightStep` with timers in `fighter.fightTimer`. `WEAPONS` (fists, club) and `COMBAT` (step time, think time, ranges) in settings.js. Death text from `SIDES[...].killer`.
+47. **Drafting and fleeing:** `toggleDraft` (Draft button in both villager panels, or R), `orderAttack` (right-click a raider; `attackTargetId` saved as an id), `draftedAction` (a branch in `nextAction`: fight the target or anyone within `COMBAT.engageRange`, else stand ready). Drafted villagers don't work or eat on their own. Undrafted villagers without a player order `flee` from enemies within `COMBAT.fleeRange` (first check in `nextAction`); `checkThreats()` in `update()` cuts jobs and rests short so they flee at once. `dropEverything` and `interrupt` in orders.js are shared by Stop, Draft and attack.
+48. **Hit chance and damage range:** each weapon has `hitChance` and `damage: [min, max]`. `floatText` shows "miss" or "-7" over the target.
+49. **Group selection** (colony-scene.js): left-drag on empty ground (`startSelectBox` / `updateSelectBox` / `finishSelectBox`), Shift adds, Shift+click toggles one. `this.selection` is the list, `this.selected` its first villager. `orderSelection` gives right-click orders to all (moves spread out with `spreadTiles`; attacks go to the drafted ones). R drafts the group. Saved as `selectedIds` (older saves: `selectedId`).
+50. **Walls and doors in fights:** `TILES` entries have `health`, `breaksTo` and `villageOnly` (doors are closed to raiders). `findPathToAny` takes an optional walking rule; raiders use `canWalk(who, x, y)`. With no way in, `breakThrough(fighter, goals)` follows a path as if walls were open and hits the first wall or door (`attackTile`, `damageTile`). Damage is in `this.tileDamage` (`'x,y'` → `{ family, damage }`, so it resets if the tile changes), drawn as red bars (`drawTileDamage`), shown on hover, saved as `tileDamage`. `WALL_HEALTH` 120, `DOOR_HEALTH` 80.
+51. **The raid event** (calendar.js: `checkRaid`, `raidSize`, `startRaid`): a daily chance (`RAID.chancePerDay` × the place's `raids.chance`), never in the first year, winter or during a raid. Size from `RAID.baseSize` + stockpile wealth, × place `raids.size` × era `raidSize`. Raiders with `goal: 'raid'` go for the stockpile (`raidStep`), fight only villagers within `RAID.engageRange`, `steal` up to `RAID.carry`, then run off the nearest edge (`leaveStep`, `fleeing`); hurt below `RAID.fleeHealth` they run too. A killed raider's `loot` goes back to the stock. `this.raid = { killed, escaped, stolen }` feeds the "The raid is over" banner (`checkRaidOver`). Dev tools: Village > Raid.
+
+Other events (plague, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
-- **The combat system** is planned in DESIGN.md ("Next feature"), in six small steps: hostile fighters, fighting rules, drafting, walls and doors that matter, the raid event, then war/battle/invasion. Not started.
+- **Combat step 6 (later):** war, battle and invasion with the same parts (groups/factions, morale, healing and wounds). See DESIGN.md.
+- Combat leftovers worth knowing: raiders re-plan their path every step (fine for small groups, maybe too slow for big battles); raiders don't prefer the weaker door when breaking in; villagers only have fists.
 - More kinds of berries (the item rename prepared for this), and per-villager work priorities on top of `WORK`.
 - Goals or milestones are **on hold**: the user wants more basic features first.
 - The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.
@@ -167,7 +178,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 13 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 14 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
@@ -176,8 +187,9 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
   | `villagers.js` | `makeVillager(s)`, `nextAction`, walking, delivering, eating, jobs, building, `hurt`/`heal`/`killVillager` |
-  | `orders.js` | `startOrder` … `giveOrder`, the queue |
-  | `calendar.js` | `nextDay`, harvest, `showEvent`, `isWinter`, `dateText` |
+  | `combat.js` | fighters, `fightStep`/`fightAction`/`attack`, walls and doors in fights, raiders' raid behaviour, drafting, fleeing |
+  | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
+  | `calendar.js` | `nextDay`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
@@ -185,8 +197,8 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `dev-tools.js` | the colony's `dev…` methods and the UI's `makeDevPanel` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
-- **ColonyScene spans several files:** `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **ColonyScene spans several files:** `map.js`, `villagers.js`, `combat.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, harvest odds and texts) and `ERAS` (`startYear`, negative for BC).
@@ -203,17 +215,17 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - **Villager AI:**
   - Each villager is a plain object. Its fields include `tileX/Y`, `path`, `job`, `food`, `health`, `dead`, `carrying` (berries), `carryingWood`, `buildTarget`, `hasOrder`, `orderTarget`, `queue`, `task` (panel text), plus the circle, marker, work bar and carry markers.
   - **`nextAction(v)`** runs after every step. The first matching rule wins:
+    0. An enemy close and not drafted (no player order): flee (`shouldFlee`, `flee`).
     1. Path left: take a step.
     2. Job: start it.
     3. Queued order.
+    3a. Drafted: `draftedAction` (fight or stand ready).
     3b. Stopped (`held`): eat if hungry, otherwise stand still (`holdStill`).
-    4. Continue a build (`continueBuild`).
+    4. Continue a build (`continueBuild`), then a planting (`continuePlant`).
     5. Deliver carried goods (`deliverGoods`).
     6. Eat if hungry and there's food (`goEat`).
-    7. Find build work (`findBuildWork`).
-    8. Find a marked wall to take down (`findDeconstructWork`).
-    9. Find a marked tree or bush (`findGatherWork`).
-    10. Wander (`waitThenStep`).
+    7. Find work (`findWork`, trying each entry of `WORK` in order).
+    8. Wander (`waitThenStep`).
   - **Player orders:** `startOrder`, `orderMove` and `orderJob` all go through `giveOrder`, which also releases a build claim.
   - **Jobs:** `startJob` and `finishJob` are generic, driven by `JOBS`, with a tween work bar.
   - **Health:**
