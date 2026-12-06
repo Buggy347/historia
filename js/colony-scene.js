@@ -163,10 +163,9 @@ class ColonyScene extends Phaser.Scene {
     const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     numberKeys.forEach((keyName, i) => {
       this.input.keyboard.addKey(keyName).on('down', () => {
-        // In build mode, 1/2/3 pick Wall, Door, Bed instead.
-        const buildChoices = ['wall', 'door', 'bed'];
-        if (this.buildMode && buildChoices[i]) {
-          this.setBuildChoice(buildChoices[i]);
+        // In build mode, the keys pick what to build instead (see BUILDABLE).
+        if (this.buildMode && BUILDABLE[i]) {
+          this.setBuildChoice(BUILDABLE[i]);
           return;
         }
         const villager = this.villagers[i];
@@ -300,8 +299,9 @@ class ColonyScene extends Phaser.Scene {
     // B turns build mode on and off; Esc turns it off.
     this.buildMode = false;
     this.registry.set('buildMode', false);   // the UI shows a sign while it's on
-    // What build mode places: 'wall' or 'door' (picked in the Build panel).
-    this.buildChoice = 'wall';
+    // What build mode places: a key of BUILDABLE, like 'wall' (picked in the
+    // Build panel).
+    this.buildChoice = BUILDABLE[0];
     this.registry.set('buildChoice', this.buildChoice);
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
@@ -517,9 +517,7 @@ class ColonyScene extends Phaser.Scene {
       }
     }
     const l = this.wallLine;
-    const word = this.buildChoice === 'bed' ? (count === 1 ? ' bed · ' : ' beds · ')
-               : this.buildChoice === 'door' ? (count === 1 ? ' door · ' : ' doors · ')
-               : (count === 1 ? ' wall · ' : ' walls · ');
+    const word = ' ' + TILES[this.buildChoice].build.label.toLowerCase() + (count === 1 ? ' · ' : 's · ');
     this.wallLineLabel
       .setText(count + word + wood + ' wood')
       .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
@@ -540,7 +538,7 @@ class ColonyScene extends Phaser.Scene {
     this.wallLineLabel.setVisible(false);
   }
 
-  // Pick what build mode places: 'wall' or 'door'.
+  // Pick what build mode places: a key of BUILDABLE, like 'wall' or 'door'.
   setBuildChoice(choice) {
     this.buildChoice = choice;
     this.registry.set('buildChoice', choice);   // the Build panel highlights it

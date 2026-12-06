@@ -201,6 +201,11 @@ const JOBS = {
 //              wall only costs the difference: the wall is already there.)
 //   takeDown:  (a tile marked to be taken down) the job, and the wood back
 //   cancelTo:  what a plan turns back into if you take the plan back
+//   build:     (a finished building) it shows up in the Build menu: its
+//              label, the plan tile that is placed on open ground, and
+//              onTile: other tiles it can be planned on, and the plan that
+//              goes there (a door can go on a wall). Keys 1, 2, 3... pick them
+//              in the order they are in this table.
 //   removeAs:  the tile it becomes when you mark it to be taken down
 //   restoreTo: what a marked tile turns back into if you unmark it
 const TS = TILE_SIZE;
@@ -257,6 +262,7 @@ const TILES = {
   },
   wall: {
     name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
+    build: { label: 'Wall', plan: 'blueprint' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8b5a2b },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x5a3a1a },
@@ -291,6 +297,7 @@ const TILES = {
   },
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
+    build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' } },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
       { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xb07a45 },
@@ -317,6 +324,7 @@ const TILES = {
   },
   bed: {
     name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove',
+    build: { label: 'Bed', plan: 'bedBlueprint' },
     art: [
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6b4423 },
       { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc0392b },
@@ -331,10 +339,15 @@ const TILES = {
 };
 
 // The kinds of plan villagers build, and of thing marked to be taken down, by
-// tile type: gathered from TILES (see "plan" and "takeDown" there).
+// tile type: gathered from TILES (see "plan" and "takeDown" there). BUILDABLE
+// is what the Build menu offers, in order (see "build" there).
 const BUILD_PLANS = {};
 const TAKE_DOWN = {};
+const BUILDABLE = [];
 for (const [kind, tile] of Object.entries(TILES)) {
+  if (tile.build) {
+    BUILDABLE.push(kind);
+  }
   if (tile.plan) {
     BUILD_PLANS[kind] = tile.plan;
   }

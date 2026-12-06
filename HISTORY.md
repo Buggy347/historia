@@ -389,3 +389,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - Every kind of tile (grass, tree, bush, walls, doors, beds, saplings, plans, "marked to take down") is now one entry in the `TILES` table in settings.js: hover name, save letter, walkable, its picture (a list of shapes), and for plans and take-downs the job, cost and refund. `drawMap`, `isWalkable`, the hover names, saving (letters), `BUILD_PLANS`, `TAKE_DOWN` and the plan/mark/unmark code all read from it, so a new tile or building is one entry. The game looks and plays the same, and saves are unchanged.
 - To test: play as before; check the map looks the same (trees, bushes, walls, doors, beds, saplings, blueprints, red X on marked ones); villagers walk through doors and beds, not walls; hover names; build, mark, unmark and take down; save and load.
+
+**Step 40: Build menu from the table** (done)
+
+- A building shows up in the Build menu by having a `build` entry in `TILES` (label, the plan placed on open ground, and other tiles it can go on, like a door on a wall). The Build panel buttons (in a row that wraps and makes the panel taller when full), keys 1, 2, 3... in build mode, the "3 walls · 15 wood" label, the help text and `planAt` all come from `BUILDABLE`, so a new building appears on its own. The game plays the same.
+- To test: press B; Wall, Door, Bed buttons with costs; keys 1/2/3 pick them; drag a line of each (door on a wall too); right-click to mark and unmark.

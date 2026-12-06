@@ -4,26 +4,21 @@
 
 Object.assign(ColonyScene.prototype, {
 
-  // Plan a wall or a door (whatever is chosen in the Build panel) at (x, y).
+  // Plan a building (whatever is chosen in the Build panel) at (x, y).
   placeBlueprint(x, y) {
     this.placeBlueprints([{ x: x, y: y }]);
   },
 
   // The plan that would be placed at (x, y) with the current Build choice,
-  // or null if it can't go there. A wall: only on open ground, not in the
-  // stockpile. A door: the same, or on a finished wall (which becomes a door).
+  // or null if it can't go there. On open ground, not in the stockpile, it's
+  // the building's plan. Some buildings can also go on another tile (a door
+  // on a finished wall, which becomes a door): see "build" in TILES.
   planAt(x, y) {
-    const open = this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
-    if (this.buildChoice === 'bed') {
-      return open ? 'bedBlueprint' : null;
+    const build = TILES[this.buildChoice].build;
+    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y)) {
+      return build.plan;
     }
-    if (this.buildChoice === 'door') {
-      if (open) {
-        return 'doorBlueprint';
-      }
-      return this.isTile(x, y, 'wall') ? 'wallDoorPlan' : null;
-    }
-    return open ? 'blueprint' : null;
+    return (build.onTile && build.onTile[this.map[y][x]]) || null;
   },
 
   // Can the current choice (wall or door) be planned at (x, y)?

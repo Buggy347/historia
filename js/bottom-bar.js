@@ -259,8 +259,8 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- BUILD PANEL -----
-  // Open = build mode. Shows what you can build (just the wall for now),
-  // the wood you have, and how the clicks work.
+  // Open = build mode. Shows what you can build (every building in TILES with
+  // a "build", one button each), the wood you have, and how the clicks work.
   makeBuildPanel(barY) {
     const panel = this.makePanelFrame(barY, 470, 96, 'BUILD');
     const woodText = this.add.text(460, 6, '', {
@@ -270,20 +270,28 @@ Object.assign(UIScene.prototype, {
     showWood();
     this.listen(stockKey('wood'), showWood);
     // The choice of building: click one to pick it (the picked one is
-    // yellow). A door can also go on a finished wall, which becomes a door.
+    // yellow). One button per building, in a row that wraps when it's full.
     const choiceStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
       backgroundColor: '#444444', padding: { x: 10, y: 4 },
     };
-    const choices = {
-      wall: this.add.text(10, 28, 'Wall  (' + WALL_COST + ' wood)', choiceStyle),
-      door: this.add.text(120, 28, 'Door  (' + DOOR_COST + ' wood)', choiceStyle),
-      bed: this.add.text(235, 28, 'Bed  (' + BED_COST + ' wood)', choiceStyle),
-    };
-    for (const [name, button] of Object.entries(choices)) {
+    const choices = {};
+    let buttonX = 10;
+    let buttonRow = 0;
+    for (const name of BUILDABLE) {
+      const build = TILES[name].build;
+      const button = this.add.text(0, 0, build.label + '  (' + TILES[build.plan].plan.cost + ' wood)', choiceStyle);
+      if (buttonX > 10 && buttonX + button.width > 460) {
+        buttonX = 10;
+        buttonRow++;
+      }
+      button.setPosition(buttonX, 28 + buttonRow * 30);
+      buttonX += button.width + 10;
       button.setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => this.colony.setBuildChoice(name));
+      choices[name] = button;
     }
+    this.setPanelHeight(panel, 96 + buttonRow * 30);   // taller if the buttons wrapped
     const showChoice = () => {
       const picked = this.registry.get('buildChoice');
       for (const [name, button] of Object.entries(choices)) {
@@ -293,12 +301,16 @@ Object.assign(UIScene.prototype, {
     };
     showChoice();
     this.listen('buildChoice', showChoice);
-    const help = this.add.text(10, 58,
-      'Left-drag: a line     Right-click/drag: remove plans, mark walls\n' +
-      'doors and beds to take down (a door can also go on a wall)     B or Esc: close', {
+    const things = BUILDABLE.map((name) => TILES[name].build.label.toLowerCase() + 's');
+    // "(a door can also go on a wall)", for buildings that can go on another tile.
+    const onTileNote = BUILDABLE.filter((name) => TILES[name].build.onTile).map((name) =>
+      ' (a ' + TILES[name].build.label.toLowerCase() + ' can also go on a ' + Object.keys(TILES[name].build.onTile).join(' or a ') + ')').join('');
+    const help = this.add.text(10, 58 + buttonRow * 30,
+      'Left-drag: a line     Right-click/drag: remove plans, mark ' + things.slice(0, -1).join(', ') + '\n' +
+      'and ' + things[things.length - 1] + ' to take down' + onTileNote + '     B or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([woodText, choices.wall, choices.door, choices.bed, help]);
+    panel.container.add([woodText, ...Object.values(choices), help]);
     return panel;
   },
 

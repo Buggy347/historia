@@ -100,7 +100,7 @@ Other ideas:
 
 **Other reworks for scalability (next, one at a time, tables in pure data so mods can add to them later):**
 - **Tile types table (`TILES`): done (step 39).** Name, save letter, walkable, picture, plan and take-down data per tile, all in `settings.js`.
-- **Build menu from `BUILD_PLANS`.** The Build panel buttons, the 1/2/3 keys, the "6 walls" label and `planAt` are written per choice. They should be made from the table, so a new building appears on its own.
+- **Build menu from the table: done (step 40).** A building with a `build` entry in `TILES` appears in the Build panel, the number keys and the labels on its own.
 - **Actions table.** The Actions panel kinds (gather, clear, plant) are strings checked in several files (marking, outline colours, summary, hover). One `ACTIONS` table would hold what each can mark, its colour and its job.
 - **Work list for villagers.** `nextAction` is a long if/else chain (build, take down, gather, plant...). A list of "work finders" in priority order would make new work one entry, and later allow work priorities per villager, as in RimWorld.
 
