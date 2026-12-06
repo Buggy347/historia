@@ -28,25 +28,28 @@ class UIScene extends Phaser.Scene {
       padding: { left: 28, right: 6, top: 3, bottom: 3 },
     };
 
-    // Wood counter, top-left. Starts with whatever the registry says.
-    const woodText = this.add.text(8, 8, 'Wood: ' + this.registry.get('wood'), counterStyle);
-
-    // Whenever the colony writes a new 'wood' number in the registry,
-    // Phaser tells us, and we update the text.
-    this.listen('wood', (parent, value) => {
-      woodText.setText('Wood: ' + value);
-    });
-
-    // Stored food counter, just below Wood. Works the same way.
-    const foodText = this.add.text(8, 36, 'Food: ' + this.registry.get('storedFood'), counterStyle);
-
+    // A counter for every item that has one (see ITEMS), top-left, in the
+    // order of their "counter" row. Each starts with whatever the registry
+    // says, and whenever the colony writes a new number for the item in the
+    // registry, Phaser tells us, and we update the text.
+    const iconSpots = [];   // where each icon goes (drawn after the texts, so they sit on top)
+    for (const item of ITEM_ORDER) {
+      const row = ITEMS[item].counter;
+      if (row === undefined) {
+        continue;
+      }
+      const name = ITEMS[item].name;
+      const text = this.add.text(8, 8 + row * 28, name + ': ' + this.registry.get(stockKey(item)), counterStyle);
+      iconSpots.push({ item: item, y: 8 + row * 28 + text.height / 2 });
+      this.listen(stockKey(item), (parent, value) => {
+        text.setText(name + ': ' + value);
+      });
+    }
     // The icons, drawn on top of the counters' left side.
     const icons = this.add.graphics();
-    drawItemIcon(icons, 'wood', 8 + 15, 8 + woodText.height / 2);
-    drawItemIcon(icons, 'food', 8 + 15, 36 + foodText.height / 2);
-    this.listen('storedFood', (parent, value) => {
-      foodText.setText('Food: ' + value);
-    });
+    for (const spot of iconSpots) {
+      drawItemIcon(icons, spot.item, 8 + 15, spot.y);
+    }
 
     // Where and when the village is, under Food (from the start screen).
     const place = PLACES[this.registry.get('place')] || PLACES.england;

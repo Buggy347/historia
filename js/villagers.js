@@ -43,8 +43,7 @@ Object.assign(ColonyScene.prototype, {
     this.releaseBuild(villager);   // their blueprint is free for someone else
     villager.path = [];
     villager.job = null;
-    villager.carrying = 0;
-    villager.carryingWood = 0;
+    villager.carried = {};
 
     // Let go of them before removing their body from the map.
     if (this.selected === villager) {
@@ -54,7 +53,7 @@ Object.assign(ColonyScene.prototype, {
       this.stopFollowing();
     }
     for (const thing of [villager.circle, villager.marker, villager.workBar,
-                         villager.carryDot, villager.woodDot, villager.eyes]) {
+                         villager.eyes, ...Object.values(villager.carryDots)]) {
       thing.destroy();
     }
 
@@ -113,7 +112,7 @@ Object.assign(ColonyScene.prototype, {
   // well fed (at least NEWCOMER_FOOD_PER_VILLAGER stored food per villager)
   // and not full, a traveler asks to join.
   checkNewcomer() {
-    const enoughFood = this.storedFood >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
+    const enoughFood = this.stock.food >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
     if (!this.gameOver && this.villagers.length < MAX_VILLAGERS && enoughFood) {
       this.offerNewcomer();
     }
@@ -206,17 +205,16 @@ Object.assign(ColonyScene.prototype, {
         .setDepth(6)
         .setVisible(false);
 
-      // A small red dot that shows while this villager carries berries.
-      const carryDot = this.add.circle(0, 0, 4, 0xc0392b)
-        .setStrokeStyle(1, 0x222222)
-        .setDepth(6)
-        .setVisible(false);
-
-      // A small brown square that shows while this villager carries wood.
-      const woodDot = this.add.rectangle(0, 0, 7, 7, 0x8b5a2b)
-        .setStrokeStyle(1, 0x222222)
-        .setDepth(6)
-        .setVisible(false);
+      // A small marker per kind of item (see ITEMS), shown while this
+      // villager carries some of it: berries a red dot, wood a brown square...
+      const carryDots = {};
+      for (const item of ITEM_ORDER) {
+        const dot = ITEMS[item].dot;
+        const marker = dot.shape === 'rect'
+          ? this.add.rectangle(0, 0, dot.size, dot.size, dot.color)
+          : this.add.circle(0, 0, dot.size, dot.color);
+        carryDots[item] = marker.setStrokeStyle(1, 0x222222).setDepth(6).setVisible(false);
+      }
 
       // Two little eyes, drawn on top of the body every frame, looking the
       // way the villager faces (see drawEyes).
@@ -243,10 +241,13 @@ Object.assign(ColonyScene.prototype, {
         food: s.food,        // 100 = full, 0 = starving
         health: s.health,    // 100 = healthy, 0 = dead (see hurt and heal)
         dead: false,         // set when they die, so nothing tries to move them again
-        carrying: s.carrying || 0,          // berries they're carrying to the stockpile
-        carryDot: carryDot,  // the red dot that shows they're carrying berries
-        carryingWood: s.carryingWood || 0,  // wood they're carrying to the stockpile
-        woodDot: woodDot,    // the brown square that shows they're carrying wood
+        // What they're carrying to the stockpile: { food: 3, wood: 5 } (see
+        // ITEMS). Saves from before the item rework have carrying, carryingWood
+        // and carryingSeeds instead.
+        carried: s.carried ? { ...s.carried }
+          : { food: s.carrying || 0, wood: s.carryingWood || 0, seeds: s.carryingSeeds || 0 },
+        carryDots: carryDots, // the markers that show what they're carrying
+        plantTarget: s.plantTarget || null,    // the tile {x, y} they're going to plant
         eyes: eyes,          // their two eyes
         // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
         // dy: -1 } is up... New villagers (and older saves) face down.
@@ -326,7 +327,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.
-      if (villager.food < HUNGRY_AT && this.storedFood > 0) {
+      if (villager.food < HUNGRY_AT && this.stock.food > 0) {
         this.goEat(villager);
       } else {
         this.holdStill(villager);
@@ -334,10 +335,13 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.buildTarget) {
       // 4. Busy building a wall: carry on with the next part of that.
       this.continueBuild(villager);
-    } else if (villager.carrying > 0 || villager.carryingWood > 0) {
-      // 5. Carrying berries or wood and no orders left: bring it to the stockpile.
+    } else if (villager.plantTarget) {
+      // 4b. Busy planting: carry on (fetch a seed, then plant it).
+      this.continuePlant(villager);
+    } else if (this.isCarrying(villager)) {
+      // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.storedFood > 0) {
+    } else if (villager.food < HUNGRY_AT && this.stock.food > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
     } else if (this.findBuildWork(villager)) {
@@ -346,6 +350,8 @@ Object.assign(ColonyScene.prototype, {
       // 8. A wall is marked to be taken down: on the way to do that.
     } else if (this.findGatherWork(villager)) {
       // 9. A tree or bush is marked (gather mode): on the way to chop or harvest it.
+    } else if (this.findPlantWork(villager)) {
+      // 9b. Ground is marked for planting and there's a seed: off to plant it.
     } else {
       // 10. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
@@ -353,18 +359,32 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Bring carried berries and wood to the stockpile: drop them off if we're
-  // standing in it, otherwise walk to the closest stockpile tile.
+  // ----- CARRYING -----
+  // How much of one item (a key of ITEMS) this villager is carrying.
+  carriedOf(villager, item) {
+    return villager.carried[item] || 0;
+  },
+
+  // Pick up (or, with a negative amount, put down) some of an item.
+  addCarried(villager, item, amount) {
+    villager.carried[item] = this.carriedOf(villager, item) + amount;
+  },
+
+  // Is the villager carrying anything at all?
+  isCarrying(villager) {
+    return ITEM_ORDER.some((item) => this.carriedOf(villager, item) > 0);
+  },
+
+  // Bring everything carried to the stockpile: drop it off if we're standing
+  // in it, otherwise walk to the closest stockpile tile.
   deliverGoods(villager) {
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
-      // We're there: add the berries to the stored food, and the wood to
-      // the stored wood. (The registry tells the UI and redraws the stacks.)
-      this.storedFood += villager.carrying;
-      this.registry.set('storedFood', this.storedFood);
-      this.wood += villager.carryingWood;
-      this.registry.set('wood', this.wood);
-      villager.carrying = 0;
-      villager.carryingWood = 0;
+      // We're there: add what they carry to the stock. (The registry tells
+      // the UI and redraws the stacks.)
+      for (const item of ITEM_ORDER) {
+        this.addStock(item, this.carriedOf(villager, item));
+      }
+      villager.carried = {};
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
       return;
@@ -380,13 +400,9 @@ Object.assign(ColonyScene.prototype, {
     }
 
     // Walk there. Show the marker on the stockpile tile we're heading to.
-    if (villager.carrying > 0 && villager.carryingWood > 0) {
-      villager.task = 'Carrying berries and wood';
-    } else if (villager.carryingWood > 0) {
-      villager.task = 'Carrying wood';
-    } else {
-      villager.task = 'Carrying berries';
-    }
+    villager.task = 'Carrying ' + ITEM_ORDER
+      .filter((item) => this.carriedOf(villager, item) > 0)
+      .map((item) => ITEMS[item].unit).join(' and ');
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -404,7 +420,7 @@ Object.assign(ColonyScene.prototype, {
     for (const v of this.villagers) {
       if (v.buildTarget) {
         const cost = this.planCost(v.buildTarget.x, v.buildTarget.y);
-        if (v.carryingWood < cost) {
+        if (this.carriedOf(v, 'wood') < cost) {
           promised += cost;
         }
       }
@@ -418,7 +434,7 @@ Object.assign(ColonyScene.prototype, {
         const plan = BUILD_PLANS[this.map[y][x]];
         const taken = this.villagers.some(
           (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
-        if (plan && !taken && this.wood >= promised + plan.cost) {
+        if (plan && !taken && this.stock.wood >= promised + plan.cost) {
           free.push({ x: x, y: y });
         }
       }
@@ -451,7 +467,7 @@ Object.assign(ColonyScene.prototype, {
     }
 
     // 1. Not enough wood yet: fetch it from the stockpile.
-    if (villager.carryingWood < plan.cost) {
+    if (this.carriedOf(villager, 'wood') < plan.cost) {
       if (!this.isInStockpile(villager.tileX, villager.tileY)) {
         const path = this.shortestPath(villager, this.stockpileTiles());
         if (path === null) {
@@ -470,15 +486,14 @@ Object.assign(ColonyScene.prototype, {
       }
       // We're in the stockpile. Is the wood still there? (Someone else
       // might have used it in the meantime.)
-      const needed = plan.cost - villager.carryingWood;
-      if (this.wood < needed) {
+      const needed = plan.cost - this.carriedOf(villager, 'wood');
+      if (this.stock.wood < needed) {
         this.releaseBuild(villager);
         this.nextAction(villager);
         return;
       }
-      this.wood -= needed;
-      this.registry.set('wood', this.wood);   // the counter and the stacks update
-      villager.carryingWood += needed;
+      this.addStock('wood', -needed);   // the counter and the stacks update
+      this.addCarried(villager, 'wood', needed);
     }
 
     // 2. Got the wood: walk next to the plan and build it (a job).
@@ -574,9 +589,95 @@ Object.assign(ColonyScene.prototype, {
     return false;
   },
 
-  // Stop building (the blueprint stays, so someone else can take it on).
+  // Stop building or planting (the plan or mark stays, so someone else can
+  // take it on).
   releaseBuild(villager) {
     villager.buildTarget = null;
+    villager.plantTarget = null;
+  },
+
+  // ----- PLANTING -----
+  // Look for ground marked to plant (Actions: Plant tree). Returns true if
+  // this villager took it on. Only if a seed in the stockpile is free: seeds
+  // not yet fetched by other planters are "promised" to them (like wood for
+  // builders, see findBuildWork).
+  findPlantWork(villager) {
+    const promised = this.villagers.filter((v) => v.plantTarget && this.carriedOf(v, 'seeds') < 1).length;
+    if (this.stock.seeds <= promised) {
+      return false;
+    }
+    const free = [];
+    for (const key of Object.keys(this.gatherMarks)) {
+      const [x, y] = key.split(',').map(Number);
+      const taken = this.villagers.some((v) =>
+        (v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y));
+      if (this.gatherMarks[key] === 'plant' && this.isTile(x, y, 'grass') && !taken) {
+        free.push({ x: x, y: y });
+      }
+    }
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const spot of free) {
+      if (this.shortestPath(villager, this.sidesOf(spot.x, spot.y)) !== null) {
+        villager.plantTarget = spot;
+        this.continuePlant(villager);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The next part of planting: fetch a seed from the stockpile, then walk
+  // next to the marked tile and plant it (the 'plant' job). Works like
+  // continueBuild, with a seed instead of wood.
+  continuePlant(villager) {
+    const target = villager.plantTarget;
+    // The mark is gone, or something else is there now: give up. (A carried
+    // seed goes back to the stockpile through nextAction.)
+    if (this.gatherMarks[target.x + ',' + target.y] !== 'plant' || !this.isTile(target.x, target.y, 'grass')) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+    // 1. No seed yet: fetch one.
+    if (this.carriedOf(villager, 'seeds') < 1) {
+      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
+        const path = this.shortestPath(villager, this.stockpileTiles());
+        if (path === null) {
+          this.releaseBuild(villager);
+          villager.marker.setVisible(false);
+          this.waitThenStep(villager);
+          return;
+        }
+        villager.task = 'Fetching a seed';
+        villager.path = path;
+        const goal = path[path.length - 1];
+        villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);
+        return;
+      }
+      if (this.stock.seeds < 1) {   // someone else took the last one
+        this.releaseBuild(villager);
+        this.nextAction(villager);
+        return;
+      }
+      this.addStock('seeds', -1);
+      this.addCarried(villager, 'seeds', 1);
+    }
+    // 2. Got a seed: walk next to the tile and plant it.
+    const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+    if (path === null) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+    villager.path = path;
+    villager.job = { type: 'plant', x: target.x, y: target.y };
+    villager.task = JOBS.plant.going;
+    villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);
   },
 
   // Go and eat: start eating if we're standing in the stockpile, otherwise
@@ -630,9 +731,8 @@ Object.assign(ColonyScene.prototype, {
 
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
-    if (this.storedFood > 0) {
-      this.storedFood = Math.max(0, this.storedFood - FOOD_PER_MEAL);
-      this.registry.set('storedFood', this.storedFood);  // the UI shows it
+    if (this.stock.food > 0) {
+      this.addStock('food', -FOOD_PER_MEAL);   // the UI shows it
       villager.food = 100;   // a full belly
     }
 
@@ -791,28 +891,38 @@ Object.assign(ColonyScene.prototype, {
       if (job.type === 'uproot') {
         // The bush is dug up for good. Any berries on it aren't wasted.
         if (this.isTile(job.x, job.y, 'bush')) {
-          villager.carrying += this.berriesPerBush();
+          this.addCarried(villager, 'food', this.berriesPerBush());
         }
         this.map[job.y][job.x] = 'grass';      // open ground: a wall can go here now
         this.clearGatherMark(job.x, job.y);
       } else if (job.type === 'chop') {
         this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
-        villager.carryingWood += WOOD_PER_TREE; // ...and the villager carries the wood
+        this.addCarried(villager, 'wood', WOOD_PER_TREE); // ...and the villager carries the wood
+        if (Math.random() < SEED_DROP_CHANCE) {
+          this.addCarried(villager, 'seeds', 1);   // sometimes the tree drops a seed too
+        }
         this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
+      } else if (job.type === 'plant') {
+        // The seed goes in the ground: a sapling that grows into a tree.
+        this.map[job.y][job.x] = PLANTS.tree.sapling;
+        this.addCarried(villager, 'seeds', -1);
+        villager.plantTarget = null;
+        this.growLater(job.x, job.y, 'tree');
+        this.clearGatherMark(job.x, job.y);
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
-        villager.carrying += this.berriesPerBush(); // ...and now the villager carries them
+        this.addCarried(villager, 'food', this.berriesPerBush()); // ...and now the villager carries them
         this.regrowLater(job.x, job.y);
         this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
       } else if (BUILD_PLANS[JOBS[job.type].tile]) {
         // A wall or a door: the plan becomes the real thing...
         const plan = BUILD_PLANS[JOBS[job.type].tile];
         this.map[job.y][job.x] = plan.becomes;
-        villager.carryingWood -= plan.cost;    // ...using up the wood they carried
+        this.addCarried(villager, 'wood', -plan.cost);   // ...using up the wood they carried
       } else if (TAKE_DOWN[JOBS[job.type].tile]) {
         // A wall or a door taken down: open ground again...
         this.map[job.y][job.x] = 'grass';
-        villager.carryingWood += TAKE_DOWN[JOBS[job.type].tile].refund;   // ...and some wood back
+        this.addCarried(villager, 'wood', TAKE_DOWN[JOBS[job.type].tile].refund);   // ...and some wood back
       }
       this.drawMap();   // the map changed, so repaint it
     }

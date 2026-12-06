@@ -123,6 +123,17 @@ const DOOR_REFUND = 4;          // wood you get back when a door is taken down
 const BED_COST = 10;            // wood one bed needs
 const BED_REFUND = 5;           // wood you get back when a bed is taken down
 
+// Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
+// tree), it becomes a sapling that grows into a tree. Growing stops in winter.
+const SEED_DROP_CHANCE = 0.3;   // 30% of chopped trees drop a seed
+const PLANT_TIME = 1500;        // ms it takes to plant a seed
+// What can be planted. Each entry: the sapling tile it starts as, the tile it
+// becomes, and how long it takes to grow (ms, random between min and max).
+// (Later, farm crops can be added here as new entries.)
+const PLANTS = {
+  tree: { sapling: 'sapling', becomes: 'tree', growMin: 120000, growMax: 240000 },
+};
+
 // The stockpile: a square storage area in the middle of the map.
 const STOCKPILE_SIZE = 3;     // 3 x 3 tiles
 const STACK_SIZE = 10;        // how many items fit on one stockpile tile
@@ -170,6 +181,7 @@ const JOBS = {
   buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   convertDoor: { tile: 'wallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  plant:   { tile: 'grass', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
 };
@@ -207,27 +219,85 @@ function foodColor(food) {
   }
 }
 
-// Draw one item (a stack in the stockpile, or a counter icon) centered at
-// (cx, cy), with the Graphics pen "g". type is 'food' or 'wood'.
-// Both the stockpile and the counters use this, so they always look the same.
-function drawItemIcon(g, type, cx, cy) {
-  if (type === 'food') {
+// ----- ITEMS -----
+// Everything that can be stored in the stockpile and carried by villagers.
+// One entry per item: adding an item to the game is adding a line here (plus
+// whatever gets or uses it). Plain data only, so it can come from a mod file.
+//   name:   shown in counters and hover text
+//   unit:   what it's called when carried ("Carrying berries")
+//   stack:  how many fit on one stockpile tile
+//   from:   'start' or 'end': which side of the stockpile its stacks fill from
+//   counter: (optional) the row of its counter, top-left of the screen
+//   icon:   its picture, a list of shapes (see drawShapes)
+//   dot:    the marker over a villager carrying it (shape, size, color, and
+//           where it sits next to the villager's middle)
+const ITEMS = {
+  food: {
+    name: 'Food', unit: 'berries', stack: STACK_SIZE, from: 'start', counter: 1,
     // A little pile of berries: three red circles with dark outlines.
-    g.fillStyle(0xc0392b);
-    g.lineStyle(1, 0x5a1a12);
-    for (const p of [{ x: -4, y: 3 }, { x: 4, y: 3 }, { x: 0, y: -3 }]) {
-      g.fillCircle(cx + p.x, cy + p.y, 4);
-      g.strokeCircle(cx + p.x, cy + p.y, 4);
-    }
-  } else if (type === 'wood') {
+    icon: [
+      { shape: 'circle', x: -4, y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
+      { shape: 'circle', x: 4,  y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
+      { shape: 'circle', x: 0,  y: -3, r: 4, color: 0xc0392b, outline: 0x5a1a12 },
+    ],
+    dot: { shape: 'circle', size: 4, color: 0xc0392b, dx: 8, dy: -8 },
+  },
+  wood: {
+    name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end', counter: 0,
     // Two brown logs, one on top of the other, with lighter cut ends.
-    for (const y of [cy + 1, cy - 5]) {
-      g.fillStyle(0x8b5a2b);
-      g.fillRect(cx - 9, y, 16, 5);
-      g.fillStyle(0xd9a066);
-      g.fillCircle(cx + 7, y + 2.5, 2.5);
+    icon: [
+      { shape: 'rect',   x: -9, y: 1,    w: 16, h: 5, color: 0x8b5a2b },
+      { shape: 'circle', x: 7,  y: 3.5,  r: 2.5,      color: 0xd9a066 },
+      { shape: 'rect',   x: -9, y: -5,   w: 16, h: 5, color: 0x8b5a2b },
+      { shape: 'circle', x: 7,  y: -2.5, r: 2.5,      color: 0xd9a066 },
+    ],
+    dot: { shape: 'rect', size: 7, color: 0x8b5a2b, dx: -8, dy: -8 },
+  },
+  seeds: {
+    name: 'Seeds', unit: 'seeds', stack: STACK_SIZE, from: 'end',
+    // A few small tan seeds.
+    icon: [
+      { shape: 'circle', x: -4, y: 2,  r: 3, color: 0xd4a017, outline: 0x6b4f0a },
+      { shape: 'circle', x: 4,  y: 2,  r: 3, color: 0xd4a017, outline: 0x6b4f0a },
+      { shape: 'circle', x: 0,  y: -3, r: 3, color: 0xd4a017, outline: 0x6b4f0a },
+    ],
+    dot: { shape: 'circle', size: 3, color: 0xd4a017, dx: 0, dy: -12 },
+  },
+};
+// The order items are listed in (and who gets stockpile room first when
+// there isn't enough).
+const ITEM_ORDER = ['food', 'wood', 'seeds'];
+
+// The name of an item's number in the registry (the shared notebook): the
+// colony writes it, the screens listen to it.
+function stockKey(item) {
+  return 'stock_' + item;
+}
+
+// Draw a picture made of shapes, centered at (cx, cy), with the Graphics pen
+// "g". Each shape is plain data: { shape: 'rect', x, y, w, h, color } or
+// { shape: 'circle', x, y, r, color }, with x and y measured from the center,
+// and an optional "outline" color. Item icons use this.
+function drawShapes(g, shapes, cx, cy) {
+  for (const s of shapes) {
+    g.fillStyle(s.color);
+    if (s.shape === 'rect') {
+      g.fillRect(cx + s.x, cy + s.y, s.w, s.h);
+    } else if (s.shape === 'circle') {
+      g.fillCircle(cx + s.x, cy + s.y, s.r);
+      if (s.outline !== undefined) {
+        g.lineStyle(1, s.outline);
+        g.strokeCircle(cx + s.x, cy + s.y, s.r);
+      }
     }
   }
+}
+
+// Draw one item (a stack in the stockpile, or a counter icon) centered at
+// (cx, cy), with the Graphics pen "g". type is a key of ITEMS.
+// Both the stockpile and the counters use this, so they always look the same.
+function drawItemIcon(g, type, cx, cy) {
+  drawShapes(g, ITEMS[type].icon, cx, cy);
 }
 
 // Newcomers: on the first day of spring, summer and autumn, a traveler asks

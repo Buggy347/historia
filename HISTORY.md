@@ -369,3 +369,18 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The Build panel has a third choice, **Bed** (10 wood). Drag over open ground to plan beds (one per tile); idle villagers fetch wood and build them. Villagers can walk over beds. Right-click a bed in build mode to mark it for taking down (5 wood back). Saved with the game. Villagers don't sleep in them yet (sleep comes later).
 - To test: press B, pick Bed, drag a few tiles, and watch a villager build them. Save, load, and right-click one to take it down.
+
+**Step 36: Small build helpers** (done)
+
+- In build mode, keys **1/2/3** pick Wall, Door, Bed. Hovering a plan says whether there's enough wood in stock. Right-dragging to mark things for take-down shows "Take down: +N wood". (Banner questions already pause the game: checked.)
+- To test: press B, then 1/2/3; hover a plan; right-drag over some walls.
+
+**Step 37: Tree seeds and planting** (done)
+
+- Chopping a tree has a 30% chance to drop a **seed**, carried to the stockpile (hover the stockpile to see Seeds). In the Actions panel (G), **Plant tree (N seeds)** marks open ground (green outline); an idle villager fetches a seed, plants it, and it becomes a **sapling** that grows into a tree in 2–4 minutes (not in winter). Built as a planting system: the `PLANTS` table in settings.js, so farm crops can be added later. Saved with the game. Dev tools: +5 seeds, Grow saplings.
+- To test: dev tools +5 seeds, press G, pick Plant tree, drag over grass; watch a villager plant; then Grow saplings (or wait). Save/load midway.
+
+**Step 38: Item rework (one table for all items)** (done)
+
+- Food, wood and seeds now live in one `ITEMS` table (settings.js). The stockpile is `this.stock`, what a villager carries is `villager.carried`, and stacks, counters, hover text, carry markers, the Carrying column, dev tools and saving all loop over the table, so a new item is one entry. Seeds now show as a stack in the stockpile and as a small tan marker over a villager carrying one. Old saves are converted when loaded. The game plays as before.
+- To test: play normally (chop, harvest, build, eat); hover the stockpile (Food, Wood, Seeds); dev tools now have a row per item (use Seeds +10, then plant); save, load, and load an old save.

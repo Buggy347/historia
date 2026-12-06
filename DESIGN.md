@@ -12,6 +12,17 @@ At the start of a game you pick a **place** and an **era** to found your village
 
 So every place and era plays differently, and part of the fun is seeing how your village handles the history of its time.
 
+**The long game: centuries.** Eventually a player can keep one village going for hundreds of years, almost like a grand strategy game. The village lives through one era into the next (for example medieval England into the Tudor age), as history moves on around it. This means, over time:
+- **Generations:** villagers age, have children, grow old and die; families and names carry on.
+- **Eras that change:** new technology, buildings and events arrive as the years pass, and old ones fade.
+- **Time at two speeds:** close-up colony play (days), and faster stretches where years pass quickly with less micromanaging.
+- **A village that grows:** from a few huts to a town; later maybe the wider region (neighbours, a lord, trade, wars).
+- **Knowledge and a tech tree** (like Hearts of Iron 4): technologies (farming methods, buildings, tools, weapons) are locked in a tree and unlocked by **knowledge**. Knowledge lives in two places:
+  - **In villagers' heads:** each villager knows some things. They can teach another villager (a job), who learns it. If everyone who knows something dies, the village loses it.
+  - **In items:** knowledge can be written down and kept, depending on the era: clay tablet, scroll, book, later a computer. A villager learns by reading one. These are ordinary items (stockpile, carried, stolen, burned), so they use the item system.
+  - This makes the long game interesting: a plague can wipe out knowledge (a "dark age"), and writing things down protects it.
+- **Code that lasts:** systems must handle long games (many years, many villagers, big saves) without slowing down. See "Build for growth" in the rules.
+
 **The player keeps the village alive.** Villagers look after themselves in small ways, but the village only survives through the player's decisions. For example, villagers will eat on their own, but only food the player has had them harvest and store. If the player doesn't plan ahead, the village goes hungry.
 
 The game runs in a web browser. It's made with JavaScript and the Phaser 3 game library.
@@ -85,6 +96,14 @@ Other ideas:
 - Bottom bar with Villagers and Build panels: done (step 26).
 - Still to do: **a slim villager list on the right**, with just the three villagers (dot, number, name, what they're doing, food and health bars). Follow and the details move to the Villagers panel.
 
+**Item rework: done (step 38).** All items (food, wood, seeds) are in one `ITEMS` table in `settings.js`. The stockpile is `this.stock`, a villager's load is `villager.carried`, and stacks, counters, hover text, dot markers, dev tools and saving all loop over `ITEMS`. A new item is one entry (name, unit, stack, side, icon, dot).
+
+**Other reworks for scalability (next, one at a time, tables in pure data so mods can add to them later):**
+- **Tile types table (`TILES`).** Each tile kind (wall, door, bed, sapling...) is now listed separately in many places: `isWalkable`, hover names, drawing in `drawMap`, save letters, take-down checks. One table with walkable, name, save letter and a draw function would make a new building one entry.
+- **Build menu from `BUILD_PLANS`.** The Build panel buttons, the 1/2/3 keys, the "6 walls" label and `planAt` are written per choice. They should be made from the table, so a new building appears on its own.
+- **Actions table.** The Actions panel kinds (gather, clear, plant) are strings checked in several files (marking, outline colours, summary, hover). One `ACTIONS` table would hold what each can mark, its colour and its job.
+- **Work list for villagers.** `nextAction` is a long if/else chain (build, take down, gather, plant...). A list of "work finders" in priority order would make new work one entry, and later allow work priorities per villager, as in RimWorld.
+
 **Basic colony features.** The game needs more of the basics fleshed out before more events.
 - A stockpile you can see, with wood carried there too: done (step 19).
 - Building wooden walls from blueprints, built by idle villagers: done (step 21).
@@ -117,4 +136,5 @@ Other ideas:
 - Testing by Claude: only a quick syntax check and the existing quick tests. No browser runs or screenshots unless I say something didn't work. I test in the game myself.
 - Save to GitHub (commit and push) when I ask.
 - **Check the existing systems before building a new one.** Reuse what's there instead of making a parallel system. For example: any damage goes through `hurt()`, any announcement through `showEvent()`, any new villager job through `JOBS` and `startJob`/`finishJob`, anything shown on screen through the registry and `listen()`. New colony methods go into the file that owns that area (see "How the code is organized").
+- **Build for growth (scalability).** When making a new system, assume more of the same kind will come later (more items, buildings, plants, jobs, events). Put the kinds in one table in `settings.js` and write the code to loop over that table, so adding one more is a new line in the table, not new code in many files. If saving effort means taking a shortcut that doesn't scale, say so plainly and add it to the to-do list.
 - **Every new feature must support saving.** Any new game state goes into `makeSaveData()` and is put back when a game is loaded. Saves hold plain data only (numbers, text, true/false, lists, simple objects), never Phaser objects. Anything that points at something else is saved as an ID (a villager's `id`, a tile's x and y). If the save format changes, raise `SAVE_VERSION`.

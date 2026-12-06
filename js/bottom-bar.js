@@ -244,8 +244,10 @@ Object.assign(UIScene.prototype, {
         .setColor('#' + foodColor(v.food).toString(16).padStart(6, '0'));
       row.health.setText(Math.floor(v.health) + '%');
       const carried = [];
-      if (v.carrying > 0) carried.push(v.carrying + ' berries');
-      if (v.carryingWood > 0) carried.push(v.carryingWood + ' wood');
+      for (const item of ITEM_ORDER) {
+        const amount = this.colony.carriedOf(v, item);
+        if (amount > 0) carried.push(amount + ' ' + ITEMS[item].unit);
+      }
       row.carrying.setText(carried.length > 0 ? carried.join(', ') : '-');
       const followed = this.colony.following === v;
       row.follow.setBackgroundColor(followed ? '#f1c40f' : '#444444')
@@ -264,9 +266,9 @@ Object.assign(UIScene.prototype, {
     const woodText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
-    const showWood = () => woodText.setText('Wood in stock: ' + this.colony.wood);
+    const showWood = () => woodText.setText('Wood in stock: ' + this.colony.stock.wood);
     showWood();
-    this.listen('wood', showWood);
+    this.listen(stockKey('wood'), showWood);
     // The choice of building: click one to pick it (the picked one is
     // yellow). A door can also go on a finished wall, which becomes a door.
     const choiceStyle = {
@@ -339,7 +341,12 @@ Object.assign(UIScene.prototype, {
     const choices = {
       gather: this.add.text(10, 28, 'Gather (chop, harvest)', choiceStyle),
       clear: this.add.text(190, 28, 'Clear bushes', choiceStyle),
+      plant: this.add.text(300, 28, '', choiceStyle),
     };
+    // The Plant button shows how many seeds there are.
+    const showSeeds = () => choices.plant.setText('Plant tree (' + this.registry.get(stockKey('seeds')) + ' seeds)');
+    showSeeds();
+    this.listen(stockKey('seeds'), showSeeds);
     for (const [name, button] of Object.entries(choices)) {
       button.setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => this.colony.setActionChoice(name));
@@ -354,11 +361,11 @@ Object.assign(UIScene.prototype, {
     showChoice();
     this.listen('actionChoice', showChoice);
     const help = this.add.text(10, 58,
-      'Left-drag a box: mark trees and bushes for the action     Right-drag: unmark\n' +
+      'Left-drag a box: mark trees, bushes or ground for the action     Right-drag: unmark\n' +
       'Idle villagers do marked ones by themselves.     G or Esc: close', {
         fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 3,
       });
-    panel.container.add([countText, choices.gather, choices.clear, help]);
+    panel.container.add([countText, choices.gather, choices.clear, choices.plant, help]);
     return panel;
   },
 });

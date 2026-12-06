@@ -21,15 +21,9 @@ Object.assign(ColonyScene.prototype, {
     } while (this.calendar.day !== 1);
   },
 
-  // Add (or, with a negative amount, take away) stored food or wood.
+  // Add (or, with a negative amount, take away) stock of an item (a key of ITEMS).
   devAddStock(type, amount) {
-    if (type === 'food') {
-      this.storedFood = Math.max(0, this.storedFood + amount);
-      this.registry.set('storedFood', this.storedFood);
-    } else {
-      this.wood = Math.max(0, this.wood + amount);
-      this.registry.set('wood', this.wood);
-    }
+    this.addStock(type, amount);
   },
 
   // Set the food bar of the selected villager (or everyone, if nobody is
@@ -67,6 +61,18 @@ Object.assign(ColonyScene.prototype, {
     }
     this.drawMap();
   },
+
+  // Every sapling grows into its plant right now.
+  devGrowAll() {
+    for (const g of this.growing) {
+      const info = PLANTS[g.plant];
+      if (info && this.isTile(g.x, g.y, info.sapling)) {
+        this.map[g.y][g.x] = info.becomes;
+      }
+    }
+    this.growing = [];
+    this.drawMap();
+  },
 });
 
 Object.assign(UIScene.prototype, {
@@ -87,14 +93,11 @@ Object.assign(UIScene.prototype, {
         ['Next season', () => colony.devNextSeason()],
         ['10×', () => colony.setSpeed(10)],
       ]],
-      ['Food', [
-        ['-10', () => colony.devAddStock('food', -10)],
-        ['+10', () => colony.devAddStock('food', 10)],
-      ]],
-      ['Wood', [
-        ['-10', () => colony.devAddStock('wood', -10)],
-        ['+10', () => colony.devAddStock('wood', 10)],
-      ]],
+      // One row per item (see ITEMS): food, wood, seeds...
+      ...ITEM_ORDER.map((item) => [ITEMS[item].name, [
+        ['-10', () => colony.devAddStock(item, -10)],
+        ['+10', () => colony.devAddStock(item, 10)],
+      ]]),
       ['Hunger', [
         ['Full', () => colony.devSetHunger(100)],
         ['Hungry', () => colony.devSetHunger(25)],
@@ -113,6 +116,7 @@ Object.assign(UIScene.prototype, {
       ]],
       ['Nature', [
         ['Regrow all bushes', () => colony.devRegrowAll()],
+        ['Grow saplings', () => colony.devGrowAll()],
       ]],
       ['Village', [
         ['Newcomer', () => {

@@ -16,10 +16,10 @@ const SAVE_KEY = 'historia-save-1';   // the one save slot
 // 'x' door marked to be taken down. Again, older saves just don't have them.)
 const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w', wallRemove: 'r',
                        door: 'd', doorBlueprint: 'o', wallDoorPlan: 'v', doorRemove: 'x',
-                       bed: 'k', bedBlueprint: 'l', bedRemove: 'm' };   // beds: older saves just don't have them
+                       bed: 'k', bedBlueprint: 'l', bedRemove: 'm', sapling: 's' };   // beds: older saves just don't have them
 const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall', r: 'wallRemove',
                        d: 'door', o: 'doorBlueprint', v: 'wallDoorPlan', x: 'doorRemove',
-                       k: 'bed', l: 'bedBlueprint', m: 'bedRemove' };
+                       k: 'bed', l: 'bedBlueprint', m: 'bedRemove', s: 'sapling' };
 
 // STORAGE: the only three functions that know WHERE a save is kept. Right
 // now that's the browser's "local storage" (a small notebook the browser
@@ -79,8 +79,10 @@ Object.assign(ColonyScene.prototype, {
       // The map as 60 lines of 80 letters (see TILE_LETTERS).
       map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),
       regrowing: this.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })),
-      storedFood: this.storedFood,
-      wood: this.wood,
+      // What the stockpile holds: { food: 12, wood: 3, seeds: 0 } (see ITEMS).
+      // (Older saves have storedFood, wood and seeds instead: see create().)
+      stock: { ...this.stock },
+      growing: this.growing.map((g) => ({ x: g.x, y: g.y, plant: g.plant, timeLeft: g.timeLeft })),
       calendar: {
         day: this.calendar.day, season: this.calendar.season,
         year: this.calendar.year, timeToday: this.calendar.timeToday,
@@ -94,11 +96,12 @@ Object.assign(ColonyScene.prototype, {
         id: v.id, name: v.name, color: v.color,
         tileX: v.tileX, tileY: v.tileY,
         food: v.food, health: v.health,
-        carrying: v.carrying, carryingWood: v.carryingWood,
+        carried: { ...v.carried },   // (older saves: carrying and carryingWood)
         hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
         path: v.path.map(tile),
         job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y } : null,
         buildTarget: tile(v.buildTarget),
+        plantTarget: tile(v.plantTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
         facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look

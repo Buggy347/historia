@@ -98,16 +98,22 @@ class ColonyScene extends Phaser.Scene {
 
     // The village's wood and stored food. We write them in the "registry",
     // a shared notebook that every scene can read. The UI scene shows them.
-    this.wood = save ? save.wood : 0;
-    this.registry.set('wood', this.wood);
-    this.storedFood = save ? save.storedFood : 0;
-    this.registry.set('storedFood', this.storedFood);
+    // What the stockpile holds, one number per item (see ITEMS). Saves from
+    // before the item rework have storedFood and wood (and maybe seeds) instead.
+    const saved = save ? (save.stock || { food: save.storedFood, wood: save.wood, seeds: save.seeds }) : {};
+    this.stock = {};
+    for (const item of ITEM_ORDER) {
+      this.setStock(item, saved[item] || 0);
+    }
+    // Planted saplings growing (see growLater).
+    this.growing = save && save.growing ? save.growing.map((g) => ({ x: g.x, y: g.y, plant: g.plant, timeLeft: g.timeLeft })) : [];
 
-    // Whenever stored food or wood changes (a delivery, a meal), redraw the
+    // Whenever the stock of an item changes (a delivery, a meal), redraw the
     // stacks on the stockpile. Listening to the registry means we don't have
-    // to remember to call drawStockpile() everywhere food or wood changes.
-    this.listen('storedFood', () => this.drawStockpile());
-    this.listen('wood', () => this.drawStockpile());
+    // to remember to call drawStockpile() everywhere the stock changes.
+    for (const item of ITEM_ORDER) {
+      this.listen(stockKey(item), () => this.drawStockpile());
+    }
     this.drawStockpile();
 
     // The calendar. The village is founded on day 1 of spring, in the
@@ -157,6 +163,12 @@ class ColonyScene extends Phaser.Scene {
     const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     numberKeys.forEach((keyName, i) => {
       this.input.keyboard.addKey(keyName).on('down', () => {
+        // In build mode, 1/2/3 pick Wall, Door, Bed instead.
+        const buildChoices = ['wall', 'door', 'bed'];
+        if (this.buildMode && buildChoices[i]) {
+          this.setBuildChoice(buildChoices[i]);
+          return;
+        }
         const villager = this.villagers[i];
         if (villager) {   // nobody in that slot (any more): do nothing
           this.select(villager);
@@ -368,6 +380,8 @@ class ColonyScene extends Phaser.Scene {
       }
       if (this.wallLine) {
         this.finishWallLine();
+      } else if (this.wallLineLabel) {
+        this.wallLineLabel.setVisible(false);   // hide the "+5 wood" take-down label
       }
     };
     this.input.on('pointerup', finishDrag);
@@ -622,7 +636,7 @@ class ColonyScene extends Phaser.Scene {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
     let color = this.gatherBox.kind === 'zone' ? 0xd2b48c
-      : (this.actionChoice === 'clear' ? 0xe67e22 : 0xf1c40f);
+      : (this.actionChoice === 'clear' ? 0xe67e22 : this.actionChoice === 'plant' ? 0x2ecc71 : 0xf1c40f);
     if (this.gatherBox.unmark) {
       color = 0xe74c3c;
     }
@@ -670,12 +684,23 @@ class ColonyScene extends Phaser.Scene {
       if (isStart) {
         this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove') || this.isTile(tileX, tileY, 'doorRemove') ||
           this.isTile(tileX, tileY, 'bedRemove');
+        this.dragRefund = 0;   // wood the tiles marked in this drag will give back
       }
       if (this.dragUnmark) {
         this.unmarkWall(tileX, tileY);
       } else {
         this.removeBlueprint(tileX, tileY);
+        const before = this.map[tileY] ? this.map[tileY][tileX] : undefined;   // (undefined: off the map)
         this.markWallForRemoval(tileX, tileY);
+        const after = before && this.map[tileY][tileX];
+        if (after && after !== before && TAKE_DOWN[after]) {
+          // Just marked: show the wood coming back, like "Take down: +8 wood".
+          this.dragRefund += TAKE_DOWN[after].refund;
+          this.wallLineLabel
+            .setText('Take down: +' + this.dragRefund + ' wood')
+            .setPosition(this.tileCenter(tileX), tileY * TILE_SIZE - 2)
+            .setVisible(true);
+        }
       }
     } else {
       this.placeBlueprint(tileX, tileY);
@@ -697,6 +722,7 @@ class ColonyScene extends Phaser.Scene {
 
     // Picked bushes count down to growing their berries back.
     this.updateRegrowing(delta);
+    this.updateGrowing(delta);
 
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.
@@ -729,13 +755,13 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(2, 0x222222);
       }
 
-      // The red "carrying berries" dot follows the villager, just above
-      // and to the right of them, and only shows while they carry some.
-      villager.carryDot.setPosition(villager.circle.x + 8, villager.circle.y - 8);
-      villager.carryDot.setVisible(villager.carrying > 0);
-      // The brown "carrying wood" square: the same, but above-left.
-      villager.woodDot.setPosition(villager.circle.x - 8, villager.circle.y - 8);
-      villager.woodDot.setVisible(villager.carryingWood > 0);
+      // A small marker for each kind of item (see ITEMS) follows the villager,
+      // just above them, and only shows while they carry some of that item.
+      for (const item of ITEM_ORDER) {
+        const dot = villager.carryDots[item];
+        dot.setPosition(villager.circle.x + ITEMS[item].dot.dx, villager.circle.y + ITEMS[item].dot.dy);
+        dot.setVisible(this.carriedOf(villager, item) > 0);
+      }
       // Their eyes, looking the way they face.
       this.drawEyes(villager);
     }

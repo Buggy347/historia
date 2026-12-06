@@ -107,7 +107,11 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const isBush = this.isTile(x, y, 'bush') || this.isTile(x, y, 'emptyBush');
-        const canMark = isBush || (kind === 'gather' && this.isTile(x, y, 'tree'));
+        let canMark = isBush || (kind === 'gather' && this.isTile(x, y, 'tree'));
+        if (kind === 'plant') {
+          // Planting: only open ground, not in the stockpile.
+          canMark = this.isTile(x, y, 'grass') && !this.isInStockpile(x, y);
+        }
         if (mark && canMark && this.gatherMarks[x + ',' + y] !== kind) {
           this.gatherMarks[x + ',' + y] = kind;   // (a marked bush can switch kind)
           changed = true;
@@ -142,9 +146,12 @@ Object.assign(ColonyScene.prototype, {
     let trees = 0;
     let bushes = 0;
     let clear = 0;
+    let plant = 0;
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
-      if (this.gatherMarks[key] === 'clear') {
+      if (this.gatherMarks[key] === 'plant') {
+        plant++;
+      } else if (this.gatherMarks[key] === 'clear') {
         clear++;
       } else if (this.isTile(x, y, 'tree')) {
         trees++;
@@ -153,7 +160,7 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return trees + (trees === 1 ? ' tree, ' : ' trees, ') + bushes + (bushes === 1 ? ' bush, ' : ' bushes, ') +
-      clear + ' to clear';
+      clear + ' to clear, ' + plant + ' to plant';
   },
 
   // Changed your mind: a marked wall or door goes back to normal.
@@ -284,6 +291,13 @@ Object.assign(ColonyScene.prototype, {
           g.lineStyle(1, 0x85c1e9);
           g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           g.strokeRect(px + 8, py + 6, TILE_SIZE - 16, TILE_SIZE - 8);
+        } else if (this.map[y][x] === 'sapling') {
+          // A young tree: a thin brown stem with two small green leaves.
+          g.fillStyle(0x6b4423);
+          g.fillRect(cx - 1, cy - 2, 2, 9);
+          g.fillStyle(0x27ae60);
+          g.fillCircle(cx - 3, cy - 3, 3);
+          g.fillCircle(cx + 3, cy - 4, 3);
         } else if (this.map[y][x] === 'bed' || this.map[y][x] === 'bedRemove') {
           // A bed: a wooden frame, a red blanket and a white pillow.
           g.fillStyle(0x6b4423);
@@ -316,7 +330,8 @@ Object.assign(ColonyScene.prototype, {
     // tile, yellow to gather, orange to clear.
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
-      g.lineStyle(2, this.gatherMarks[key] === 'clear' ? 0xe67e22 : 0xf1c40f);
+      const kind = this.gatherMarks[key];
+      g.lineStyle(2, kind === 'clear' ? 0xe67e22 : kind === 'plant' ? 0x2ecc71 : 0xf1c40f);
       g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
     }
 
@@ -400,7 +415,7 @@ Object.assign(ColonyScene.prototype, {
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
     if (this.isInStockpile(tileX, tileY)) {
-      return 'Stockpile (Food: ' + this.storedFood + ', Wood: ' + this.wood + ')';
+      return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')';
     }
     const names = {
       grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
@@ -414,16 +429,25 @@ Object.assign(ColonyScene.prototype, {
       doorRemove: 'Wooden door (marked to take down)',
       doorBlueprint: 'Door plan (needs ' + DOOR_COST + ' wood)',
       wallDoorPlan: 'Wall, to become a door (needs ' + (DOOR_COST - WALL_COST) + ' more wood)',
+      sapling: this.isWinter() ? 'Sapling (waiting for spring)' : 'Sapling (growing into a tree)',
       bed: 'Wooden bed',
       bedRemove: 'Wooden bed (marked to take down)',
       bedBlueprint: 'Bed plan (needs ' + BED_COST + ' wood)',
     };
     // Marked in gather mode? Say so.
     let marked = '';
-    if (this.gatherMarks[tileX + ',' + tileY] === 'clear') {
+    if (this.gatherMarks[tileX + ',' + tileY] === 'plant') {
+      marked = ' (marked to plant a tree)';
+    } else if (this.gatherMarks[tileX + ',' + tileY] === 'clear') {
       marked = ' (marked to clear)';
     } else if (this.isGatherMarked(tileX, tileY)) {
       marked = this.isTile(tileX, tileY, 'tree') ? ' (marked to chop)' : ' (marked to harvest)';
+    }
+    // A plan: say whether there's enough wood in stock for it.
+    const plan = BUILD_PLANS[this.map[tileY][tileX]];
+    if (plan) {
+      marked = this.stock.wood >= plan.cost ? ' (enough wood in stock)'
+                                            : ' (not enough wood: ' + this.stock.wood + ' in stock)';
     }
     return names[this.map[tileY][tileX]] + marked;
   },
@@ -434,7 +458,8 @@ Object.assign(ColonyScene.prototype, {
   isWalkable(x, y) {
     return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint') ||
       this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'door') || this.isTile(x, y, 'doorRemove') ||
-      this.isTile(x, y, 'bedBlueprint') || this.isTile(x, y, 'bed') || this.isTile(x, y, 'bedRemove');
+      this.isTile(x, y, 'bedBlueprint') || this.isTile(x, y, 'bed') || this.isTile(x, y, 'bedRemove') ||
+      this.isTile(x, y, 'sapling');
   },
 
   // Convert a tile coordinate to the pixel at the center of that tile.
@@ -448,36 +473,69 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- STOCKPILE STACKS -----
-  // Work out what goes on each stockpile tile. Returns a list with one entry
-  // per tile: { type: 'food', amount: 10 }, or null for an empty tile.
-  // Each tile holds one stack of up to STACK_SIZE of one item. Food fills
-  // from the first tile forwards, wood from the last tile backwards. If
+  // Work out what goes on each stockpile tile, from the stock: { food: 12,
+  // wood: 3, ... }. Returns a list with one entry per tile: { type: 'food',
+  // amount: 10 }, or null for an empty tile. Each tile holds one stack of up
+  // to the item's "stack" size. Items marked from: 'start' fill from the first
+  // tile forwards, the others from the last tile backwards (see ITEMS). If
   // there's more than fits, the last stack of that item just gets bigger.
-  stockpileStacks(food, wood, tileCount) {
-    let foodTiles = Math.ceil(food / STACK_SIZE);
-    let woodTiles = Math.ceil(wood / STACK_SIZE);
-    // Too many stacks for the tiles? Give each item at least one tile (if it
-    // has any), then share out the rest, food first.
-    if (foodTiles + woodTiles > tileCount) {
-      woodTiles = wood > 0 ? Math.max(1, Math.min(woodTiles, tileCount - foodTiles)) : 0;
-      foodTiles = tileCount - woodTiles;
+  stockpileStacks(stock, tileCount) {
+    if (tileCount <= 0) {
+      return [];
+    }
+    const items = ITEM_ORDER.filter((item) => (stock[item] || 0) > 0);
+    const tiles = {};   // how many tiles each item gets
+    let wanted = 0;
+    for (const item of items) {
+      tiles[item] = Math.ceil(stock[item] / ITEMS[item].stack);
+      wanted += tiles[item];
+    }
+    // Too many stacks for the tiles? Give each item at least one tile (if
+    // there's room), then share out the rest in ITEM_ORDER (food first).
+    if (wanted > tileCount) {
+      let room = tileCount;
+      const given = {};
+      for (const item of items) {
+        given[item] = room > 0 ? 1 : 0;
+        room -= given[item];
+      }
+      for (const item of items) {
+        const extra = Math.min(tiles[item] - given[item], room);
+        given[item] += extra;
+        room -= extra;
+      }
+      for (const item of items) {
+        tiles[item] = given[item];
+      }
     }
 
     const stacks = new Array(tileCount).fill(null);
-    // Fill "count" tiles with stacks adding up to "total". Every stack is
-    // full except the last one, which gets whatever is left (more than
-    // STACK_SIZE if it had to squeeze in).
-    const fill = (type, total, count, tileIndex) => {
-      let left = total;
-      for (let i = 0; i < count; i++) {
-        const amount = i === count - 1 ? left : STACK_SIZE;
-        stacks[tileIndex(i)] = { type: type, amount: amount };
+    let front = 0;
+    let back = tileCount - 1;
+    for (const item of items) {
+      // Every stack is full except the last one, which gets whatever is left
+      // (more than "stack" if it had to squeeze in).
+      let left = stock[item];
+      for (let i = 0; i < tiles[item]; i++) {
+        const amount = i === tiles[item] - 1 ? left : ITEMS[item].stack;
+        stacks[ITEMS[item].from === 'start' ? front++ : back--] = { type: item, amount: amount };
         left -= amount;
       }
-    };
-    fill('food', food, foodTiles, (i) => i);                  // first, second, ...
-    fill('wood', wood, woodTiles, (i) => tileCount - 1 - i);  // last, one before, ...
+    }
     return stacks;
+  },
+
+  // Change what the stockpile holds of one item (a key of ITEMS). The
+  // registry tells the counters and the stacks to update.
+  setStock(item, amount) {
+    this.stock[item] = amount;
+    this.registry.set(stockKey(item), amount);
+  },
+
+  // Add to (or, with a negative amount, take from) the stock of one item. It
+  // never goes below 0.
+  addStock(item, amount) {
+    this.setStock(item, Math.max(0, this.stock[item] + amount));
   },
 
   // Draw the stacks: an item shape and a number on each tile that's used.
@@ -485,7 +543,7 @@ Object.assign(ColonyScene.prototype, {
     const g = this.stockGraphics;
     g.clear();
     const tiles = this.stockpileTiles();
-    const stacks = this.stockpileStacks(this.storedFood, this.wood, tiles.length);
+    const stacks = this.stockpileStacks(this.stock, tiles.length);
     // Number labels: make more if the stockpile has grown, and hide them all
     // first (only the tiles with a stack show theirs).
     while (this.stockNumbers.length < tiles.length) {
@@ -555,6 +613,42 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.regrowing = stillWaiting;
+    if (changed) {
+      this.drawMap();
+    }
+  },
+
+  // ----- GROWING (planted saplings) -----
+  // A sapling at (x, y) grows into "plant" (a key of PLANTS) after a random
+  // wait. Kept as plain data in this.growing so it can be saved, and counted
+  // down by updateGrowing() like the berry regrowth above.
+  growLater(x, y, plant) {
+    const info = PLANTS[plant];
+    this.growing.push({ x: x, y: y, plant: plant, timeLeft: Phaser.Math.Between(info.growMin, info.growMax) });
+  },
+
+  // Every frame: count down each sapling. Nothing grows in winter (the wait
+  // just stops until spring). A sapling that's gone (dug up) is forgotten.
+  updateGrowing(delta) {
+    if (this.isWinter()) {
+      return;
+    }
+    let changed = false;
+    const stillGrowing = [];
+    for (const g of this.growing) {
+      const info = PLANTS[g.plant];
+      if (!info || !this.isTile(g.x, g.y, info.sapling)) {
+        continue;   // not there any more
+      }
+      g.timeLeft -= delta * this.speed;
+      if (g.timeLeft > 0) {
+        stillGrowing.push(g);
+      } else {
+        this.map[g.y][g.x] = info.becomes;   // fully grown!
+        changed = true;
+      }
+    }
+    this.growing = stillGrowing;
     if (changed) {
       this.drawMap();
     }
