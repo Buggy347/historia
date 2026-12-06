@@ -186,25 +186,162 @@ const JOBS = {
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
 };
 
-// The kinds of plan (blueprint) villagers build, by tile type:
-//   job:     which job in JOBS builds it
-//   cost:    the wood a builder fetches for it
-//   becomes: the tile it turns into when it's built
-// A door planned on a wall only costs the difference: the wall is already there.
-const BUILD_PLANS = {
-  blueprint:     { job: 'build',       cost: WALL_COST,             becomes: 'wall' },
-  doorBlueprint: { job: 'buildDoor',   cost: DOOR_COST,             becomes: 'door' },
-  wallDoorPlan:  { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
-  bedBlueprint:  { job: 'buildBed',    cost: BED_COST,              becomes: 'bed' },
+// ----- TILES -----
+// Every kind of tile on the map, in one table. Adding a tile or a building
+// is adding an entry here. Plain data only, so it can come from a mod file.
+//   name:      the hover text. {ground} = grass or sand (the place), {cost} =
+//              the wood a plan needs. winterName: the hover text in winter.
+//   letter:    the one letter it is saved as (each tile needs its own)
+//   walkable:  can a villager stand on it?
+//   art:       its picture, a list of shapes drawn from the tile's top-left
+//              corner (see drawShapes). like: use another tile's picture.
+//              overlay: more shapes drawn on top.
+//   plan:      (a plan, "blueprint") the job that builds it, the wood a
+//              builder fetches, and the tile it becomes. (A door planned on a
+//              wall only costs the difference: the wall is already there.)
+//   takeDown:  (a tile marked to be taken down) the job, and the wood back
+//   cancelTo:  what a plan turns back into if you take the plan back
+//   removeAs:  the tile it becomes when you mark it to be taken down
+//   restoreTo: what a marked tile turns back into if you unmark it
+const TS = TILE_SIZE;
+// Picture of a plan: a see-through light blue square with an edge.
+const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
+// Marked to be taken down: a red X and a red edge on top.
+const REMOVE_MARK = [
+  { shape: 'line', x1: 6, y1: 6, x2: TS - 6, y2: TS - 6, color: 0xe74c3c, width: 3 },
+  { shape: 'line', x1: TS - 6, y1: 6, x2: 6, y2: TS - 6, color: 0xe74c3c, width: 3 },
+  { shape: 'rect', x: 1, y: 1, w: TS - 2, h: TS - 2, outline: 0xe74c3c, width: 2 },
+];
+const TILES = {
+  grass: { name: '{ground}', letter: 'g', walkable: true },
+  // Trees: a brown trunk with a round top (its green depends on the place).
+  tree: {
+    name: 'Tree', letter: 't', walkable: false,
+    art: [
+      { shape: 'rect', x: 13, y: 16, w: 6, h: 12, color: 0x6b4226 },
+      { shape: 'circle', x: 16, y: 14, r: 11, color: 'leaf' },
+    ],
+  },
+  // Berry bushes: a low, round green bush with red berries.
+  bush: {
+    name: 'Berry bush', letter: 'b', walkable: false,
+    art: [
+      { shape: 'circle', x: 16, y: 18, r: 9, color: 0x3d8b3d },
+      { shape: 'circle', x: 12, y: 16, r: 2, color: 0xc0392b },
+      { shape: 'circle', x: 19, y: 14, r: 2, color: 0xc0392b },
+      { shape: 'circle', x: 17, y: 21, r: 2, color: 0xc0392b },
+    ],
+  },
+  // A harvested bush: the same bush, but no berries (yet).
+  emptyBush: {
+    name: 'Berry bush (regrowing)', winterName: 'Berry bush (waiting for spring)',
+    letter: 'e', walkable: false,
+    art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x3d8b3d }],
+  },
+  // A young tree: a thin brown stem with two small green leaves.
+  sapling: {
+    name: 'Sapling (growing into a tree)', winterName: 'Sapling (waiting for spring)',
+    letter: 's', walkable: true,
+    art: [
+      { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6b4423 },
+      { shape: 'circle', x: 13, y: 13, r: 3, color: 0x27ae60 },
+      { shape: 'circle', x: 19, y: 12, r: 3, color: 0x27ae60 },
+    ],
+  },
+
+  // Walls: brown planks, with dark lines between them.
+  blueprint: {
+    name: 'Wall blueprint (needs {cost} wood)', letter: 'p', walkable: true,
+    art: [PLAN_BOX], cancelTo: 'grass',
+    plan: { job: 'build', cost: WALL_COST, becomes: 'wall' },
+  },
+  wall: {
+    name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
+    art: [
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8b5a2b },
+      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x5a3a1a },
+      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0x5a3a1a },
+      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0x5a3a1a },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x5a3a1a },
+    ],
+  },
+  wallRemove: {
+    name: 'Wooden wall (marked to take down)', letter: 'r', walkable: false,
+    like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall',
+    takeDown: { job: 'deconstruct', refund: WALL_REFUND },
+  },
+
+  // Doors: a dark frame around light planks, and a knob.
+  doorBlueprint: {
+    name: 'Door plan (needs {cost} wood)', letter: 'o', walkable: true, cancelTo: 'grass',
+    art: [
+      PLAN_BOX,
+      { shape: 'rect', x: 8, y: 6, w: TS - 16, h: TS - 8, outline: 0x85c1e9 },
+    ],
+    plan: { job: 'buildDoor', cost: DOOR_COST, becomes: 'door' },
+  },
+  // A wall that will become a door: a light blue door shape on it.
+  wallDoorPlan: {
+    name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false,
+    like: 'wall', cancelTo: 'wall',
+    overlay: [
+      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
+    ],
+    plan: { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
+  },
+  door: {
+    name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
+    art: [
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
+      { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xb07a45 },
+      { shape: 'line', x1: 12, y1: 3, x2: 12, y2: TS, color: 0x7a5230 },
+      { shape: 'line', x1: 20, y1: 3, x2: 20, y2: TS, color: 0x7a5230 },
+      { shape: 'circle', x: TS - 9, y: TS / 2 + 2, r: 1.8, color: 0xf1c40f },
+    ],
+  },
+  doorRemove: {
+    name: 'Wooden door (marked to take down)', letter: 'x', walkable: true,
+    like: 'door', overlay: REMOVE_MARK, restoreTo: 'door',
+    takeDown: { job: 'deconstructDoor', refund: DOOR_REFUND },
+  },
+
+  // Beds: a wooden frame, a red blanket and a white pillow.
+  bedBlueprint: {
+    name: 'Bed plan (needs {cost} wood)', letter: 'l', walkable: true, cancelTo: 'grass',
+    art: [
+      PLAN_BOX,
+      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,     outline: 0x85c1e9 },
+      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, outline: 0x85c1e9 },
+    ],
+    plan: { job: 'buildBed', cost: BED_COST, becomes: 'bed' },
+  },
+  bed: {
+    name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove',
+    art: [
+      { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6b4423 },
+      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc0392b },
+      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,      color: 0xf5f5f5 },
+    ],
+  },
+  bedRemove: {
+    name: 'Wooden bed (marked to take down)', letter: 'm', walkable: true,
+    like: 'bed', overlay: REMOVE_MARK, restoreTo: 'bed',
+    takeDown: { job: 'deconstructBed', refund: BED_REFUND },
+  },
 };
 
-// The kinds of thing marked to be taken down, by tile type: which job does
-// it, and how much wood comes back.
-const TAKE_DOWN = {
-  wallRemove: { job: 'deconstruct',     refund: WALL_REFUND },
-  doorRemove: { job: 'deconstructDoor', refund: DOOR_REFUND },
-  bedRemove:  { job: 'deconstructBed',  refund: BED_REFUND },
-};
+// The kinds of plan villagers build, and of thing marked to be taken down, by
+// tile type: gathered from TILES (see "plan" and "takeDown" there).
+const BUILD_PLANS = {};
+const TAKE_DOWN = {};
+for (const [kind, tile] of Object.entries(TILES)) {
+  if (tile.plan) {
+    BUILD_PLANS[kind] = tile.plan;
+  }
+  if (tile.takeDown) {
+    TAKE_DOWN[kind] = tile.takeDown;
+  }
+}
 
 // The color of a food bar: green when fed, yellow when hungry (below
 // HUNGRY_AT, so yellow always means "going to eat if there's food"),
@@ -274,21 +411,36 @@ function stockKey(item) {
   return 'stock_' + item;
 }
 
-// Draw a picture made of shapes, centered at (cx, cy), with the Graphics pen
-// "g". Each shape is plain data: { shape: 'rect', x, y, w, h, color } or
-// { shape: 'circle', x, y, r, color }, with x and y measured from the center,
-// and an optional "outline" color. Item icons use this.
-function drawShapes(g, shapes, cx, cy) {
+// Draw a picture made of shapes, with the Graphics pen "g". Each shape is plain
+// data, and x and y are measured from the point (ox, oy): the middle of an
+// item icon, or the top-left corner of a tile.
+//   { shape: 'rect', x, y, w, h }      a rectangle
+//   { shape: 'circle', x, y, r }       a circle
+//   { shape: 'line', x1, y1, x2, y2 }  a line
+// A rectangle or circle is filled if it has a "color" (with "alpha" for
+// see-through, 0 to 1), and has an edge if it has an "outline" color. "width"
+// is the width of lines and edges (1 if not given). A color can also be a
+// name, looked up in "names" (for example 'leaf' is the place's leaf color).
+function drawShapes(g, shapes, ox, oy, names) {
+  const pick = (color) => (typeof color === 'string' ? names[color] : color);
   for (const s of shapes) {
-    g.fillStyle(s.color);
+    if (s.shape === 'line') {
+      g.lineStyle(s.width || 1, pick(s.color));
+      g.lineBetween(ox + s.x1, oy + s.y1, ox + s.x2, oy + s.y2);
+      continue;
+    }
+    if (s.color !== undefined) {
+      g.fillStyle(pick(s.color), s.alpha === undefined ? 1 : s.alpha);
+    }
+    if (s.outline !== undefined) {
+      g.lineStyle(s.width || 1, pick(s.outline));
+    }
     if (s.shape === 'rect') {
-      g.fillRect(cx + s.x, cy + s.y, s.w, s.h);
+      if (s.color !== undefined) g.fillRect(ox + s.x, oy + s.y, s.w, s.h);
+      if (s.outline !== undefined) g.strokeRect(ox + s.x, oy + s.y, s.w, s.h);
     } else if (s.shape === 'circle') {
-      g.fillCircle(cx + s.x, cy + s.y, s.r);
-      if (s.outline !== undefined) {
-        g.lineStyle(1, s.outline);
-        g.strokeCircle(cx + s.x, cy + s.y, s.r);
-      }
+      if (s.color !== undefined) g.fillCircle(ox + s.x, oy + s.y, s.r);
+      if (s.outline !== undefined) g.strokeCircle(ox + s.x, oy + s.y, s.r);
     }
   }
 }

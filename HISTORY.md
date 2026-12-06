@@ -384,3 +384,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - Food, wood and seeds now live in one `ITEMS` table (settings.js). The stockpile is `this.stock`, what a villager carries is `villager.carried`, and stacks, counters, hover text, carry markers, the Carrying column, dev tools and saving all loop over the table, so a new item is one entry. Seeds now show as a stack in the stockpile and as a small tan marker over a villager carrying one. Old saves are converted when loaded. The game plays as before.
 - To test: play normally (chop, harvest, build, eat); hover the stockpile (Food, Wood, Seeds); dev tools now have a row per item (use Seeds +10, then plant); save, load, and load an old save.
+
+**Step 39: Tile table** (done)
+
+- Every kind of tile (grass, tree, bush, walls, doors, beds, saplings, plans, "marked to take down") is now one entry in the `TILES` table in settings.js: hover name, save letter, walkable, its picture (a list of shapes), and for plans and take-downs the job, cost and refund. `drawMap`, `isWalkable`, the hover names, saving (letters), `BUILD_PLANS`, `TAKE_DOWN` and the plan/mark/unmark code all read from it, so a new tile or building is one entry. The game looks and plays the same, and saves are unchanged.
+- To test: play as before; check the map looks the same (trees, bushes, walls, doors, beds, saplings, blueprints, red X on marked ones); villagers walk through doors and beds, not walls; hover names; build, mark, unmark and take down; save and load.

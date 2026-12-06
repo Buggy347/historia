@@ -99,7 +99,7 @@ Other ideas:
 **Item rework: done (step 38).** All items (food, wood, seeds) are in one `ITEMS` table in `settings.js`. The stockpile is `this.stock`, a villager's load is `villager.carried`, and stacks, counters, hover text, dot markers, dev tools and saving all loop over `ITEMS`. A new item is one entry (name, unit, stack, side, icon, dot).
 
 **Other reworks for scalability (next, one at a time, tables in pure data so mods can add to them later):**
-- **Tile types table (`TILES`).** Each tile kind (wall, door, bed, sapling...) is now listed separately in many places: `isWalkable`, hover names, drawing in `drawMap`, save letters, take-down checks. One table with walkable, name, save letter and a draw function would make a new building one entry.
+- **Tile types table (`TILES`): done (step 39).** Name, save letter, walkable, picture, plan and take-down data per tile, all in `settings.js`.
 - **Build menu from `BUILD_PLANS`.** The Build panel buttons, the 1/2/3 keys, the "6 walls" label and `planAt` are written per choice. They should be made from the table, so a new building appears on its own.
 - **Actions table.** The Actions panel kinds (gather, clear, plant) are strings checked in several files (marking, outline colours, summary, hover). One `ACTIONS` table would hold what each can mark, its colour and its job.
 - **Work list for villagers.** `nextAction` is a long if/else chain (build, take down, gather, plant...). A list of "work finders" in priority order would make new work one entry, and later allow work priorities per villager, as in RimWorld.

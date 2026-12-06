@@ -57,11 +57,9 @@ Object.assign(ColonyScene.prototype, {
   // back to being a plain wall. (Anyone on their way to build it will notice
   // it's gone and give up; see continueBuild.)
   removeBlueprint(x, y) {
-    if (this.isTile(x, y, 'blueprint') || this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'bedBlueprint')) {
-      this.map[y][x] = 'grass';
-      this.drawMap();
-    } else if (this.isTile(x, y, 'wallDoorPlan')) {
-      this.map[y][x] = 'wall';
+    const tile = this.tileInfo(x, y);
+    if (tile && tile.cancelTo) {
+      this.map[y][x] = tile.cancelTo;
       this.drawMap();
     }
   },
@@ -70,14 +68,9 @@ Object.assign(ColonyScene.prototype, {
   // it is (a wall still blocks walking, a door can still be walked through)
   // until an idle villager takes it down: see findDeconstructWork.
   markWallForRemoval(x, y) {
-    if (this.isTile(x, y, 'wall')) {
-      this.map[y][x] = 'wallRemove';
-      this.drawMap();
-    } else if (this.isTile(x, y, 'door')) {
-      this.map[y][x] = 'doorRemove';
-      this.drawMap();
-    } else if (this.isTile(x, y, 'bed')) {
-      this.map[y][x] = 'bedRemove';
+    const tile = this.tileInfo(x, y);
+    if (tile && tile.removeAs) {
+      this.map[y][x] = tile.removeAs;
       this.drawMap();
     }
   },
@@ -166,14 +159,9 @@ Object.assign(ColonyScene.prototype, {
   // Changed your mind: a marked wall or door goes back to normal.
   // (Anyone on their way to take it down notices and does something else.)
   unmarkWall(x, y) {
-    if (this.isTile(x, y, 'wallRemove')) {
-      this.map[y][x] = 'wall';
-      this.drawMap();
-    } else if (this.isTile(x, y, 'doorRemove')) {
-      this.map[y][x] = 'door';
-      this.drawMap();
-    } else if (this.isTile(x, y, 'bedRemove')) {
-      this.map[y][x] = 'bed';
+    const tile = this.tileInfo(x, y);
+    if (tile && tile.restoreTo) {
+      this.map[y][x] = tile.restoreTo;
       this.drawMap();
     }
   },
@@ -222,8 +210,6 @@ Object.assign(ColonyScene.prototype, {
         // Turn tile position into pixel position.
         const px = x * TILE_SIZE;
         const py = y * TILE_SIZE;
-        const cx = px + TILE_SIZE / 2;   // center of the tile
-        const cy = py + TILE_SIZE / 2;
 
         // Ground under everything (grass or sand, depending on the place).
         // Two slightly different shades in a checkerboard so you can see
@@ -232,96 +218,15 @@ Object.assign(ColonyScene.prototype, {
         g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
         g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 
-        if (this.map[y][x] === 'tree') {
-          // Trees: a brown trunk with a dark green round top.
-          g.fillStyle(0x6b4226);           // brown
-          g.fillRect(cx - 3, cy, 6, 12);
-          g.fillStyle(this.place.leafColor);   // green, shade depends on the place
-          g.fillCircle(cx, cy - 2, 11);
-        } else if (this.map[y][x] === 'bush') {
-          // Berry bushes: a low, round green bush with red berries.
-          g.fillStyle(0x3d8b3d);           // bush green
-          g.fillCircle(cx, cy + 2, 9);
-          g.fillStyle(0xc0392b);           // berry red
-          g.fillCircle(cx - 4, cy, 2);
-          g.fillCircle(cx + 3, cy - 2, 2);
-          g.fillCircle(cx + 1, cy + 5, 2);
-        } else if (this.map[y][x] === 'emptyBush') {
-          // A harvested bush: the same bush, but no berries (yet).
-          g.fillStyle(0x3d8b3d);           // bush green
-          g.fillCircle(cx, cy + 2, 9);
-        } else if (this.map[y][x] === 'blueprint') {
-          // A wall blueprint: a see-through light blue square with an edge.
-          g.fillStyle(0x5dade2, 0.35);
-          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          g.lineStyle(1, 0x85c1e9);
-          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        } else if (this.map[y][x] === 'wall' || this.map[y][x] === 'wallRemove' ||
-                   this.map[y][x] === 'wallDoorPlan') {
-          // A wooden wall: brown planks, with dark lines between them.
-          g.fillStyle(0x8b5a2b);
-          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-          g.lineStyle(1, 0x5a3a1a);
-          for (let i = 1; i < 4; i++) {
-            g.lineBetween(px, py + i * 8, px + TILE_SIZE, py + i * 8);
-          }
-          g.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-          if (this.map[y][x] === 'wallDoorPlan') {
-            // A wall that will become a door: a light blue door shape on it.
-            g.fillStyle(0x5dade2, 0.45);
-            g.fillRect(px + 8, py + 4, TILE_SIZE - 16, TILE_SIZE - 4);
-            g.lineStyle(2, 0x85c1e9);
-            g.strokeRect(px + 8, py + 4, TILE_SIZE - 16, TILE_SIZE - 4);
-          }
-        } else if (this.map[y][x] === 'door' || this.map[y][x] === 'doorRemove') {
-          // A wooden door: a dark frame around light planks, and a knob.
-          g.fillStyle(0x5a3a1a);
-          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-          g.fillStyle(0xb07a45);
-          g.fillRect(px + 5, py + 3, TILE_SIZE - 10, TILE_SIZE - 3);
-          g.lineStyle(1, 0x7a5230);
-          g.lineBetween(px + 12, py + 3, px + 12, py + TILE_SIZE);
-          g.lineBetween(px + 20, py + 3, px + 20, py + TILE_SIZE);
-          g.fillStyle(0xf1c40f);
-          g.fillCircle(px + TILE_SIZE - 9, cy + 2, 1.8);
-        } else if (this.map[y][x] === 'doorBlueprint') {
-          // A door plan: a see-through light blue square with a door shape.
-          g.fillStyle(0x5dade2, 0.35);
-          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          g.lineStyle(1, 0x85c1e9);
-          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          g.strokeRect(px + 8, py + 6, TILE_SIZE - 16, TILE_SIZE - 8);
-        } else if (this.map[y][x] === 'sapling') {
-          // A young tree: a thin brown stem with two small green leaves.
-          g.fillStyle(0x6b4423);
-          g.fillRect(cx - 1, cy - 2, 2, 9);
-          g.fillStyle(0x27ae60);
-          g.fillCircle(cx - 3, cy - 3, 3);
-          g.fillCircle(cx + 3, cy - 4, 3);
-        } else if (this.map[y][x] === 'bed' || this.map[y][x] === 'bedRemove') {
-          // A bed: a wooden frame, a red blanket and a white pillow.
-          g.fillStyle(0x6b4423);
-          g.fillRect(px + 3, py + 2, TILE_SIZE - 6, TILE_SIZE - 4);
-          g.fillStyle(0xc0392b);
-          g.fillRect(px + 5, py + 13, TILE_SIZE - 10, TILE_SIZE - 17);
-          g.fillStyle(0xf5f5f5);
-          g.fillRect(px + 6, py + 4, TILE_SIZE - 12, 8);
-        } else if (this.map[y][x] === 'bedBlueprint') {
-          // A bed plan: a see-through light blue square with a bed shape.
-          g.fillStyle(0x5dade2, 0.35);
-          g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          g.lineStyle(1, 0x85c1e9);
-          g.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          g.strokeRect(px + 6, py + 4, TILE_SIZE - 12, 8);
-          g.strokeRect(px + 5, py + 13, TILE_SIZE - 10, TILE_SIZE - 17);
+        // The tile's picture on top (see TILES): its own, or another tile's
+        // ("like"), and then anything "overlay"ed, like the red X.
+        const tile = TILES[this.map[y][x]];
+        const art = tile.art || (tile.like && TILES[tile.like].art);
+        if (art) {
+          drawShapes(g, art, px, py, { leaf: this.place.leafColor });
         }
-        if (this.map[y][x] === 'wallRemove' || this.map[y][x] === 'doorRemove' || this.map[y][x] === 'bedRemove') {
-          // Marked to be taken down: a red X and a red edge on top.
-          g.lineStyle(3, 0xe74c3c);
-          g.lineBetween(px + 6, py + 6, px + TILE_SIZE - 6, py + TILE_SIZE - 6);
-          g.lineBetween(px + TILE_SIZE - 6, py + 6, px + 6, py + TILE_SIZE - 6);
-          g.lineStyle(2, 0xe74c3c);
-          g.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+        if (tile.overlay) {
+          drawShapes(g, tile.overlay, px, py);
         }
       }
     }
@@ -417,23 +322,12 @@ Object.assign(ColonyScene.prototype, {
     if (this.isInStockpile(tileX, tileY)) {
       return 'Stockpile (' + ITEM_ORDER.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') + ')';
     }
-    const names = {
-      grass: this.place.groundName,   // 'Grass', or 'Sand' in Egypt
-      tree: 'Tree',
-      bush: 'Berry bush',
-      emptyBush: this.isWinter() ? 'Berry bush (waiting for spring)' : 'Berry bush (regrowing)',
-      blueprint: 'Wall blueprint (needs ' + WALL_COST + ' wood)',
-      wall: 'Wooden wall',
-      wallRemove: 'Wooden wall (marked to take down)',
-      door: 'Wooden door',
-      doorRemove: 'Wooden door (marked to take down)',
-      doorBlueprint: 'Door plan (needs ' + DOOR_COST + ' wood)',
-      wallDoorPlan: 'Wall, to become a door (needs ' + (DOOR_COST - WALL_COST) + ' more wood)',
-      sapling: this.isWinter() ? 'Sapling (waiting for spring)' : 'Sapling (growing into a tree)',
-      bed: 'Wooden bed',
-      bedRemove: 'Wooden bed (marked to take down)',
-      bedBlueprint: 'Bed plan (needs ' + BED_COST + ' wood)',
-    };
+    // The tile's name from TILES: {ground} is Grass (or Sand in Egypt), {cost}
+    // the wood a plan needs.
+    const tile = this.tileInfo(tileX, tileY);
+    const name = (this.isWinter() && tile.winterName ? tile.winterName : tile.name)
+      .replace('{ground}', this.place.groundName)
+      .replace('{cost}', tile.plan ? tile.plan.cost : '');
     // Marked in gather mode? Say so.
     let marked = '';
     if (this.gatherMarks[tileX + ',' + tileY] === 'plant') {
@@ -449,17 +343,20 @@ Object.assign(ColonyScene.prototype, {
       marked = this.stock.wood >= plan.cost ? ' (enough wood in stock)'
                                             : ' (not enough wood: ' + this.stock.wood + ' in stock)';
     }
-    return names[this.map[tileY][tileX]] + marked;
+    return name + marked;
   },
 
-  // Can a villager stand on this tile? On open ground ('grass'), on wall and
-  // door plans on open ground (they're only plans until they're built), and
-  // through doors (also ones marked to be taken down).
+  // The TILES entry for the tile at (x, y), or undefined if it's off the map.
+  tileInfo(x, y) {
+    return this.map[y] ? TILES[this.map[y][x]] : undefined;
+  },
+
+  // Can a villager stand on this tile? That's the "walkable" of its TILES
+  // entry: open ground, plans (they're only plans until they're built),
+  // doors, beds, saplings. Off the map: no.
   isWalkable(x, y) {
-    return this.isTile(x, y, 'grass') || this.isTile(x, y, 'blueprint') ||
-      this.isTile(x, y, 'doorBlueprint') || this.isTile(x, y, 'door') || this.isTile(x, y, 'doorRemove') ||
-      this.isTile(x, y, 'bedBlueprint') || this.isTile(x, y, 'bed') || this.isTile(x, y, 'bedRemove') ||
-      this.isTile(x, y, 'sapling');
+    const tile = this.tileInfo(x, y);
+    return tile !== undefined && tile.walkable;
   },
 
   // Convert a tile coordinate to the pixel at the center of that tile.

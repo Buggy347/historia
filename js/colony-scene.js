@@ -682,8 +682,8 @@ class ColonyScene extends Phaser.Scene {
     const tileY = Math.floor(world.y / TILE_SIZE);
     if (pointer.rightButtonDown()) {
       if (isStart) {
-        this.dragUnmark = this.isTile(tileX, tileY, 'wallRemove') || this.isTile(tileX, tileY, 'doorRemove') ||
-          this.isTile(tileX, tileY, 'bedRemove');
+        const tile = this.tileInfo(tileX, tileY);
+        this.dragUnmark = tile !== undefined && tile.restoreTo !== undefined;   // a marked tile
         this.dragRefund = 0;   // wood the tiles marked in this drag will give back
       }
       if (this.dragUnmark) {

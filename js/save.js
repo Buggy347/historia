@@ -14,12 +14,18 @@ const SAVE_KEY = 'historia-save-1';   // the one save slot
 // 'r' in them, so they still load the same, and SAVE_VERSION stays 1.)
 // (Doors, step 32: 'd' door, 'o' door plan, 'v' wall that will become a door,
 // 'x' door marked to be taken down. Again, older saves just don't have them.)
-const TILE_LETTERS = { grass: 'g', tree: 't', bush: 'b', emptyBush: 'e', blueprint: 'p', wall: 'w', wallRemove: 'r',
-                       door: 'd', doorBlueprint: 'o', wallDoorPlan: 'v', doorRemove: 'x',
-                       bed: 'k', bedBlueprint: 'l', bedRemove: 'm', sapling: 's' };   // beds: older saves just don't have them
-const LETTER_TILES = { g: 'grass', t: 'tree', b: 'bush', e: 'emptyBush', p: 'blueprint', w: 'wall', r: 'wallRemove',
-                       d: 'door', o: 'doorBlueprint', v: 'wallDoorPlan', x: 'doorRemove',
-                       k: 'bed', l: 'bedBlueprint', m: 'bedRemove', s: 'sapling' };
+// The letters come from the "letter" of each entry in TILES (settings.js), so
+// a new tile only needs its entry there. (Older saves just don't have the
+// newer tiles in them.)
+const TILE_LETTERS = {};
+const LETTER_TILES = {};
+for (const [kind, tile] of Object.entries(TILES)) {
+  if (LETTER_TILES[tile.letter] !== undefined) {
+    console.error('Two tiles share the save letter ' + tile.letter + ': ' + LETTER_TILES[tile.letter] + ' and ' + kind);
+  }
+  TILE_LETTERS[kind] = tile.letter;
+  LETTER_TILES[tile.letter] = kind;
+}
 
 // STORAGE: the only three functions that know WHERE a save is kept. Right
 // now that's the browser's "local storage" (a small notebook the browser
