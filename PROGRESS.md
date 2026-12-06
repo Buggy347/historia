@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 3 December 2026, after step 23 (save and load) and the code cleanup that split main.js into files.*
+*Last updated: 5 December 2026, after step 44 (small fixes: berries/tree seeds, chop and harvest split, scalable window, stockpile Draw/Remove).*
 
 ## What this project is
 
@@ -8,15 +8,16 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 23 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 44 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 11 files (about 2,900 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 13 files (about 4,900 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
-  - `DESIGN.md`: the design document, with every step described and how to test it.
-  - `CLAUDE.md`: tells Claude to read DESIGN.md every session.
+  - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
+  - `HISTORY.md`: every step in detail, each with a "To test" line.
+  - `CLAUDE.md`: tells Claude to read DESIGN.md every session, and the rules for saving usage (below).
 
 ## How the user wants to work (important)
 
@@ -26,14 +27,15 @@ These rules come from DESIGN.md and the user's feedback:
 - **Explain each step in plain language.** The user is a beginner.
 - **Always say how to run and test** the new feature.
 - **Stop after each feature** so the user can try it. They reply "it works, commit and push" when happy.
-- **Update DESIGN.md** whenever a feature is finished: add a "Step N" entry to "What's built so far", with a "To test:" line, and adjust "What I want to build next".
+- **When a feature is finished:** add a short "Step N" entry at the end of **HISTORY.md** (with a "To test" line). Update DESIGN.md's summary and plans only if they change. Update this file only when asked.
+- **Saving usage:** keep replies short; test only with `node --check` (no headless browser runs or screenshots unless something didn't work or the user asks); small clear requests are built straight away.
 - **Commit and push only when asked.** End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
 - **Check the existing systems before building a new one.** Reuse `hurt()`, `showEvent()`, `JOBS`, the registry with `listen()`, and so on, and put new code in the file that owns that area.
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–33)
+## What's built (steps 1–44)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -134,14 +136,35 @@ These rules come from DESIGN.md and the user's feedback:
     - **Pathfinding:** `shortestPath` now uses `findPathToAny`, one BFS to the nearest of many goals, and `findPath` is that with one goal.
     - **Saving:** `stockpile: [{x, y}]`.
 
+34. **Actions menu:** the Gather button became **Actions** (G), with Clear bushes (dig a bush up for good).
+35. **Beds:** a third Build choice (10 wood). Walkable; nobody sleeps yet.
+36. **Build helpers:** keys 1/2/3 pick the building in build mode; hover a plan to see if there's wood; take-down drags show "+N wood".
+37. **Tree seeds and planting:** chopping sometimes drops a seed; Actions > Plant tree marks ground, a villager plants a seed, a sapling grows into a tree (not in winter). `PLANTS` table, so crops can come later.
+38. **Item rework:** every item is one entry in `ITEMS` (settings.js). Stock is `this.stock`, a villager's load is `villager.carried`; stacks, hover text, carry dots, dev tools and saving loop over `ITEMS`.
+39. **Tile table:** every tile kind is one `TILES` entry (name, save letter, walkable, picture, plan, take-down).
+40. **Build menu from the table:** a `TILES` entry with `build` appears in the Build panel and the number keys by itself.
+41. **Actions table:** `ACTIONS` in settings.js says what each Actions choice marks, the job, colour, hover text and summary.
+42. **Work list:** `WORK` in settings.js lists what idle villagers look for, in order; `nextAction` calls `findWork`, which tries each entry.
+43. **Small fixes:**
+    - The bottom panels have no control hints any more; the top-left item counters are gone (place, date and harvest sit top-left).
+    - The window scales to fill the browser (`Phaser.Scale.FIT`, the game stays 800×576 inside).
+    - Esc > Controls is a table made from the `CONTROLS` list in `pause-menu.js`.
+    - Items renamed: `food` → `berries` ("Berries"), `seeds` → `treeSeeds` ("Tree seeds"). Old saves are converted on load (`renamedItems` in villagers.js, and in `create()` for the stock). The villager hunger stat is still `villager.food`.
+    - Actions: Gather split into **Chop trees** (`chop`) and **Harvest berries** (`harvest`). Old `'gather'` marks load as chop on trees, harvest on bushes.
+44. **Fixes:** the game was off-centre (the page and Phaser both centred it; now only Phaser does). The Stockpile panel has **Draw stockpile** / **Remove stockpile** buttons (`colony.zoneChoice`, registry `zoneChoice`): they set what a left-drag does; a right-drag always removes.
+
 Events (plague, raid, era-specific events) are **on hold**. The user wants more basic colony features first.
 
 ## Ideas for next (the user hasn't picked yet)
 
+- **The combat system** is planned in DESIGN.md ("Next feature"), in six small steps: hostile fighters, fighting rules, drafting, walls and doors that matter, the raid event, then war/battle/invasion. Not started.
+- More kinds of berries (the item rename prepared for this), and per-villager work priorities on top of `WORK`.
 - Goals or milestones are **on hold**: the user wants more basic features first.
-- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.- Huts and rooms (doors are done).
+- The slim villager list on the right (the last UI cleanup step). It needs a rethink, because the Follow and Stop buttons there are in use.
+- Huts and rooms (doors and beds are done).
 - Farming, sleep and day/night, more villagers. Later: a real save file for the .exe, and more save slots.
 - Later: more historical events (plague, raid, the Black Death in medieval England). A plague can reuse `hurt(villager, amount, 'the plague')`.
+
 ## How the code is organized (`js/` folder)
 
 - **No build tools:** `index.html` loads 13 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
@@ -163,6 +186,7 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
 - **ColonyScene spans several files:** `map.js`, `villagers.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, harvest odds and texts) and `ERAS` (`startYear`, negative for BC).
@@ -171,8 +195,8 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - **Three scenes:**
   - `StartScene` ('Start'): place and era buttons. Start writes `place` and `era` to the registry and starts 'Colony'.
   - `ColonyScene` ('Colony'): the world. It launches 'UI'.
-  - `UIScene` ('UI'): the HUD, with a fixed camera. It holds the counters, place/era, date, harvest, controls hint, villager panel, speed buttons, hover info, event banner, dev panel and build mode sign.
-- **The registry** is shared data between scenes. Keys: `wood`, `storedFood`, `speed`, `date`, `harvest`, `buildMode`, `place`, `era`. The UI listens to `changedata-<key>`. The colony also listens to `wood` and `storedFood` to redraw the stockpile stacks.
+  - `UIScene` ('UI'): the HUD, with a fixed camera. It holds place/era, date and harvest (top-left), the villager panel, speed buttons, hover info, event banner, pause menu, bottom bar and dev panel.
+- **The registry** is shared data between scenes. Keys include `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `buildMode`, `gatherMode`, `zoneMode`, `buildChoice`, `actionChoice`, `zoneChoice`, `gatherSummary`, `stockpileSize`, `place`, `era`. Scenes use `listen(key, fn)`. The colony listens to the stock keys to redraw the stockpile stacks.
 - **The map:**
   - `map[y][x]` holds one of `'grass'` (open walkable ground, even when drawn as sand), `'tree'`, `'bush'`, `'emptyBush'`, `'blueprint'` (walkable) or `'wall'`.
   - It's drawn with an off-screen Graphics object copied into a RenderTexture (`drawMap()`), and redrawn only when tiles change.
@@ -214,6 +238,8 @@ Events (plague, raid, era-specific events) are **on hold**. The user wants more 
 - **Events:** `showEvent(title, text, final)` pauses the game and shows the UI banner. The banner hides when the speed goes above 0 again. When `final` is true, it has no OK button.
 
 ## Testing approach that worked
+
+*Now: only `node --check` by default (see CLAUDE.md). The rest below is for when the user reports a bug or asks for it.*
 
 - **Syntax:** run `node --check` on each file in `js/`.
 - **Logic tests in Node:** the files listed in `index.html` are joined in order into one bundle, which is loaded with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`). Then functions like `findPath`, `finishJob`, `nextDay`, `stockpileStacks` and `findBuildWork` are tested on hand-made maps.
