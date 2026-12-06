@@ -111,14 +111,4 @@ Object.assign(ColonyScene.prototype, {
       this.showEvent(event.title, event.text);
     }
   },
-
-  // Dev tools: make everyone well again (no immunity).
-  cureAll() {
-    for (const v of this.villagers) {
-      if (this.isSick(v)) {
-        v.sickness = null;
-        this.interrupt(v);
-      }
-    }
-  },
 });

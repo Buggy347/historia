@@ -495,3 +495,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The first one-off timeline event: `EVENTS.blackDeath` (France, Summer day 1 of 1348, `once`). It runs `startOutbreak(key)` (sickness.js), a reusable disease event: the entry names the disease (`plague`), how many fall sick first (`firstSick`), and the banner's title and text. Remembered in `eventsDone`, so it never comes back. Dev tools > Sickness > Black Death starts it right away.
 - To test: dev tools > Sickness > Black Death: the banner shows and one villager falls sick (and can spread it). Or play to Summer 1348 (10× and Next season help).
+
+**Bigger dev tools with tabs and date jumps** (done)
+
+- The dev panel (`) is bigger and has tabs: **Time** (+1 day, next season, +1/+10 years, speed, and a "Go to a date" picker), **Events** (one row per `EVENTS` entry: Run now, and Go to its date for timeline events; Reset once-only events; the harvest), **Village** (hunger, health, plague, cure, newcomer, stockpile +/-10, +100, empty) and **World** (bushes, saplings, raid, raiders). A status line shows the date, speed, villagers and fighters. Date jumps are quiet: no events on the skipped days, only on the day you land on. All dev-only code is now in `js/dev-tools.js`.
+- To test: press `, Time > +1 year (new year, no banners); Events > blackDeath > Go to Summer 1348 (the Black Death banner shows, then a ✓); Reset once-only events, then Go to it again.

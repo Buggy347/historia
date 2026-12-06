@@ -642,16 +642,6 @@ Object.assign(ColonyScene.prototype, {
     this.checkRaidOver();
   },
 
-  // Remove every fighter at once, without notes (dev tools).
-  removeAllFighters() {
-    for (const fighter of this.fighters) {
-      fighter.dead = true;
-      this.removeFighterShapes(fighter);
-    }
-    this.fighters = [];
-    this.raid = null;
-  },
-
   // Stop a fighter's timer and movement, and take them off the map.
   removeFighterShapes(fighter) {
     if (fighter.fightTimer) {
