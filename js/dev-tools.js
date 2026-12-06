@@ -154,6 +154,28 @@ Object.assign(ColonyScene.prototype, {
     this.drawMap();
   },
 
+  // ----- DEV TOOLS: RESEARCH -----
+
+  // Points for the current project (all it still needs, with "finish").
+  // Returns a note for the player, or nothing.
+  devAddResearch(points, finish) {
+    const key = this.researchCurrent;
+    if (!key) {
+      return 'Pick something to research first (T)';
+    }
+    this.addResearch(finish ? TECHS[key].cost - this.researchDone(key) : points);
+    return null;
+  },
+
+  // Set what the village knows (a list of keys of TECHS), with no project
+  // and no progress.
+  devSetKnown(keys) {
+    this.known = keys;
+    this.researchCurrent = null;
+    this.researchProgress = {};
+    this.researchChanged();
+  },
+
   // ----- DEV TOOLS: RAIDS AND FIGHTERS -----
 
   // A raid right now (the real event: banner, raiders after the stockpile).
@@ -205,7 +227,7 @@ Object.assign(UIScene.prototype, {
   // A label or text can be a function: then it's updated while the panel is open.
   makeDevPanel() {
     const x = 8;
-    const y = 88;                 // just under the date and harvest
+    const y = 88;                 // just under the date and harvest (it covers the research line)
     const width = 380;
     const height = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - y - 6;
     this.devWidth = width;
@@ -402,6 +424,25 @@ Object.assign(UIScene.prototype, {
           ['Remove all', () => colony.devRemoveAllFighters()],
         ] },
         { note: 'Spawned raiders come without a banner. Hurt all three times kills them.' },
+      ],
+
+      Research: [
+        { label: 'Project', text: () => {
+          const key = colony.researchCurrent;
+          return key ? TECHS[key].name + '  ' + Math.floor(colony.researchDone(key)) + ' / ' + TECHS[key].cost : 'none';
+        } },
+        { label: 'Known', text: () => colony.known.length + ' of ' + Object.keys(TECHS).length + ' techs' },
+        { label: 'Points', buttons: [
+          ['+10', withNote(() => colony.devAddResearch(10))],
+          ['Finish project', withNote(() => colony.devAddResearch(0, true))],
+        ] },
+        { label: 'Knowledge', buttons: [
+          ['Learn all', () => colony.devSetKnown(Object.keys(TECHS).filter((key) => colony.techShown(key)))],
+          ['Forget all', () => colony.devSetKnown([])],
+          ['Starting', () => colony.devSetKnown(colony.startingKnowledge())],
+        ] },
+        { note: 'Pick a project in the research tree (T) first. Starting = what a village founded in this era knows. ' +
+          'Learn all, Forget all and Starting also drop the project and all progress.' },
       ],
     };
   },

@@ -17,6 +17,7 @@ const CONTROLS = [
   ['Z', 'Stockpile areas'],
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],
+  ['T', 'Research tree'],
   ['Esc', 'This menu'],
   ['`', 'Dev tools'],
 ];

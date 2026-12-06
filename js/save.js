@@ -126,6 +126,11 @@ Object.assign(ColonyScene.prototype, {
       })),
       // A raid going on: { killed, escaped, stolen }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
+      // Research (see research.js): techs known, the project, points per tech.
+      // Older saves: none (they get the founding year's knowledge).
+      known: [...this.known],
+      researchCurrent: this.researchCurrent,
+      researchProgress: { ...this.researchProgress },
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {

@@ -596,27 +596,35 @@ Object.assign(ColonyScene.prototype, {
   // "taken" if another villager already has that job, so two villagers never
   // go for the same wall. (A player order replaces the job, which frees it.)
   findDeconstructWork(villager) {
-    const free = [];
+    const targets = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
-        // (Walls and doors both: see TAKE_DOWN.)
+        // (Walls, doors, beds...: see TAKE_DOWN.)
         const takeDown = TAKE_DOWN[this.map[y][x]];
-        const taken = this.villagers.some((v) => v.job && v.job.x === x && v.job.y === y);
-        if (takeDown && !taken) {
-          free.push({ x: x, y: y, job: takeDown.job });
+        if (takeDown) {
+          targets.push({ type: takeDown.job, x: x, y: y });
         }
       }
     }
-    // Closest first (as the crow flies). Take the first one we can reach.
-    const distance = (w) => Math.abs(w.x - villager.tileX) + Math.abs(w.y - villager.tileY);
+    return this.takeClosestJob(villager, targets);
+  },
+
+  // Of a list of jobs on tiles, like [{ type: 'chop', x: 5, y: 3 }], take the
+  // closest one (as the crow flies) that no other villager has a job on and
+  // that we can walk next to. Returns true if this villager took one on: they
+  // walk there, then start the job (see JOBS).
+  takeClosestJob(villager, targets) {
+    const free = targets.filter((t) =>
+      !this.villagers.some((v) => v.job && v.job.x === t.x && v.job.y === t.y));
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
     free.sort((a, b) => distance(a) - distance(b));
-    for (const wall of free) {
-      const path = this.shortestPath(villager, this.sidesOf(wall.x, wall.y));
+    for (const target of free) {
+      const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
       if (path !== null) {
         villager.path = path;
-        villager.job = { type: wall.job, x: wall.x, y: wall.y };
-        villager.task = JOBS[wall.job].going;
-        villager.marker.setPosition(this.tileCenter(wall.x), this.tileCenter(wall.y));
+        villager.job = { type: target.type, x: target.x, y: target.y };
+        villager.task = JOBS[target.type].going;
+        villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
         villager.marker.setVisible(true);
         this.nextAction(villager);   // walks there, then starts the job
         return true;
@@ -640,32 +648,16 @@ Object.assign(ColonyScene.prototype, {
   // the other work, a mark is "taken" if a villager already has a job on that
   // tile.
   findGatherWork(villager) {
-    const free = [];
+    const targets = [];
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
       const entry = this.markedEntry(x, y);
       const type = entry && entry.job && !this.jobSupply(entry.job) ? entry.job : null;
-      const taken = this.villagers.some((v) => v.job && v.job.x === x && v.job.y === y);
-      if (type && !taken) {
-        free.push({ type: type, x: x, y: y });
+      if (type) {
+        targets.push({ type: type, x: x, y: y });
       }
     }
-    // Closest first (as the crow flies). Take the first one we can reach.
-    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
-    free.sort((a, b) => distance(a) - distance(b));
-    for (const target of free) {
-      const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
-      if (path !== null) {
-        villager.path = path;
-        villager.job = { type: target.type, x: target.x, y: target.y };
-        villager.task = JOBS[target.type].going;
-        villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
-        villager.marker.setVisible(true);
-        this.nextAction(villager);   // walks there, then starts the job
-        return true;
-      }
-    }
-    return false;
+    return this.takeClosestJob(villager, targets);
   },
 
   // Stop building or planting (the plan or mark stays, so someone else can
@@ -982,6 +974,12 @@ Object.assign(ColonyScene.prototype, {
         patient.bandaged = true;
         this.heal(patient, WOUND.tendHeal);
         this.floatText(patient, 'bandaged', '#7bed9f');
+      }
+    } else if (JOBS[job.type].research) {
+      // A research session at the table: points for the village's project
+      // (see research.js). The map doesn't change, so no redraw.
+      if (this.isJobTile(job)) {
+        this.addResearch(RESEARCH.pointsPerSession);
       }
     } else if (this.isJobTile(job)) {
       if (job.type === 'uproot') {

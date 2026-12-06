@@ -49,6 +49,10 @@ class UIScene extends Phaser.Scene {
     showHarvest(this.registry.get('harvest'));
     this.listen('harvest', (parent, value) => showHarvest(value));
 
+    // What the village is researching, below the harvest (see research.js).
+    const researchText = this.add.text(8, 86, this.registry.get('research'), { ...style, fontSize: '14px' });
+    this.listen('research', (parent, value) => researchText.setText(value));
+
     // (The list of controls is in the pause menu: Esc, then Controls.)
 
     // Rectangles on screen that belong to the UI (the panel, the speed

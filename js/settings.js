@@ -96,6 +96,14 @@ const DOOR_HEALTH = 80;
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
 const BED_REFUND = 5;           // wood you get back when a bed is taken down
+// Research tables: one tile each. An idle villager researches next to one
+// (see research.js and TECHS). More tables, more researchers at once.
+const RESEARCH_TABLE_COST = 15;    // wood one research table needs
+const RESEARCH_TABLE_REFUND = 7;   // wood you get back when it's taken down
+const RESEARCH = {
+  sessionTime: 5000,     // ms one research session lasts (at normal speed)
+  pointsPerSession: 1,   // research points one session adds to the project
+};
 
 // Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
 // tree), it becomes a sapling that grows into a tree. Growing stops in winter.
@@ -171,6 +179,10 @@ const JOBS = {
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildResearchTable: { tile: 'researchTablePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructResearchTable: { tile: 'researchTableRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  // One research session at a table (research: true): adds points to the project.
+  research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
 };
 
 // ----- TILES -----
@@ -192,7 +204,8 @@ const JOBS = {
 //              label, the plan tile that is placed on open ground, and
 //              onTile: other tiles it can be planned on, and the plan that
 //              goes there (a door can go on a wall). Keys 1, 2, 3... pick them
-//              in the order they are in this table.
+//              in the order they are in this table. tech: the tech (a key of
+//              TECHS) the village must know to build it; left out = always.
 //   removeAs:  the tile it becomes when you mark it to be taken down
 //   restoreTo: what a marked tile turns back into if you unmark it
 //   health:    (walls, doors) how much damage enemies must do to break it, and
@@ -290,7 +303,7 @@ const TILES = {
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true,
-    build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' } },
+    build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' }, tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
       { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xb07a45 },
@@ -318,7 +331,7 @@ const TILES = {
   },
   bed: {
     name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove',
-    build: { label: 'Bed', plan: 'bedBlueprint' },
+    build: { label: 'Bed', plan: 'bedBlueprint', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6b4423 },
       { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc0392b },
@@ -329,6 +342,37 @@ const TILES = {
     name: 'Wooden bed (marked to take down)', letter: 'm', walkable: true,
     like: 'bed', overlay: REMOVE_MARK, restoreTo: 'bed',
     takeDown: { job: 'deconstructBed', refund: BED_REFUND },
+  },
+
+  // Research tables: a wooden desk with an open book and a candle. Villagers
+  // stand next to it to research (it can't be walked over).
+  researchTablePlan: {
+    name: 'Research table plan (needs {cost} wood)', letter: 'u', walkable: true, cancelTo: 'grass',
+    art: [
+      PLAN_BOX,
+      { shape: 'rect', x: 4, y: 7, w: TS - 8, h: 18, outline: 0x85c1e9 },
+    ],
+    plan: { job: 'buildResearchTable', cost: RESEARCH_TABLE_COST, becomes: 'researchTable' },
+  },
+  researchTable: {
+    name: 'Research table', letter: 'q', walkable: false, removeAs: 'researchTableRemove',
+    build: { label: 'Research table', plan: 'researchTablePlan' },
+    art: [
+      { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4a2f15 },          // legs
+      { shape: 'rect', x: TS - 8, y: 24, w: 3, h: 5, color: 0x4a2f15 },
+      { shape: 'rect', x: 3, y: 7, w: TS - 6, h: 18, color: 0x8b5a2b, outline: 0x5a3a1a },   // the top
+      { shape: 'rect', x: 7, y: 10, w: 8, h: 11, color: 0xf5eedc, outline: 0x7a6a50 },       // the open book
+      { shape: 'rect', x: 15, y: 10, w: 8, h: 11, color: 0xf5eedc, outline: 0x7a6a50 },
+      { shape: 'line', x1: 9, y1: 13, x2: 13, y2: 13, color: 0x999999 },                     // lines of writing
+      { shape: 'line', x1: 9, y1: 16, x2: 13, y2: 16, color: 0x999999 },
+      { shape: 'line', x1: 17, y1: 13, x2: 21, y2: 13, color: 0x999999 },
+      { shape: 'circle', x: 26, y: 12, r: 2, color: 0xf1c40f },                              // the candle
+    ],
+  },
+  researchTableRemove: {
+    name: 'Research table (marked to take down)', letter: 'n', walkable: false,
+    like: 'researchTable', overlay: REMOVE_MARK, restoreTo: 'researchTable',
+    takeDown: { job: 'deconstructResearchTable', refund: RESEARCH_TABLE_REFUND },
   },
 };
 
@@ -357,6 +401,8 @@ for (const [kind, tile] of Object.entries(TILES)) {
 //   label:     the button's name. showStock: an item whose stock the button
 //              shows, like "Plant tree (3 seeds)"
 //   color:     the color of the box and of the outline on marked tiles
+//   tech:      the tech (a key of TECHS) the village must know to use it;
+//              left out = always
 //   tiles:     which tiles it can mark, and for each one:
 //                job:  the villager job (in JOBS) done there. No job: the mark
 //                      just waits (a picked bush waits for its berries).
@@ -392,7 +438,7 @@ const ACTIONS = {
     summary: [{ one: 'to clear', many: 'to clear' }],
   },
   plant: {
-    label: 'Plant tree', showStock: 'treeSeeds', color: 0x2ecc71,
+    label: 'Plant tree', showStock: 'treeSeeds', color: 0x2ecc71, tech: 'forestry',
     tiles: {
       grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
     },
@@ -413,6 +459,7 @@ const WORK = [
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
+  { name: 'Research',  find: 'findResearchWork' },      // a project is picked and a research table is free
 ];
 
 // The color of a food bar: green when fed, yellow when hungry (below
@@ -612,6 +659,62 @@ const VILLAGER_INFO = [
   { title: 'Health',   lines: 'infoHealth' },
   { title: 'Carrying', lines: 'infoCarrying' },
 ];
+
+// ----- RESEARCH -----
+// (How fast research goes is RESEARCH, near the top.)
+// The tech tree: everything the village can know, in one table (see
+// research.js and the research window, T). Adding a tech is adding an entry
+// here. Plain data only, so it can come from a mod file.
+//   name, text: shown in the tree
+//   cost:       research points it takes
+//   col, row:   where its box sits in the tree (row 0 at the top)
+//   needs:      techs that must be known first (lines join them in the tree)
+//   fromYear:   it can't be researched before this year
+//   places:     only in these places (keys of PLACES); left out = everywhere.
+//               Techs of other places don't show at all.
+//   knownFrom:  a village founded in or after this year already knows it
+//   later:      what it will do once that part of the game exists
+// What a tech unlocks is written on the thing itself: "tech" on a building's
+// "build" in TILES, or on an entry of ACTIONS.
+const TECHS = {
+  carpentry: {
+    name: 'Carpentry', col: 0, row: 0, cost: 20, knownFrom: -3000,
+    text: 'Sawing and joining planks into things that open, shut and hold weight.',
+  },
+  smithing: {
+    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: -1000,
+    text: 'Working iron at the forge.', later: 'iron tools',
+  },
+  writing: {
+    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: -3000,
+    text: 'Keeping words and numbers on parchment.', later: 'scrolls that keep knowledge safe',
+  },
+  forestry: {
+    name: 'Woodland care', col: 3, row: 0, cost: 15, knownFrom: -3000,
+    text: 'Gathering seeds and planting new trees where old ones were felled.',
+  },
+  masonry: {
+    name: 'Masonry', col: 0, row: 1, cost: 30, needs: ['carpentry'],
+    text: 'Cutting stone and laying it with mortar.', later: 'stone walls',
+  },
+  plateArmour: {
+    name: 'Plate armour', col: 1, row: 1, cost: 30, needs: ['smithing'], fromYear: 1330,
+    text: 'Plates of iron shaped to the body, over mail.', later: 'armour for fighters',
+  },
+  printing: {
+    name: 'Printing press', col: 2, row: 1, cost: 60, needs: ['writing'], fromYear: 1450,
+    text: 'Movable type: many copies of a book, quickly and cheaply.', later: 'books',
+  },
+  quarantine: {
+    name: 'Quarantine', col: 3, row: 1, cost: 30, needs: ['writing'], fromYear: 1377,
+    text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
+    later: 'sickness that spreads less',
+  },
+  handCannon: {
+    name: 'Hand cannon', col: 1, row: 2, cost: 40, needs: ['plateArmour'], fromYear: 1380,
+    text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
+  },
+};
 
 // ----- EVENTS -----
 // Everything that can happen to the village on a given day, in one table

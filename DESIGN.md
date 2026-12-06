@@ -35,6 +35,7 @@ The full list of steps (1–34), with details and how to test each one, is in **
 - **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 6 villagers.
 - **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Idle villagers do all of this on their own.
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs for time and date jumps, events, village, world).
+- **Research:** a tech tree like a focus tree (T): `TECHS` in `settings.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge belongs to the whole village for now.
 - **Saving:** one save slot in the browser; every feature is saved.
 - **Offline:** Phaser is included in `libs/`, so no internet is needed.
 
@@ -57,6 +58,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
 | `combat.js` | Fighters on other sides (raiders...): making them, spawning a group at the edge, the shared fight routine (`fightStep`, `attack`), their death (`killFighter`) |
 | `sickness.js` | Diseases (`DISEASES` in `settings.js`): catching (`makeSick`), being sick, spreading to villagers close by, recovering and immunity |
+| `research.js` | Research (`TECHS` in `settings.js`): what the village knows (`knows`), locks, the research project and its progress |
 | `orders.js` | The player's orders (right-click) and the order queue (Shift + right-click) |
 | `calendar.js` | Days, seasons and winter, the events (`checkEvents` runs the `EVENTS` table each day: harvest, newcomers, raids), and event banners (`showEvent`) |
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
@@ -65,11 +67,12 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build, Gather and Stockpile |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `villager-info.js` | The villager info window (I): its sections come from `VILLAGER_INFO` in `settings.js` |
+| `research-window.js` | The research tree window (T, a bottom-bar panel) |
 | `main.js` | Starts the game. It must stay last |
 
-The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js` and `villager-info.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
+The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js`, `villager-info.js` and `research-window.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
-The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `villagers.js`, `combat.js`, `sickness.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
 
@@ -86,6 +89,12 @@ Plan, in small steps (one at a time, test after each):
 Rules for the combat code: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (target stored as an `id`); raise `SAVE_VERSION` when the save format changes.
 
 **Drag-select: done (step 49).** Drag a box to select several villagers at once (to draft and order them as a group).
+
+**Research: done (three steps).** The tech tree (T), research tables, and unlocks. To do later:
+- **Knowledge in heads and books:** right now the whole village knows a tech for good. Later: villagers know things, teach them (a job), and lose them when everyone who knows dies; scrolls and books keep knowledge as items. Everything asks `knows()` in `research.js`, so that is the one place to change.
+- **Scrolling the tree:** the tree window is a fixed size (3 rows fit). A bigger tree, over several eras, needs scrolling or panning. (A shortcut that doesn't scale yet.)
+- Techs past their `knownFrom` year (common knowledge in the world) could cost less, like "behind the times" in HOI4.
+- A queue of research projects; villager skill making research faster; real effects for the "coming later" techs (masonry, armour, quarantine, printing).
 
 Other ideas:
 

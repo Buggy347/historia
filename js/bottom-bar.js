@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['research', 'Research']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -39,6 +39,7 @@ Object.assign(UIScene.prototype, {
       build: this.makeBuildPanel(barY),
       gather: this.makeGatherPanel(barY),
       zone: this.makeZonePanel(barY),
+      research: this.makeResearchPanel(barY),   // the research tree (see research-window.js)
     };
 
     // Build mode decides whether the Build panel is open, so the B key, Esc
@@ -114,6 +115,7 @@ Object.assign(UIScene.prototype, {
         .setColor(open ? '#000000' : '#ffffff');
     }
     this.updateVillagersPanel();   // fill the table straight away (if it's open)
+    this.refreshResearchPanel();   // and the research tree
   },
 
   // A panel's frame: a dark box above the bar, with a title. Returns the
@@ -284,11 +286,16 @@ Object.assign(UIScene.prototype, {
     return { buttons: buttons, rows: row };
   },
 
-  // Color the picked button yellow, the others grey.
-  highlightChoice(buttons, picked) {
+  // Color the picked button yellow, the others grey. "isLocked" (optional)
+  // says which ones need research first: those are dark, with dim text.
+  highlightChoice(buttons, picked, isLocked) {
     for (const [name, button] of Object.entries(buttons)) {
-      button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
-        .setColor(name === picked ? '#000000' : '#ffffff');
+      if (isLocked && isLocked(name)) {
+        button.setBackgroundColor('#262626').setColor('#6f6f6f');
+      } else {
+        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
+          .setColor(name === picked ? '#000000' : '#ffffff');
+      }
     }
   },
 
@@ -311,9 +318,12 @@ Object.assign(UIScene.prototype, {
         return { name: name, text: build.label + '  (' + TILES[build.plan].plan.cost + ' wood)' };
       }),
       (name) => this.colony.setBuildChoice(name));
-    const showChoice = () => this.highlightChoice(choices, this.registry.get('buildChoice'));
+    // (Buildings that need research first are greyed out, see "tech" in TILES.)
+    const showChoice = () => this.highlightChoice(choices, this.registry.get('buildChoice'),
+      (name) => !this.colony.isUnlocked(TILES[name].build.tech));
     showChoice();
     this.listen('buildChoice', showChoice);
+    this.listen('known', showChoice);
     panel.container.add([woodText, ...Object.values(choices)]);
     return panel;
   },
@@ -365,9 +375,12 @@ Object.assign(UIScene.prototype, {
         this.listen(stockKey(action.showStock), () => choices[name].setText(actionText(action)));
       }
     }
-    const showChoice = () => this.highlightChoice(choices, this.registry.get('actionChoice'));
+    // (Actions that need research first are greyed out, see "tech" in ACTIONS.)
+    const showChoice = () => this.highlightChoice(choices, this.registry.get('actionChoice'),
+      (name) => !this.colony.isUnlocked(ACTIONS[name].tech));
     showChoice();
     this.listen('actionChoice', showChoice);
+    this.listen('known', showChoice);
     panel.container.add([countText, ...Object.values(choices)]);
     return panel;
   },

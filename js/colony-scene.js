@@ -161,6 +161,9 @@ class ColonyScene extends Phaser.Scene {
     this.harvest = save ? save.harvest : 'normal';
     this.registry.set('harvest', this.harvest);
 
+    // What the village knows, and what it's researching (see research.js).
+    this.makeResearch(save);
+
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.
     this.lastSpeed = 1;
@@ -336,6 +339,14 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
+    // T opens (or closes) the research tree.
+    this.input.keyboard.addKey('T').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (!ui.menuOpen) {
+        ui.togglePanel('research');
+      }
+    });
+
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
         this.setBuildMode(!this.buildMode);
@@ -369,8 +380,8 @@ class ColonyScene extends Phaser.Scene {
       }
     });
 
-    // Esc: leave build, gather or stockpile mode if one is on; otherwise
-    // open or close the pause menu.
+    // Esc: leave build, gather or stockpile mode if one is on, or close an
+    // open panel; otherwise open or close the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
       if (ui.infoVillager) {
@@ -383,6 +394,8 @@ class ColonyScene extends Phaser.Scene {
         this.setZoneMode(false);
       } else if (ui.menuOpen) {
         ui.closeMenu();
+      } else if (ui.openPanel) {
+        ui.setOpenPanel(null);   // a bottom-bar panel (Villagers, Research)
       } else {
         ui.openMenu();
       }
@@ -583,7 +596,13 @@ class ColonyScene extends Phaser.Scene {
   }
 
   // Pick what build mode places: a key of BUILDABLE, like 'wall' or 'door'.
+  // Not if it needs a tech the village doesn't know (see research.js).
   setBuildChoice(choice) {
+    const tech = TILES[choice].build.tech;
+    if (!this.isUnlocked(tech)) {
+      this.scene.get('UI').showNote(this.lockedNote(tech));
+      return;
+    }
     this.buildChoice = choice;
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   }
@@ -594,8 +613,14 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('zoneChoice', choice);   // the Stockpile panel highlights it
   }
 
-  // Pick what the Actions panel marks: a key of ACTIONS.
+  // Pick what the Actions panel marks: a key of ACTIONS (not one that needs
+  // a tech the village doesn't know).
   setActionChoice(choice) {
+    const tech = ACTIONS[choice].tech;
+    if (!this.isUnlocked(tech)) {
+      this.scene.get('UI').showNote(this.lockedNote(tech));
+      return;
+    }
     this.actionChoice = choice;
     this.registry.set('actionChoice', choice);   // the Actions panel highlights it
   }
