@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after steps 62–69 (houses, rooms and families).*
+*Last updated: 6 December 2026, after steps 70–73 (farming).*
 
 ## What this project is
 
@@ -8,11 +8,11 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 69 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 73 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 23 files (about 8,600 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 24 files (about 9,400 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
@@ -35,7 +35,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
 - Before committing, check that test values weren't left in. For example, the user once left `DAY_LENGTH = 2000` in from testing, and it should be `60000`.
 
-## What's built (steps 1–69)
+## What's built (steps 1–73)
 
 1. **Map:** grass and trees, plus 3 villagers (Ada red, Bram blue, Cora yellow) shown as circles that wander.
 2. **Orders:** select a villager, then right-click a tile to send them there (breadth-first-search pathfinding around obstacles).
@@ -197,6 +197,13 @@ These rules come from DESIGN.md and the user's feedback:
 68. **Couples** (`FAMILY`): `partnerId` (saved), `partnerOf`, `canPair` (woman + man, 16+, ≤15 years apart, not unhappy), daily `checkCouples` (5%), `makeCouple` (banner, memory), `moveInTogether` (`freeBedsIn(room)`). A couple's room counts as their own room. A partner's death gives `lostPartner` instead of mourning. Dev: Village > Couple (Pair the 2 selected, Split up).
 69. **Children:** daily `checkBirths`: `canExpect` (16–45, lives with partner, `villageHasRoom` with `MAX_VILLAGERS` now 12 and pregnancies counted, newcomer food rule), 4%/day → `pregnant = { fatherId, daysLeft: 30 }` (a note); `giveBirth` makes a villager with `makeVillager` (born today, `parentIds`/`parentNames` saved, `childColor` mix), banner, `newChild` memory. `isChild` (<14): no `findWork`, no drafting, only walk orders; `bodyScale` shrinks the circle and eyes; under `FAMILY.cradleAge` (6) they sleep in a parent's bed (`sleepBedOf`) and miss no bed. Growing up gives a banner (`wasChild`, not saved). The info window moves left of the villager list when it wouldn't fit below. Dev: Village > Child (Expecting, Give birth now).
 
+**Farming (steps 70–73).** Plan in DESIGN.md ("Now: farming"). The user picked: field zones (not marking tiles), no watering (the harvest event is the weather), grain eaten as is (mill/oven later), seed kept back from the stockpile.
+
+70. **Fields and barley** (new `js/farming.js`, `CROPS`): `this.fields = { 'x,y': { crop, sown, growth, soil, last, next } }` (saved as a list). Farm mode (F, bottom-bar **Farm** panel, `farmMode`/`farmChoice`/`fieldSize` in the registry): the drag box with kind `'field'` → `setFieldArea` (grass/field tiles only, not stockpile; removing turns `field` back to `grass`). `otherModesOff(keep)` in colony-scene keeps build/gather/zone/farm exclusive. New tile `field` (letter `f`; walkable). Jobs `plow`, `sow`, `reap` use new generic `JOBS` hooks: `check` (a method `isJobTile` asks) and `done` (a method `finishJob` calls). New `WORK` entry Farm (`findFarmWork`: reap, then sow, then plow), before Gather. Sowing reuses the tree-planting fetch flow: `plantWorkAt(x, y)` → `{ job, item }`, `supplyAt`, `takeClosestPlanting(villager, keys)` (shared with `findPlantWork`), `continuePlant`. `growCrops()` daily from `nextDay` (stage changes redraw); `drawFields(g)` in `drawMap`; `fieldText` in hover. `planAt` and `setStockpileArea` skip field tiles. Food is any `ITEMS` entry with `food: true` (`FOOD_ITEMS`; `foodInStock`, `eatMeal`). `cropYield(crop, soil)` uses the harvest's `goodCrop` / `badCrop` (in `EVENTS.harvest.byPlace`); the summer banner lists yields. `STARTING_STOCK` for new games. Dev: World > Ripen crops.
+71. **Nine crops and seasons:** barley, oats (spring), wheat, rye (autumn, `winterHardy`), peas, beans (spring), cabbage (spring/summer), onions (spring), turnips (spring/summer, hardy); each is its own item. Art helpers `gridShapes`, `grainArt`, `headArt`, `rootArt`, `podArt`; icons `sheafIcon`, `pileIcon`, `cropDot`. In winter nothing grows; non-hardy crops die (`emptyField`). `next`: drawing another crop over a sown field applies after reaping. `seedNeeds()` (one per unsown tile); `eatMeal` keeps that seed back, `spareFood()` is used for newcomers and pregnancies. Farm panel: crop buttons with seed in stock, a wrapped info line (`cropInfo`). Starting stockpile now 4 × 4 (`STOCKPILE_SIZE`).
+72. **Storing food:** `spoils` per item (berries 0.1/day, cabbage 0.04, turnips 0.015, onions 0.01; grain, peas, beans keep). `SPOIL.season` [1, 1.5, 1, 0.25] and `SPOIL.underRoof` 0.5 for the share of stockpile tiles in a room (`stockUnderRoof`). `spoilFood()` (map.js) daily from `nextDay`, random rounding, a note listing losses. `eatMeal` order: not the seed, then fastest-spoiling, then most spare. `badYear` per crop (oats, rye 0.8; turnips 0.75). Stockpile hover lists only what's there. Dev: Village > Spoil a day.
+73. **Crop rotation:** `ROTATION` (start 100, `sameCrop` −10, `restPerDay` 0.5, `fallowPerDay` 2, `poorYield` 0.3) and `soil` per crop in `CROPS` (grains/vegetables negative, peas/beans +20). `finishReap` changes `field.soil` and sets `field.last`; `growCrops` rests unsown fields (not in winter; redraw per 10 points). `FALLOW` is a field "crop" (Farm panel button): never sown, rests 4× faster; `cropName`, `isSowingTime` and `seedNeeds` handle it. Poor soil is drawn paler; hover shows soil and last crop. Dev: World > Field soil (Worn out, Rich).
+
 ## Ideas for next (the user hasn't picked yet)
 
 - **Combat step 6 (later):** war, battle and invasion with the same parts (groups/factions, morale; wounds and healing are done, step 52). See DESIGN.md.
@@ -205,13 +212,14 @@ These rules come from DESIGN.md and the user's feedback:
 - Goals or milestones are **on hold**: the user wants more basic features first.
 - (The slim villager list is done: it has a hand/draft button and bar icons; Follow is in the Villagers table. Stop was removed.)
 - **Families, later:** family names carried on, inheritance, children learning (knowledge in heads), a faster "years pass" mode, very unhappy villagers leaving, a hearth that burns wood, stone walls (Masonry) that keep more warmth, furniture for mood.
-- Farming. Later: a real save file for the .exe, and more save slots. Later: a real save file for the .exe, and more save slots.
+- **Farming step 5 (later):** a mill and an oven (bread), manure from animals, droughts as events; maybe a "Three-field system" tech for eras before ~800 AD. The daily "Spoiled..." note may need to be quieter.
+- Later: a real save file for the .exe, and more save slots.
 - **Research, later** (also in DESIGN.md): knowledge in villagers' heads and in books (change `knows()`), scrolling the tree, cheaper techs past their `knownFrom`, a research queue, villager skill, real effects for the "coming later" techs (masonry → stone walls, plate armour, quarantine → slower plague, printing → books).
 - **Next likely:** more events on the `EVENTS` table (each a `date` or chance entry), more diseases, tending the sick, sick villagers resting in beds.
 
 ## How the code is organized (`js/` folder)
 
-- **No build tools:** `index.html` loads 23 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
+- **No build tools:** `index.html` loads 24 plain `<script>` files **in order**, and they share global names. ES modules aren't used, because browsers block them on `file://` (double-click).
 
   | File | Owns |
   |---|---|
@@ -227,20 +235,21 @@ These rules come from DESIGN.md and the user's feedback:
   | `warmth.js` | temperatures, warmth, `goWarmUp` |
   | `mood.js` | mood, `MOOD_CAUSES` checks, `addMemory`, `moodWorkFactor` |
   | `family.js` | dates as day numbers, `ageOf`, old age, couples, pregnancy and birth, children |
+  | `farming.js` | `CROPS` in action: field zones (`setFieldArea`), `findFarmWork`, job checks/finishers (`canPlow`/`finishPlow`...), `growCrops`, `cropYield`, `seedNeeds`, `drawFields`, `fieldText`, `cropInfo` |
   | `research.js` | `TECHS` in action: `knows`, `techLock`, `techState`, `setResearch`, `addResearch`, `completeResearch`, `findResearchWork`, `isUnlocked`, `techUnlocks` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
   | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace`, harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
-  | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather and Stockpile panels (UIScene methods) |
+  | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather, Stockpile and Farm panels (UIScene methods) |
   | `dev-tools.js` | all dev-only code: the colony's `dev…` methods (date jumps, events, villagers, stock, nature, fighters) and the UI's tabbed dev panel (`makeDevPanel`, `devTabs`, `drawDevRows`) |
   | `villager-info.js` | the villager info window (I), UIScene methods; sections from `VILLAGER_INFO` |
   | `research-window.js` | the research tree panel (T), UIScene methods: `makeResearchPanel`, `refreshResearchPanel`, `clickTech`, `showTechDetails` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
 
-- **ColonyScene spans several files:** `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js`, `villager-info.js` and `research-window.js` add UIScene methods). Each file must be loaded after the class it extends.
-- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), `ROOM`, `NIGHT`, `SLEEP`, `COLD`, `MOOD`, `MOOD_CAUSES`, `AGE`, `FAMILY`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
+- **ColonyScene spans several files:** `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `farming.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` add methods with `Object.assign(ColonyScene.prototype, { … })` (and `dev-tools.js` adds `makeDevPanel` to `UIScene.prototype`; `pause-menu.js`, `bottom-bar.js`, `villager-info.js` and `research-window.js` add UIScene methods). Each file must be loaded after the class it extends.
+- **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`, `FOOD_ITEMS`, `SPOIL`), `CROPS` (+ `DEFAULT_CROP`, `FALLOW`, `ROTATION`, `STARTING_STOCK`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), `ROOM`, `NIGHT`, `SLEEP`, `COLD`, `MOOD`, `MOOD_CAUSES`, `AGE`, `FAMILY`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
   - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
@@ -250,7 +259,7 @@ These rules come from DESIGN.md and the user's feedback:
   - `StartScene` ('Start'): place and era buttons. Start writes `place` and `era` to the registry and starts 'Colony'.
   - `ColonyScene` ('Colony'): the world. It launches 'UI'.
   - `UIScene` ('UI'): the HUD, with a fixed camera. It holds place/era, date and harvest (top-left), the villager panel, speed buttons, hover info, event banner, pause menu, bottom bar and dev panel.
-- **The registry** is shared data between scenes. Keys include `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `buildMode`, `gatherMode`, `zoneMode`, `buildChoice`, `actionChoice`, `zoneChoice`, `gatherSummary`, `stockpileSize`, `place`, `era`, `research`, `known`. Scenes use `listen(key, fn)`. The colony listens to the stock keys to redraw the stockpile stacks.
+- **The registry** is shared data between scenes. Keys include `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `buildMode`, `gatherMode`, `zoneMode`, `buildChoice`, `actionChoice`, `zoneChoice`, `gatherSummary`, `stockpileSize`, `farmMode`, `farmChoice`, `fieldSize`, `place`, `era`, `research`, `known`. Scenes use `listen(key, fn)`. The colony listens to the stock keys to redraw the stockpile stacks.
 - **The map:**
   - `map[y][x]` holds one of `'grass'` (open walkable ground, even when drawn as sand), `'tree'`, `'bush'`, `'emptyBush'`, `'blueprint'` (walkable) or `'wall'`.
   - It's drawn with an off-screen Graphics object copied into a RenderTexture (`drawMap()`), and redrawn only when tiles change.
