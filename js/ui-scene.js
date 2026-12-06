@@ -345,7 +345,7 @@ class UIScene extends Phaser.Scene {
     const villagers = this.colony.villagers;
 
     const rowHeight = 44;
-    const width = 210;
+    const width = 250;
     const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
     const y = 8;                        // 8 pixels from the top
     // Remember where the panel is, so clicks on it can be ignored by the map.
@@ -395,9 +395,9 @@ class UIScene extends Phaser.Scene {
       { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
 
     // What they're doing (filled in by update()). fixedWidth cuts off long
-    // text, so it never runs under the Stop button.
+    // text, so it never runs under the Draft and Stop buttons.
     const status = this.add.text(x + 28, y + 21, '',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 80 });
+      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 122 });
 
     // Two small bars: food on top, health (pink) below. Each is a dark back
     // with a colored bar on top.
@@ -428,12 +428,21 @@ class UIScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     stopButton.on('pointerdown', () => this.colony.toggleHold(villager));
 
+    // The Draft button, left of Stop: the villager stops working and fights
+    // (see combat.js). Red while they're drafted. (R does the same.)
+    const draftButton = this.add.text(x + width - 46, y + 22, 'Draft',
+      { fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
+        backgroundColor: '#444444', padding: { x: 5, y: 2 }, fixedWidth: 38, align: 'center' })
+      .setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    draftButton.on('pointerdown', () => this.colony.toggleDraft(villager));
+
     // Put the whole row in the panel's container (in this order, so the
     // buttons stay on top of the row's background).
     this.panelContainer.add([background, dot, name, status, foodBack, foodBar,
-                             healthBack, healthBar, followButton, stopButton]);
+                             healthBack, healthBar, followButton, stopButton, draftButton]);
 
-    return { villager, background, status, foodBar, healthBar, followButton, stopButton };
+    return { villager, background, status, foodBar, healthBar, followButton, stopButton, draftButton };
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or
@@ -481,7 +490,7 @@ class UIScene extends Phaser.Scene {
       row.healthBar.scaleX = v.health / 100;
 
       // A white outline around the selected villager's row.
-      if (this.colony.selected === v) {
+      if (this.colony.selection.includes(v)) {
         row.background.setStrokeStyle(1, 0xffffff);
       } else {
         row.background.setStrokeStyle();   // no outline
@@ -506,6 +515,11 @@ class UIScene extends Phaser.Scene {
           .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
           .setColor(v.held ? '#000000' : '#ffffff');
         row.wasHeld = v.held;
+      }
+      // The Draft button turns red while the villager is drafted.
+      if (row.wasDrafted !== v.drafted) {
+        row.draftButton.setBackgroundColor(v.drafted ? '#c0392b' : '#444444');
+        row.wasDrafted = v.drafted;
       }
     }
   }

@@ -14,7 +14,12 @@ Object.assign(ColonyScene.prototype, {
     }
     villager.health = Math.max(0, villager.health - amount);
     if (villager.health <= 0) {
-      this.killVillager(villager, cause);
+      // Fighters (raiders...) can be hurt the same way (see combat.js).
+      if (this.fighters.includes(villager)) {
+        this.killFighter(villager, cause);
+      } else {
+        this.killVillager(villager, cause);
+      }
     }
   },
 
@@ -46,8 +51,8 @@ Object.assign(ColonyScene.prototype, {
     villager.carried = {};
 
     // Let go of them before removing their body from the map.
-    if (this.selected === villager) {
-      this.select(null);
+    if (this.selection.includes(villager)) {
+      this.selectMany(this.selection.filter((v) => v !== villager));
     }
     if (this.following === villager) {
       this.stopFollowing();
@@ -142,23 +147,12 @@ Object.assign(ColonyScene.prototype, {
       return null;
     }
     // Pick a spot on the edge of the map that can reach the stockpile.
-    let start = null;
-    let path = null;
-    for (let tries = 0; tries < 200 && !start; tries++) {
-      const side = Phaser.Math.Between(0, 3);   // top, bottom, left, right
-      const along = Phaser.Math.Between(0, side < 2 ? MAP_WIDTH - 1 : MAP_HEIGHT - 1);
-      const x = side < 2 ? along : (side === 2 ? 0 : MAP_WIDTH - 1);
-      const y = side < 2 ? (side === 0 ? 0 : MAP_HEIGHT - 1) : along;
-      if (this.isWalkable(x, y)) {
-        path = this.shortestPath({ tileX: x, tileY: y }, this.stockpileTiles());
-        if (path !== null) {
-          start = { x: x, y: y };
-        }
-      }
-    }
-    if (!start) {
+    const edge = this.edgeStart();
+    if (!edge) {
       return null;
     }
+    const start = edge.start;
+    const path = edge.path;
 
     // Make them just like any other villager (the same function the first
     // three and loaded villagers use), and give them a row in the panel.
@@ -256,6 +250,8 @@ Object.assign(ColonyScene.prototype, {
         hasOrder: s.hasOrder || false,      // true while carrying out one of the player's orders
         orderTarget: s.orderTarget || null, // the tile {x, y} that order is about
         held: s.held || false,              // true while stopped with the Stop button
+        drafted: s.drafted || false,        // true while drafted to fight (see combat.js)
+        attackTargetId: s.attackTargetId != null ? s.attackTargetId : null,  // the id of the enemy they were sent after
         queue: [],           // orders waiting their turn (Shift + right-click),
                              // like { type: 'chop', x: 5, y: 3, marker, label }
       };
@@ -287,7 +283,11 @@ Object.assign(ColonyScene.prototype, {
         // (In build or gather mode, clicks are for placing walls or marking
         // trees and bushes, not selecting.)
         if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode && !this.zoneMode) {
-          this.select(villager);
+          if (pointer.event.shiftKey) {
+            this.toggleSelected(villager);   // Shift: add to (or take out of) the group
+          } else {
+            this.select(villager);
+          }
         }
       });
 
@@ -307,6 +307,11 @@ Object.assign(ColonyScene.prototype, {
     if (villager.dead) {
       return;   // (just in case a timer was already on its way)
     }
+    if (this.shouldFlee(villager)) {
+      // 0. An enemy is close (and they're not drafted): run away (see combat.js).
+      this.flee(villager);
+      return;
+    }
     if (villager.path.length > 0) {
       // 1. Still walking somewhere: take the next step right away.
       this.takeStep(villager);
@@ -324,6 +329,10 @@ Object.assign(ColonyScene.prototype, {
     if (villager.queue.length > 0 && this.startNextQueued(villager)) {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
+    } else if (villager.drafted) {
+      // Drafted: no work, no meals on their own. Fight nearby enemies, or
+      // stand ready (see combat.js).
+      this.draftedAction(villager);
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.

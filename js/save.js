@@ -110,9 +110,25 @@ Object.assign(ColonyScene.prototype, {
         plantTarget: tile(v.plantTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
+        drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
+        attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
         facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look
       })),
-      selectedId: this.selected ? this.selected.id : null,
+      // Fighters (raiders...), see combat.js. Older saves have none.
+      fighters: this.fighters.map((f) => ({
+        id: f.id, side: f.side, name: f.name, health: f.health, weapon: f.weapon,
+        tileX: f.tileX, tileY: f.tileY,
+        facing: { dx: f.facing.dx, dy: f.facing.dy },
+        goal: f.goal, fleeing: f.fleeing, loot: { ...f.loot },   // (older saves: fight, no loot)
+      })),
+      // A raid going on: { killed, escaped, stolen }, or null.
+      raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
+      // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
+      tileDamage: Object.keys(this.tileDamage).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y, family: this.tileDamage[key].family, damage: this.tileDamage[key].damage };
+      }),
+      selectedIds: this.selection.map((v) => v.id),   // (older saves: selectedId, just one)
       followingId: this.following ? this.following.id : null,
       camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
       // The stockpile tiles: [{ x: 39, y: 29 }, ...] (older saves: the 3 x 3 square).

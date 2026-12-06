@@ -103,6 +103,18 @@ class ColonyScene extends Phaser.Scene {
 
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
+    // Fighters on other sides, like raiders (see combat.js). None in a new game.
+    // Damaged walls and doors (see damageTile in combat.js): by "x,y".
+    this.tileDamage = {};
+    for (const d of (save && save.tileDamage) || []) {
+      this.tileDamage[d.x + ',' + d.y] = { family: d.family, damage: d.damage };
+    }
+    this.tileDamageGraphics = this.add.graphics().setDepth(3);   // their red bars
+    this.drawTileDamage();
+    this.fighters = this.makeFighters(save ? save.fighters : null);
+    // A raid going on right now (see startRaid): how it's going, or null.
+    this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen } } : null;
+    this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
     // The village's wood and stored food. We write them in the "registry",
     // a shared notebook that every scene can read. The UI scene shows them.
@@ -197,11 +209,14 @@ class ColonyScene extends Phaser.Scene {
     });
 
     // Things used to show who is selected (hidden until a click).
+    // "selection" is everyone selected (one, or a group dragged with a box);
+    // "selected" is the first of them (or null), for things about one villager.
+    this.selection = [];
     this.selected = null;
+    this.selectionRings = [];   // a white ring around each selected villager
+    this.selectBox = null;      // the selection box being dragged (null = none)
+    this.selectBoxGraphics = this.add.graphics().setDepth(4.5);
     this.following = null;   // the villager the camera is locked onto (if any)
-    this.selectionRing = this.add.circle(0, 0, 14)   // no fill = just a ring
-      .setStrokeStyle(2, 0xffffff)
-      .setVisible(false);
     this.nameLabel = this.add.text(0, 0, '', {
       fontFamily: 'Arial',
       fontSize: '14px',
@@ -269,40 +284,18 @@ class ColonyScene extends Phaser.Scene {
         return;
       }
 
-      // RIGHT-click: give the selected villager an order.
+      // RIGHT-click: give the selected villager(s) an order.
       if (pointer.rightButtonDown()) {
-        if (this.selected) {
-          // Turn the mouse position into a tile position. pointer.x/y is where
-          // the mouse is in the game WINDOW. Because the camera may be moved
-          // or zoomed, we ask the camera where that is ON THE MAP.
-          const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-          const tileX = Math.floor(world.x / TILE_SIZE);
-          const tileY = Math.floor(world.y / TILE_SIZE);
-
-          // What kind of order is it? Depends on what was clicked.
-          let type = 'move';                                     // grass: walk there
-          if (this.isTile(tileX, tileY, 'tree')) {
-            type = 'chop';                                       // a tree: chop it
-          } else if (this.isTile(tileX, tileY, 'bush')) {
-            type = 'harvest';                                    // a bush: pick berries
-          }
-          const order = { type: type, x: tileX, y: tileY };
-
-          if (pointer.event.shiftKey) {
-            // SHIFT held: add it to the end of the villager's queue.
-            this.queueOrder(this.selected, order);
-          } else {
-            // Plain right-click: forget the queue and do this right now.
-            this.clearQueue(this.selected);
-            this.startOrder(this.selected, order);
-          }
+        if (this.selection.length > 0) {
+          this.orderSelection(pointer);
         }
         return; // right-clicks never change the selection
       }
 
-      // LEFT-click on empty ground (not on a villager): clear the selection.
+      // LEFT-press on empty ground (not on a villager): start a selection box.
+      // (A click without dragging clears the selection: see finishSelectBox.)
       if (objectsUnderPointer.length === 0) {
-        this.select(null);
+        this.startSelectBox(pointer);
       }
     });
 
@@ -314,6 +307,20 @@ class ColonyScene extends Phaser.Scene {
     // Build panel).
     this.buildChoice = BUILDABLE[0];
     this.registry.set('buildChoice', this.buildChoice);
+    // R drafts the selected villagers (or lets them go back to work). In a
+    // group: if anyone isn't drafted yet, draft them all; else undraft them all.
+    this.input.keyboard.addKey('R').on('down', () => {
+      if (this.selection.length === 0 || this.scene.get('UI').menuOpen) {
+        return;
+      }
+      const draft = this.selection.some((v) => !v.drafted);
+      for (const villager of this.selection) {
+        if (villager.drafted !== draft) {
+          this.toggleDraft(villager);
+        }
+      }
+    });
+
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
         this.setBuildMode(!this.buildMode);
@@ -368,6 +375,10 @@ class ColonyScene extends Phaser.Scene {
     // the mouse moves over gets a blueprint (or loses one). In gather mode,
     // the box being dragged grows to wherever the mouse is.
     this.input.on('pointermove', (pointer) => {
+      if (this.selectBox) {
+        this.updateSelectBox(pointer);
+        return;
+      }
       if (this.gatherBox) {
         this.updateGatherBox(pointer);
         return;
@@ -387,7 +398,10 @@ class ColonyScene extends Phaser.Scene {
     // Letting go of the mouse button (also outside the game window) finishes
     // a gather box (everything inside it gets marked or unmarked) or a line
     // of walls (the blueprints are placed).
-    const finishDrag = () => {
+    const finishDrag = (pointer) => {
+      if (this.selectBox) {
+        this.finishSelectBox(pointer);
+      }
       if (this.gatherBox) {
         this.finishGatherBox();
       }
@@ -417,9 +431,9 @@ class ColonyScene extends Phaser.Scene {
       cam.setScroll(save.camera.scrollX, save.camera.scrollY);
       // Saved as villager IDs (not the villagers themselves): find them again.
       const byId = (id) => this.villagers.find((v) => v.id === id) || null;
-      if (byId(save.selectedId)) {
-        this.select(byId(save.selectedId));
-      }
+      // (Older saves have only selectedId: one villager.)
+      const ids = save.selectedIds || (save.selectedId != null ? [save.selectedId] : []);
+      this.selectMany(ids.map(byId).filter((v) => v !== null));
       if (byId(save.followingId)) {
         this.toggleFollow(byId(save.followingId));
       }
@@ -766,9 +780,12 @@ class ColonyScene extends Phaser.Scene {
       }
 
       // A starving villager gets a red outline, so you can spot them
-      // without selecting them. Otherwise the outline is dark gray.
+      // without selecting them. A drafted one a thick yellow outline.
+      // Otherwise the outline is dark gray.
       if (this.isStarving(villager)) {
         villager.circle.setStrokeStyle(2, 0xff0000);
+      } else if (villager.drafted) {
+        villager.circle.setStrokeStyle(3, 0xf1c40f);
       } else {
         villager.circle.setStrokeStyle(2, 0x222222);
       }
@@ -783,12 +800,20 @@ class ColonyScene extends Phaser.Scene {
       // Their eyes, looking the way they face.
       this.drawEyes(villager);
     }
+    // Fighters' eyes too.
+    for (const fighter of this.fighters) {
+      this.drawEyes(fighter);
+    }
+    // Busy villagers with an enemy close: cut the job short so they flee.
+    this.checkThreats();
 
-    // If someone is selected, move the ring, name and food bar to wherever
-    // that villager is right now, and show how full they are.
-    if (this.selected) {
+    // A white ring follows each selected villager.
+    this.selection.forEach((v, i) => this.selectionRings[i].setPosition(v.circle.x, v.circle.y));
+
+    // If ONE villager is selected, move the name and food bar to wherever
+    // they are right now, and show how full they are.
+    if (this.selection.length === 1) {
       const circle = this.selected.circle;
-      this.selectionRing.setPosition(circle.x, circle.y);
       this.nameLabel.setPosition(circle.x, circle.y - 16);
       this.foodBarBack.setPosition(circle.x - 15, circle.y + 17);
       this.foodBar.setPosition(circle.x - 15, circle.y + 17);
@@ -911,17 +936,173 @@ class ColonyScene extends Phaser.Scene {
 
   // Select a villager (or pass null to clear the selection).
   select(villager) {
-    this.selected = villager;
-    const show = villager !== null;
-    this.selectionRing.setVisible(show);
-    this.nameLabel.setVisible(show);
-    this.foodBarBack.setVisible(show);
-    this.foodBar.setVisible(show);
-    this.healthBarBack.setVisible(show);
-    this.healthBar.setVisible(show);
-    if (show) {
-      this.nameLabel.setText(villager.name);
+    this.selectMany(villager ? [villager] : []);
+  }
+
+  // Select a list of villagers (empty = nobody). Each gets a white ring; the
+  // name and food and health bars only show when just one is selected.
+  selectMany(list) {
+    this.selection = list.filter((v) => !v.dead);
+    this.selected = this.selection[0] || null;
+    for (const ring of this.selectionRings) {
+      ring.destroy();
     }
+    this.selectionRings = this.selection.map((v) =>
+      this.add.circle(v.circle.x, v.circle.y, 14).setStrokeStyle(2, 0xffffff));   // no fill = just a ring
+    const one = this.selection.length === 1;
+    for (const thing of [this.nameLabel, this.foodBarBack, this.foodBar, this.healthBarBack, this.healthBar]) {
+      thing.setVisible(one);
+    }
+    if (one) {
+      this.nameLabel.setText(this.selected.name);
+    }
+  }
+
+  // Shift + click on a villager: add them to the selection, or take them out.
+  toggleSelected(villager) {
+    if (this.selection.includes(villager)) {
+      this.selectMany(this.selection.filter((v) => v !== villager));
+    } else {
+      this.selectMany([...this.selection, villager]);
+    }
+  }
+
+  // ----- SELECTION BOX (left-drag on the map) -----
+
+  // The left button went down on empty ground: start a box there (in map
+  // pixels, so it stays put if the camera moves).
+  startSelectBox(pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.selectBox = {
+      startX: world.x, startY: world.y, endX: world.x, endY: world.y,
+      screenX: pointer.x, screenY: pointer.y,   // to tell a click from a drag
+    };
+  }
+
+  // The mouse moved: the far corner follows it. Drawn as a white box.
+  updateSelectBox(pointer) {
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const b = this.selectBox;
+    b.endX = world.x;
+    b.endY = world.y;
+    const g = this.selectBoxGraphics;
+    g.clear();
+    g.fillStyle(0xffffff, 0.1);
+    g.fillRect(Math.min(b.startX, b.endX), Math.min(b.startY, b.endY),
+      Math.abs(b.endX - b.startX), Math.abs(b.endY - b.startY));
+    g.lineStyle(1, 0xffffff, 0.9);
+    g.strokeRect(Math.min(b.startX, b.endX), Math.min(b.startY, b.endY),
+      Math.abs(b.endX - b.startX), Math.abs(b.endY - b.startY));
+  }
+
+  // The button was let go: select every villager inside the box. (With Shift
+  // held, add them to who was already selected.) A click without dragging
+  // just clears the selection.
+  finishSelectBox(pointer) {
+    const b = this.selectBox;
+    this.selectBox = null;
+    this.selectBoxGraphics.clear();
+    const shift = pointer && pointer.event && pointer.event.shiftKey;
+    const dragged = pointer && Phaser.Math.Distance.Between(b.screenX, b.screenY, pointer.x, pointer.y) > 6;
+    if (!dragged) {
+      if (!shift) {
+        this.select(null);
+      }
+      return;
+    }
+    const left = Math.min(b.startX, b.endX);
+    const right = Math.max(b.startX, b.endX);
+    const top = Math.min(b.startY, b.endY);
+    const bottom = Math.max(b.startY, b.endY);
+    const inside = this.villagers.filter((v) =>
+      v.circle.x >= left && v.circle.x <= right && v.circle.y >= top && v.circle.y <= bottom);
+    if (shift) {
+      this.selectMany([...this.selection, ...inside.filter((v) => !this.selection.includes(v))]);
+    } else {
+      this.selectMany(inside);
+    }
+  }
+
+  // ----- ORDERS FOR THE SELECTION (right-click) -----
+
+  // Give everyone selected the order for the spot under the mouse: attack a
+  // raider, walk somewhere, chop a tree or harvest a bush. A group sent to
+  // walk somewhere spreads over the tiles around that spot instead of all
+  // standing on one tile.
+  orderSelection(pointer) {
+    const ui = this.scene.get('UI');
+    // Turn the mouse position into a tile position. pointer.x/y is where
+    // the mouse is in the game WINDOW. Because the camera may be moved
+    // or zoomed, we ask the camera where that is ON THE MAP.
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tileX = Math.floor(world.x / TILE_SIZE);
+    const tileY = Math.floor(world.y / TILE_SIZE);
+    const group = this.selection;
+
+    // On an enemy: the drafted ones go after them (see combat.js).
+    const enemy = this.fighterNear(world.x, world.y);
+    if (enemy) {
+      const drafted = group.filter((v) => v.drafted);
+      if (drafted.length === 0) {
+        ui.showNote('Draft first (R) to attack');
+      }
+      for (const villager of drafted) {
+        this.orderAttack(villager, enemy);
+      }
+      return;
+    }
+
+    // What kind of order is it? Depends on what was clicked.
+    let type = 'move';                                     // grass: walk there
+    if (this.isTile(tileX, tileY, 'tree')) {
+      type = 'chop';                                       // a tree: chop it
+    } else if (this.isTile(tileX, tileY, 'bush')) {
+      type = 'harvest';                                    // a bush: pick berries
+    }
+    // Drafted villagers don't work: they can only be sent to walk somewhere.
+    const workers = type === 'move' ? group : group.filter((v) => !v.drafted);
+    if (workers.length < group.length) {
+      ui.showNote('Drafted villagers can only move or attack');
+    }
+    // Where each one goes: for a move, spread over nearby free tiles.
+    const spots = type === 'move' ? this.spreadTiles(tileX, tileY, workers.length) : [];
+    workers.forEach((villager, i) => {
+      const spot = type === 'move' ? spots[i] : { x: tileX, y: tileY };
+      if (!spot) {
+        return;   // no tile for them (the spot can't be walked on)
+      }
+      const order = { type: type, x: spot.x, y: spot.y };
+      if (pointer.event.shiftKey) {
+        // SHIFT held: add it to the end of the villager's queue.
+        this.queueOrder(villager, order);
+      } else {
+        // Plain right-click: forget the queue and do this right now.
+        this.clearQueue(villager);
+        this.startOrder(villager, order);
+      }
+    });
+  }
+
+  // Up to "count" walkable tiles, starting with (x, y) and then the closest
+  // ones around it (reachable from it, so not behind a wall). Empty if (x, y)
+  // itself can't be walked on.
+  spreadTiles(x, y, count) {
+    if (!this.isWalkable(x, y)) {
+      return [];
+    }
+    const tiles = [{ x: x, y: y }];
+    const seen = new Set([x + ',' + y]);
+    for (let i = 0; i < tiles.length && tiles.length < count; i++) {
+      for (const d of DIRECTIONS) {
+        const nx = tiles[i].x + d.dx;
+        const ny = tiles[i].y + d.dy;
+        if (this.isWalkable(nx, ny) && !seen.has(nx + ',' + ny) && tiles.length < count) {
+          seen.add(nx + ',' + ny);
+          tiles.push({ x: nx, y: ny });
+        }
+      }
+    }
+    return tiles;
   }
 }
 

@@ -200,6 +200,10 @@ Object.assign(ColonyScene.prototype, {
   drawMap() {
     const g = this.mapGraphics;
     g.clear();
+    // The map changed: the damage bars on walls and doors too (see combat.js).
+    if (this.tileDamageGraphics) {
+      this.drawTileDamage();
+    }
 
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
@@ -298,8 +302,27 @@ Object.assign(ColonyScene.prototype, {
     return !keptSome;
   },
 
+  // Pick a random walkable tile on the edge of the map that has a way to the
+  // stockpile. Returns { start: {x, y}, path } (the path to the stockpile), or
+  // null if no edge tile can get there. Used by newcomers and raiders.
+  edgeStart() {
+    for (let tries = 0; tries < 200; tries++) {
+      const side = Phaser.Math.Between(0, 3);   // top, bottom, left, right
+      const along = Phaser.Math.Between(0, side < 2 ? MAP_WIDTH - 1 : MAP_HEIGHT - 1);
+      const x = side < 2 ? along : (side === 2 ? 0 : MAP_WIDTH - 1);
+      const y = side < 2 ? (side === 0 ? 0 : MAP_HEIGHT - 1) : along;
+      if (this.isWalkable(x, y)) {
+        const path = this.shortestPath({ tileX: x, tileY: y }, this.stockpileTiles());
+        if (path !== null) {
+          return { start: { x: x, y: y }, path: path };
+        }
+      }
+    }
+    return null;
+  },
+
   // Hover info: a short description of what's at map position (worldX,
-  // worldY), in pixels. Villagers come first, then the tile under them.
+  // worldY), in pixels. Villagers come first, then fighters, then the tile.
   describeSpot(worldX, worldY) {
     // A villager close to the mouse (within half a tile of their middle)?
     for (const v of this.villagers) {
@@ -309,6 +332,13 @@ Object.assign(ColonyScene.prototype, {
         const health = v.health < 100 ? ' (health ' + Math.floor(v.health) + '%)' : '';
         return v.name + ': ' + v.task + (this.isStarving(v) ? ' (starving)' : '') + health;
       }
+    }
+    // A fighter (a raider...)? Their health is always shown.
+    const f = this.fighterNear(worldX, worldY);
+    if (f) {
+      const loot = this.lootText(f);
+      return f.name + ' (health ' + Math.floor(f.health) + '%' +
+        (f.fleeing ? ', running away' : '') + (loot ? ', carrying ' + loot : '') + ')';
     }
 
     // Otherwise, the tile.
@@ -334,6 +364,10 @@ Object.assign(ColonyScene.prototype, {
     if (plan) {
       marked = this.stock.wood >= plan.cost ? ' (enough wood in stock)'
                                             : ' (not enough wood: ' + this.stock.wood + ' in stock)';
+    }
+    // A damaged wall or door: how much is left (see damageTile in combat.js).
+    if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
+      marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
     return name + marked;
   },
@@ -564,14 +598,18 @@ Object.assign(ColonyScene.prototype, {
   // The same ripple, but with several goal tiles: it stops at whichever goal
   // it reaches first, which is the closest one. (Much quicker than one ripple
   // per goal, for example to the nearest of many stockpile tiles.)
-  findPathToAny(startX, startY, goals) {
+  // "canWalk" (optional) is a function (x, y) => true/false that says which
+  // tiles may be walked on; without it, isWalkable (the villagers' rule).
+  // Raiders use their own (see canWalk in combat.js: no going through doors).
+  findPathToAny(startX, startY, goals, canWalk) {
+    const walkable = canWalk || ((x, y) => this.isWalkable(x, y));
     // Tiles are stored by a name like "3,4" (x=3, y=4).
     const tileName = (x, y) => `${x},${y}`;
 
     // The goals we could stand on (a tree, for example, can't be a goal).
     const goalNames = new Set();
     for (const g of goals) {
-      if (this.isWalkable(g.x, g.y)) {
+      if (walkable(g.x, g.y)) {
         goalNames.add(tileName(g.x, g.y));
       }
     }
@@ -605,7 +643,7 @@ Object.assign(ColonyScene.prototype, {
       for (const d of DIRECTIONS) {
         const nx = current.x + d.dx;
         const ny = current.y + d.dy;
-        if (this.isWalkable(nx, ny) && !cameFrom.has(tileName(nx, ny))) {
+        if (walkable(nx, ny) && !cameFrom.has(tileName(nx, ny))) {
           cameFrom.set(tileName(nx, ny), current);
           queue.push({ x: nx, y: ny });
         }

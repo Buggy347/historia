@@ -415,3 +415,38 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The game was pushed to the right in the browser (the page and Phaser both centred it): now only Phaser centres it. The harvest text sits right under the date. The Stockpile panel has **Draw stockpile** and **Remove stockpile** buttons: they set what a left-drag does (a right-drag still removes).
 - To test: open the game, it's centred; Z, pick Draw or Remove, drag a box; check the harvest line is under the date.
+
+**Step 45: Combat step 1, hostile fighters** (done)
+
+- New file `js/combat.js`: **fighters**, characters on a side from the `SIDES` table in `settings.js` (for now only raiders, dark red with a black outline). They stand still for now (walking and fighting come in step 2). `hurt()` works on them too; a dying raider shows a short note. Hover shows "Raider (health n%)". Saved with the game. The edge-picking code for newcomers is now `edgeStart()` in `map.js`, shared with raiders.
+- To test: dev tools (`) > Raiders > Spawn 3; hover them; Hurt all three times (they die); spawn again, Save, Load: they're still there.
+
+**Step 46: Combat step 2, fighting rules** (done)
+
+- One fight routine for every side (`fightStep` in `combat.js`): find the nearest enemy, take one step toward them by the shortest path (around walls), and when in range hit them with their weapon, then wait for its cooldown. Numbers are in `settings.js`: `WEAPONS` (fists, club: damage, range, cooldown), `COMBAT` (step time, wait time) and each side's weapon and death text in `SIDES`. Damage goes through `hurt()` ("Ada has died of wounds from a raider."). Raiders now hunt villagers; villagers don't fight back yet (step 3). Raiders re-plan their path every step (fine for small groups; big battles may need something cheaper later).
+- To test: dev tools > Raiders > Spawn 3; they walk to the nearest villager and hit them (a small lunge, health drops in hover); Save and Load mid-fight; Hurt all kills them.
+
+**Step 47: Combat step 3, villagers fight back** (done)
+
+- **Draft** button (villager panel and Villagers table) or **R**: a drafted villager (thick yellow outline, red button) drops work and orders, and fights any raider within 8 tiles with the same fight routine raiders use (`fightAction` in `combat.js`, fists for now). Right-click a raider: attack that one; right-click ground: walk there (other orders are refused). Drafted villagers don't eat on their own. Villagers who aren't drafted (and not on an order) **flee** from raiders within 5 tiles, cutting jobs short. Stop and Draft cancel each other. `dropEverything` / `interrupt` in `orders.js` are shared by Stop, Draft and attack orders. Saved (drafted, attack target as an id). Ranges in `COMBAT` in `settings.js`.
+- To test: spawn raiders (dev tools); watch undrafted villagers run; select one, press R, right-click a raider; let them kill it; Save/Load while drafted.
+
+**Step 48: Hit chance and damage range** (done)
+
+- Each weapon in `WEAPONS` has a `hitChance` (fists 70%, club 60%) and a `damage` range (fists 4–8, club 5–10). A swing that misses shows "miss", a hit shows the damage ("-7"), floating up over the target.
+- To test: spawn raiders, draft a villager, fight; see "miss" and numbers; fights are closer now.
+
+**Step 49: Select a group (drag a box)** (done)
+
+- Left-drag on empty ground draws a white box and selects every villager inside it (Shift + drag adds to the group, Shift + click a villager adds or removes them). Each selected villager has a white ring; name and bars only show for one. Right-click orders go to the whole group: a move spreads them over nearby tiles (`spreadTiles`), a raider is attacked by the drafted ones, chop/harvest go to the undrafted ones. R drafts the whole group (or undrafts it if all are drafted). `this.selection` is the list; `this.selected` is its first villager. Saved as `selectedIds`.
+- To test: drag a box over two or three villagers, press R, right-click ground (they spread out), right-click a raider; Shift+click one to drop it; Save/Load keeps the group.
+
+**Step 50: Combat step 4, walls and doors matter** (done)
+
+- Doors are closed to raiders (`villageOnly` in `TILES`): raiders walk around walls and doors by their own rule (`canWalk` in `combat.js`; `findPathToAny` takes an optional walking rule). If there's no way in at all, they head for the enemy as if walls could be walked through and hit the first wall or door in the way (`breakThrough`, `attackTile`). Walls have 120 health, doors 80 (`health`, `breaksTo` in `TILES`; `WALL_HEALTH`, `DOOR_HEALTH`). A damaged one has a red bar and shows its health on hover; at 0 it breaks into open ground ("Wooden wall broken!"). Damage is saved.
+- To test: wall in a villager (with a door), spawn raiders: they hit the door (or a wall), the bar shrinks, it breaks, they get in. Villagers still use the door. Save/Load keeps the damage.
+
+**Step 51: Combat step 5, the raid event** (done)
+
+- Each day (not in the first year, not in winter, not during a raid) there's a small chance of a **raid** (`RAID` in `settings.js`, times `raids.chance` of the place). A banner warns ("Outlaws from the woods are coming: 3 raiders"). Size: `RAID.baseSize` plus one per 50 things in the stockpile, times the place's `raids.size` and the era's `raidSize`, at most 8. Raiders (`goal: 'raid'`) head for the stockpile (breaking walls and doors if needed), fight only villagers within 3 tiles, steal up to 10 things each, then run to the nearest map edge and are gone. A raider hurt down to 30 health runs too. A killed raider's loot goes back to the stockpile. When the last raider is dead or gone, a banner sums up the raid (killed, got away, what was taken). Hover a raider to see what they carry. Saved (goal, fleeing, loot, raid summary).
+- To test: dev tools > Village > Raid; watch them go for the stockpile, steal and run; or draft villagers and fight them; check the end banner; Save/Load mid-raid.

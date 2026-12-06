@@ -29,7 +29,7 @@ Object.assign(ColonyScene.prototype, {
   // Set the food bar of the selected villager (or everyone, if nobody is
   // selected): 100 = full, 25 = hungry, 0 = starving.
   devSetHunger(level) {
-    const who = this.selected ? [this.selected] : this.villagers;
+    const who = this.selection.length > 0 ? this.selection : this.villagers;
     for (const villager of who) {
       villager.food = level;
     }
@@ -38,7 +38,7 @@ Object.assign(ColonyScene.prototype, {
   // Set the health of the selected villager (or everyone, if nobody is
   // selected). 0 kills them, through the normal hurt(), so the banner shows.
   devSetHealth(level) {
-    const who = this.selected ? [this.selected] : [...this.villagers];
+    const who = [...(this.selection.length > 0 ? this.selection : this.villagers)];
     for (const villager of who) {
       if (level <= 0) {
         this.hurt(villager, villager.health, 'mysterious causes (dev tools)');
@@ -127,6 +127,28 @@ Object.assign(UIScene.prototype, {
             colony.offerNewcomer();
           }
         }],
+        // A raid right now (the real event: banner, raiders after the stockpile).
+        ['Raid', () => {
+          if (colony.raid) {
+            this.showNote('A raid is already going on');
+          } else {
+            colony.startRaid();
+          }
+        }],
+      ]],
+      ['Raiders', [
+        ['Spawn ' + DEV_RAIDER_GROUP, () => {
+          if (colony.spawnFighters('raiders', DEV_RAIDER_GROUP) === 0) {
+            this.showNote('No edge with a way to the stockpile');
+          }
+        }],
+        // Through the normal hurt(), so the third click kills them.
+        ['Hurt all', () => {
+          for (const f of [...colony.fighters]) {
+            colony.hurt(f, 40, 'dev tools');
+          }
+        }],
+        ['Remove all', () => colony.removeAllFighters()],
       ]],
     ];
 

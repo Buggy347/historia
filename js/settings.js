@@ -33,12 +33,17 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //     badBerries: berries per bush in a bad year
 //     good / normal / bad: the message shown for each kind of year
 //   names: names for newcomers who join the village
+//   raids: the raid event (see RAID and startRaid in calendar.js)
+//     chance: times RAID.chancePerDay (2 = twice as often)
+//     size:   times the number of raiders
+//     who:    who the raiders are, for the banner
 const PLACES = {
   england: {
     name: 'England', description: 'Green fields and woods',
     groundName: 'Grass', groundColors: [0x5fa84f, 0x58a048], leafColor: 0x2e6b2e,
     treeChance: 0.12, bushChance: 0.04,
     names: ['Edda', 'Hugh', 'Maud', 'Wat', 'Agnes', 'Osric', 'Alys', 'Godwin'],   // for newcomers
+    raids: { chance: 1, size: 1, who: 'Outlaws from the woods' },
     harvest: {
       goodChance: 0.25, badChance: 0.25, badBerries: 2,
       good: 'A warm spring and gentle rain. The bushes are heavy with berries.',
@@ -51,6 +56,7 @@ const PLACES = {
     groundName: 'Sand', groundColors: [0xd9c27a, 0xd2ba70], leafColor: 0x4f7f2a,
     treeChance: 0.03, bushChance: 0.02,
     names: ['Ahmose', 'Nefret', 'Kha', 'Meryt', 'Tiy', 'Senu', 'Ipi', 'Henut'],
+    raids: { chance: 1.3, size: 0.8, who: 'Desert nomads' },
     harvest: {
       goodChance: 0.30, badChance: 0.10, badBerries: 1,
       good: 'The Nile flooded just right. The land is rich this year.',
@@ -63,6 +69,7 @@ const PLACES = {
     groundName: 'Grass', groundColors: [0x4f9a4a, 0x48923f], leafColor: 0x1f5a2e,
     treeChance: 0.20, bushChance: 0.04,
     names: ['Haru', 'Kiku', 'Taro', 'Yuki', 'Sora', 'Hana', 'Ren', 'Aiko'],
+    raids: { chance: 0.8, size: 1.2, who: 'Bandits from the mountains' },
     harvest: {
       goodChance: 0.20, badChance: 0.30, badBerries: 2,
       good: 'Calm weather all spring. The forest bushes are full.',
@@ -76,10 +83,11 @@ const PLACES = {
 // where the calendar starts. Years BC are written as negative numbers
 // (-500 means 500 BC), which makes counting forward easy. Later the
 // historical events will use the era too.
+// raidSize: times the number of raiders in a raid (see RAID).
 const ERAS = {
-  ancient:     { name: 'Ancient',      startYear: -500 },
-  medieval:    { name: 'Medieval',     startYear: 1200 },
-  earlyModern: { name: 'Early modern', startYear: 1600 },
+  ancient:     { name: 'Ancient',      startYear: -500, raidSize: 0.8 },
+  medieval:    { name: 'Medieval',     startYear: 1200, raidSize: 1 },
+  earlyModern: { name: 'Early modern', startYear: 1600, raidSize: 1.2 },
 };
 
 // ----- CALENDAR -----
@@ -118,6 +126,9 @@ const WALL_REFUND = 3;          // wood you get back (about half of WALL_COST)
 // ground, or on a finished wall (the wall's wood counts toward the door).
 const DOOR_COST = 8;            // wood one door needs
 const DOOR_REFUND = 4;          // wood you get back when a door is taken down
+// How much damage walls and doors take before raiders break them.
+const WALL_HEALTH = 120;
+const DOOR_HEALTH = 80;
 // Beds: one tile each, built on open ground. Villagers can walk over them.
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
@@ -208,6 +219,10 @@ const JOBS = {
 //              in the order they are in this table.
 //   removeAs:  the tile it becomes when you mark it to be taken down
 //   restoreTo: what a marked tile turns back into if you unmark it
+//   health:    (walls, doors) how much damage enemies must do to break it, and
+//   breaksTo:  the tile it becomes when broken (see damageTile in combat.js)
+//   villageOnly: only the village's own people can walk through it (a door is
+//              closed to raiders: they have to break it)
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
 const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
@@ -262,6 +277,7 @@ const TILES = {
   },
   wall: {
     name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
+    health: WALL_HEALTH, breaksTo: 'grass',
     build: { label: 'Wall', plan: 'blueprint' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8b5a2b },
@@ -273,7 +289,7 @@ const TILES = {
   },
   wallRemove: {
     name: 'Wooden wall (marked to take down)', letter: 'r', walkable: false,
-    like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall',
+    like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass',
     takeDown: { job: 'deconstruct', refund: WALL_REFUND },
   },
 
@@ -289,7 +305,7 @@ const TILES = {
   // A wall that will become a door: a light blue door shape on it.
   wallDoorPlan: {
     name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false,
-    like: 'wall', cancelTo: 'wall',
+    like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass',
     overlay: [
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
     ],
@@ -297,6 +313,7 @@ const TILES = {
   },
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
+    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true,
     build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' } },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
@@ -309,6 +326,7 @@ const TILES = {
   doorRemove: {
     name: 'Wooden door (marked to take down)', letter: 'x', walkable: true,
     like: 'door', overlay: REMOVE_MARK, restoreTo: 'door',
+    health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true,
     takeDown: { job: 'deconstructDoor', refund: DOOR_REFUND },
   },
 
@@ -535,6 +553,51 @@ const MAX_VILLAGERS = 6;   // the village never grows bigger than this
 // Each newcomer gets a color nobody else has: purple, orange, teal, pink,
 // white, brown.
 const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63];
+
+// ----- COMBAT -----
+// The sides a fighter can be on (see combat.js). The village's own side comes
+// later (step 3: drafted villagers). A new kind of enemy is one more entry.
+//   name:   what one of them is called ("Raider")
+//   color:  the color of their body
+//   weapon: what they fight with (a key of WEAPONS)
+//   killer: how a death they cause is told: "Ada has died of {killer}."
+const SIDES = {
+  raiders: { name: 'Raider', color: 0x8e2b2b, weapon: 'club', killer: 'wounds from a raider' },
+};
+
+// Weapons. Every fighter has one (villagers fight with fists for now). Spears,
+// bows and armour will be more entries later.
+//   damage:   health taken off by one hit that lands: [lowest, highest]
+//   hitChance: how often a swing lands (0.6 = 60% of the time)
+//   range:    how close (in tiles) they must be to hit; 1 = right next to them
+//   cooldown: ms between two swings (at normal speed)
+const WEAPONS = {
+  fists: { name: 'Fists', damage: [4, 8],  hitChance: 0.7, range: 1, cooldown: 1200 },
+  club:  { name: 'Club',  damage: [5, 10], hitChance: 0.6, range: 1, cooldown: 1500 },
+};
+
+// Other combat numbers.
+const COMBAT = {
+  stepTime: 350,        // ms for a fighter to walk one tile (villagers on an order: ORDER_STEP_TIME)
+  thinkTime: 600,       // ms to wait before looking again, when there's no enemy or no way to one
+  defaultWeapon: 'fists',  // for anyone with no weapon of their own
+  engageRange: 8,       // tiles: a drafted villager goes after enemies this close by themselves
+  fleeRange: 5,         // tiles: villagers who aren't drafted run from enemies this close
+};
+const DEV_RAIDER_GROUP = 3;   // how many raiders the dev tools spawn at once
+
+// The raid event (see startRaid in calendar.js). Raiders come for the
+// stockpile, steal what they can carry, and run back off the map.
+const RAID = {
+  chancePerDay: 0.04,   // chance of a raid each day (times the place's raids.chance);
+                        // never in the first year, never in winter
+  baseSize: 2,          // raiders in a raid on a poor village...
+  wealthPerRaider: 50,  // ...plus one for every 50 things in the stockpile
+  maxSize: 8,           // never more than this
+  carry: 10,            // how much one raider can carry away
+  engageRange: 3,       // tiles: raiders fight villagers this close, and ignore the rest
+  fleeHealth: 30,       // a raider hurt down to this health gives up and runs
+};
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
 const VILLAGERS = [

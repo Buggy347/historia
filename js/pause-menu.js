@@ -7,6 +7,7 @@ const CONTROLS = [
   ['Arrows / WASD', 'Move the camera'],
   ['Mouse wheel', 'Zoom'],
   ['Left-click', 'Select a villager'],
+  ['Left-drag', 'Select a group (Shift: add to it)'],
   ['Right-click', 'Order: walk, chop, harvest'],
   ['Shift + right-click', 'Queue an order'],
   ['1 / 2 / 3', 'Find a villager'],
@@ -14,6 +15,7 @@ const CONTROLS = [
   ['B', 'Build mode (walls, doors)'],
   ['G', 'Actions (chop, harvest, clear, plant)'],
   ['Z', 'Stockpile areas'],
+  ['R', 'Draft / undraft (then right-click a raider)'],
   ['Esc', 'This menu'],
   ['`', 'Dev tools'],
 ];

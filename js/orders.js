@@ -149,24 +149,35 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     villager.held = true;
+    villager.drafted = false;   // stopped replaces drafted
+    villager.attackTargetId = null;
+    this.dropEverything(villager);
+    this.interrupt(villager);
+  },
+
+  // Drop the order, the queue, the job and the wall being built (used by
+  // Stop, Draft and attack orders). What they carry stays with them.
+  dropEverything(villager) {
     this.clearQueue(villager);
     this.releaseBuild(villager);
     villager.path = [];
     villager.job = null;
     villager.hasOrder = false;
     villager.marker.setVisible(false);
+  },
+
+  // Make a villager decide what to do next right now: stop a job in the
+  // middle (the tree, bush or wall stays) or cut a rest short. If they're
+  // mid-step, they finish that one step first, and then decide by themselves.
+  interrupt(villager) {
     if (villager.workTween) {
-      // In the middle of a job: stop it (the tree, bush or wall stays).
       this.stopWorkBar(villager);
       this.nextAction(villager);
     } else if (villager.waitTimer) {
-      // Resting: stop resting, and stand still instead.
       villager.waitTimer.remove();
       villager.waitTimer = null;
       this.nextAction(villager);
     }
-    // Otherwise they're mid-step: they finish that one step, and then
-    // nextAction() sees they're stopped.
   },
 
   // Take orders off the front of the queue until one can be started.
@@ -210,6 +221,7 @@ Object.assign(ColonyScene.prototype, {
     // it on). Any wood they were carrying for it goes back to the stockpile.
     this.releaseBuild(villager);
     villager.held = false;   // an order also ends "stopped" (the Stop button)
+    villager.attackTargetId = null;   // a drafted villager sent somewhere stops chasing
     villager.hasOrder = true;
     villager.orderTarget = { x: markerX, y: markerY };   // the spot this order is about
     villager.path = path;

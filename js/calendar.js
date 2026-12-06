@@ -30,6 +30,48 @@ Object.assign(ColonyScene.prototype, {
     if (c.day === 1 && SEASONS[c.season] !== 'Winter') {
       this.checkNewcomer();
     }
+
+    // Any day: maybe raiders come (see checkRaid).
+    this.checkRaid();
+  },
+
+  // ----- RAIDS -----
+  // Each day there's a small chance of a raid (RAID.chancePerDay, times the
+  // place's raids.chance). Never in the first year (the village needs time
+  // to get going), never in winter, and never while a raid is still going on.
+  checkRaid() {
+    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    if (this.gameOver || this.raid || this.isWinter() || this.calendar.year === era.startYear) {
+      return;
+    }
+    if (Math.random() < RAID.chancePerDay * this.place.raids.chance) {
+      this.startRaid();
+    }
+  },
+
+  // How many raiders come: a few, plus more for a richer stockpile (one more
+  // per RAID.wealthPerRaider things stored), times the place's and era's size.
+  raidSize() {
+    const era = ERAS[this.registry.get('era')] || ERAS.medieval;
+    const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
+    const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
+      this.place.raids.size * (era.raidSize || 1);
+    return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
+  },
+
+  // A raid: a group of raiders appears at one edge, heading for the stockpile
+  // (see raidStep in combat.js), and a banner warns the player.
+  startRaid() {
+    const count = this.spawnFighters('raiders', this.raidSize(), 'raid');
+    if (count === 0) {
+      return;   // no edge with a way in: no raid
+    }
+    // How it goes, for the banner at the end (see checkRaidOver).
+    this.raid = { killed: 0, escaped: 0, stolen: {} };
+    this.showEvent('Raiders!',
+      this.place.raids.who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
+      ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +
+      'what they can carry. Villagers who aren\'t drafted will run.');
   },
 
   // ----- EVENTS -----

@@ -151,9 +151,9 @@ Object.assign(UIScene.prototype, {
   // what they carry, and Find / Follow buttons. The panel's height fits the
   // number of villagers (see makeVillagerRows).
   makeVillagersPanel(barY) {
-    const panel = this.makePanelFrame(barY, 620, 70, 'VILLAGERS');
+    const panel = this.makePanelFrame(barY, 664, 70, 'VILLAGERS');
     const head = { fontFamily: 'Arial', fontSize: '11px', color: '#999999' };
-    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, stop: 574 };
+    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, stop: 574, draft: 618 };
     const c = this.villagerColumns;
     // Column headings, on the line under the title.
     panel.container.add([
@@ -185,7 +185,7 @@ Object.assign(UIScene.prototype, {
     panel.rows = this.colony.villagers.map((villager, i) => {
       const y = 42 + i * 24;
       // The row's background: click it to select the villager and find them.
-      const background = this.add.rectangle(4, y - 2, 612, 22, 0xffffff, 0.06)
+      const background = this.add.rectangle(4, y - 2, 656, 22, 0xffffff, 0.06)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });
       background.on('pointerdown', () => {
@@ -216,9 +216,13 @@ Object.assign(UIScene.prototype, {
       const stop = this.add.text(c.stop, y, 'Stop', { ...smallButton, fixedWidth: 38, align: 'center' })
         .setInteractive({ useHandCursor: true });
       stop.on('pointerdown', () => this.colony.toggleHold(villager));
-      const things = [background, dot, name, doing, food, health, carrying, find, follow, stop];
+      // Draft, the same as the button in the panel on the right (and R).
+      const draft = this.add.text(c.draft, y, 'Draft', { ...smallButton, fixedWidth: 38, align: 'center' })
+        .setInteractive({ useHandCursor: true });
+      draft.on('pointerdown', () => this.colony.toggleDraft(villager));
+      const things = [background, dot, name, doing, food, health, carrying, find, follow, stop, draft];
       panel.container.add(things);
-      return { villager, doing, food, health, carrying, follow, stop, things };
+      return { villager, doing, food, health, carrying, follow, stop, draft, things };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
     // Just tall enough for the rows (and the title and headings).
@@ -255,6 +259,7 @@ Object.assign(UIScene.prototype, {
       row.stop.setText(v.held ? 'Go' : 'Stop')
         .setBackgroundColor(v.held ? '#f1c40f' : '#444444')
         .setColor(v.held ? '#000000' : '#ffffff');
+      row.draft.setBackgroundColor(v.drafted ? '#c0392b' : '#444444');
     }
   },
 
