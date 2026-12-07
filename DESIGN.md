@@ -83,7 +83,11 @@ The colony scene is one big class whose methods live in several files. `colony-s
 ## What I want to build next
 
 **High priority: clean-up and known risks.** These come before new features. When a new feature touches one of them, fix it in the same step.
-1. **Old saves must still load.** `SAVE_VERSION` is still 1. Every new save field needs a default when it is missing (`save.js`). Check that an older save still loads after each save change.
+1. **Old saves must still load.** `SAVE_VERSION` is still 1. Every new save field needs a default when it is missing (`save.js`). Check that an older save still loads after each save change. To do here (save safety):
+   - **Autosave to a rotating set of slots** (for example 3), so one bad write can't destroy a long game.
+   - **Version the save and add migrations**, so old saves upgrade instead of being refused.
+   - **Show the save size** in the pause menu or dev tools, and **warn if a write fails** (`writeSaveText` already returns false).
+   - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.
 2. **Knowledge is village-wide** (`research.js`). Change it to heads and books, as in "Knowledge in heads and books" below. This is the biggest gap from the design.
 3. **The event table is France 1345 only.** Before adding more 1345 events, check that `EVENTS` works for other places and later years (the era change).
 4. **Large files.** `villagers.js` (about 1,200 lines), `colony-scene.js` (about 1,250) and `settings.js` (about 1,600) are getting big. Split `villagers.js` by topic (eating, health, jobs) and `settings.js` into data files by topic (items, crops, techs, events) before they grow more. Keep the `Object.assign` pattern.
