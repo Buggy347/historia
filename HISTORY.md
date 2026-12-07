@@ -662,3 +662,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - Events merged so each is defined once for all of France (24 events). The two requisitions are now one random event (Spring–Autumn, 1345–47). The war effects now come from two random events: `warNearby` ("Fighting nearby", 1345–47, about once or twice) and `armyNearby` ("An army on the road", Summer 1346, 2 in 5). The war news is four national headlines on fixed dates: Brittany (Summer 1345), Gascony (Autumn 1345), the English in Normandy (Summer 1346), Crécy. The Black Death comes on Summer 1348, day 5. The refugee and soldier texts gained a line about the different wars.
 - To test: in the dev tools (`), Run now on warNearby, armyNearby (the effect shows top-left) and requisition; Go to the dated news and the Black Death.
+
+**Dev tools rework 2: events and effects** (done)
+
+- The dev panel (`) has 8 tabs: **Time**, **Events** (every-year events on the left, chance events on the right), **Timeline** (dated events in order, Reset once-only), **Effects** (Start / End each effect, days left; set the harvest), **Village** (needs, health, one button per disease, newcomer, couple, child, older), **Stock** (one row per item with its amount, +100 each, empty, spoil), **World** (nature, soil, raiders), **Research**.
+- Each event row shows live why it can't happen today ("not in Winter", "needs warNearby/armyNearby", "needs rye") or, in green, its chance today. This comes from the new `eventBlocker(key)` and `eventChanceToday(key)` in `calendar.js` (`eventCanHappen` uses them; the game works as before). `eventDate()` is gone (use `EVENTS[key].date`).
+- Tabs that don't fit get pages (◀ ▶ bottom right), so new events never run off the panel. All dev methods now live in `dev-tools.js` (the family ones moved from `family.js`); World > Start a raid is gone (Events > raid > Run).
+- To test: press `, look at each tab; Events: `refugees` says "needs warNearby/armyNearby"; Effects > warNearby > Start; back on Events, `refugees` and `raid` turn green with their chance.

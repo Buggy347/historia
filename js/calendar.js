@@ -62,33 +62,42 @@ Object.assign(ColonyScene.prototype, {
   // Does today fit everything the event asks for (see EVENTS)? The chance
   // is rolled last, so it's only rolled on days that fit.
   eventCanHappen(key) {
+    if (this.eventBlocker(key)) return false;
+    const chance = this.eventChanceToday(key);
+    return chance === undefined || Math.random() < chance;
+  },
+
+  // Why the event can't happen today (a short text, shown in the dev tools),
+  // or null if today fits all its conditions (the chance isn't rolled here).
+  eventBlocker(key) {
     const e = EVENTS[key];
     const c = this.calendar;
     const season = SEASONS[c.season];
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
-    if (e.fromYear !== undefined && c.year < e.fromYear) return false;
-    if (e.toYear !== undefined && c.year > e.toYear) return false;
-    if (e.seasons && !e.seasons.includes(season)) return false;
-    if (e.day !== undefined && c.day !== e.day) return false;
-    const date = this.eventDate(key);
-    if (date && (c.year !== date.year || season !== date.season || c.day !== date.day)) return false;
-    // (An event an effect makes more likely can happen in the first year too.)
-    if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return false;
-    if (e.once && this.eventsDone.includes(key)) return false;
-    if (e.after && !this.eventsDone.includes(e.after)) return false;
-    if (e.effects && !this.effects.some((on) => e.effects.includes(on.key))) return false;
-    if (e.notDuring && this.effects.some((on) => e.notDuring.includes(on.key))) return false;
-    if (e.harvest && this.harvest !== e.harvest) return false;
-    if (e.inStock && !(this.stock[e.inStock] > 0)) return false;
-    if (e.chancePerDay !== undefined) {
-      if (Math.random() >= e.chancePerDay * this.effectChance(key)) return false;
+    if (e.fromYear !== undefined && c.year < e.fromYear) return 'from ' + formatYear(e.fromYear);
+    if (e.toYear !== undefined && c.year > e.toYear) return 'until ' + formatYear(e.toYear);
+    if (e.seasons && !e.seasons.includes(season)) return 'not in ' + season;
+    if (e.day !== undefined && c.day !== e.day) return 'on day ' + e.day;
+    const date = e.date;
+    if (date && (c.year !== date.year || season !== date.season || c.day !== date.day)) {
+      return 'on ' + date.season + ' ' + date.day + ', ' + formatYear(date.year);
     }
-    return true;
+    // (An event an effect makes more likely can happen in the first year too.)
+    if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return 'not in the first year';
+    if (e.once && this.eventsDone.includes(key)) return 'done';
+    if (e.after && !this.eventsDone.includes(e.after)) return 'after ' + e.after;
+    if (e.effects && !this.effects.some((on) => e.effects.includes(on.key))) return 'needs ' + e.effects.join('/');
+    if (e.notDuring && this.effects.some((on) => e.notDuring.includes(on.key))) return 'not during ' + e.notDuring.join('/');
+    if (e.harvest && this.harvest !== e.harvest) return 'needs a ' + e.harvest + ' harvest';
+    if (e.inStock && !(this.stock[e.inStock] > 0)) return 'needs ' + ITEMS[e.inStock].name.toLowerCase();
+    return null;
   },
 
-  // The day a one-off event happens (or undefined: not a one-off).
-  eventDate(key) {
-    return EVENTS[key].date;
+  // The event's chance today: its chancePerDay times the effects going on
+  // (undefined if it has no chance: then it always happens on a day that fits).
+  eventChanceToday(key) {
+    const e = EVENTS[key];
+    return e.chancePerDay === undefined ? undefined : e.chancePerDay * this.effectChance(key);
   },
 
   // ----- NEWS -----

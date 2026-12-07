@@ -2,6 +2,10 @@
 //  The dev tools (press `): shortcuts for testing. Methods of the colony
 //  scene and the dev panel of the UI scene. All dev-only code lives here.
 
+// How many days an effect started from the dev tools lasts, if no event
+// says (see devEffectDays).
+const DEV_EFFECT_DAYS = 10;
+
 // A year plus (or minus) some years, skipping year 0 (1 BC is followed by 1 AD).
 function devAddYears(year, years) {
   let result = year + years;
@@ -34,12 +38,6 @@ Object.assign(ColonyScene.prototype, {
     this.checkEvents();
   },
 
-  // End every effect now (see EFFECTS).
-  devEndEffects() {
-    this.effects = [];
-    this.showEffects();
-  },
-
   // Day 1 of the next season (quietly).
   devNextSeason() {
     const c = this.calendar;
@@ -56,7 +54,8 @@ Object.assign(ColonyScene.prototype, {
   // ----- DEV TOOLS: EVENTS -----
 
   // Start an event right now, whatever its conditions (date, season, chance).
-  // Its own method may still check things (the newcomer needs spare food).
+  // Its own method may still check things (the newcomer needs spare food,
+  // a raid waits until the last one is over).
   devRunEvent(key) {
     // A once-only event counts as done, so events "after" it can follow.
     if (EVENTS[key].once && !this.eventsDone.includes(key)) {
@@ -68,6 +67,35 @@ Object.assign(ColonyScene.prototype, {
   // Forget which once-only events have happened, so they can happen again.
   devResetEvents() {
     this.eventsDone = [];
+  },
+
+  // ----- DEV TOOLS: EFFECTS -----
+
+  // How long an effect lasts when it's started from the dev tools: as long
+  // as the event that starts it says (effectDays or refuseEffectDays).
+  devEffectDays(key) {
+    for (const e of Object.values(EVENTS)) {
+      if (e.effect === key && e.effectDays) return e.effectDays;
+      if (e.refuseEffect === key && e.refuseEffectDays) return e.refuseEffectDays;
+    }
+    return DEV_EFFECT_DAYS;
+  },
+
+  // Start an effect (a key of EFFECTS) now, without a banner.
+  devStartEffect(key) {
+    this.addEffect(key, this.devEffectDays(key));
+  },
+
+  // End one effect now (without its end note).
+  devEndEffect(key) {
+    this.effects = this.effects.filter((e) => e.key !== key);
+    this.showEffects();
+  },
+
+  // End every effect now.
+  devEndEffects() {
+    this.effects = [];
+    this.showEffects();
   },
 
   // ----- DEV TOOLS: VILLAGERS -----
@@ -102,12 +130,12 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // The selected villagers (or a random one) catch the plague.
+  // The selected villagers (or a random one) catch a disease (a key of DISEASES).
   // Returns a note for the player, or nothing.
-  devPlague() {
+  devMakeSick(disease) {
     const targets = this.selection.length > 0 ? this.selection
       : [Phaser.Utils.Array.GetRandom(this.villagers)];
-    const caught = targets.filter((v) => v && this.makeSick(v, 'plague')).length;
+    const caught = targets.filter((v) => v && this.makeSick(v, disease)).length;
     return caught === 0 ? 'Already sick or immune' : null;
   },
 
@@ -130,11 +158,81 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
+  // The two selected villagers become a couple (any earlier partners are
+  // single again). Returns a note if it can't be done.
+  devMakeCouple() {
+    if (this.selection.length !== 2) {
+      return 'Select two villagers first (drag a box, or Shift-click)';
+    }
+    const [a, b] = this.selection;
+    if (a.sex === b.sex) {
+      return 'A couple is a woman and a man';
+    }
+    for (const v of [a, b]) {
+      const old = this.partnerOf(v);
+      if (old) old.partnerId = null;
+      v.partnerId = null;
+    }
+    this.makeCouple(a, b);
+    return null;
+  },
+
+  // The selected villagers (or everyone) are single again.
+  devSplitCouples() {
+    for (const v of this.devTargets()) {
+      const old = this.partnerOf(v);
+      if (old) old.partnerId = null;
+      v.partnerId = null;
+    }
+  },
+
+  // The selected women start expecting (no chance, food or home needed).
+  // Returns a note if nobody could.
+  devExpecting() {
+    const women = this.selection.filter((v) => v.sex === 'f' && !v.pregnant && !this.isChild(v));
+    if (women.length === 0) {
+      return 'Select a grown-up woman who is not expecting yet';
+    }
+    for (const woman of women) {
+      if (!this.villageHasRoom()) {
+        return 'The village is full (' + MAX_VILLAGERS + ' villagers, children on the way count)';
+      }
+      this.startPregnancy(woman);
+    }
+    return null;
+  },
+
+  // The selected women who are expecting give birth now.
+  devGiveBirth() {
+    const mothers = this.selection.filter((v) => v.pregnant);
+    if (mothers.length === 0) {
+      return 'Select a woman who is expecting';
+    }
+    for (const mother of mothers) {
+      this.giveBirth(mother);
+    }
+    return null;
+  },
+
+  // Make the selected villagers (or everyone) older.
+  devAge(years) {
+    for (const villager of this.devTargets()) {
+      villager.born = dateFromNumber(dateNumber(villager.born) - years * DAYS_PER_YEAR);
+    }
+  },
+
   // ----- DEV TOOLS: STOCKPILE -----
 
   // Add (or, with a negative amount, take away) stock of an item (a key of ITEMS).
   devAddStock(type, amount) {
     this.addStock(type, amount);
+  },
+
+  // Add some of every item.
+  devFillStock(amount) {
+    for (const item of ITEM_ORDER) {
+      this.addStock(item, amount);
+    }
   },
 
   // Take everything out of the stockpile.
@@ -212,16 +310,8 @@ Object.assign(ColonyScene.prototype, {
     this.researchChanged();
   },
 
-  // ----- DEV TOOLS: RAIDS AND FIGHTERS -----
-
-  // A raid right now (the real event: banner, raiders after the stockpile).
-  devRaid() {
-    if (this.raid) {
-      return 'A raid is already going on';
-    }
-    this.startRaid();
-    return null;
-  },
+  // ----- DEV TOOLS: FIGHTERS -----
+  // (A real raid, with its banner: Events > raid > Run.)
 
   // A few raiders at the edge (no banner).
   devSpawnRaiders() {
@@ -260,11 +350,17 @@ Object.assign(UIScene.prototype, {
   //   { label, text }                             a label and some text
   //   { heading }                                 a small title
   //   { note }                                    a grey hint
-  //   { column: true }                            the rest goes in the right column
-  // A label or text can be a function: then it's updated while the panel is open.
+  //   { column: true }                            the rest goes in the next column
+  // A label and buttons row can also have:
+  //   labelWidth:  room for the label (80 if not given)
+  //   status:      a small text after the buttons
+  //   statusColor: its colour
+  // A label, text, status or statusColor can be a function: then it's updated
+  // while the panel is open. Rows flow into two columns; when both are full,
+  // the tab gets another page (◀ ▶ at the bottom right).
   makeDevPanel() {
     const x = 8;
-    const y = 88;                 // just under the date and harvest (it covers the research line)
+    const y = 88;                 // just under the date and harvest (it covers the lines below)
     // As wide as fits left of the villager list, so each tab has two columns.
     const width = VIEW_WIDTH - 200 - 8 - x - 8;
     const height = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - y - 6;
@@ -273,7 +369,7 @@ Object.assign(UIScene.prototype, {
 
     // The date picked in "Go to a date" (set to today when the panel opens).
     this.devTarget = { year: 0, season: 0, day: 1 };
-    // Texts that change, with the function that gives their text.
+    // Texts that change, with the function that gives their text (and colour).
     this.devLive = [];
 
     this.devPanel = this.add.container(x, y);
@@ -286,26 +382,33 @@ Object.assign(UIScene.prototype, {
     });
     this.devPanel.add([background, title]);
 
-    // The tab buttons along the top, and one container per tab.
+    // The tab buttons along the top (on a second line if they don't fit).
     const tabs = this.devTabs();
+    const names = Object.keys(tabs);
     this.devTabButtons = [];
-    this.devTabPages = [];
     let tabX = 10;
-    Object.keys(tabs).forEach((name, i) => {
-      const button = this.add.text(tabX, 32, name, {
-        fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-        backgroundColor: '#333333', padding: { x: 10, y: 4 },
+    let tabY = 32;
+    names.forEach((name, i) => {
+      const button = this.add.text(0, 0, name, {
+        fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+        backgroundColor: '#333333', padding: { x: 8, y: 4 },
       }).setInteractive({ useHandCursor: true });
+      if (tabX > 10 && tabX + button.width > width - 10) {
+        tabX = 10;
+        tabY += button.height + 4;
+      }
+      button.setPosition(tabX, tabY);
       button.on('pointerdown', () => this.showDevTab(i));
       this.devPanel.add(button);
       this.devTabButtons.push(button);
       tabX += button.width + 4;
-
-      const page = this.add.container(0, 0);
-      this.drawDevRows(page, tabs[name]);
-      this.devPanel.add(page);
-      this.devTabPages.push(page);
     });
+    this.devTop = tabY + 34;   // the rows start under the tabs
+
+    // Each tab's pages (containers), and the page each tab shows.
+    this.devPages = names.map((name) => this.drawDevRows(tabs[name]));
+    this.devPageOf = names.map(() => 0);
+    this.devTab = 0;
 
     // A status line at the bottom, on every tab.
     const status = this.add.text(10, height - 40, '', {
@@ -318,6 +421,22 @@ Object.assign(UIScene.prototype, {
         c.villagers.length + ' villagers · ' + c.selection.length + ' selected · ' +
         c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : '');
     } });
+
+    // Page buttons at the bottom right, for a tab with more than one page.
+    const pageStyle = {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
+      backgroundColor: '#444444', padding: { x: 7, y: 4 },
+    };
+    this.devPrev = this.add.text(width - 112, height - 36, '◀', pageStyle)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.showDevPage(this.devPageOf[this.devTab] - 1));
+    this.devPageText = this.add.text(width - 62, height - 32, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#cccccc',
+    }).setOrigin(0.5, 0);
+    this.devNext = this.add.text(width - 36, height - 36, '▶', pageStyle)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.showDevPage(this.devPageOf[this.devTab] + 1));
+    this.devPanel.add([this.devPrev, this.devPageText, this.devNext]);
 
     this.showDevTab(0);
     this.devPanel.setVisible(false);
@@ -351,31 +470,65 @@ Object.assign(UIScene.prototype, {
       const note = fn();
       if (note) this.showNote(note);
     };
-    const seasonDate = (d) => d.season + ' ' + d.day + ', ' + formatYear(d.year);
     // A date like { year, season: 'Summer', day } as a day number, to sort by.
     const dayOf = (d) => dateNumber({ year: d.year, season: SEASONS.indexOf(d.season), day: d.day });
 
-    // All the events (see EVENTS), and one row for an event: Run now, and Go
-    // to its date if it has one.
+    // The events (see EVENTS), in three groups: one-offs on the timeline
+    // (with a date, in date order), every year (on a fixed day), and now and
+    // then (a chance on any day that fits). A new event shows up by itself.
     const eventKeys = Object.keys(EVENTS);
+    const timeline = eventKeys.filter((key) => EVENTS[key].date)
+      .sort((a, b) => dayOf(EVENTS[a].date) - dayOf(EVENTS[b].date));
+    const yearly = eventKeys.filter((key) => !EVENTS[key].date && EVENTS[key].day !== undefined);
+    const random = eventKeys.filter((key) => !EVENTS[key].date && EVENTS[key].day === undefined);
+
+    // An event's status: why it can't happen today, or its chance today.
+    const percent = (p) => (Math.round(Math.min(p, 1) * 1000) / 10) + '%';
+    const eventStatus = (key) => {
+      const why = colony.eventBlocker(key);
+      if (why) return why;
+      const chance = colony.eventChanceToday(key);
+      if (chance === undefined) return 'today';
+      const times = colony.effectChance(key);
+      return 'today, ' + percent(chance) + (times !== 1 ? ' (×' + times + ')' : '');
+    };
+    // One row for an event: Run now, and Go to its date if it has one.
     const eventRow = (key) => {
       const e = EVENTS[key];
-      const buttons = [['Run now', () => colony.devRunEvent(key)]];
-      const date = colony.eventDate(key);
-      if (date) {
-        buttons.push(['Go to ' + seasonDate(date), () => {
+      const buttons = [['Run', () => colony.devRunEvent(key)]];
+      if (e.date) {
+        buttons.push(['Go', () => {
           if (e.once && colony.eventsDone.includes(key)) {
             this.showNote('Already happened: reset once-only events first');
             return;
           }
-          colony.devGoToDate(date.year, SEASONS.indexOf(date.season), date.day);
+          colony.devGoToDate(e.date.year, SEASONS.indexOf(e.date.season), e.date.day);
         }]);
       }
       return {
         label: () => key + (colony.eventsDone.includes(key) ? ' ✓' : ''),
+        labelWidth: 120,
         buttons: buttons,
+        status: () => eventStatus(key),
+        statusColor: () => (colony.eventBlocker(key) ? '#888888' : GOOD_COLOR),
       };
     };
+
+    // One row for an effect (see EFFECTS): Start, End, and days left.
+    const effectOn = (key) => colony.effects.find((e) => e.key === key);
+    const effectRow = (key) => ({
+      label: key,
+      labelWidth: 110,
+      buttons: [
+        ['Start', () => colony.devStartEffect(key)],
+        ['End', () => colony.devEndEffect(key)],
+      ],
+      status: () => {
+        const on = effectOn(key);
+        return on ? 'on, ' + (on.until - colony.todayNumber()) + ' days' : 'off';
+      },
+      statusColor: () => (effectOn(key) ? '#ffa94d' : '#888888'),
+    });
 
     return {
       Time: [
@@ -396,11 +549,7 @@ Object.assign(UIScene.prototype, {
           ['3×', () => colony.setSpeed(3)],
           ['10×', () => colony.setSpeed(10)],
         ] },
-        { label: 'Older', buttons: [
-          ['+10 years', () => colony.devAge(10)],
-          ['+40 years', () => colony.devAge(40)],
-        ] },
-        { note: 'Older: the selected villagers, or everyone. (Skipping years ages everyone too.)' },
+        { note: 'Skipping years ages everyone too.' },
         { column: true },
         { heading: 'Go to a date' },
         { label: 'Date', text: () => SEASONS[t.season] + ', Day ' + t.day + ', ' + formatYear(t.year) },
@@ -423,28 +572,37 @@ Object.assign(UIScene.prototype, {
         { note: 'Skips are quiet: no events on the days in between. The day you land on has its events, like any new day.' },
       ],
 
-      // One row per event in EVENTS that can happen in this place, so a new
-      // event shows up here by itself: the ones that come again and again on
-      // this tab, the one-offs with a date on the Timeline tab.
       Events: [
-        ...eventKeys.filter((key) => !colony.eventDate(key)).map(eventRow),
-        { label: 'Effects', buttons: [['End all effects', () => colony.devEndEffects()]] },
+        { heading: 'Every year' },
+        ...yearly.map(eventRow),
+        { column: true },
+        { heading: 'Now and then' },
+        ...random.map(eventRow),
+        { note: 'Run starts it now, whatever the date or chance (the newcomer still needs spare food). ' +
+          'Green: it can happen today, with its chance. Grey: why not.' },
+      ],
+
+      Timeline: [
+        ...timeline.map(eventRow),
+        { label: 'Once-only', text: () => colony.eventsDone.length + ' done' },
+        { label: '', buttons: [['Reset once-only events', () => colony.devResetEvents()]] },
+        { note: 'In date order. ✓ = it has happened. Go jumps there quietly; the event happens if it fits.' },
+      ],
+
+      Effects: [
+        ...Object.keys(EFFECTS).map(effectRow),
+        { label: '', buttons: [['End all effects', () => colony.devEndEffects()]] },
+        { note: 'Start: as many days as the event that starts it (warNearby: 40), no banner. ' +
+          'End: quietly, without its note.' },
+        { column: true },
         { heading: 'This year\'s harvest' },
-        { label: 'Harvest', buttons: [
+        { label: 'Harvest', text: () => colony.harvest },
+        { label: 'Set', buttons: [
           ['Good', () => colony.setHarvest('good')],
           ['Normal', () => colony.setHarvest('normal')],
           ['Bad', () => colony.setHarvest('bad')],
         ] },
-        { note: 'Run now ignores the date, season and chance. ' +
-          'The newcomer event still needs spare food (Village tab: Newcomer does not).' },
-      ],
-
-      Timeline: [
-        ...eventKeys.filter((key) => colony.eventDate(key))
-          .sort((a, b) => dayOf(colony.eventDate(a)) - dayOf(colony.eventDate(b)))
-          .map(eventRow),
-        { label: '', buttons: [['Reset once-only events', () => colony.devResetEvents()]] },
-        { note: 'Only the events of this place, in date order. ✓ = it has happened.' },
+        { note: 'Set shows the harvest banner. Events > harvest > Run rolls one (and ends a wet year).' },
       ],
 
       Village: [
@@ -469,10 +627,13 @@ Object.assign(UIScene.prototype, {
           ['10%', () => colony.devSetHealth(10)],
           ['0 (dies)', () => colony.devSetHealth(0)],
         ] },
+        // One button per disease (see DISEASES).
         { label: 'Sickness', buttons: [
-          ['Plague', withNote(() => colony.devPlague())],
+          ...Object.keys(DISEASES).map((d) => [d, withNote(() => colony.devMakeSick(d))]),
           ['Cure all', () => colony.devCureAll()],
         ] },
+        { note: 'The selected villagers, or everyone. A disease: the selected, or one at random.' },
+        { column: true },
         { label: 'People', buttons: [['Newcomer asks to join', withNote(() => colony.devNewcomer())]] },
         { label: 'Couple', buttons: [
           ['Pair the 2 selected', withNote(() => colony.devMakeCouple())],
@@ -482,11 +643,16 @@ Object.assign(UIScene.prototype, {
           ['Expecting', withNote(() => colony.devExpecting())],
           ['Give birth now', withNote(() => colony.devGiveBirth())],
         ] },
-        { note: 'Hunger, Health, Split up: the selected villagers, or everyone. Plague: the selected, or one at random. ' +
-          'Pair: Shift-click two villagers (a woman and a man). Child: the selected women.' },
-        { column: true },
-        { heading: 'Stockpile' },
-        // One row per item (see ITEMS): berries, wood, tree seeds...
+        { label: 'Older', buttons: [
+          ['+10 years', () => colony.devAge(10)],
+          ['+40 years', () => colony.devAge(40)],
+        ] },
+        { note: 'Newcomer: no spare food needed. Pair: a woman and a man (drag a box, or Shift-click). ' +
+          'Child: the selected women. Split up, Older: the selected, or everyone.' },
+      ],
+
+      // One row per item (see ITEMS), with the amount in the stockpile.
+      Stock: [
         ...ITEM_ORDER.map((item) => ({
           label: ITEMS[item].name,
           buttons: [
@@ -494,8 +660,13 @@ Object.assign(UIScene.prototype, {
             ['+10', () => colony.devAddStock(item, 10)],
             ['+100', () => colony.devAddStock(item, 100)],
           ],
+          status: () => String(Math.floor(colony.stock[item])),
         })),
-        { label: '', buttons: [['Empty the stockpile', () => colony.devEmptyStock()], ['Spoil a day', () => colony.spoilFood()]] },
+        { label: 'All', buttons: [
+          ['+100 each', () => colony.devFillStock(100)],
+          ['Empty', () => colony.devEmptyStock()],
+        ] },
+        { label: 'Spoil', buttons: [['Spoil a day', () => colony.spoilFood()]] },
       ],
 
       World: [
@@ -508,14 +679,14 @@ Object.assign(UIScene.prototype, {
           ['Worn out (10%)', () => colony.devSetSoil(10)],
           ['Rich (100%)', () => colony.devSetSoil(100)],
         ] },
-        { heading: 'Raids and fighters' },
-        { label: 'Raid', buttons: [['Start a raid', withNote(() => colony.devRaid())]] },
+        { heading: 'Fighters' },
         { label: 'Raiders', buttons: [
           ['Spawn ' + DEV_RAIDER_GROUP, withNote(() => colony.devSpawnRaiders())],
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
         ] },
-        { note: 'Spawned raiders come without a banner. Hurt all three times kills them.' },
+        { note: 'Spawned raiders come without a banner. Hurt all three times kills them. ' +
+          'A real raid, with its banner: Events > raid > Run.' },
       ],
 
       Research: [
@@ -539,64 +710,90 @@ Object.assign(UIScene.prototype, {
     };
   },
 
-  // Draw a tab's rows into its container, in two columns. A { column: true }
-  // row starts the right column; so does a row that would run past the
-  // bottom. Buttons that don't fit on a line go on to the next one.
-  drawDevRows(page, rows) {
+  // Draw a tab's rows, in two columns per page, and return its pages (one
+  // container each). A { column: true } row starts the next column; so does
+  // a row that would run past the bottom. After the right column comes a new
+  // page. Buttons that don't fit on a line go on to the next one.
+  drawDevRows(rows) {
     const columnWidth = Math.floor((this.devWidth - 10) / 2);
-    const labelWidth = 80;
-    const lineHeight = 30;
-    const top = 66;                        // under the tabs
-    const bottom = this.devHeight - 46;    // above the status line
-    let left = 0;                          // where the current column starts
+    const lineHeight = 28;
+    const top = this.devTop;                // under the tabs
+    const bottom = this.devHeight - 46;     // above the status line
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
       backgroundColor: '#444444', padding: { x: 7, y: 4 },
     };
-    // Make a text, and if its words come from a function, keep it updated.
-    const addText = (tx, ty, value, style) => {
-      const text = this.add.text(tx, ty, typeof value === 'function' ? '' : value, style);
-      if (typeof value === 'function') {
-        this.devLive.push({ text: text, fn: value });
+    const pages = [];
+    let page = null;
+    let column = 0;       // 0 = left, 1 = right
+    let left = 0;         // where the current column starts
+    let rowY = top;
+
+    const newPage = () => {
+      page = this.add.container(0, 0);
+      this.devPanel.add(page);
+      pages.push(page);
+    };
+    // On to the right column, or to a new page.
+    const nextColumn = () => {
+      if (column === 0) {
+        column = 1;
+        left = columnWidth + 10;
+      } else {
+        newPage();
+        column = 0;
+        left = 0;
       }
-      page.add(text);
+      rowY = top;
+    };
+    // Make a text (not yet on a page); if its words come from a function,
+    // keep it updated (and its colour, if "color" is a function too).
+    const makeText = (tx, ty, value, style, color) => {
+      const text = this.add.text(tx, ty, typeof value === 'function' ? value() : value, style);
+      if (typeof value === 'function') {
+        this.devLive.push({ text: text, fn: value, color: color });
+      }
       return text;
     };
 
-    let rowY = top;
+    newPage();
     for (const row of rows) {
-      // The right column: when asked, or when this row would not fit.
-      if (left === 0 && (row.column || rowY + lineHeight > bottom)) {
-        left = columnWidth + 10;
-        rowY = top;
-      }
       if (row.column) {
+        if (rowY > top) nextColumn();
         continue;
       }
+      if (rowY + lineHeight > bottom) {
+        nextColumn();
+      }
       if (row.heading) {
-        addText(left + 10, rowY + 6, row.heading, {
+        page.add(makeText(left + 10, rowY + 6, row.heading, {
           fontFamily: 'Arial', fontSize: '13px', color: '#e67e22', fontStyle: 'bold',
-        });
+        }));
         rowY += lineHeight;
         continue;
       }
       if (row.note) {
-        const note = addText(left + 10, rowY + 2, row.note, {
+        const note = makeText(left + 10, rowY + 2, row.note, {
           fontFamily: 'Arial', fontSize: '11px', color: '#888888', fontStyle: 'italic',
           wordWrap: { width: columnWidth - 20 },
         });
+        if (rowY > top && rowY + note.height + 2 > bottom) {
+          nextColumn();
+          note.setPosition(left + 10, rowY + 2);
+        }
+        page.add(note);
         rowY += note.height + 10;
         continue;
       }
-      addText(left + 10, rowY + 4, row.label, {
+      page.add(makeText(left + 10, rowY + 4, row.label, {
         fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa',
-      });
+      }));
+      const firstX = left + (row.labelWidth || 80);
       if (row.text) {
-        addText(left + labelWidth, rowY + 4, row.text, {
+        page.add(makeText(firstX, rowY + 4, row.text, {
           fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-        });
+        }));
       }
-      const firstX = left + labelWidth;
       let buttonX = firstX;
       for (const [text, action] of row.buttons || []) {
         const button = this.add.text(buttonX, rowY, text, buttonStyle)
@@ -613,23 +810,52 @@ Object.assign(UIScene.prototype, {
         page.add(button);
         buttonX += button.width + 4;
       }
+      // A small status text after the buttons, in the room that's left
+      // (two lines if it needs them).
+      if (row.status) {
+        const statusX = buttonX + 2;
+        page.add(makeText(statusX, rowY + 12, row.status, {
+          fontFamily: 'Arial', fontSize: '11px', color: '#888888',
+          wordWrap: { width: Math.max(40, left + columnWidth - 6 - statusX) },
+        }, row.statusColor).setOrigin(0, 0.5));
+      }
       rowY += lineHeight;
     }
+    return pages;
   },
 
-  // Show one tab and hide the others (their buttons can't be clicked).
+  // Show one tab (at the page it was on).
   showDevTab(index) {
-    this.devTabPages.forEach((page, i) => {
-      page.setVisible(i === index);
-      for (const child of page.list) {
-        if (child.input) {
-          child.input.enabled = i === index;
-        }
-      }
-    });
+    this.devTab = index;
     this.devTabButtons.forEach((button, i) => {
       button.setBackgroundColor(i === index ? '#e67e22' : '#333333');
     });
+    this.showDevPage(this.devPageOf[index]);
+  },
+
+  // Show one page of the current tab and hide all the others (their buttons
+  // can't be clicked).
+  showDevPage(number) {
+    const count = this.devPages[this.devTab].length;
+    const shown = Phaser.Math.Clamp(number, 0, count - 1);
+    this.devPageOf[this.devTab] = shown;
+    this.devPages.forEach((pages, tab) => {
+      pages.forEach((page, i) => {
+        const visible = tab === this.devTab && i === shown;
+        page.setVisible(visible);
+        for (const child of page.list) {
+          if (child.input) {
+            child.input.enabled = visible;
+          }
+        }
+      });
+    });
+    const several = count > 1;
+    this.devPrev.setVisible(several);
+    this.devNext.setVisible(several);
+    this.devPrev.input.enabled = several;
+    this.devNext.input.enabled = several;
+    this.devPageText.setVisible(several).setText((shown + 1) + ' / ' + count);
     this.refreshDevPanel();
   },
 
@@ -644,6 +870,9 @@ Object.assign(UIScene.prototype, {
   refreshDevPanel() {
     for (const live of this.devLive) {
       live.text.setText(live.fn());
+      if (live.color) {
+        live.text.setColor(live.color());
+      }
     }
   },
 });
