@@ -549,6 +549,7 @@ Object.assign(UIScene.prototype, {
           ['3×', () => colony.setSpeed(3)],
           ['10×', () => colony.setSpeed(10)],
         ] },
+        { label: 'Autosave', buttons: [['Autosave now', () => colony.autosave()]] },
         { note: 'Skipping years ages everyone too.' },
         { column: true },
         { heading: 'Go to a date' },

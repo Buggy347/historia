@@ -70,6 +70,14 @@ const DAYS_PER_SEASON = 10;   // so a season is 10 minutes, and a year 40
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length;   // 40
 
+// ----- AUTOSAVE ----- (see save.js)
+// The game saves itself every few days into its own slots, taking turns
+// (the oldest is written over). The manual Save button has its own slot.
+const AUTOSAVE = {
+  slots: 3,       // how many autosaves are kept
+  everyDays: 5,   // game days between autosaves (0 = off)
+};
+
 // ----- AGE ----- (see family.js)
 // Ages are real years of the calendar (a year is 40 minutes at 1x speed;
 // the 10x button makes them pass quickly).

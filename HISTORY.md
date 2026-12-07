@@ -669,3 +669,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Each event row shows live why it can't happen today ("not in Winter", "needs warNearby/armyNearby", "needs rye") or, in green, its chance today. This comes from the new `eventBlocker(key)` and `eventChanceToday(key)` in `calendar.js` (`eventCanHappen` uses them; the game works as before). `eventDate()` is gone (use `EVENTS[key].date`).
 - Tabs that don't fit get pages (◀ ▶ bottom right), so new events never run off the panel. All dev methods now live in `dev-tools.js` (the family ones moved from `family.js`); World > Start a raid is gone (Events > raid > Run).
 - To test: press `, look at each tab; Events: `refugees` says "needs warNearby/armyNearby"; Effects > warNearby > Start; back on Events, `refugees` and `raid` turn green with their chance.
+
+**Save safety 1: autosave slots** (done)
+- The game saves itself every 5 game days (`AUTOSAVE` in `settings.js`: 3 slots, `everyDays`) into the oldest autosave slot, so one bad write can't destroy every copy. A note says "Autosaved" (or that it failed). The Save button keeps its own slot (the old key, so older saves still load).
+- Load (pause menu and start screen) now shows a list of the slots (`SAVE_SLOTS`, `saveSlotInfo` in `save.js`; `makeLoadList` in `pause-menu.js`), with the game date and real time of each and "(newest)"; empty or broken slots are grey. Saves now hold `savedAt` and `dateText`.
+- Dev tools: Time > Autosave now.
+- To test: play to day 5 (or dev tools > Autosave now, three times), then Esc > Load: the slots show their dates; load one.

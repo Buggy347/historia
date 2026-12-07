@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION, so old saves are refused instead of breaking.
 const SAVE_VERSION = 1;
-const SAVE_KEY = 'historia-save-1';   // the one save slot
+const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
 // Each map tile is saved as one letter, so the whole map is just text.
 // ('r' = a wall marked to be taken down. Older saves simply don't have any
@@ -27,33 +27,45 @@ for (const [kind, tile] of Object.entries(TILES)) {
   LETTER_TILES[tile.letter] = kind;
 }
 
+// SAVE SLOTS: the manual slot (the Save button) and the autosave slots.
+// Autosaves take turns (the oldest one is written over), so one bad write
+// can never destroy every copy of a long game. The manual slot keeps the
+// old key, so saves from before autosaves still load.
+const SAVE_SLOTS = [{ key: 'manual', name: 'Saved game', storageKey: SAVE_KEY }];
+for (let i = 1; i <= AUTOSAVE.slots; i++) {
+  SAVE_SLOTS.push({ key: 'auto' + i, name: 'Autosave ' + i, storageKey: 'historia-autosave-' + i, auto: true });
+}
+function saveSlot(key) {
+  return SAVE_SLOTS.find((s) => s.key === key) || SAVE_SLOTS[0];
+}
+
 // STORAGE: the only three functions that know WHERE a save is kept. Right
 // now that's the browser's "local storage" (a small notebook the browser
 // keeps for this page). When the game becomes an .exe, only these three need
 // to change, to read and write a real file instead.
-function writeSaveText(text) {
+function writeSaveText(text, slotKey) {
   try {
-    localStorage.setItem(SAVE_KEY, text);
+    localStorage.setItem(saveSlot(slotKey).storageKey, text);
     return true;
   } catch (e) {
     return false;   // the browser refused (for example, storage is full or turned off)
   }
 }
-function readSaveText() {
+function readSaveText(slotKey) {
   try {
-    return localStorage.getItem(SAVE_KEY);   // null if there's no save
+    return localStorage.getItem(saveSlot(slotKey).storageKey);   // null if there's no save
   } catch (e) {
     return null;
   }
 }
 function hasSave() {
-  return readSaveText() !== null;
+  return SAVE_SLOTS.some((s) => readSaveText(s.key) !== null);
 }
 
-// Read the save and turn its text back into data. Returns { save: ... } if
+// Read a save and turn its text back into data. Returns { save: ... } if
 // it worked, or { error: 'a message for the player' } if it didn't.
-function readSaveData() {
-  const text = readSaveText();
+function readSaveData(slotKey) {
+  const text = readSaveText(slotKey);
   if (text === null) {
     return { error: 'No saved game yet' };
   }
@@ -66,6 +78,31 @@ function readSaveData() {
   } catch (e) {
     return { error: 'The saved game is damaged' };
   }
+}
+
+// What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt }].
+// "text" is the game date and the real time it was saved, or why it can't
+// be loaded. (This reads every save in full. Fine while saves are small;
+// see the IndexedDB to-do in DESIGN.md.)
+function saveSlotInfo() {
+  return SAVE_SLOTS.map((slot) => {
+    const result = readSaveData(slot.key);
+    if (result.error) {
+      return { key: slot.key, name: slot.name, ok: false, text: result.error, savedAt: 0 };
+    }
+    const save = result.save;
+    const when = save.savedAt ? new Date(save.savedAt).toLocaleString() : 'saved earlier';
+    return { key: slot.key, name: slot.name, ok: true, savedAt: save.savedAt || 0,
+      text: (save.dateText ? save.dateText + '  ·  ' : '') + when };
+  });
+}
+
+// The autosave slot to write next: an empty or broken one, else the oldest.
+function nextAutosaveSlot() {
+  const autos = saveSlotInfo().filter((s) => saveSlot(s.key).auto);
+  const free = autos.find((s) => !s.ok);
+  if (free) return free.key;
+  return autos.reduce((a, b) => (b.savedAt < a.savedAt ? b : a)).key;
 }
 
 Object.assign(ColonyScene.prototype, {
@@ -95,6 +132,9 @@ Object.assign(ColonyScene.prototype, {
         const f = this.fields[key];
         return { x: x, y: y, crop: f.crop, sown: f.sown, growth: f.growth, soil: f.soil, last: f.last, next: f.next || null };
       }),
+      // For the Load lists only: when it was saved, in real time and game time.
+      savedAt: Date.now(),
+      dateText: this.dateText(),
       calendar: {
         day: this.calendar.day, season: this.calendar.season,
         year: this.calendar.year, timeToday: this.calendar.timeToday,
@@ -174,14 +214,24 @@ Object.assign(ColonyScene.prototype, {
       ui.showNote('Nothing to save: the village is gone');
       return;
     }
-    const ok = writeSaveText(JSON.stringify(this.makeSaveData()));
+    const ok = writeSaveText(JSON.stringify(this.makeSaveData()), 'manual');
     ui.showNote(ok ? 'Game saved' : 'Could not save (the browser refused)');
   },
 
-  // Load button: storage -> text -> data, then restart this scene with it,
-  // so create() builds everything from the save.
-  loadGame() {
-    const result = readSaveData();
+  // Autosave (every AUTOSAVE.everyDays game days, from nextDay): into the
+  // oldest autosave slot, so the others stay safe.
+  autosave() {
+    if (this.gameOver || AUTOSAVE.slots <= 0) {
+      return;
+    }
+    const ok = writeSaveText(JSON.stringify(this.makeSaveData()), nextAutosaveSlot());
+    this.scene.get('UI').showNote(ok ? 'Autosaved' : 'Autosave failed (the browser refused)');
+  },
+
+  // Load a slot ('manual', 'auto1'...): storage -> text -> data, then
+  // restart this scene with it, so create() builds everything from the save.
+  loadGame(slotKey) {
+    const result = readSaveData(slotKey);
     if (result.error) {
       this.scene.get('UI').showNote(result.error);
       return;

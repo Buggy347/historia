@@ -22,6 +22,31 @@ const CONTROLS = [
   ['`', 'Dev tools'],
 ];
 
+// The list of save slots to load from (one button each, see SAVE_SLOTS),
+// used by the pause menu and the start screen. Empty or broken slots are
+// grey. Clicking one calls onPick with its key ('manual', 'auto1'...).
+const LOAD_ROW_HEIGHT = 56;
+function makeLoadList(scene, cx, top, onPick) {
+  const list = scene.add.container(0, 0);
+  const slots = saveSlotInfo();
+  const newest = Math.max(...slots.map((s) => s.savedAt));
+  slots.forEach((slot, i) => {
+    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '');
+    const b = scene.add.text(cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, {
+      fontFamily: 'Arial', fontSize: '14px', align: 'center',
+      color: slot.ok ? '#ffffff' : '#777777',
+      backgroundColor: slot.ok ? '#444444' : '#2a2a2a',
+      padding: { x: 0, y: 6 }, fixedWidth: 360,
+    }).setOrigin(0.5, 0);
+    if (slot.ok) {
+      b.setInteractive({ useHandCursor: true });
+      b.on('pointerdown', () => onPick(slot.key));
+    }
+    list.add(b);
+  });
+  return list;
+}
+
 Object.assign(UIScene.prototype, {
 
   // Build the menu once (hidden). It has three "pages" that take turns:
@@ -67,7 +92,7 @@ Object.assign(UIScene.prototype, {
     main.add([
       button(cx, y + 80, 'Resume', () => this.closeMenu()),
       button(cx, y + 128, 'Save', () => colony.saveGame()),
-      button(cx, y + 176, 'Load', () => colony.loadGame()),
+      button(cx, y + 176, 'Load', () => this.showMenuPage('load')),
       button(cx, y + 224, 'Controls', () => this.showMenuPage('controls')),
       button(cx, y + 272, 'Quit to start screen', () => this.showMenuPage('quit')),
     ]);
@@ -105,9 +130,18 @@ Object.assign(UIScene.prototype, {
       button(cx, y + 268, 'Cancel', () => this.showMenuPage('main')),
     ]);
 
-    this.menu.add([main, controls, quit]);
-    this.menuPages = { main: main, controls: controls, quit: quit };
-    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?' };
+    // Page 4: Load, a list of the save slots. It's filled each time it's
+    // shown, since the saves change while playing.
+    const load = this.add.container(0, 0);
+    this.fillLoadPage = () => {
+      load.removeAll(true);
+      load.add(makeLoadList(this, cx, y + 80, (key) => colony.loadGame(key)));
+      load.add(button(cx, y + 80 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 14, 'Back', () => this.showMenuPage('main')));
+    };
+
+    this.menu.add([main, controls, quit, load]);
+    this.menuPages = { main: main, controls: controls, quit: quit, load: load };
+    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load' };
 
     // While the menu is open, its dark layer covers the whole screen, so the
     // map ignores clicks and hover info hides (see isOverUI).
@@ -115,8 +149,11 @@ Object.assign(UIScene.prototype, {
     this.uiAreas.push(this.menuArea);
   },
 
-  // Show one page of the menu: 'main', 'controls' or 'quit'.
+  // Show one page of the menu: 'main', 'controls', 'quit' or 'load'.
   showMenuPage(name) {
+    if (name === 'load') {
+      this.fillLoadPage();
+    }
     for (const key of Object.keys(this.menuPages)) {
       this.menuPages[key].setVisible(key === name);
     }

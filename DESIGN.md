@@ -36,7 +36,7 @@ The full list of steps (1–34), with details and how to test each one, is in **
 - **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs Time, Events, Timeline, Effects, Village, Stock, World, Research; events show live why they can or can't happen today).
 - **Farming:** field zones (F) for a crop (`CROPS` in `settings.js`: nine crops of 1345 France, each with its sowing seasons): villagers plow, sow (seed from the stockpile, kept back from meals), and reap; crops grow by the day; in winter hardy ones wait, others die; the harvest event sets the yield. Food spoils in the stockpile (slower under a roof, grain keeps); villagers eat what spoils first. Crop rotation: soil per field tile, used up by grain, fed by peas and beans and fallow.
 - **Research:** a tech tree like a focus tree (T): `TECHS` in `settings.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge belongs to the whole village for now.
-- **Saving:** one save slot in the browser; every feature is saved.
+- **Saving:** in the browser: one manual slot plus 3 rotating autosaves (every 5 days); Load shows a list of slots; every feature is saved.
 - **Offline:** Phaser is included in `libs/`, so no internet is needed.
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. No internet needed.
@@ -84,7 +84,7 @@ The colony scene is one big class whose methods live in several files. `colony-s
 
 **High priority: clean-up and known risks.** These come before new features. When a new feature touches one of them, fix it in the same step.
 1. **Old saves must still load.** `SAVE_VERSION` is still 1. Every new save field needs a default when it is missing (`save.js`). Check that an older save still loads after each save change. To do here (save safety):
-   - **Autosave to a rotating set of slots** (for example 3), so one bad write can't destroy a long game.
+   - **Autosave to a rotating set of slots: done.** 3 autosave slots every 5 days, plus the manual slot; Load shows a list.
    - **Version the save and add migrations**, so old saves upgrade instead of being refused.
    - **Show the save size** in the pause menu or dev tools, and **warn if a write fails** (`writeSaveText` already returns false).
    - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.

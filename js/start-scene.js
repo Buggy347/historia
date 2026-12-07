@@ -72,17 +72,44 @@ class StartScene extends Phaser.Scene {
     }).setOrigin(0.5);
     if (canLoad) {
       loadButton.setInteractive({ useHandCursor: true });
-      loadButton.on('pointerdown', () => {
-        const result = readSaveData();
-        if (result.error) {
-          loadMessage.setText(result.error);   // for example a save from an old version
-        } else {
-          this.scene.start('Colony', { save: result.save });
-        }
-      });
+      loadButton.on('pointerdown', () => this.openLoadList(loadMessage));
     }
 
     this.showChoices();
+  }
+
+  // The Load window: a dark layer, a box with the save slots (see
+  // makeLoadList in pause-menu.js) and a Back button.
+  openLoadList(loadMessage) {
+    const centerX = VIEW_WIDTH / 2;
+    const listH = SAVE_SLOTS.length * LOAD_ROW_HEIGHT;
+    const boxH = listH + 130;
+    const top = VIEW_HEIGHT / 2 - boxH / 2;
+    const win = this.add.container(0, 0).setDepth(100);
+    const close = () => win.destroy();
+    const back = this.add.text(centerX, top + 70 + listH + 10, 'Back', {
+      fontFamily: 'Arial', fontSize: '16px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 0, y: 6 }, fixedWidth: 160, align: 'center',
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
+    back.on('pointerdown', close);
+    win.add([
+      // Interactive, so clicks don't reach the buttons behind it.
+      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x000000, 0.6).setOrigin(0, 0).setInteractive(),
+      this.add.rectangle(centerX, top, 420, boxH, 0x1e1a14, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf1c40f),
+      this.add.text(centerX, top + 18, 'Load', {
+        fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+      }).setOrigin(0.5, 0),
+      makeLoadList(this, centerX, top + 64, (key) => {
+        const result = readSaveData(key);
+        if (result.error) {
+          close();
+          loadMessage.setText(result.error);
+        } else {
+          this.scene.start('Colony', { save: result.save });
+        }
+      }),
+      back,
+    ]);
   }
 
   // Make a centered row of buttons, one for each entry in "options" (PLACES
