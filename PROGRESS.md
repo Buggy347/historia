@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after steps 74–83 (historical events of France, 1345–48) and the merge back to one France (no regions, general events).*
+*Last updated: 6 December 2026, after steps 74–83 (historical events of France, 1345–48), the merge back to one France (no regions, general events) and dev tools rework 2.*
 
 ## What this project is
 
@@ -8,11 +8,11 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to the one-France merge is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to dev tools rework 2 is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
-  - `js/`: the game code, split into 24 files (about 9,400 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
+  - `js/`: the game code, split into 24 files (about 9,950 lines in total), with lots of beginner-friendly comments. See "How the code is organized" below.
   - `libs/`: `phaser.min.js` (the unmodified official 3.80.1 build) and `phaser-LICENSE.md`.
   - `CREDITS.md`: credits and licenses.
   - `DESIGN.md`: the design document: the idea, a short summary of what's built, the code layout, the plans and the rules.
@@ -224,6 +224,11 @@ These rules come from DESIGN.md and the user's feedback:
 - 24 events. Merged: `requisition` (random, Spring–Autumn 1345–47; `requisitionAiguillon` gone); random `warNearby` event (1345–47, 1.5%/day, not during war effects, effect 40 days) and `armyNearby` event (Summer 1346, 5%/day, once, effect 15 days), which replace the regional war effects; national news on fixed dates: `warInBrittany` (Summer 2, 1345), `warInGascony` (Autumn 6, 1345), `englishInvasion` (Summer 6, 1346), `newsCrecy`. `blackDeath` on one fixed date, Summer 5, 1348. The refugee and soldier texts each have a line about the different wars.
 - The user's choices: a fixed date for the Black Death (not a random window); random war effects about 1–2 times per game are fine; dated national headlines are kept.
 
+**Dev tools rework 2 (after the one-France merge; replaces the tab list of step 58).**
+- `calendar.js`: `eventCanHappen(key)` = `eventBlocker(key)` (a short reason like "not in Winter", "needs warNearby/armyNearby", "needs rye", or null; no roll) + a roll of `eventChanceToday(key)` (`chancePerDay × effectChance`). Game behaviour unchanged. `eventDate()` is removed: use `EVENTS[key].date`.
+- `dev-tools.js` holds all dev methods (`devExpecting`, `devGiveBirth`, `devMakeCouple`, `devSplitCouples`, `devAge` moved from `family.js`). `devPlague` → `devMakeSick(disease)`; `devRaid` removed (Events > raid > Run). New: `devStartEffect` (days from the event's `effectDays`/`refuseEffectDays`, else `DEV_EFFECT_DAYS` 10), `devEndEffect`, `devFillStock`.
+- Panel: 8 tabs: Time, Events (every year / now and then), Timeline (dated, in order), Effects (Start/End each, days left; harvest), Village (needs, health, one button per `DISEASES`, people, couple, child, older), Stock (per item with its amount), World (nature, soil, raiders), Research. Event rows show the live blocker (grey) or "today, N%" (green). `drawDevRows(rows)` returns pages: rows flow into two columns, then a new page (◀ ▶ bottom right, `showDevPage`). Row options: `labelWidth`, live `status` and `statusColor` (in `this.devLive` with `color`). Rows are 28 px; the tab bar wraps if full (`this.devTop`).
+
 Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "away" state (a muster), soldiers are the `raiders` side with another name.
 
 ## Ideas for next (the user hasn't picked yet)
@@ -260,12 +265,12 @@ Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "aw
   | `farming.js` | `CROPS` in action: field zones (`setFieldArea`), `findFarmWork`, job checks/finishers (`canPlow`/`finishPlow`...), `growCrops`, `cropYield`, `seedNeeds`, `drawFields`, `fieldText`, `cropInfo` |
   | `research.js` | `TECHS` in action: `knows`, `techLock`, `techState`, `setResearch`, `addResearch`, `completeResearch`, `findResearchWork`, `isUnlocked`, `techUnlocks` |
   | `orders.js` | `startOrder` … `giveOrder`, the queue, `toggleHold`, `dropEverything`, `interrupt` |
-  | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventPlace` / `eventDate`, news (`showNews`), dues (`demandDues`), effects (`addEffect`, `effectChance`, `endEffects`, `showEffects`), harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
+  | `calendar.js` | `nextDay`, `checkEvents` / `eventCanHappen` / `eventBlocker` / `eventChanceToday`, news (`showNews`), dues (`demandDues`), effects (`addEffect`, `effectChance`, `endEffects`, `showEffects`), harvest, raids (`checkRaid`, `startRaid`), `showEvent`, `isWinter`, `dateText` |
   | `save.js` | storage functions, `SAVE_VERSION`, tile letters, `makeSaveData`, `saveGame`, `loadGame` |
   | `ui-scene.js` | `class UIScene` |
   | `pause-menu.js` | the pause menu (UIScene methods) |
   | `bottom-bar.js` | the bottom bar, the Villagers table, and the Build, Gather, Stockpile and Farm panels (UIScene methods) |
-  | `dev-tools.js` | all dev-only code: the colony's `dev…` methods (date jumps, events, villagers, stock, nature, fighters) and the UI's tabbed dev panel (`makeDevPanel`, `devTabs`, `drawDevRows`) |
+  | `dev-tools.js` | all dev-only code: the colony's `dev…` methods (date jumps, events, effects, villagers, families, stock, nature, research, fighters) and the UI's tabbed, paged dev panel (`makeDevPanel`, `devTabs`, `drawDevRows`, `showDevPage`) |
   | `villager-info.js` | the villager info window (I), UIScene methods; sections from `VILLAGER_INFO` |
   | `research-window.js` | the research tree panel (T), UIScene methods: `makeResearchPanel`, `refreshResearchPanel`, `clickTech`, `showTechDetails` |
   | `main.js` | `new Phaser.Game(...)`. It must be last |
