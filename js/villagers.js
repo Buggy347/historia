@@ -137,6 +137,12 @@ Object.assign(ColonyScene.prototype, {
     if (lost.length > 0 && this.villagers.length > 0) {
       message += '\n\nKnowledge lost: ' + lost.map((key) => TECHS[key].name).join(', ')
         + '. Nobody left in the village knows ' + (lost.length === 1 ? 'it' : 'them') + '.';
+      // Written down? Then it can be read back (see RECORDS).
+      const kept = lost.filter((key) => this.recordCopies(key) > 0);
+      if (kept.length > 0) {
+        message += '\n\nWritten down: ' + kept.map((key) => TECHS[key].name).join(', ')
+          + '. Someone who can read can learn ' + (kept.length === 1 ? 'it' : 'them') + ' again from the stockpile.';
+      }
     }
     if (this.villagers.length === 0) {
       this.gameOver = true;
@@ -301,15 +307,15 @@ Object.assign(ColonyScene.prototype, {
         .setDepth(6)
         .setVisible(false);
 
-      // A small marker per kind of item (see ITEMS), shown while this
+      // A small marker per kind of item (see ITEM_DOTS), shown while this
       // villager carries some of it: berries a red dot, wood a brown square...
+      // (All books share one marker, so there aren't hundreds of them.)
       const carryDots = {};
-      for (const item of ITEM_ORDER) {
-        const dot = ITEMS[item].dot;
+      for (const [key, dot] of Object.entries(ITEM_DOTS)) {
         const marker = dot.shape === 'rect'
           ? this.add.rectangle(0, 0, dot.size, dot.size, dot.color)
           : this.add.circle(0, 0, dot.size, dot.color);
-        carryDots[item] = marker.setStrokeStyle(1, 0x222222).setDepth(6).setVisible(false);
+        carryDots[key] = marker.setStrokeStyle(1, 0x222222).setDepth(6).setVisible(false);
       }
 
       // Two little eyes, drawn on top of the body every frame, looking the
@@ -721,7 +727,9 @@ Object.assign(ColonyScene.prototype, {
       const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
       if (path !== null) {
         villager.path = path;
-        villager.job = { type: target.type, x: target.x, y: target.y };
+        // The job: its type and tile, plus anything else the target says
+        // (a book's item, the time it takes...).
+        villager.job = { ...target };
         villager.task = JOBS[target.type].going;
         villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
         villager.marker.setVisible(true);
@@ -1114,7 +1122,8 @@ Object.assign(ColonyScene.prototype, {
       scaleX: 1,
       // Starving and exhausted villagers work slower too.
       // (And mood: happy villagers work faster, unhappy ones slower, see mood.js.)
-      duration: jobInfo.duration * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
+      // (A job can bring its own time, like writing a book: see RECORDS.)
+      duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.moodWorkFactor(villager),
       onComplete: () => this.finishJob(villager),
     });
@@ -1213,8 +1222,11 @@ Object.assign(ColonyScene.prototype, {
       // Teaching: the learner must still be alive and not know it yet (see research.js).
       return this.villagers.some((l) => l.id === job.learnerId && !l.dead && !l.knows.includes(job.tech));
     }
-    if (info.check && !this[info.check](job.x, job.y)) {
+    if (info.check && !this[info.check](job.x, job.y, job)) {
       return false;   // the job's own check says no (a field that's no longer ripe...)
+    }
+    if (info.check && !info.tile) {
+      return true;    // a job with only a check (reading, see research.js): the check decides
     }
     return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
   },

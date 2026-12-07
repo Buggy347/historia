@@ -485,6 +485,10 @@ const JOBS = {
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
   // One lesson (learner: true): aimed at another villager, like tend (see research.js).
   teach:   { learner: true, duration: TEACH.lessonTime, going: 'Going to teach', doing: 'Teaching' },
+  // Written knowledge (see RECORDS and research.js). The job's own "duration"
+  // (the medium's writeTime or readTime) is used instead of this one.
+  write:   { tile: 'researchTable', done: 'finishWriting', duration: 30000, going: 'Going to write', doing: 'Writing' },
+  read:    { check: 'canRead', done: 'finishReading', duration: 5000, going: 'Going to read', doing: 'Reading' },
   // Farming (see farming.js). check: a colony method that says whether the
   // job can still be done there; done: the colony method that finishes it.
   plow: { tile: 'grass', check: 'canPlow', done: 'finishPlow', duration: PLOW_TIME, going: 'Going to plow', doing: 'Plowing' },
@@ -783,6 +787,8 @@ const WORK = [
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
   { name: 'Teach',     find: 'findTeachWork' },         // a tech fewer than TEACH.wanted know (see research.js)
+  { name: 'Read',      find: 'findReadWork' },          // the same, but learning it from a book in the stockpile
+  { name: 'Write',     find: 'findWriteWork' },         // a tech with fewer than RECORD_COPIES written copies
   { name: 'Research',  find: 'findResearchWork' },      // a project is picked and a research table is free
 ];
 
@@ -1127,6 +1133,64 @@ const TECHS = {
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
   },
 };
+
+// ----- RECORDS (written knowledge) -----
+// The ways knowledge is written down (see research.js): one entry per
+// medium. Which one a village uses depends on the year (and later the
+// place): clay tablets, scrolls, books, one day computers... For now only
+// books. Plain data only. A copy of a tech in a medium is an ordinary item
+// (made below), so it's stored, carried and stolen like anything else.
+//   name, plural: "Book of Masonry", "2 books of Masonry"
+//   fromYear:     used from this year (toYear: until; places: only there)
+//   needs:        the tech a villager must know to write or read one
+//   writeTime:    ms to write one copy, at a research table
+//   readTime:     ms one reading session lasts
+//   readPoints:   learning points one reading session gives (see TEACH)
+//   stack, icon, dot: as in ITEMS
+const RECORDS = {
+  book: {
+    name: 'Book', plural: 'books', fromYear: 400, needs: 'writing',
+    writeTime: 30000, readTime: 5000, readPoints: 1, stack: 5,
+    // A closed book: a dark red cover, pale page edges, a spine.
+    icon: [
+      { shape: 'rect', x: -7, y: -8, w: 14, h: 16, color: 0x8e2b2b, outline: 0x3d1010 },
+      { shape: 'rect', x: 4, y: -6, w: 2, h: 12, color: 0xf2e6c9 },
+      { shape: 'line', x1: -5, y1: -8, x2: -5, y2: 8, color: 0x3d1010, width: 2 },
+    ],
+    dot: { shape: 'rect', size: 6, color: 0x8e2b2b, dx: 8, dy: 0 },
+  },
+};
+// How many copies of each tech villagers keep written down (see research.js).
+const RECORD_COPIES = 1;
+
+// The item for a copy of a tech in a medium: 'book_masonry'.
+function recordItem(record, tech) {
+  return record + '_' + tech;
+}
+// Make those items: one per medium and tech, added to ITEMS and ITEM_ORDER
+// (at the end: raiders take them last). "record" and "tech" say what's in
+// it; "dotKey" makes all copies of a medium share one marker over a
+// villager (see ITEM_DOTS).
+for (const [record, r] of Object.entries(RECORDS)) {
+  for (const [tech, t] of Object.entries(TECHS)) {
+    const item = recordItem(record, tech);
+    ITEMS[item] = {
+      name: r.name + ' of ' + t.name, unit: r.plural + ' of ' + t.name,
+      stack: r.stack, from: 'end', icon: r.icon, dot: r.dot,
+      record: record, tech: tech, dotKey: record,
+    };
+    ITEM_ORDER.push(item);
+  }
+}
+// The markers over a villager carrying something: one per dotKey (an item's
+// own key, unless it shares one), with its shape.
+const ITEM_DOTS = {};
+for (const item of ITEM_ORDER) {
+  const key = ITEMS[item].dotKey || item;
+  if (!ITEM_DOTS[key]) {
+    ITEM_DOTS[key] = ITEMS[item].dot;
+  }
+}
 
 // ----- EFFECTS -----
 // Things that hold for a while after an event, like a war close by (see

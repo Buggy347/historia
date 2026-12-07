@@ -228,10 +228,12 @@ Object.assign(ColonyScene.prototype, {
     this.addStock(type, amount);
   },
 
-  // Add some of every item.
+  // Add some of every item (not books: see devWriteAll).
   devFillStock(amount) {
     for (const item of ITEM_ORDER) {
-      this.addStock(item, amount);
+      if (!ITEMS[item].record) {
+        this.addStock(item, amount);
+      }
     }
   },
 
@@ -329,6 +331,35 @@ Object.assign(ColonyScene.prototype, {
 
   // The selected villagers learn at once every tech they've had a lesson in
   // (see TEACH). Returns a note.
+  // Put one written copy (in the medium used now) of every tech the village
+  // knows that has none yet into the stockpile (see RECORDS). Returns a note.
+  devWriteAll() {
+    const record = this.currentRecord() || Object.keys(RECORDS)[0];
+    let count = 0;
+    for (const tech of this.known) {
+      if (tech !== RECORDS[record].needs && this.recordCopies(tech) < RECORD_COPIES) {
+        this.addStock(recordItem(record, tech), 1);
+        count += 1;
+      }
+    }
+    return count > 0 ? 'Wrote ' + count + ' ' + RECORDS[record].plural : 'Every known tech is written down already';
+  },
+
+  // Take every written copy out of the stockpile.
+  devRemoveRecords() {
+    for (const item of ITEM_ORDER) {
+      if (ITEMS[item].record) {
+        this.setStock(item, 0);
+      }
+    }
+  },
+
+  // How many written copies are in the stockpile (for the Research tab).
+  devRecordsInStock() {
+    return ITEM_ORDER.filter((item) => ITEMS[item].record)
+      .reduce((sum, item) => sum + (this.stock[item] || 0), 0);
+  },
+
   devFinishLearning() {
     if (this.selection.length === 0) {
       return 'Select a villager first';
@@ -693,7 +724,7 @@ Object.assign(UIScene.prototype, {
 
       // One row per item (see ITEMS), with the amount in the stockpile.
       Stock: [
-        ...ITEM_ORDER.map((item) => ({
+        ...ITEM_ORDER.filter((item) => !ITEMS[item].record).map((item) => ({   // (books: Research tab)
           label: ITEMS[item].name,
           buttons: [
             ['-10', () => colony.devAddStock(item, -10)],
@@ -748,6 +779,10 @@ Object.assign(UIScene.prototype, {
           ['Forgets all', withNote(() => colony.devForgetSelected())],
           ['Finish learning', withNote(() => colony.devFinishLearning())],
         ] },
+        { label: 'Books', buttons: [
+          ['Write all', withNote(() => colony.devWriteAll())],
+          ['Remove all', () => colony.devRemoveRecords()],
+        ], status: () => colony.devRecordsInStock() + ' in stock' },
         { note: 'Pick a project in the research tree (T) first. Finish project: the selected villager learns it ' +
           '(or else the first adult). Learn all, Forget all and Starting are for every villager, and also drop ' +
           'the project and all progress. Starting = what a village founded in this era knows.' },

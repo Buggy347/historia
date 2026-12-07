@@ -701,3 +701,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Villager info (I) > Knows shows "Learning Masonry 3 / 8". `SAVE_VERSION` 4 (learning points and lesson jobs are saved).
 - Dev tools: Research > Selected > Finish learning.
 - To test: research Masonry and Finish project with a villager selected; idle villagers soon teach it to others until 3 know it.
+
+**Knowledge step 3: books** (done)
+- `RECORDS` in `settings.js`: the ways knowledge is written down, one entry per medium with its years (only `book` for now, from 400 AD, needs Writing). The game makes one item per medium and tech (`book_masonry`, "Book of Masonry"), so copies are ordinary items: stockpile stacks, carried, stolen by raiders, saved. Carry markers are grouped (`ITEM_DOTS`), so all books share one.
+- New work: **Write** (a villager who knows Writing writes one copy of each tech they know that has fewer than `RECORD_COPIES`, rarest first, at a research table, then carries it to the stockpile) and **Read** (a villager who knows Writing and not a tech that fewer than 3 know, or nobody knows, reads its copy at the stack; learning points like lessons). Order: Teach, Read, Write, Research.
+- The death banner says when lost knowledge is written down. The research tree's strip shows "1 written copy". Jobs can bring their own time (`job.duration`).
+- Dev tools: Research > Books: Write all, Remove all (the Stock tab hides books).
+- To test: build a research table; villagers write books of Carpentry, Smithing and Woodland care. Finish Masonry (one villager), Books > Write all, then kill that villager: another reads the book and learns Masonry back.

@@ -509,6 +509,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Draw the stacks: an item shape and a number on each tile that's used.
+  // The stockpile tile {x, y} where an item's stack is drawn (the first one,
+  // if it has several), or null if there's none of it (or no room for it).
+  stackTileOf(item) {
+    const tiles = this.stockpileTiles();
+    const stacks = this.stockpileStacks(this.stock, tiles.length);
+    const i = stacks.findIndex((s) => s !== null && s.type === item);
+    return i < 0 ? null : { x: tiles[i].x, y: tiles[i].y };
+  },
+
   drawStockpile() {
     const g = this.stockGraphics;
     g.clear();

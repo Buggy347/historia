@@ -921,12 +921,18 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(2, 0x222222);
       }
 
-      // A small marker for each kind of item (see ITEMS) follows the villager,
-      // just above them, and only shows while they carry some of that item.
-      for (const item of ITEM_ORDER) {
-        const dot = villager.carryDots[item];
-        dot.setPosition(villager.circle.x + ITEMS[item].dot.dx, villager.circle.y + ITEMS[item].dot.dy);
-        dot.setVisible(this.carriedOf(villager, item) > 0);
+      // A small marker for each kind of item (see ITEM_DOTS) follows the
+      // villager, just above them, and only shows while they carry some of
+      // it. (Items that share a dotKey, like all books, share one marker.)
+      const carrying = {};
+      for (const item of Object.keys(villager.carried)) {
+        if (villager.carried[item] > 0 && ITEMS[item]) {
+          carrying[ITEMS[item].dotKey || item] = true;
+        }
+      }
+      for (const [key, dot] of Object.entries(villager.carryDots)) {
+        dot.setPosition(villager.circle.x + ITEM_DOTS[key].dx, villager.circle.y + ITEM_DOTS[key].dy);
+        dot.setVisible(carrying[key] === true);
       }
       // Their eyes, looking the way they face.
       this.drawEyes(villager);

@@ -247,15 +247,130 @@ Object.assign(ColonyScene.prototype, {
         || Math.abs(learner.tileX - teacher.tileX) + Math.abs(learner.tileY - teacher.tileY) > 2) {
       return;   // they walked off, or already know it
     }
+    this.addLearning(learner, key, TEACH.pointsPerLesson);
+  },
+
+  // Learning points for a tech (from a lesson or from reading). Once they
+  // have enough, they know it. Floating text shows how far they are.
+  addLearning(villager, key, points) {
     const need = this.learnPointsNeeded(key);
-    learner.learning[key] = (learner.learning[key] || 0) + TEACH.pointsPerLesson;
-    if (learner.learning[key] >= need) {
-      delete learner.learning[key];
-      this.learn(learner, key);
-      this.floatText(learner, 'learned ' + TECHS[key].name, '#7bed9f');
+    villager.learning[key] = (villager.learning[key] || 0) + points;
+    if (villager.learning[key] >= need) {
+      this.learn(villager, key);
+      this.floatText(villager, 'learned ' + TECHS[key].name, '#7bed9f');
     } else {
-      this.floatText(learner, TECHS[key].name + ' ' + learner.learning[key] + '/' + need, '#9fd3ff');
+      this.floatText(villager, TECHS[key].name + ' ' + villager.learning[key] + '/' + need, '#9fd3ff');
     }
+  },
+
+  // ----- WRITTEN KNOWLEDGE (see RECORDS) -----
+  // The medium the village writes in now (a key of RECORDS): the newest one
+  // whose years (and places) fit, or null before writing exists.
+  currentRecord() {
+    const year = this.calendar.year;
+    const place = this.registry.get('place');
+    let best = null;
+    for (const [key, r] of Object.entries(RECORDS)) {
+      if ((r.fromYear !== undefined && year < r.fromYear) || (r.toYear !== undefined && year > r.toYear)
+          || (r.places && !r.places.includes(place))) {
+        continue;
+      }
+      if (best === null || (r.fromYear || -Infinity) > (RECORDS[best].fromYear || -Infinity)) {
+        best = key;
+      }
+    }
+    return best;
+  },
+
+  // How many written copies of a tech the village has, in any medium: in
+  // the stockpile, carried, and being written right now.
+  recordCopies(tech) {
+    let count = 0;
+    for (const record of Object.keys(RECORDS)) {
+      const item = recordItem(record, tech);
+      count += this.stock[item] || 0;
+      for (const v of this.villagers) {
+        if (!v.dead) {
+          count += v.carried[item] || 0;
+          if (v.job && v.job.type === 'write' && v.job.item === item) {
+            count += 1;
+          }
+        }
+      }
+    }
+    return count;
+  },
+
+  // Work (see WORK): write down a tech this villager knows that has fewer
+  // than RECORD_COPIES copies (the rarest first), at the closest free
+  // research table. Only villagers who know the medium's skill (Writing)
+  // can. Returns true if they took it on.
+  findWriteWork(villager) {
+    const record = this.currentRecord();
+    if (!record || !villager.knows.includes(RECORDS[record].needs)) {
+      return false;
+    }
+    // (Not the skill itself: a book of Writing can't be read without Writing.)
+    const techs = villager.knows.filter((key) => TECHS[key] && key !== RECORDS[record].needs
+      && this.recordCopies(key) < RECORD_COPIES);
+    if (techs.length === 0) {
+      return false;
+    }
+    techs.sort((a, b) => this.knowersOf(a).length - this.knowersOf(b).length);
+    const item = recordItem(record, techs[0]);
+    return this.takeClosestJob(villager, this.researchTables().map((t) =>
+      ({ type: 'write', x: t.x, y: t.y, item: item, duration: RECORDS[record].writeTime })));
+  },
+
+  // Writing done: the writer carries the new copy (to the stockpile, as usual).
+  finishWriting(villager, job) {
+    if (!ITEMS[job.item]) {
+      return;
+    }
+    this.addCarried(villager, job.item, 1);
+    this.floatText(villager, 'wrote ' + ITEMS[job.item].name, '#f1c40f');
+  },
+
+  // Work (see WORK): read a tech this villager doesn't know that fewer than
+  // TEACH.wanted know (the rarest first, so lost knowledge too), from a copy
+  // in the stockpile in a medium they can read. They go to its stack.
+  // Returns true if they took it on.
+  findReadWork(villager) {
+    const techs = Object.keys(TECHS).filter((key) => !villager.knows.includes(key)
+      && this.knowersOf(key).length < TEACH.wanted);
+    techs.sort((a, b) => this.knowersOf(a).length - this.knowersOf(b).length);
+    for (const tech of techs) {
+      const targets = [];
+      for (const [record, r] of Object.entries(RECORDS)) {
+        const item = recordItem(record, tech);
+        if (this.stock[item] > 0 && villager.knows.includes(r.needs)) {
+          // At its stack (or, if the stockpile is too full to show it, at
+          // the first stockpile tile).
+          const tile = this.stackTileOf(item) || this.stockpileTiles()[0];
+          if (tile) {
+            targets.push({ type: 'read', x: tile.x, y: tile.y, item: item, duration: r.readTime });
+          }
+        }
+      }
+      if (targets.length > 0 && this.takeClosestJob(villager, targets)) {
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // Can the reading still go on? (A copy must still be in the stockpile.)
+  canRead(x, y, job) {
+    return !!job && this.stock[job.item] > 0;
+  },
+
+  // A reading session done: learning points, like a lesson (see addLearning).
+  finishReading(villager, job) {
+    const info = ITEMS[job.item];
+    if (!info || !TECHS[info.tech] || villager.knows.includes(info.tech)) {
+      return;
+    }
+    this.addLearning(villager, info.tech, RECORDS[info.record].readPoints);
   },
 
   // ----- RESEARCHING AT A TABLE -----

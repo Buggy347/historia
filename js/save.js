@@ -263,7 +263,8 @@ Object.assign(ColonyScene.prototype, {
         hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
         path: v.path.map(tile),
         job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y, patientId: v.job.patientId,
-          learnerId: v.job.learnerId, tech: v.job.tech } : null,   // (a lesson: who, and which tech)
+          learnerId: v.job.learnerId, tech: v.job.tech,   // (a lesson: who, and which tech)
+          item: v.job.item, duration: v.job.duration } : null,   // (writing or reading: which copy, how long)
         buildTarget: tile(v.buildTarget),
         plantTarget: tile(v.plantTarget),
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),

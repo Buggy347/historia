@@ -204,7 +204,10 @@ Object.assign(UIScene.prototype, {
     const knowers = this.colony.knowersOf(key);
     const known = knowers.length === 0 ? ''
       : '   ·   known by ' + (knowers.length <= 3 ? knowers.map((v) => v.name).join(', ') : knowers.length + ' villagers');
-    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + known);
+    // How many written copies the village has (see RECORDS).
+    const copies = this.colony.recordCopies(key);
+    const written = copies === 0 ? '' : '   ·   ' + copies + ' written ' + (copies === 1 ? 'copy' : 'copies');
+    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + known + written);
     panel.detailText.setText(lines.join('\n'));
   },
 });
