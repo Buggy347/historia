@@ -127,7 +127,9 @@ Object.assign(UIScene.prototype, {
       box.name.setColor(colors.name);
       let status;
       if (state === 'known') {
-        status = 'Researched';
+        // Who knows it (see research.js): it's lost if they all die.
+        const knowers = colony.knowersOf(box.key);
+        status = knowers.length === 1 ? 'Known by ' + knowers[0].name + ' only' : 'Known by ' + knowers.length;
       } else if (state === 'current') {
         status = 'Researching   ' + done + ' / ' + tech.cost;
       } else if (state === 'available') {
@@ -172,7 +174,7 @@ Object.assign(UIScene.prototype, {
     if (!key) {
       panel.detailTitle.setText('The research tree');
       panel.detailText.setText(
-        'Green: your village knows it.   Blue: you can research it (click to start).   Grey: not yet.\n' +
+        'Green: someone in your village knows it (lost if they all die).   Blue: you can research it (click to start).   Grey: not yet.\n' +
         'Villagers with nothing else to do research at a research table (Build panel, B). ' +
         'More tables, more researchers at once.\n' +
         'Point at a box to read about it. T or Esc closes the tree.');
@@ -198,7 +200,11 @@ Object.assign(UIScene.prototype, {
       const text = locks.join(', ');
       lines.push(text.charAt(0).toUpperCase() + text.slice(1) + '.');   // "Needs Writing, from 1450 AD."
     }
-    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points');
+    // Who knows it, in the title (names when there are only a few).
+    const knowers = this.colony.knowersOf(key);
+    const known = knowers.length === 0 ? ''
+      : '   ·   known by ' + (knowers.length <= 3 ? knowers.map((v) => v.name).join(', ') : knowers.length + ' villagers');
+    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + known);
     panel.detailText.setText(lines.join('\n'));
   },
 });

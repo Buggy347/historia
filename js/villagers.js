@@ -128,8 +128,16 @@ Object.assign(ColonyScene.prototype, {
     }
     this.drawMap();   // their bed is free now: no owner dot, someone else may take it
 
+    // What only they knew is lost (see research.js).
+    const lost = this.updateKnown();
+    this.researchChanged();
+
     // The news. If that was the last villager, the game is over.
-    const message = villager.name + ' has died of ' + cause + '.';
+    let message = villager.name + ' has died of ' + cause + '.';
+    if (lost.length > 0 && this.villagers.length > 0) {
+      message += '\n\nKnowledge lost: ' + lost.map((key) => TECHS[key].name).join(', ')
+        + '. Nobody left in the village knows ' + (lost.length === 1 ? 'it' : 'them') + '.';
+    }
     if (this.villagers.length === 0) {
       this.gameOver = true;
       this.showEvent('Your village is gone',
@@ -171,6 +179,7 @@ Object.assign(ColonyScene.prototype, {
         // Everyone starts a bit differently full (60 to 100), so they don't
         // all get hungry together.
         food: Phaser.Math.Between(60, 100), health: 100,
+        knows: this.startingKnowledge(),   // what a village of this era knows (see research.js)
       });
     });
   },
@@ -248,10 +257,13 @@ Object.assign(ColonyScene.prototype, {
       id: this.nextVillagerId++, name: name, color: color,
       tileX: start.x, tileY: start.y, food: 80, health: 100,
       sex: sex, born: age != null ? this.birthDateForAge(age) : null,
+      knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
     });
     this.villagers.push(villager);
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
+    this.updateKnown();    // they may bring knowledge the village had lost
+    this.researchChanged();
 
     // Off they go, to the stockpile.
     villager.path = path;
@@ -341,6 +353,9 @@ Object.assign(ColonyScene.prototype, {
         // (see sickness.js), or null. immune: diseases they can't catch again.
         sickness: s.sickness ? { ...s.sickness } : null,
         immune: s.immune ? [...s.immune] : [],
+        // The techs they know (keys of TECHS, see research.js). Children are
+        // born knowing nothing.
+        knows: (s.knows || []).filter((key) => TECHS[key]),
         // What they're carrying to the stockpile: { berries: 3, wood: 5 } (see
         // ITEMS). Saves from before the item rework have carrying, carryingWood
         // and carryingSeeds instead.
@@ -1116,7 +1131,7 @@ Object.assign(ColonyScene.prototype, {
       // A research session at the table: points for the village's project
       // (see research.js). The map doesn't change, so no redraw.
       if (this.isJobTile(job)) {
-        this.addResearch(RESEARCH.pointsPerSession);
+        this.addResearch(RESEARCH.pointsPerSession, villager);
       }
     } else if (this.isJobTile(job)) {
       if (JOBS[job.type].done) {

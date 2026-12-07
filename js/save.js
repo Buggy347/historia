@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -27,6 +27,24 @@ const SAVE_MIGRATIONS = {
     if (save.savedAt === undefined) {
       save.savedAt = 0;   // unknown
     }
+  },
+  // 2 -> 3: knowledge moved from the whole village ("known") into each
+  // villager's head ("knows"). Everyone gets what the village knew, so
+  // nothing is lost. (Saves from before research had no "known": they get
+  // the founding year's knowledge.)
+  2: (save) => {
+    let known = save.known;
+    if (!Array.isArray(known)) {
+      const era = ERAS[save.era] || ERAS[DEFAULT_ERA];
+      known = Object.keys(TECHS).filter((key) => TECHS[key].knownFrom !== undefined
+        && TECHS[key].knownFrom <= era.startYear);
+    }
+    for (const v of save.villagers || []) {
+      if (!Array.isArray(v.knows)) {
+        v.knows = [...known];
+      }
+    }
+    delete save.known;
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -231,6 +249,7 @@ Object.assign(ColonyScene.prototype, {
         mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
         bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
         sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
+        knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
         carried: { ...v.carried },   // (older saves: carrying and carryingWood)
         hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
         path: v.path.map(tile),
@@ -255,9 +274,9 @@ Object.assign(ColonyScene.prototype, {
       eventsDone: [...this.eventsDone],   // one-off events that already happened
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
       effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
-      // Research (see research.js): techs known, the project, points per tech.
-      // Older saves: none (they get the founding year's knowledge).
-      known: [...this.known],
+      // Research (see research.js): the project, points per tech. (What's
+      // known is with each villager, "knows". Version 2 saves had "known",
+      // the whole village's: see SAVE_MIGRATIONS.)
       researchCurrent: this.researchCurrent,
       researchProgress: { ...this.researchProgress },
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,

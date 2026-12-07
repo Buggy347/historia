@@ -301,13 +301,30 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
-  // Set what the village knows (a list of keys of TECHS), with no project
-  // and no progress.
+  // Set what every villager knows (a list of keys of TECHS), with no
+  // project and no progress.
   devSetKnown(keys) {
-    this.known = keys;
+    for (const v of this.villagers) {
+      v.knows = [...keys];
+    }
     this.researchCurrent = null;
     this.researchProgress = {};
+    this.updateKnown();
     this.researchChanged();
+  },
+
+  // The selected villagers forget everything (to test losing knowledge
+  // when someone dies). Returns a note.
+  devForgetSelected() {
+    if (this.selection.length === 0) {
+      return 'Select a villager first';
+    }
+    for (const v of this.selection) {
+      v.knows = [];
+    }
+    this.updateKnown();
+    this.researchChanged();
+    return this.selection.map((v) => v.name).join(', ') + ' forgot everything';
   },
 
   // ----- DEV TOOLS: FIGHTERS -----
@@ -708,8 +725,10 @@ Object.assign(UIScene.prototype, {
           ['Forget all', () => colony.devSetKnown([])],
           ['Starting', () => colony.devSetKnown(colony.startingKnowledge())],
         ] },
-        { note: 'Pick a project in the research tree (T) first. Starting = what a village founded in this era knows. ' +
-          'Learn all, Forget all and Starting also drop the project and all progress.' },
+        { label: 'Selected', buttons: [['Forgets all', withNote(() => colony.devForgetSelected())]] },
+        { note: 'Pick a project in the research tree (T) first. Finish project: the selected villager learns it ' +
+          '(or else the first adult). Learn all, Forget all and Starting are for every villager, and also drop ' +
+          'the project and all progress. Starting = what a village founded in this era knows.' },
       ],
     };
   },

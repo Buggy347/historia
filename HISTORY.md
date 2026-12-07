@@ -686,3 +686,11 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - A failed autosave shows a banner (and pauses); a failed Save shows a note and the red line. The earlier save stays. Saving when nearly full adds a warning to the note.
 - Dev tools: Time > Fail next save (the next Save or autosave fails on purpose).
 - To test: Esc: the size line is under the buttons. Dev tools > Fail next save, then Autosave now: a banner. Fail next save again, then Esc > Save: a red warning.
+
+**Knowledge in heads, step 1** (done)
+- Each villager knows techs (`villager.knows`). The village can use a tech while at least one living villager knows it (`this.known` is now worked out by `updateKnown()` in `research.js`). Only the villager who finishes a research project learns it. First villagers know the founding era's techs, newcomers what's common in their year (`commonKnowledge`), children nothing.
+- When the last one who knows a tech dies, the death banner says the knowledge is lost, and the tech can be researched again.
+- Villager info (I) has a Knows section ("only them" when nobody else knows it). The research tree shows "Known by 3" or "Known by Anne only", and the names in the strip at the bottom.
+- `SAVE_VERSION` 3: the migration gives every villager of an older save what the village knew.
+- Dev tools: Research > Finish project (the selected villager learns it), Learn all / Forget all / Starting for everyone, Selected > Forgets all.
+- To test: select a villager, pick Masonry (T), dev tools > Finish project: the banner names them, the tree says "Known by ... only". Then Village > Health 0 on them: the death banner says Masonry is lost.

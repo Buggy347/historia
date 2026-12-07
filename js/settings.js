@@ -1058,6 +1058,7 @@ const VILLAGER_INFO = [
   { title: 'Carrying', lines: 'infoCarrying' },
   { title: 'Home',     lines: 'infoHome' },
   { title: 'Mood',     lines: 'infoMood' },
+  { title: 'Knows',    lines: 'infoKnowledge' },
 ];
 
 // ----- RESEARCH -----
