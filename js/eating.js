@@ -1,0 +1,96 @@
+// eating.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Eating: going to the stockpile for a meal, and what food there is to eat.
+//  (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- EATING -----
+  // Go and eat: start eating if we're standing in the stockpile, otherwise
+  // walk to the closest stockpile tile. (When we get there, nextAction()
+  // asks again, sees we're still hungry, and calls this again to eat.)
+  goEat(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      this.startEating(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now: wander, try again later.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    villager.task = 'Going to eat';
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  },
+
+  // Eat a meal: show the work bar above the villager and fill it up.
+  // It's the same bar and animation as chopping and harvesting, so a new
+  // order from the player interrupts eating the same way.
+  startEating(villager) {
+    villager.task = 'Eating';
+    villager.marker.setVisible(false);
+    const bar = villager.workBar;
+    bar.setPosition(villager.circle.x - 12, villager.circle.y - 16);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    villager.workTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      duration: EAT_TIME,
+      onComplete: () => this.finishEating(villager),
+    });
+  },
+
+  // The meal is over: use up stored food and fill the villager's food bar.
+  finishEating(villager) {
+    villager.workTween = null;   // the animation has already finished
+    this.stopWorkBar(villager);
+
+    // Someone else may have eaten the last of the food while we were
+    // eating. Then we don't get a meal.
+    if (this.foodInStock() > 0) {
+      this.eatMeal();        // the UI shows it
+      villager.food = 100;   // a full belly
+    }
+
+    this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // All the food in the stockpile (every item with "food" in ITEMS).
+  foodInStock() {
+    return FOOD_ITEMS.reduce((sum, item) => sum + this.stock[item], 0);
+  },
+
+  // Food beyond the seed the fields need (see seedNeeds in farming.js): what
+  // the village has to spare (for newcomers and children).
+  spareFood() {
+    const needs = this.seedNeeds();
+    return FOOD_ITEMS.reduce((sum, item) => sum + Math.max(0, this.stock[item] - (needs[item] || 0)), 0);
+  },
+
+  // Use up one meal (FOOD_PER_MEAL) from the stockpile, one bite at a time.
+  // Not the seed kept back for the fields (only when nothing else is left);
+  // of the rest, what spoils fastest first (see "spoils" in ITEMS), then
+  // whatever there's most of.
+  eatMeal() {
+    const needs = this.seedNeeds();
+    const spare = (item) => this.stock[item] - (needs[item] || 0);
+    const spoils = (item) => ITEMS[item].spoils || 0;
+    for (let bite = 0; bite < FOOD_PER_MEAL; bite++) {
+      const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0);
+      if (food.length === 0) {
+        return;
+      }
+      food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) || spare(b) - spare(a));
+      this.addStock(food[0], -1);
+    }
+  },
+});

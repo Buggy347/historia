@@ -57,7 +57,11 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame. Also the camera, game speed, selecting a villager, and build-mode clicks |
 | `map.js` | The tiles: making and drawing the map, tile checks, hover descriptions, blueprints, gather marks, the stockpile areas and their stacks, berry regrowth, and pathfinding |
 | `rooms.js` | Rooms: areas closed in by walls and doors (`findRooms`, `roomOf`), worked out from the map. Homes: each villager's own bed (`villager.bed`, `homeOf`, `assignBed`) |
-| `villagers.js` | The villagers: making them, deciding what to do next (`nextAction`), walking, delivering, eating, jobs (chop, harvest, build), building work, health and death (`hurt`, `killVillager`) |
+| `villagers.js` | The villagers: making them, newcomers, deciding what to do next (`nextAction`), facing and walking |
+| `health.js` | Health, wounds and tending, starving, death (`hurt`, `heal`, `killVillager`) |
+| `eating.js` | Eating: going for a meal, the food in stock (`goEat`, `eatMeal`, `spareFood`) |
+| `jobs.js` | Carrying and delivering, gathering, planting, starting and finishing jobs (`startJob`, `finishJob`) |
+| `building.js` | Building plans and taking things down (`findBuildWork`, `continueBuild`) |
 | `combat.js` | Fighters on other sides (raiders...): making them, spawning a group at the edge, the shared fight routine (`fightStep`, `attack`), their death (`killFighter`) |
 | `sickness.js` | Diseases (`DISEASES` in `settings.js`): catching (`makeSick`), being sick, spreading to villagers close by, recovering and immunity |
 | `sleep.js` | Night and sleep (`NIGHT`, `SLEEP` in `settings.js`): time of day, rest, going to bed and waking up |
@@ -79,7 +83,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 
 The UI scene works the same way: `pause-menu.js`, `bottom-bar.js`, `dev-tools.js`, `villager-info.js` and `research-window.js` add their methods to it with `Object.assign(UIScene.prototype, { ... })`.
 
-The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `rooms.js`, `villagers.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `farming.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
+The colony scene is one big class whose methods live in several files. `colony-scene.js` has the class itself, and `map.js`, `rooms.js`, `villagers.js`, `health.js`, `eating.js`, `jobs.js`, `building.js`, `combat.js`, `sickness.js`, `sleep.js`, `warmth.js`, `mood.js`, `family.js`, `research.js`, `farming.js`, `orders.js`, `calendar.js`, `save.js` and `dev-tools.js` each add their methods to it with `Object.assign(ColonyScene.prototype, { ... })`. That means "add these functions to the colony scene, as if they were written inside the class". Inside them, `this` is the colony scene, as usual. A new colony method goes into whichever of these files it belongs to.
 
 ## What I want to build next
 
@@ -91,7 +95,7 @@ The colony scene is one big class whose methods live in several files. `colony-s
    - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.
 2. **Knowledge in heads and books** (`research.js`), in three steps: 1. heads (done), 2. teaching (done), 3. books (done). Later: more media (tablets, scrolls) as `RECORDS` entries (ask first). See "Knowledge in heads and books" below.
 3. **Events over the years: checked.** `EVENTS` works in any year: dated and year-limited events stop on time, days can't be skipped, a broken entry is blocked and shown in the dev tools (`checkEventTable`), and a day past a season's end counts as its last day. Events tied to a period now have years (feasts from 500, tithe 779–1790, refugees and soldiers until 1364). Places: one place by decision (if more come back, events need a `places` condition, like `RECORDS`). Still to decide: (a) history after 1348: after it only everyday events remain (feasts, harvest, newcomers, raids, weather, tithe, flux); (b) eras that follow the calendar: the era picked at the start stays forever (raid size, the era label); (c) wording that changes with the years: raiders are "Bandits and routiers" in every year, newcomers' names stay medieval, the hard-winter text mentions Martinmas.
-4. **Large files.** `settings.js` split: done (its big tables are in `js/data/`, it is now about 570 lines). Still to do: `villagers.js` (about 1,200 lines) and `colony-scene.js` (about 1,250). Split `villagers.js` by topic (eating, health, jobs) next. Keep the `Object.assign` pattern.
+4. **Large files.** `settings.js` split: done (its big tables are in `js/data/`, it is now about 570 lines). `villagers.js` split: done (into `health.js`, `eating.js`, `jobs.js`, `building.js`; about 500 lines left). Still to do: `colony-scene.js` (about 1,250 lines). Keep the `Object.assign` pattern.
 5. **Combat is pulling focus.** Pause combat step 6 (war, invasion, battle). Raids are the only combat use until the core loop is done.
 6. **Big villages are untested.** Every frame loops over villagers and the map. Check speed with a large village. The 12-villager cap should be revisited as the village grows.
 7. **Interactions between features.** Check new systems against old ones, for example raids and food spoiling, sickness and mood, wounds and drafting, children and events.

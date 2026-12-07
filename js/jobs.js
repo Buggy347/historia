@@ -1,0 +1,377 @@
+// jobs.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Jobs: carrying and delivering, gathering, planting, and starting and
+//  finishing a job (startJob, finishJob). (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- JOBS -----
+  // Old saves call the items food and seeds: now berries and treeSeeds.
+  renamedItems(items) {
+    const out = { ...items };
+    if (out.food !== undefined) { out.berries = out.food; delete out.food; }
+    if (out.seeds !== undefined) { out.treeSeeds = out.seeds; delete out.seeds; }
+    return out;
+  },
+
+  // How much of one item (a key of ITEMS) this villager is carrying.
+  carriedOf(villager, item) {
+    return villager.carried[item] || 0;
+  },
+
+  // Pick up (or, with a negative amount, put down) some of an item.
+  addCarried(villager, item, amount) {
+    villager.carried[item] = this.carriedOf(villager, item) + amount;
+  },
+
+  // Is the villager carrying anything at all?
+  isCarrying(villager) {
+    return ITEM_ORDER.some((item) => this.carriedOf(villager, item) > 0);
+  },
+
+  // Look for work, in the order of the WORK table. Returns true if this
+  // villager took some on (the first finder that has something wins).
+  findWork(villager) {
+    return WORK.some((work) => this[work.find](villager));
+  },
+
+  // Bring everything carried to the stockpile: drop it off if we're standing
+  // in it, otherwise walk to the closest stockpile tile.
+  deliverGoods(villager) {
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      // We're there: add what they carry to the stock. (The registry tells
+      // the UI and redraws the stacks.)
+      for (const item of ITEM_ORDER) {
+        this.addStock(item, this.carriedOf(villager, item));
+      }
+      villager.carried = {};
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null) {
+      // Can't reach the stockpile right now (walled in?): wander for a bit.
+      // We'll try again after the next step.
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return;
+    }
+
+    // Walk there. Show the marker on the stockpile tile we're heading to.
+    villager.task = 'Carrying ' + ITEM_ORDER
+      .filter((item) => this.carriedOf(villager, item) > 0)
+      .map((item) => ITEMS[item].unit).join(' and ');
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+  },
+
+  // Of a list of jobs on tiles, like [{ type: 'chop', x: 5, y: 3 }], take the
+  // closest one (as the crow flies) that no other villager has a job on and
+  // that we can walk next to. Returns true if this villager took one on: they
+  // walk there, then start the job (see JOBS).
+  takeClosestJob(villager, targets) {
+    const free = targets.filter((t) =>
+      !this.villagers.some((v) => v.job && v.job.x === t.x && v.job.y === t.y));
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const target of free) {
+      const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+      if (path !== null) {
+        villager.path = path;
+        // The job: its type and tile, plus anything else the target says
+        // (a book's item, the time it takes...).
+        villager.job = { ...target };
+        villager.task = JOBS[target.type].going;
+        villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // walks there, then starts the job
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The item a job uses up, or null if it uses none: only planting does (the
+  // seed of what it plants, see PLANTS).
+  jobSupply(jobType) {
+    const plant = JOBS[jobType].plant;
+    return plant ? PLANTS[plant].seed : null;
+  },
+
+  // Look for a marked tile (gather mode) with work that needs nothing fetched:
+  // chop a tree, harvest or clear a bush... Returns true if this villager took
+  // one on. What to do comes from the ACTIONS table. It's the ordinary job, so
+  // it works exactly like a right-click order (but without the order). A
+  // picked bush that's still marked waits until its berries grow back. Like
+  // the other work, a mark is "taken" if a villager already has a job on that
+  // tile.
+  findGatherWork(villager) {
+    const targets = [];
+    for (const key of Object.keys(this.gatherMarks)) {
+      const [x, y] = key.split(',').map(Number);
+      const entry = this.markedEntry(x, y);
+      const type = entry && entry.job && !this.jobSupply(entry.job) ? entry.job : null;
+      if (type) {
+        targets.push({ type: type, x: x, y: y });
+      }
+    }
+    return this.takeClosestJob(villager, targets);
+  },
+
+  // The work at (x, y) that uses up an item: { job, item }, or null. That's a
+  // field waiting to be sown (see farming.js), or ground marked in the
+  // Actions panel for a job that uses a seed (Plant tree).
+  plantWorkAt(x, y) {
+    if (this.canSow(x, y)) {
+      return { job: 'sow', item: CROPS[this.fields[x + ',' + y].crop].seed };
+    }
+    const entry = this.markedEntry(x, y);
+    const item = entry && entry.job ? this.jobSupply(entry.job) : null;
+    return item ? { job: entry.job, item: item } : null;
+  },
+
+  // The item the work at (x, y) uses up (the seed), or null.
+  supplyAt(x, y) {
+    const work = this.plantWorkAt(x, y);
+    return work ? work.item : null;
+  },
+
+  // Look for ground marked for work that uses up an item (Actions: Plant
+  // tree). Returns true if this villager took it on.
+  findPlantWork(villager) {
+    return this.takeClosestPlanting(villager, Object.keys(this.gatherMarks));
+  },
+
+  // Of some tiles ("x,y" keys), take the closest one with work that uses up
+  // an item (planting a tree, sowing a field). Only if one of the item (a
+  // seed) in the stockpile is free: items not yet fetched by other planters
+  // are "promised" to them (like wood for builders, see findBuildWork).
+  takeClosestPlanting(villager, keys) {
+    const free = [];
+    for (const key of keys) {
+      const [x, y] = key.split(',').map(Number);
+      const item = this.supplyAt(x, y);
+      const promised = this.villagers.filter((v) =>
+        v.plantTarget && this.supplyAt(v.plantTarget.x, v.plantTarget.y) === item && this.carriedOf(v, item) < 1).length;
+      const taken = this.villagers.some((v) =>
+        (v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y));
+      if (item && this.stock[item] > promised && !taken) {
+        free.push({ x: x, y: y });
+      }
+    }
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+    free.sort((a, b) => distance(a) - distance(b));
+    for (const spot of free) {
+      if (this.shortestPath(villager, this.sidesOf(spot.x, spot.y)) !== null) {
+        villager.plantTarget = spot;
+        this.continuePlant(villager);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The next part of planting: fetch a seed from the stockpile, then walk
+  // next to the marked tile and plant it (the 'plant' job). Works like
+  // continueBuild, with a seed instead of wood.
+  continuePlant(villager) {
+    const target = villager.plantTarget;
+    const item = this.supplyAt(target.x, target.y);
+    // The mark is gone, or something else is there now: give up. (A carried
+    // seed goes back to the stockpile through nextAction.)
+    if (!item) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+    // 1. No seed yet: fetch one.
+    if (this.carriedOf(villager, item) < 1) {
+      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
+        const path = this.shortestPath(villager, this.stockpileTiles());
+        if (path === null) {
+          this.releaseBuild(villager);
+          villager.marker.setVisible(false);
+          this.waitThenStep(villager);
+          return;
+        }
+        villager.task = 'Fetching ' + ITEMS[item].name.toLowerCase();
+        villager.path = path;
+        const goal = path[path.length - 1];
+        villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);
+        return;
+      }
+      if (this.stock[item] < 1) {   // someone else took the last one
+        this.releaseBuild(villager);
+        this.nextAction(villager);
+        return;
+      }
+      this.addStock(item, -1);
+      this.addCarried(villager, item, 1);
+    }
+    // 2. Got a seed: walk next to the tile and plant it.
+    const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+    if (path === null) {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+      return;
+    }
+    villager.path = path;
+    const jobType = this.plantWorkAt(target.x, target.y).job;
+    villager.job = { type: jobType, x: target.x, y: target.y };
+    villager.task = JOBS[jobType].going;
+    villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);
+  },
+
+  // Start the villager's job: show the bar and fill it up.
+  startJob(villager) {
+    const job = villager.job;
+    const jobInfo = JOBS[job.type];
+
+    // Someone else may have used up this tree or bush already. Then carry on.
+    if (!this.isJobTile(job)) {
+      villager.job = null;
+      this.nextAction(villager);
+      return;
+    }
+
+    villager.task = jobInfo.doing;   // "Chopping" or "Harvesting"
+    this.faceToward(villager, job.x, job.y);   // look at the tree, bush or wall
+
+    // Put the empty bar just above the tree or bush.
+    const bar = villager.workBar;
+    bar.setPosition(this.tileCenter(job.x) - 12, job.y * TILE_SIZE - 3);
+    bar.scaleX = 0;
+    bar.setVisible(true);
+
+    // Fill the bar over the job's duration. When it's full, the job is done.
+    villager.workTween = this.tweens.add({
+      targets: bar,
+      scaleX: 1,
+      // Starving and exhausted villagers work slower too.
+      // (And mood: happy villagers work faster, unhappy ones slower, see mood.js.)
+      // (A job can bring its own time, like writing a book: see RECORDS.)
+      duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
+        (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.moodWorkFactor(villager),
+      onComplete: () => this.finishJob(villager),
+    });
+  },
+
+  // The bar is full: the job is done.
+  finishJob(villager) {
+    villager.workTween = null;   // the animation has already finished
+    this.stopWorkBar(villager);
+    const job = villager.job;
+    villager.job = null;
+
+    // Only if the tree or bush is still there (two villagers might have
+    // been sent to the same one, and only the first one gets it).
+    if (job.type === 'tend') {
+      // Bandage the patient (if they're still bleeding and still close by).
+      const patient = this.villagers.find((p) => p.id === job.patientId);
+      if (patient && !patient.dead && patient.bleeding
+          && Math.abs(patient.tileX - villager.tileX) + Math.abs(patient.tileY - villager.tileY) <= 2) {
+        patient.bleeding = false;
+        patient.bandaged = true;
+        this.heal(patient, WOUND.tendHeal);
+        this.floatText(patient, 'bandaged', '#7bed9f');
+      }
+    } else if (JOBS[job.type].learner) {
+      // A lesson: the learner gets its points (see research.js).
+      if (this.isJobTile(job)) {
+        this.finishLesson(villager, job);
+      }
+    } else if (JOBS[job.type].research) {
+      // A research session at the table: points for the village's project
+      // (see research.js). The map doesn't change, so no redraw.
+      if (this.isJobTile(job)) {
+        this.addResearch(RESEARCH.pointsPerSession, villager);
+      }
+    } else if (this.isJobTile(job)) {
+      if (JOBS[job.type].done) {
+        // A job with its own finishing method (plow, sow, reap: see farming.js).
+        this[JOBS[job.type].done](villager, job);
+      } else if (job.type === 'uproot') {
+        // The bush is dug up for good. Any berries on it aren't wasted.
+        if (this.isTile(job.x, job.y, 'bush')) {
+          this.addCarried(villager, 'berries', this.berriesPerBush());
+        }
+        this.map[job.y][job.x] = 'grass';      // open ground: a wall can go here now
+        this.clearGatherMark(job.x, job.y);
+      } else if (job.type === 'chop') {
+        this.map[job.y][job.x] = 'grass';      // the tree is gone: now it's grass
+        this.addCarried(villager, 'wood', WOOD_PER_TREE); // ...and the villager carries the wood
+        if (Math.random() < SEED_DROP_CHANCE) {
+          this.addCarried(villager, 'treeSeeds', 1);   // sometimes the tree drops a seed too
+        }
+        this.clearGatherMark(job.x, job.y);    // done: no longer marked (gather mode)
+      } else if (JOBS[job.type].plant) {
+        // The seed goes in the ground: a sapling that grows into a tree (or
+        // whatever the job plants, see PLANTS).
+        const plant = PLANTS[JOBS[job.type].plant];
+        this.map[job.y][job.x] = plant.sapling;
+        this.addCarried(villager, plant.seed, -1);
+        villager.plantTarget = null;
+        this.growLater(job.x, job.y, JOBS[job.type].plant);
+        this.clearGatherMark(job.x, job.y);
+      } else if (job.type === 'harvest') {
+        this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
+        this.addCarried(villager, 'berries', this.berriesPerBush()); // ...and now the villager carries them
+        this.regrowLater(job.x, job.y);
+        this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
+      } else if (BUILD_PLANS[JOBS[job.type].tile]) {
+        // A wall or a door: the plan becomes the real thing...
+        const plan = BUILD_PLANS[JOBS[job.type].tile];
+        this.map[job.y][job.x] = plan.becomes;
+        this.addCarried(villager, 'wood', -plan.cost);   // ...using up the wood they carried
+      } else if (TAKE_DOWN[JOBS[job.type].tile]) {
+        // A wall or a door taken down: open ground again...
+        this.map[job.y][job.x] = 'grass';
+        this.addCarried(villager, 'wood', TAKE_DOWN[JOBS[job.type].tile].refund);   // ...and some wood back
+      }
+      this.drawMap();   // the map changed, so repaint it
+    }
+    if (BUILD_PLANS[JOBS[job.type].tile]) {
+      this.releaseBuild(villager);   // done (or the plan was removed)
+    }
+
+    // What next? If they're carrying berries or wood, that means the stockpile.
+    this.nextAction(villager);
+  },
+
+  // Is the right thing still on the job's tile (its JOBS tile, or its "also" tile)?
+  isJobTile(job) {
+    const info = JOBS[job.type];
+    if (info.patient) {
+      // Tending: the patient must still be alive and bleeding.
+      return this.villagers.some((p) => p.id === job.patientId && !p.dead && p.bleeding);
+    }
+    if (info.learner) {
+      // Teaching: the learner must still be alive and not know it yet (see research.js).
+      return this.villagers.some((l) => l.id === job.learnerId && !l.dead && !l.knows.includes(job.tech));
+    }
+    if (info.check && !this[info.check](job.x, job.y, job)) {
+      return false;   // the job's own check says no (a field that's no longer ripe...)
+    }
+    if (info.check && !info.tile) {
+      return true;    // a job with only a check (reading, see research.js): the check decides
+    }
+    return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
+  },
+
+  // Stop the job's animation and hide the bar.
+  stopWorkBar(villager) {
+    if (villager.workTween) {
+      villager.workTween.stop();
+      villager.workTween = null;
+    }
+    villager.workBar.setVisible(false);
+  },
+});

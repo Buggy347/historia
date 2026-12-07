@@ -718,3 +718,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Clean-up: settings.js split into data files** (done)
 - The big tables moved out of `settings.js` (now about 570 lines) into `js/data/`: `crops.js`, `tiles.js`, `items.js`, `techs.js`, `events.js`, loaded right after `settings.js` in `index.html`. The code was moved unchanged; nothing in the game is different.
 - To test: start a new game and load an old save; the Build panel, the research tree (T), the fields (F) and the dev tools Events tab all work as before.
+
+**Clean-up: villagers.js split by topic** (done)
+- `villagers.js` (now about 500 lines: making villagers, newcomers, nextAction, walking) split into `health.js`, `eating.js`, `jobs.js` and `building.js`, loaded right after it. Whole methods were moved unchanged (checked line by line); nothing in the game is different.
+- To test: play a few days: villagers eat, chop, harvest, plant, build and take down walls, get hurt and tended (dev tools raid), and an old save loads.

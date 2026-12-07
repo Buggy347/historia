@@ -1,0 +1,160 @@
+// health.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Health and death: hurting and healing, wounds and tending them, death
+//  (hurt, killVillager). (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // ----- HEALTH AND DEATH -----
+  // The ONE way to hurt a villager. Starving uses it now; a plague or a raid
+  // can use it later. "cause" is what goes in the message if they die, like
+  // 'starvation' -> "Ada has died of starvation."
+  hurt(villager, amount, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.health = Math.max(0, villager.health - amount);
+    if (villager.health <= 0) {
+      // Fighters (raiders...) can be hurt the same way (see combat.js).
+      if (this.fighters.includes(villager)) {
+        this.killFighter(villager, cause);
+      } else {
+        this.killVillager(villager, cause);
+      }
+    }
+  },
+
+  // Heal a villager a bit (never above 100).
+  heal(villager, amount) {
+    villager.health = Math.min(100, villager.health + amount);
+  },
+
+  // A hit that landed on a villager: it may leave a bleeding wound (see WOUND).
+  wound(villager, damage) {
+    if (!villager.dead && !villager.bleeding && damage >= WOUND.minDamage && Math.random() < WOUND.bleedChance) {
+      villager.bleeding = true;
+      villager.bleedTime = 0;
+      this.floatText(villager, 'bleeding', '#c0392b');
+    }
+  },
+
+  // Every frame: a bleeding villager loses health and clots after a while;
+  // otherwise they heal (faster when bandaged). Starving or sickness stops healing.
+  updateWound(villager, delta) {
+    const ms = delta * this.speed;
+    if (villager.bleeding) {
+      villager.bleedTime += ms;
+      if (villager.bleedTime >= WOUND.clotTime) {
+        villager.bleeding = false;   // it stopped by itself
+      } else {
+        this.hurt(villager, (ms / WOUND.bleedLossTime) * 100, 'bleeding');
+      }
+    } else if (!this.isStarving(villager) && !this.isSick(villager)) {
+      const time = villager.bandaged ? WOUND.bandagedRecoverTime : HEALTH_RECOVER_TIME;
+      this.heal(villager, (ms / time) * 100);
+      if (villager.health >= 100) {
+        villager.bandaged = false;   // fully healed: the bandage comes off
+      }
+    }
+  },
+
+  // Look for a bleeding villager nobody is tending yet. Returns true if this
+  // villager took it on: an ordinary job (see JOBS) aimed at the patient.
+  findTendWork(villager) {
+    const patients = this.villagers.filter((p) => p !== villager && p.bleeding && !p.dead
+      && !this.villagers.some((v) => v.job && v.job.patientId === p.id));
+    const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
+    patients.sort((a, b) => distance(a) - distance(b));
+    for (const patient of patients) {
+      const path = this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY));
+      if (path !== null) {
+        villager.path = path;
+        villager.job = { type: 'tend', x: patient.tileX, y: patient.tileY, patientId: patient.id };
+        villager.task = JOBS.tend.going;
+        villager.marker.setPosition(this.tileCenter(patient.tileX), this.tileCenter(patient.tileY));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);   // walks there, then starts the job
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // A villager dies: stop everything they were doing, remove them from the
+  // map and the panel, and tell the player. What they carried is lost.
+  killVillager(villager, cause) {
+    if (villager.dead) {
+      return;
+    }
+    villager.dead = true;
+
+    // Stop whatever they were doing (walking, working, resting, orders,
+    // building), so no timer or animation tries to move them later.
+    this.tweens.killTweensOf(villager.circle);
+    this.stopWorkBar(villager);
+    if (villager.waitTimer) {
+      villager.waitTimer.remove();
+      villager.waitTimer = null;
+    }
+    this.clearQueue(villager);
+    this.releaseBuild(villager);   // their blueprint is free for someone else
+    villager.path = [];
+    villager.job = null;
+    villager.carried = {};
+
+    // Let go of them before removing their body from the map.
+    if (this.selection.includes(villager)) {
+      this.selectMany(this.selection.filter((v) => v !== villager));
+    }
+    if (this.following === villager) {
+      this.stopFollowing();
+    }
+    for (const thing of [villager.circle, villager.marker, villager.workBar,
+                         villager.eyes, ...Object.values(villager.carryDots)]) {
+      thing.destroy();
+    }
+
+    // Take them off the list of villagers, and redo the panel without them.
+    this.villagers.splice(this.villagers.indexOf(villager), 1);
+    this.scene.get('UI').rebuildVillagerPanel();
+    // Everyone mourns them (see mood.js); their partner takes it hardest,
+    // and is single again (see family.js).
+    for (const other of this.villagers) {
+      if (other.partnerId === villager.id) {
+        this.addMemory(other, 'lostPartner', villager.name);
+        other.partnerId = null;
+      } else {
+        this.addMemory(other, 'mourning', villager.name);
+      }
+    }
+    this.drawMap();   // their bed is free now: no owner dot, someone else may take it
+
+    // What only they knew is lost (see research.js).
+    const lost = this.updateKnown();
+    this.researchChanged();
+
+    // The news. If that was the last villager, the game is over.
+    let message = villager.name + ' has died of ' + cause + '.';
+    if (lost.length > 0 && this.villagers.length > 0) {
+      message += '\n\nKnowledge lost: ' + lost.map((key) => TECHS[key].name).join(', ')
+        + '. Nobody left in the village knows ' + (lost.length === 1 ? 'it' : 'them') + '.';
+      // Written down? Then it can be read back (see RECORDS).
+      const kept = lost.filter((key) => this.recordCopies(key) > 0);
+      if (kept.length > 0) {
+        message += '\n\nWritten down: ' + kept.map((key) => TECHS[key].name).join(', ')
+          + '. Someone who can read can learn ' + (kept.length === 1 ? 'it' : 'them') + ' again from the stockpile.';
+      }
+    }
+    if (this.villagers.length === 0) {
+      this.gameOver = true;
+      this.showEvent('Your village is gone',
+        message + '\n\nNobody is left. Reload the page to start again.', true);
+    } else {
+      this.showEvent(villager.name + ' has died', message);
+    }
+  },
+
+  // Is this villager starving? That's when their food has run out (0).
+  isStarving(villager) {
+    return villager.food <= 0;
+  },
+});
