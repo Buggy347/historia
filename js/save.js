@@ -5,8 +5,30 @@
 // ----- SAVING -----
 // A save is plain data (numbers, text, lists), never Phaser objects. See
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
-// changes, raise SAVE_VERSION, so old saves are refused instead of breaking.
-const SAVE_VERSION = 1;
+// changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
+// old saves are upgraded when they're loaded instead of breaking.
+const SAVE_VERSION = 2;
+
+// MIGRATIONS: how to upgrade a save by one version. The step under 1
+// turns a version 1 save into version 2, the step under 2 (later) turns
+// 2 into 3, and so on. A save is upgraded one step at a time until it's
+// the current version, so even a very old save gets every step it missed.
+// Each step changes the plain save data in place. (The saved text itself
+// stays as it was until the game is saved again.)
+// Fields added before versions existed are still filled in where they're
+// loaded ("older saves: ..." in create() and makeVillager()).
+const SAVE_MIGRATIONS = {
+  // 1 -> 2: saves now hold dateText and savedAt (for the Load list).
+  1: (save) => {
+    const c = save.calendar;
+    if (save.dateText === undefined && c) {
+      save.dateText = SEASONS[c.season] + ', Day ' + c.day + ', ' + formatYear(c.year);
+    }
+    if (save.savedAt === undefined) {
+      save.savedAt = 0;   // unknown
+    }
+  },
+};
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
 // Each map tile is saved as one letter, so the whole map is just text.
@@ -69,15 +91,42 @@ function readSaveData(slotKey) {
   if (text === null) {
     return { error: 'No saved game yet' };
   }
+  let save;
   try {
-    const save = JSON.parse(text);
-    if (save.version !== SAVE_VERSION) {
-      return { error: 'This save is from a different version of the game' };
-    }
-    return { save: save };
+    save = JSON.parse(text);
   } catch (e) {
     return { error: 'The saved game is damaged' };
   }
+  if (!save || typeof save.version !== 'number') {
+    return { error: 'The saved game is damaged' };
+  }
+  if (save.version > SAVE_VERSION) {
+    return { error: 'This save is from a newer version of the game' };
+  }
+  return upgradeSave(save);
+}
+
+// Upgrade an old save to SAVE_VERSION, one step at a time (see
+// SAVE_MIGRATIONS). Returns { save } or { error }.
+function upgradeSave(save) {
+  const from = save.version;
+  try {
+    while (save.version < SAVE_VERSION) {
+      const step = SAVE_MIGRATIONS[save.version];
+      if (!step) {
+        return { error: 'This save is too old to upgrade (version ' + save.version + ')' };
+      }
+      step(save);
+      save.version += 1;
+    }
+  } catch (e) {
+    console.error('Upgrading the save from version ' + from + ' failed:', e);
+    return { error: 'This save could not be upgraded' };
+  }
+  if (from < SAVE_VERSION) {
+    save.upgradedFrom = from;   // shown in the Load list
+  }
+  return { save: save };
 }
 
 // What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt }].
@@ -92,8 +141,9 @@ function saveSlotInfo() {
     }
     const save = result.save;
     const when = save.savedAt ? new Date(save.savedAt).toLocaleString() : 'saved earlier';
+    const upgraded = save.upgradedFrom ? '  ·  old save (v' + save.upgradedFrom + ')' : '';
     return { key: slot.key, name: slot.name, ok: true, savedAt: save.savedAt || 0,
-      text: (save.dateText ? save.dateText + '  ·  ' : '') + when };
+      text: (save.dateText ? save.dateText + '  ·  ' : '') + when + upgraded };
   });
 }
 

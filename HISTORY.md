@@ -675,3 +675,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Load (pause menu and start screen) now shows a list of the slots (`SAVE_SLOTS`, `saveSlotInfo` in `save.js`; `makeLoadList` in `pause-menu.js`), with the game date and real time of each and "(newest)"; empty or broken slots are grey. Saves now hold `savedAt` and `dateText`.
 - Dev tools: Time > Autosave now.
 - To test: play to day 5 (or dev tools > Autosave now, three times), then Esc > Load: the slots show their dates; load one.
+
+**Save safety 2: save versions and upgrades** (done)
+- `SAVE_VERSION` is now 2. `SAVE_MIGRATIONS` in `save.js` holds one upgrade step per version; `upgradeSave` runs the missing steps in order when a save is loaded, so old saves are upgraded instead of refused. A save from a newer version is still refused.
+- The first step (1 -> 2) fills in the game date for older saves. The Load list marks upgraded saves "old save (v1)", and the "Game loaded" banner says it was upgraded.
+- To test: Esc > Load: your existing saves show "old save (v1)" and their date; load one (the banner says it was upgraded), Save, and Load again: no longer marked old.

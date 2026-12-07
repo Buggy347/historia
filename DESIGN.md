@@ -83,9 +83,9 @@ The colony scene is one big class whose methods live in several files. `colony-s
 ## What I want to build next
 
 **High priority: clean-up and known risks.** These come before new features. When a new feature touches one of them, fix it in the same step.
-1. **Old saves must still load.** `SAVE_VERSION` is still 1. Every new save field needs a default when it is missing (`save.js`). Check that an older save still loads after each save change. To do here (save safety):
+1. **Old saves must still load.** `SAVE_VERSION` is 2. When the save format changes, raise it and add a step to `SAVE_MIGRATIONS` (`save.js`); new fields also get a default when missing. Check that an older save still loads after each save change. To do here (save safety):
    - **Autosave to a rotating set of slots: done.** 3 autosave slots every 5 days, plus the manual slot; Load shows a list.
-   - **Version the save and add migrations**, so old saves upgrade instead of being refused.
+   - **Version the save and add migrations: done.** `SAVE_MIGRATIONS` upgrades a save one version at a time; newer saves are refused.
    - **Show the save size** in the pause menu or dev tools, and **warn if a write fails** (`writeSaveText` already returns false).
    - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.
 2. **Knowledge is village-wide** (`research.js`). Change it to heads and books, as in "Knowledge in heads and books" below. This is the biggest gap from the design.
@@ -126,7 +126,7 @@ Plan, in small steps (one at a time, test after each):
 5. **Raid event (done, step 51)** (first real use). Through `showEvent()`: a group arrives at the edge, goes for the stockpile, steals food and wood, then flees. Size depends on the place, era and village wealth. Lives in `calendar.js` with the other events.
 6. **Later: war, battle, invasion.** The same parts with different goals and sizes: *invasion* = a big group that wants to kill or capture; *battle* = two sides in the field (maybe allies); *war* = a longer chain of raids and battles tied to the era. Needs groups/factions, morale (flee when losing), and healing/wounds.
 
-Rules for the combat code: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (target stored as an `id`); raise `SAVE_VERSION` when the save format changes.
+Rules for the combat code: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (target stored as an `id`); raise `SAVE_VERSION` (with a migration) when the save format changes.
 
 **Drag-select: done (step 49).** Drag a box to select several villagers at once (to draft and order them as a group).
 
@@ -203,4 +203,4 @@ All five scalability reworks (items, tiles, build menu, actions, work list) are 
 - Save to GitHub (commit and push) when I ask.
 - **Check the existing systems before building a new one.** Reuse what's there instead of making a parallel system. For example: any damage goes through `hurt()`, any announcement through `showEvent()`, any new villager job through `JOBS` and `startJob`/`finishJob`, anything shown on screen through the registry and `listen()`. New colony methods go into the file that owns that area (see "How the code is organized").
 - **Build for growth (scalability).** When making a new system, assume more of the same kind will come later (more items, buildings, plants, jobs, events). Put the kinds in one table in `settings.js` and write the code to loop over that table, so adding one more is a new line in the table, not new code in many files. If saving effort means taking a shortcut that doesn't scale, say so plainly and add it to the to-do list.
-- **Every new feature must support saving.** Any new game state goes into `makeSaveData()` and is put back when a game is loaded. Saves hold plain data only (numbers, text, true/false, lists, simple objects), never Phaser objects. Anything that points at something else is saved as an ID (a villager's `id`, a tile's x and y). If the save format changes, raise `SAVE_VERSION`.
+- **Every new feature must support saving.** Any new game state goes into `makeSaveData()` and is put back when a game is loaded. Saves hold plain data only (numbers, text, true/false, lists, simple objects), never Phaser objects. Anything that points at something else is saved as an ID (a villager's `id`, a tile's x and y). If the save format changes, raise `SAVE_VERSION` and add a step to `SAVE_MIGRATIONS` in `save.js` that upgrades older saves.

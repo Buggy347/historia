@@ -533,7 +533,10 @@ class ColonyScene extends Phaser.Scene {
           text: 'Nobody is left in this saved game. Reload the page to start again.', final: true };
       } else {
         this.pendingEvent = { title: 'Game loaded',
-          text: 'Your village, ' + this.dateText() + '.\n\nClick OK to carry on.' };
+          text: 'Your village, ' + this.dateText() + '.'
+            + (save.upgradedFrom ? '\n\nThis save was made by an older version of the game (v'
+              + save.upgradedFrom + ') and has been upgraded.' : '')
+            + '\n\nClick OK to carry on.' };
       }
       this.setSpeed(0);
     }
