@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 6 December 2026, after steps 74–83 (historical events of France, 1345–48).*
+*Last updated: 6 December 2026, after steps 74–83 (historical events of France, 1345–48) and the merge back to one France (no regions, general events).*
 
 ## What this project is
 
@@ -8,7 +8,7 @@
 
 The long-term idea: the player picks a **place** and an **era** to found a village, and historical events (plagues, wars, harvests) that fit that choice hit the village. The guiding principle is that **the player keeps the village alive**. Villagers look after themselves in small ways (they eat on their own), but only with what the player has had them gather and store.
 
-- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to step 83 is pushed)
+- **GitHub:** https://github.com/Buggy347/historia (branch `main`; everything up to the one-France merge is pushed)
 - **Run it:** double-click `index.html`. It works offline, because Phaser 3.80.1 is in the project at `libs/phaser.min.js` (MIT; its license is in `libs/phaser-LICENSE.md`, with credits in `CREDITS.md`). There are no build tools, no npm and no server.
 - **Files:**
   - `index.html`: the page.
@@ -30,6 +30,7 @@ These rules come from DESIGN.md and the user's feedback:
 - **When a feature is finished:** add a short "Step N" entry at the end of **HISTORY.md** (with a "To test" line). Update DESIGN.md's summary and plans only if they change. Update this file only when asked.
 - **Saving usage:** keep replies short; test only with `node --check` (no headless browser runs or screenshots unless something didn't work or the user asks); small clear requests are built straight away.
 - **Commit and push only when asked.** End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Never add or split major content without asking first** (new places, regions, eras, big event chains, new systems). DESIGN.md has a decision log: one place, France, no sub-regions; variety comes from eras and events.
 - **Ask first** about real design choices (with a recommended option). Then build exactly what was chosen.
 - **Check the existing systems before building a new one.** Reuse `hurt()`, `showEvent()`, `JOBS`, the registry with `listen()`, and so on, and put new code in the file that owns that area.
 - **Every new feature must support saving:** new state goes into `makeSaveData()` and is restored in `create(data)`, as plain data only. References are saved as IDs (villager `id`, tile x/y). If the format changes, raise `SAVE_VERSION`.
@@ -58,7 +59,7 @@ These rules come from DESIGN.md and the user's feedback:
 17. **Winter:** no berries regrow.
 18. **Harvest event:**
     - **When:** on the first day of each summer, the year is rolled as good, normal or bad. The odds and messages depend on the place.
-    - **Berries per bush:** 8 in a good year, 5 in a normal year, 2 in a bad year (`badBerries` per place in `EVENTS.harvest.byPlace`, step 54).
+    - **Berries per bush:** 8 in a good year, 5 in a normal year, 2 in a bad year (`badBerries` in `EVENTS.harvest`).
     - **Banner:** it shows the news and pauses the game.
 19. **Visible stockpile:** wood is now carried to the stockpile too. Stacks of up to 10 per tile are drawn as shapes (berries and logs) with numbers, and the counters have matching icons.
 20. **Dev tools panel (` key):** +1 day, next season, 10× speed, ±10 food or wood, set hunger, force a harvest, and regrow all bushes.
@@ -217,6 +218,12 @@ These rules come from DESIGN.md and the user's feedback:
 82. **Flux:** `DISEASES.flux` (no immunity, range 1) and event `flux` (Summer/Autumn 0.6%/day; `flux` chance ×2/×3 in the war effects).
 83. **Saint Anthony's fire:** `DISEASES.ergotism` (doesn't spread); conditions `harvest: 'bad'` and `inStock: 'rye'`; `startOutbreak` can offer `throwAway` (Burn the rye / Keep the rye).
 
+**One France, general events (after step 83; the user's decision, in DESIGN.md's decision log).** The regions of step 76 are gone. Steps 54 and 76–80 describe `places`, `byPlace`, `forPlaces`, `FRANCE` and `eventPlace`, which no longer exist:
+- `PLACES` has one entry, `france` (the old `FRANCE_LAND` folded in). Saves from any region load as France via the `DEFAULT_PLACE` fallback in colony-scene.js. `SAVE_VERSION` is unchanged.
+- Events have no `places`/`byPlace`. Code reads `EVENTS[key]` directly (`EVENTS.harvest`, `EVENTS.raid.size/who`). `eventDate(key)` is just `EVENTS[key].date`. Raid `chancePerDay` 0.044 (the old 0.04 × 1.1). The tech `places` filter and `techShown` are removed.
+- 24 events. Merged: `requisition` (random, Spring–Autumn 1345–47; `requisitionAiguillon` gone); random `warNearby` event (1345–47, 1.5%/day, not during war effects, effect 40 days) and `armyNearby` event (Summer 1346, 5%/day, once, effect 15 days), which replace the regional war effects; national news on fixed dates: `warInBrittany` (Summer 2, 1345), `warInGascony` (Autumn 6, 1345), `englishInvasion` (Summer 6, 1346), `newsCrecy`. `blackDeath` on one fixed date, Summer 5, 1348. The refugee and soldier texts each have a line about the different wars.
+- The user's choices: a fixed date for the Black Death (not a random window); random war effects about 1–2 times per game are fine; dated national headlines are kept.
+
 Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "away" state (a muster), soldiers are the `raiders` side with another name.
 
 ## Ideas for next (the user hasn't picked yet)
@@ -230,7 +237,7 @@ Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "aw
 - **Farming step 5 (later):** a mill and an oven (bread), manure from animals, droughts as events; maybe a "Three-field system" tech for eras before ~800 AD. The daily "Spoiled..." note may need to be quieter.
 - Later: a real save file for the .exe, and more save slots.
 - **Research, later** (also in DESIGN.md): knowledge in villagers' heads and in books (change `knows()`), scrolling the tree, cheaper techs past their `knownFrom`, a research queue, villager skill, real effects for the "coming later" techs (masonry → stone walls, plate armour, quarantine → slower plague, printing → books).
-- **Next likely:** more history after 1348 (the timeline, with `date`, `after`, `byPlace` and `EFFECTS`), regional land (Occitan names in the south, more woods in Brittany, milder Breton winters), livestock (for "cattle driven off"), a muster that takes a villager away, tending the sick, sick villagers resting in beds.
+- **Next likely:** more history after 1348 (the timeline, with `date`, `after`, `fromYear`/`toYear` and `EFFECTS`; one France, no regions), livestock (for "cattle driven off"), a muster that takes a villager away, tending the sick, sick villagers resting in beds.
 
 ## How the code is organized (`js/` folder)
 
@@ -238,7 +245,7 @@ Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "aw
 
   | File | Owns |
   |---|---|
-  | `settings.js` | constants, `PLACES` (+ `FRANCE_LAND`, `FRANCE`, `forPlaces`), `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EFFECTS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `TECHS`, `RESEARCH`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
+  | `settings.js` | constants, `PLACES` (one entry, `france`), `ERAS` (+ `DEFAULT_PLACE`, `DEFAULT_ERA`), `EFFECTS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `TECHS`, `RESEARCH`, `JOBS`, `VILLAGERS`, `DIRECTIONS`, `SEASONS`, helpers |
   | `start-scene.js` | `StartScene` |
   | `colony-scene.js` | `class ColonyScene`: `create`, `update`, `listen`, camera, speed, `select`, build-mode input |
   | `map.js` | tiles, `drawMap`, `describeSpot`, blueprints, stockpile stacks, regrowth, `findPath`/`shortestPath` |
@@ -267,7 +274,7 @@ Known limits (also in DESIGN.md): no money/prices, no livestock, no villager "aw
 - **The data tables (settings.js), the base of everything:** `ITEMS` (+ `ITEM_ORDER`, `FOOD_ITEMS`, `SPOIL`), `CROPS` (+ `DEFAULT_CROP`, `FALLOW`, `ROTATION`, `STARTING_STOCK`), `TILES` (giving `BUILD_PLANS`, `TAKE_DOWN`, `BUILDABLE`), `ACTIONS` (+ `DEFAULT_ACTION`), `WORK`, `JOBS`, `PLANTS`, `PLACES`, `ERAS`, `EVENTS`, `DISEASES`, `VILLAGER_INFO`, `WOUND`, `TECHS` (+ `RESEARCH`), `ROOM`, `NIGHT`, `SLEEP`, `COLD`, `MOOD`, `MOOD_CAUSES`, `AGE`, `FAMILY`, and for combat `SIDES`, `WEAPONS`, `COMBAT`, `RAID`. Adding one more of a kind = one more entry. Notes below this line about older names (`storedFood`, `carrying`, `'blueprint'`...) describe how it was before the reworks; the tables are the current truth.
 - **Settings (`settings.js`):**
   - Tile size, map size, timings.
-  - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). Event data per place is in `EVENTS[...].byPlace`.
+  - `PLACES` (land, colors, tree and bush chances, newcomer names) and `ERAS` (`startYear`, negative for BC). One place only: France.
   - `JOBS` (chop, harvest, build: the target tile, duration, and panel texts).
   - Helpers: `foodColor()`, `drawItemIcon()`, `formatYear()`, `nextYear()`.
 - **Three scenes:**
