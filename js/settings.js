@@ -1241,6 +1241,7 @@ const EFFECTS = {
 //   run:          the colony method that starts it (it gets the event's key)
 //   fromYear / toYear: only in these years (for an event tied to a time)
 //   seasons, day: only on these days, every year: seasons: ['Summer'], day: 1
+//                 (a day past the end of a season counts as its last day)
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
 //   notFirstYear: never in the year the village was founded
 //   chancePerDay: a random chance on each day that fits
@@ -1260,30 +1261,31 @@ const EFFECTS = {
 const EVENTS = {
   // Feast days of the church year, the same days every year. Each gives every
   // villager a happy memory for a couple of days. (Easter moves from year to
-  // year in real life; here it's always early spring.)
+  // year in real life; here it's always early spring.) From about 500, when
+  // the countryside of Gaul had become Christian.
   easter: {
-    run: 'showNews', seasons: ['Spring'], day: 4,
+    run: 'showNews', seasons: ['Spring'], day: 4, fromYear: 500,
     memory: 'feast', about: 'Easter',
     title: 'Easter',
     text: 'The bells ring out for Easter. Lent is over: after forty days without meat, eggs or butter, ' +
       'the village goes to Mass in its best clothes and breaks its fast together.',
   },
   saintJohn: {
-    run: 'showNews', seasons: ['Summer'], day: 3,
+    run: 'showNews', seasons: ['Summer'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Saint John\'s Eve',
     title: 'Saint John\'s Eve',
     text: 'Midsummer. The young people have gathered wood all day for the fires of Saint John. ' +
       'Tonight the village dances around the flames, and leaps over the embers for luck.',
   },
   martinmas: {
-    run: 'showNews', seasons: ['Autumn'], day: 8,
+    run: 'showNews', seasons: ['Autumn'], day: 8, fromYear: 500,
     memory: 'feast', about: 'Martinmas',
     title: 'Martinmas',
     text: 'The Feast of Saint Martin. The autumn work is done and the new wine is tasted. ' +
       'Before the long winter, the village eats well one last time.',
   },
   christmas: {
-    run: 'showNews', seasons: ['Winter'], day: 3,
+    run: 'showNews', seasons: ['Winter'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Christmas',
     title: 'Christmas',
     text: 'The village walks through the cold to the midnight Mass. ' +
@@ -1319,8 +1321,10 @@ const EVENTS = {
   // arrive hungry. Any season. {name}, {age}, {She}, {she}, {him}, {his}:
   // see offerNewcomer.
   //   food: how fed they arrive (HUNGRY_AT is 30)
+  // Its text is about the Breton war (Montfort or Blois), which ended in
+  // 1364: a later war gets its own entry.
   refugees: {
-    run: 'offerRefugee', effects: ['warNearby', 'armyNearby'],
+    run: 'offerRefugee', effects: ['warNearby', 'armyNearby'], toYear: 1364,
     chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
     text: '{name} has come down the road with a bundle and nothing else. Soldiers burned {his} village ' +
@@ -1357,9 +1361,10 @@ const EVENTS = {
 //   refuseRaid: on refusing, a raid starts: { who, size } (see startRaid)
   //   nothing:    the text when there's nothing to take
   // The tithe: a tenth of the crops for the church, every year at Michaelmas
-  // (29 September).
+  // (29 September). Every household's duty from Charlemagne's law of 779
+  // until the Revolution abolished it (last collected in 1790).
   tithe: {
-    run: 'demandDues', seasons: ['Autumn'], day: 2,
+    run: 'demandDues', seasons: ['Autumn'], day: 2, fromYear: 779, toYear: 1790,
     take: { crops: 0.1 },
     title: 'The tithe',
     text: 'It is Michaelmas, and the priest\'s man has come with his cart for the tithe: ' +
@@ -1388,8 +1393,10 @@ const EVENTS = {
   // Soldiers living off the land: while the war is close, a band of soldiers
   // wants food "for the protection" of the village (the pâtis of the
   // garrisons in Gascony and Brittany). Pay, or they take it by force.
+  // Its text is about the Breton war, which ended in 1364: a later war gets
+  // its own entry.
   soldiers: {
-    run: 'demandDues', effects: ['warNearby', 'armyNearby'],
+    run: 'demandDues', effects: ['warNearby', 'armyNearby'], toYear: 1364,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
     take: { food: 0.25 },
     title: 'Soldiers on the road',

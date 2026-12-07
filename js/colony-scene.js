@@ -148,6 +148,8 @@ class ColonyScene extends Phaser.Scene {
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.
     this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
+    // Events whose entry points at something missing (see checkEventTable).
+    this.eventProblems = this.checkEventTable();
     // Effects going on, like a war nearby (see EFFECTS and addEffect). Older
     // saves have none; one no longer in EFFECTS is dropped.
     this.effects = save && save.effects

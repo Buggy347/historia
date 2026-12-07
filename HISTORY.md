@@ -708,3 +708,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The death banner says when lost knowledge is written down. The research tree's strip shows "1 written copy". Jobs can bring their own time (`job.duration`).
 - Dev tools: Research > Books: Write all, Remove all (the Stock tab hides books).
 - To test: build a research table; villagers write books of Carpentry, Smithing and Woodland care. Finish Masonry (one villager), Books > Write all, then kill that villager: another reads the book and learns Masonry back.
+
+**Event check: events over the years** (done)
+- Checked `EVENTS` for later years: dated and year-limited events stop on time, nothing fires twice, days can't be skipped, and every name in the table exists. After 1348 only everyday events remain (see DESIGN.md, High priority 3, for what's still to decide).
+- Year limits for events tied to a period: the four church feasts from 500, the tithe 779–1790, refugees and soldiers (their texts are about the Breton war) until 1364.
+- `checkEventTable` (calendar.js) checks the table when the colony starts: an event that points at something missing is listed in the console, never happens, and shows in red in the dev tools Events tab ("broken: ..."). An event's day past the end of a season counts as its last day (`eventDay`), so a smaller `DAYS_PER_SEASON` can't silently drop events.
+- To test: dev tools > Events: no red rows. Time > Go to a date: 1365, then Effects > warNearby > Start: Events shows refugees and soldiers "until 1364 AD".

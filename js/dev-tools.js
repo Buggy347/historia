@@ -57,6 +57,9 @@ Object.assign(ColonyScene.prototype, {
   // Its own method may still check things (the newcomer needs spare food,
   // a raid waits until the last one is over).
   devRunEvent(key) {
+    if (this.eventProblems[key]) {
+      return 'Broken: ' + this.eventProblems[key];   // (see checkEventTable)
+    }
     // A once-only event counts as done, so events "after" it can follow.
     if (EVENTS[key].once && !this.eventsDone.includes(key)) {
       this.eventsDone.push(key);
@@ -562,14 +565,14 @@ Object.assign(UIScene.prototype, {
     // One row for an event: Run now, and Go to its date if it has one.
     const eventRow = (key) => {
       const e = EVENTS[key];
-      const buttons = [['Run', () => colony.devRunEvent(key)]];
+      const buttons = [['Run', withNote(() => colony.devRunEvent(key))]];
       if (e.date) {
         buttons.push(['Go', () => {
           if (e.once && colony.eventsDone.includes(key)) {
             this.showNote('Already happened: reset once-only events first');
             return;
           }
-          colony.devGoToDate(e.date.year, SEASONS.indexOf(e.date.season), e.date.day);
+          colony.devGoToDate(e.date.year, SEASONS.indexOf(e.date.season), colony.eventDay(e.date.day));
         }]);
       }
       return {
@@ -577,7 +580,7 @@ Object.assign(UIScene.prototype, {
         labelWidth: 120,
         buttons: buttons,
         status: () => eventStatus(key),
-        statusColor: () => (colony.eventBlocker(key) ? '#888888' : GOOD_COLOR),
+        statusColor: () => (colony.eventProblems[key] ? '#ff6b6b' : colony.eventBlocker(key) ? '#888888' : GOOD_COLOR),
       };
     };
 

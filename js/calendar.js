@@ -72,6 +72,48 @@ Object.assign(ColonyScene.prototype, {
     return chance === undefined || Math.random() < chance;
   },
 
+  // Check the whole EVENTS table once, when the colony is made: every name
+  // an event points at must exist (its method, effects, mood, item, disease,
+  // the event it comes "after", its seasons). A broken event is listed in
+  // the console and never happens (instead of stopping the day halfway), and
+  // the dev tools show why. Returns { key: 'what is wrong' }.
+  checkEventTable() {
+    const problems = {};
+    for (const [key, e] of Object.entries(EVENTS)) {
+      const wrong = [];
+      if (typeof this[e.run] !== 'function') wrong.push('no method ' + e.run);
+      for (const x of [...(e.effects || []), ...(e.notDuring || []), e.effect, e.refuseEffect]) {
+        if (x !== undefined && !EFFECTS[x]) wrong.push('no effect ' + x);
+      }
+      for (const x of [e.memory, e.refuseMemory]) {
+        if (x !== undefined && !MOOD_CAUSES[x]) wrong.push('no mood ' + x);
+      }
+      if (e.inStock !== undefined && !ITEMS[e.inStock]) wrong.push('no item ' + e.inStock);
+      if (e.disease !== undefined && !DISEASES[e.disease]) wrong.push('no disease ' + e.disease);
+      if (e.after !== undefined && !(EVENTS[e.after] && EVENTS[e.after].once)) wrong.push('after ' + e.after + ' (not a once event)');
+      for (const s of [...(e.seasons || []), e.date && e.date.season]) {
+        if (s && !SEASONS.includes(s)) wrong.push('no season ' + s);
+      }
+      if (wrong.length > 0) {
+        problems[key] = wrong.join(', ');
+        console.error('EVENTS.' + key + ' is broken: ' + problems[key]);
+      }
+    }
+    // Effects that change the chance of an event that isn't there.
+    for (const [key, effect] of Object.entries(EFFECTS)) {
+      for (const event of Object.keys(effect.chance || {})) {
+        if (!EVENTS[event]) console.error('EFFECTS.' + key + ' changes the chance of an unknown event: ' + event);
+      }
+    }
+    return problems;
+  },
+
+  // An event's day in the season. A day past the end of a season (if
+  // DAYS_PER_SEASON is made smaller) becomes its last day, so it still happens.
+  eventDay(day) {
+    return Math.min(day, DAYS_PER_SEASON);
+  },
+
   // Why the event can't happen today (a short text, shown in the dev tools),
   // or null if today fits all its conditions (the chance isn't rolled here).
   eventBlocker(key) {
@@ -79,13 +121,14 @@ Object.assign(ColonyScene.prototype, {
     const c = this.calendar;
     const season = SEASONS[c.season];
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
+    if (this.eventProblems && this.eventProblems[key]) return 'broken: ' + this.eventProblems[key];
     if (e.fromYear !== undefined && c.year < e.fromYear) return 'from ' + formatYear(e.fromYear);
     if (e.toYear !== undefined && c.year > e.toYear) return 'until ' + formatYear(e.toYear);
     if (e.seasons && !e.seasons.includes(season)) return 'not in ' + season;
-    if (e.day !== undefined && c.day !== e.day) return 'on day ' + e.day;
+    if (e.day !== undefined && c.day !== this.eventDay(e.day)) return 'on day ' + this.eventDay(e.day);
     const date = e.date;
-    if (date && (c.year !== date.year || season !== date.season || c.day !== date.day)) {
-      return 'on ' + date.season + ' ' + date.day + ', ' + formatYear(date.year);
+    if (date && (c.year !== date.year || season !== date.season || c.day !== this.eventDay(date.day))) {
+      return 'on ' + date.season + ' ' + this.eventDay(date.day) + ', ' + formatYear(date.year);
     }
     // (An event an effect makes more likely can happen in the first year too.)
     if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return 'not in the first year';
