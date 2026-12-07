@@ -56,11 +56,12 @@ Object.assign(ColonyScene.prototype, {
     return this.villagers.filter((v) => !v.dead && v.knows.includes(key));
   },
 
-  // A villager learns a tech (research now; teaching and books later).
+  // A villager learns a tech (research, teaching; books later).
   learn(villager, key) {
     if (!villager.knows.includes(key)) {
       villager.knows.push(key);
     }
+    delete villager.learning[key];   // no more lessons needed
     this.updateKnown();
     this.researchChanged();
   },
@@ -181,6 +182,79 @@ Object.assign(ColonyScene.prototype, {
       this.showEvent('Research complete',
         who.name + ' has worked out ' + tech.name + '. ' + tech.text + more + only +
         '\n\nPick the next research in the research tree (T).');
+    }
+  },
+
+  // ----- TEACHING -----
+  // Work (see WORK): teach a tech this villager knows that fewer than
+  // TEACH.wanted villagers know (the rarest first), to the closest villager
+  // who can learn it. The teacher walks over (like tending a wound) and
+  // gives one lesson (the 'teach' job). Returns true if they took it on.
+  findTeachWork(teacher) {
+    if (this.teacherOf(teacher)) {
+      return false;   // they're being taught themselves: they wait for it
+    }
+    const techs = teacher.knows.filter((key) => TECHS[key] && this.knowersOf(key).length < TEACH.wanted);
+    if (techs.length === 0) {
+      return false;
+    }
+    techs.sort((a, b) => this.knowersOf(a).length - this.knowersOf(b).length);
+    const distance = (v) => Math.abs(v.tileX - teacher.tileX) + Math.abs(v.tileY - teacher.tileY);
+    for (const key of techs) {
+      const learners = this.villagers.filter((v) => this.canLearn(v, key) && v !== teacher);
+      learners.sort((a, b) => distance(a) - distance(b));
+      for (const learner of learners) {
+        const path = this.shortestPath(teacher, this.sidesOf(learner.tileX, learner.tileY));
+        if (path !== null) {
+          teacher.path = path;
+          teacher.job = { type: 'teach', x: learner.tileX, y: learner.tileY, learnerId: learner.id, tech: key };
+          teacher.task = JOBS.teach.going;
+          teacher.marker.setPosition(this.tileCenter(learner.tileX), this.tileCenter(learner.tileY));
+          teacher.marker.setVisible(true);
+          this.nextAction(teacher);   // walks there, then starts the lesson
+          return true;
+        }
+      }
+    }
+    return false;
+  },
+
+  // Can this villager be taught a tech right now? Alive, old enough, awake,
+  // not drafted, not teaching, nobody else teaching them, and they don't
+  // know it yet.
+  canLearn(v, key) {
+    return !v.dead && !v.knows.includes(key) && this.ageOf(v) >= TEACH.minAge
+      && !v.drafted && !v.sleeping && !(v.job && v.job.type === 'teach') && !this.teacherOf(v);
+  },
+
+  // The villager on their way to teach this one, or giving them a lesson (or null).
+  teacherOf(villager) {
+    return this.villagers.find((t) => !t.dead && t.job && t.job.type === 'teach'
+      && t.job.learnerId === villager.id) || null;
+  },
+
+  // Learning points it takes to learn a tech (TEACH.share of its cost).
+  learnPointsNeeded(key) {
+    return Math.ceil(TECHS[key].cost * TEACH.share);
+  },
+
+  // A lesson is over: if the learner is still close by, they get its points,
+  // and once they have enough, they know the tech.
+  finishLesson(teacher, job) {
+    const learner = this.villagers.find((v) => v.id === job.learnerId && !v.dead);
+    const key = job.tech;
+    if (!learner || !TECHS[key] || learner.knows.includes(key)
+        || Math.abs(learner.tileX - teacher.tileX) + Math.abs(learner.tileY - teacher.tileY) > 2) {
+      return;   // they walked off, or already know it
+    }
+    const need = this.learnPointsNeeded(key);
+    learner.learning[key] = (learner.learning[key] || 0) + TEACH.pointsPerLesson;
+    if (learner.learning[key] >= need) {
+      delete learner.learning[key];
+      this.learn(learner, key);
+      this.floatText(learner, 'learned ' + TECHS[key].name, '#7bed9f');
+    } else {
+      this.floatText(learner, TECHS[key].name + ' ' + learner.learning[key] + '/' + need, '#9fd3ff');
     }
   },
 

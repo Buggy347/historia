@@ -221,11 +221,18 @@ Object.assign(UIScene.prototype, {
   // The techs they know (see research.js). "only them" when nobody else
   // does: the village loses it if they die.
   infoKnowledge(v) {
-    if (v.knows.length === 0) {
-      return ['Nothing yet'];
-    }
-    return Object.keys(TECHS).filter((key) => v.knows.includes(key)).map((key) =>
+    const lines = Object.keys(TECHS).filter((key) => v.knows.includes(key)).map((key) =>
       TECHS[key].name + (this.colony.knowersOf(key).length === 1 ? '  (only them)' : ''));
+    if (lines.length === 0) {
+      lines.push('Nothing yet');
+    }
+    // What they're being taught (see TEACH): "Learning Masonry 3 / 8".
+    for (const key of Object.keys(v.learning)) {
+      if (TECHS[key]) {
+        lines.push('Learning ' + TECHS[key].name + ' ' + v.learning[key] + ' / ' + this.colony.learnPointsNeeded(key));
+      }
+    }
+    return lines;
   },
 
   // Their bed and home (see rooms.js).

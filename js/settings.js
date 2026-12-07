@@ -180,6 +180,16 @@ const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
 };
+// Teaching (see research.js): an idle villager who knows a tech teaches it
+// to one who doesn't, one lesson at a time, while fewer than "wanted"
+// villagers know it.
+const TEACH = {
+  lessonTime: 5000,      // ms one lesson lasts (at normal speed)
+  pointsPerLesson: 1,    // learning points one lesson gives
+  share: 0.25,           // learning takes this share of the tech's research cost (Masonry 30: 8 lessons)
+  wanted: 3,             // teach a tech while fewer than this many villagers know it
+  minAge: 6,             // the youngest who can be taught (years)
+};
 
 // Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
 // tree), it becomes a sapling that grows into a tree. Growing stops in winter.
@@ -473,6 +483,8 @@ const JOBS = {
   deconstructResearchTable: { tile: 'researchTableRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
+  // One lesson (learner: true): aimed at another villager, like tend (see research.js).
+  teach:   { learner: true, duration: TEACH.lessonTime, going: 'Going to teach', doing: 'Teaching' },
   // Farming (see farming.js). check: a colony method that says whether the
   // job can still be done there; done: the colony method that finishes it.
   plow: { tile: 'grass', check: 'canPlow', done: 'finishPlow', duration: PLOW_TIME, going: 'Going to plow', doing: 'Plowing' },
@@ -770,6 +782,7 @@ const WORK = [
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
+  { name: 'Teach',     find: 'findTeachWork' },         // a tech fewer than TEACH.wanted know (see research.js)
   { name: 'Research',  find: 'findResearchWork' },      // a project is picked and a research table is free
 ];
 

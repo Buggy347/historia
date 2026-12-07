@@ -327,6 +327,25 @@ Object.assign(ColonyScene.prototype, {
     return this.selection.map((v) => v.name).join(', ') + ' forgot everything';
   },
 
+  // The selected villagers learn at once every tech they've had a lesson in
+  // (see TEACH). Returns a note.
+  devFinishLearning() {
+    if (this.selection.length === 0) {
+      return 'Select a villager first';
+    }
+    let count = 0;
+    for (const v of this.selection) {
+      for (const key of Object.keys(v.learning)) {
+        delete v.learning[key];
+        if (TECHS[key]) {
+          this.learn(v, key);
+          count += 1;
+        }
+      }
+    }
+    return count > 0 ? 'Learned ' + count + ' tech(s)' : 'Nothing being learned';
+  },
+
   // ----- DEV TOOLS: FIGHTERS -----
   // (A real raid, with its banner: Events > raid > Run.)
 
@@ -725,7 +744,10 @@ Object.assign(UIScene.prototype, {
           ['Forget all', () => colony.devSetKnown([])],
           ['Starting', () => colony.devSetKnown(colony.startingKnowledge())],
         ] },
-        { label: 'Selected', buttons: [['Forgets all', withNote(() => colony.devForgetSelected())]] },
+        { label: 'Selected', buttons: [
+          ['Forgets all', withNote(() => colony.devForgetSelected())],
+          ['Finish learning', withNote(() => colony.devFinishLearning())],
+        ] },
         { note: 'Pick a project in the research tree (T) first. Finish project: the selected villager learns it ' +
           '(or else the first adult). Learn all, Forget all and Starting are for every villager, and also drop ' +
           'the project and all progress. Starting = what a village founded in this era knows.' },

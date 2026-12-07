@@ -356,6 +356,8 @@ Object.assign(ColonyScene.prototype, {
         // The techs they know (keys of TECHS, see research.js). Children are
         // born knowing nothing.
         knows: (s.knows || []).filter((key) => TECHS[key]),
+        // Learning points per tech they're being taught: { masonry: 3 }.
+        learning: { ...(s.learning || {}) },
         // What they're carrying to the stockpile: { berries: 3, wood: 5 } (see
         // ITEMS). Saves from before the item rework have carrying, carryingWood
         // and carryingSeeds instead.
@@ -501,9 +503,19 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.wantsSleep(villager)) {
       // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
       this.goSleep(villager);
-    } else if (!this.isChild(villager) && this.findWork(villager)) {
+    } else if (!this.isChild(villager) && !this.teacherOf(villager) && this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
-      // the villager is on the way to it. (Children don't work, see family.js.)
+      // the villager is on the way to it. (Children don't work, see family.js.
+      // Someone with a teacher coming waits for the lesson instead.)
+    } else if (this.teacherOf(villager)) {
+      // 7b. A teacher is coming, or giving a lesson: stay put and learn
+      // (see research.js), then decide again.
+      villager.marker.setVisible(false);
+      villager.task = 'Learning ' + TECHS[this.teacherOf(villager).job.tech].name;
+      villager.waitTimer = this.time.delayedCall(1000, () => {
+        villager.waitTimer = null;
+        this.nextAction(villager);
+      });
     } else {
       // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
@@ -1127,6 +1139,11 @@ Object.assign(ColonyScene.prototype, {
         this.heal(patient, WOUND.tendHeal);
         this.floatText(patient, 'bandaged', '#7bed9f');
       }
+    } else if (JOBS[job.type].learner) {
+      // A lesson: the learner gets its points (see research.js).
+      if (this.isJobTile(job)) {
+        this.finishLesson(villager, job);
+      }
     } else if (JOBS[job.type].research) {
       // A research session at the table: points for the village's project
       // (see research.js). The map doesn't change, so no redraw.
@@ -1191,6 +1208,10 @@ Object.assign(ColonyScene.prototype, {
     if (info.patient) {
       // Tending: the patient must still be alive and bleeding.
       return this.villagers.some((p) => p.id === job.patientId && !p.dead && p.bleeding);
+    }
+    if (info.learner) {
+      // Teaching: the learner must still be alive and not know it yet (see research.js).
+      return this.villagers.some((l) => l.id === job.learnerId && !l.dead && !l.knows.includes(job.tech));
     }
     if (info.check && !this[info.check](job.x, job.y)) {
       return false;   // the job's own check says no (a field that's no longer ripe...)

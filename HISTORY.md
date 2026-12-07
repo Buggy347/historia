@@ -694,3 +694,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - `SAVE_VERSION` 3: the migration gives every villager of an older save what the village knew.
 - Dev tools: Research > Finish project (the selected villager learns it), Learn all / Forget all / Starting for everyone, Selected > Forgets all.
 - To test: select a villager, pick Masonry (T), dev tools > Finish project: the banner names them, the tree says "Known by ... only". Then Village > Health 0 on them: the death banner says Masonry is lost.
+
+**Knowledge step 2: teaching** (done)
+- New work `Teach` (before Research in `WORK`): an idle adult teaches a tech they know that fewer than `TEACH.wanted` (3) villagers know, the rarest first, to the closest villager who can learn it (from age 6, awake, not drafted). The teacher walks over like tending (`findTeachWork` in `research.js`, job `teach`).
+- Each lesson gives learning points (`villager.learning`); at `TEACH.share` of the tech's cost they know it (Masonry: 8 lessons). Floating text shows "Masonry 3/8", then "learned Masonry". A villager with a teacher coming waits ("Learning Masonry") instead of taking new work.
+- Villager info (I) > Knows shows "Learning Masonry 3 / 8". `SAVE_VERSION` 4 (learning points and lesson jobs are saved).
+- Dev tools: Research > Selected > Finish learning.
+- To test: research Masonry and Finish project with a villager selected; idle villagers soon teach it to others until 3 know it.
