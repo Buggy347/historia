@@ -722,3 +722,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Clean-up: villagers.js split by topic** (done)
 - `villagers.js` (now about 500 lines: making villagers, newcomers, nextAction, walking) split into `health.js`, `eating.js`, `jobs.js` and `building.js`, loaded right after it. Whole methods were moved unchanged (checked line by line); nothing in the game is different.
 - To test: play a few days: villagers eat, chop, harvest, plant, build and take down walls, get hurt and tended (dev tools raid), and an old save loads.
+
+**Clean-up: colony-scene.js split by topic** (done)
+- `colony-scene.js` (now about 400 lines: the class, `create`, `update`) split into `input.js` (the keyboard and mouse setup, moved out of `create` as `setupControls`), `modes.js`, `camera.js` and `selection.js`. Code moved unchanged (checked line by line); nothing in the game is different. High priority item 4 (large files) is done.
+- To test: every key and click: B, G, Z, F, R, I, T, Esc, 1-9, Space, arrows/WASD, mouse wheel, drag-select, right-click orders, drawing walls and boxes; load an old save (camera and selection come back).

@@ -1,0 +1,99 @@
+// camera.js - part of Historia (see DESIGN.md for how the files fit together).
+//  The camera (moving, zoom bounds, following a villager) and the game
+//  speed and pause. (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // Move the camera while arrow keys or WASD are held down.
+  moveCamera(delta) {
+    const cam = this.cameras.main;
+    // Distance to move this frame. "delta / 1000" turns milliseconds into
+    // seconds. We divide by the zoom so that, zoomed in or out, the camera
+    // seems to move at the same speed on screen.
+    const distance = CAMERA_SPEED * (delta / 1000) / cam.zoom;
+
+    // Pressing any camera key unlocks the camera from a followed villager.
+    const anyKey = this.cursors.left.isDown || this.cursors.right.isDown ||
+      this.cursors.up.isDown || this.cursors.down.isDown ||
+      this.wasd.A.isDown || this.wasd.D.isDown || this.wasd.W.isDown || this.wasd.S.isDown;
+    if (anyKey) {
+      this.stopFollowing();
+    }
+
+    if (this.cursors.left.isDown || this.wasd.A.isDown)  { cam.scrollX -= distance; }
+    if (this.cursors.right.isDown || this.wasd.D.isDown) { cam.scrollX += distance; }
+    if (this.cursors.up.isDown || this.wasd.W.isDown)    { cam.scrollY -= distance; }
+    if (this.cursors.down.isDown || this.wasd.S.isDown)  { cam.scrollY += distance; }
+    // (The camera's bounds stop it from going past the map edges.)
+  },
+
+  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple,
+  // 10 = years go by quickly. Phaser has a "timeScale" for its timers (this.time: rests, berry
+  // regrowth) and its animations (this.tweens: walking, work bars).
+  // Setting both to 2 makes everything happen twice as fast, and 0 freezes
+  // it all. The camera doesn't use either, so it keeps working while paused.
+  setSpeed(speed) {
+    if (this.gameOver) {
+      speed = 0;   // everyone has died: the game stays paused
+    }
+    if (this.choicePending) {
+      speed = 0;   // a banner is asking a question: answer it first
+    }
+    this.speed = speed;
+    if (speed > 0) {
+      this.lastSpeed = speed;   // remember it for unpausing
+    }
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    this.registry.set('speed', speed);   // the UI highlights the right button
+  },
+
+  // Space bar: pause, or go back to the speed we had before pausing.
+  togglePause() {
+    if (this.scene.get('UI').menuOpen) {
+      return;   // the pause menu is open: Esc or Resume carries on
+    }
+    if (this.speed === 0) {
+      this.setSpeed(this.lastSpeed);
+    } else {
+      this.setSpeed(0);
+    }
+  },
+
+  // The camera can't move past the edges of the map. At the bottom it may go
+  // a little further, so the last row of the map can scroll up above the
+  // bottom bar instead of hiding behind it. (The bar is BOTTOM_BAR_HEIGHT
+  // pixels on screen; zoomed out, that covers more of the map, hence "/ zoom".)
+  updateCameraBounds() {
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + BOTTOM_BAR_HEIGHT / cam.zoom);
+  },
+
+  // Smoothly slide the camera over to a villager (used by the panel).
+  panTo(villager) {
+    this.stopFollowing();
+    // pan(x, y, time in ms, easing): "Sine.easeInOut" starts slow, speeds
+    // up, and slows down again at the end, so it feels smooth.
+    this.cameras.main.pan(villager.circle.x, villager.circle.y, 600, 'Sine.easeInOut');
+  },
+
+  // Lock the camera onto a villager, or unlock it if it's already on them.
+  toggleFollow(villager) {
+    if (this.following === villager) {
+      this.stopFollowing();
+    } else {
+      this.following = villager;
+      // startFollow keeps the camera centered on this object as it moves.
+      // The two 0.1s make the camera glide after it instead of jerking.
+      this.cameras.main.startFollow(villager.circle, true, 0.1, 0.1);
+    }
+  },
+
+  // Unlock the camera (if it's following someone).
+  stopFollowing() {
+    if (this.following) {
+      this.cameras.main.stopFollow();
+      this.following = null;
+    }
+  },
+});
