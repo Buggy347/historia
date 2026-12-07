@@ -84,6 +84,29 @@ function hasSave() {
   return SAVE_SLOTS.some((s) => readSaveText(s.key) !== null);
 }
 
+// SIZES: how big a save is (in letters of text), and all of them together.
+function saveTextSize(slotKey) {
+  const text = readSaveText(slotKey);
+  return text === null ? 0 : text.length;
+}
+function totalSaveSize() {
+  return SAVE_SLOTS.reduce((sum, s) => sum + saveTextSize(s.key), 0);
+}
+// A size as short text: "240 KB" or "1.2 MB".
+function formatSize(size) {
+  if (size < 1024 * 1024) {
+    return Math.max(1, Math.round(size / 1024)) + ' KB';
+  }
+  return (size / (1024 * 1024)).toFixed(1) + ' MB';
+}
+// "Saves use 1.2 MB of about 5 MB" (the pause menu shows it).
+function saveSizeText() {
+  return 'Saves use ' + formatSize(totalSaveSize()) + ' of about ' + formatSize(SAVE_STORAGE.limit);
+}
+function savesNearlyFull() {
+  return totalSaveSize() > SAVE_STORAGE.limit * SAVE_STORAGE.warnAt;
+}
+
 // Read a save and turn its text back into data. Returns { save: ... } if
 // it worked, or { error: 'a message for the player' } if it didn't.
 function readSaveData(slotKey) {
@@ -129,7 +152,7 @@ function upgradeSave(save) {
   return { save: save };
 }
 
-// What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt }].
+// What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt, size }].
 // "text" is the game date and the real time it was saved, or why it can't
 // be loaded. (This reads every save in full. Fine while saves are small;
 // see the IndexedDB to-do in DESIGN.md.)
@@ -137,12 +160,12 @@ function saveSlotInfo() {
   return SAVE_SLOTS.map((slot) => {
     const result = readSaveData(slot.key);
     if (result.error) {
-      return { key: slot.key, name: slot.name, ok: false, text: result.error, savedAt: 0 };
+      return { key: slot.key, name: slot.name, ok: false, text: result.error, savedAt: 0, size: 0 };
     }
     const save = result.save;
     const when = save.savedAt ? new Date(save.savedAt).toLocaleString() : 'saved earlier';
     const upgraded = save.upgradedFrom ? '  ·  old save (v' + save.upgradedFrom + ')' : '';
-    return { key: slot.key, name: slot.name, ok: true, savedAt: save.savedAt || 0,
+    return { key: slot.key, name: slot.name, ok: true, savedAt: save.savedAt || 0, size: saveTextSize(slot.key),
       text: (save.dateText ? save.dateText + '  ·  ' : '') + when + upgraded };
   });
 }
@@ -264,8 +287,24 @@ Object.assign(ColonyScene.prototype, {
       ui.showNote('Nothing to save: the village is gone');
       return;
     }
-    const ok = writeSaveText(JSON.stringify(this.makeSaveData()), 'manual');
-    ui.showNote(ok ? 'Game saved' : 'Could not save (the browser refused)');
+    const ok = this.writeSave('manual');
+    if (ok) {
+      ui.showNote(savesNearlyFull() ? 'Game saved, but saves are nearly full (' + saveSizeText() + ')' : 'Game saved');
+    } else {
+      ui.showNote('Could not save: your earlier save is still there');
+    }
+    ui.saveFailed = !ok;   // the pause menu shows a warning
+    return ok;
+  },
+
+  // Write the game into a slot. Returns false if the browser refused.
+  // (The dev tools can make the next write fail, to test the warnings.)
+  writeSave(slotKey) {
+    if (this.devFailNextSave) {
+      this.devFailNextSave = false;
+      return false;
+    }
+    return writeSaveText(JSON.stringify(this.makeSaveData()), slotKey);
   },
 
   // Autosave (every AUTOSAVE.everyDays game days, from nextDay): into the
@@ -274,8 +313,15 @@ Object.assign(ColonyScene.prototype, {
     if (this.gameOver || AUTOSAVE.slots <= 0) {
       return;
     }
-    const ok = writeSaveText(JSON.stringify(this.makeSaveData()), nextAutosaveSlot());
-    this.scene.get('UI').showNote(ok ? 'Autosaved' : 'Autosave failed (the browser refused)');
+    const ok = this.writeSave(nextAutosaveSlot());
+    if (ok) {
+      this.scene.get('UI').showNote(savesNearlyFull() ? 'Autosaved, but saves are nearly full (' + saveSizeText() + ')' : 'Autosaved');
+    } else {
+      // A banner, not just a note: the player must know their game isn't safe.
+      this.showEvent('Autosave failed',
+        'The browser refused to save the game. Its storage may be full ('
+        + saveSizeText() + ').\n\nYour earlier saves are still there. Try Save in the menu (Esc).');
+    }
   },
 
   // Load a slot ('manual', 'auto1'...): storage -> text -> data, then

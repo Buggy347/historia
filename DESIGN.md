@@ -86,7 +86,7 @@ The colony scene is one big class whose methods live in several files. `colony-s
 1. **Old saves must still load.** `SAVE_VERSION` is 2. When the save format changes, raise it and add a step to `SAVE_MIGRATIONS` (`save.js`); new fields also get a default when missing. Check that an older save still loads after each save change. To do here (save safety):
    - **Autosave to a rotating set of slots: done.** 3 autosave slots every 5 days, plus the manual slot; Load shows a list.
    - **Version the save and add migrations: done.** `SAVE_MIGRATIONS` upgrades a save one version at a time; newer saves are refused.
-   - **Show the save size** in the pause menu or dev tools, and **warn if a write fails** (`writeSaveText` already returns false).
+   - **Show the save size and warn if a write fails: done.** The pause menu shows how much room saves take (`SAVE_STORAGE`); a failed autosave shows a banner.
    - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.
 2. **Knowledge is village-wide** (`research.js`). Change it to heads and books, as in "Knowledge in heads and books" below. This is the biggest gap from the design.
 3. **The event table is France 1345 only.** Before adding more 1345 events, check that `EVENTS` works for other places and later years (the era change).

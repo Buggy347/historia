@@ -680,3 +680,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - `SAVE_VERSION` is now 2. `SAVE_MIGRATIONS` in `save.js` holds one upgrade step per version; `upgradeSave` runs the missing steps in order when a save is loaded, so old saves are upgraded instead of refused. A save from a newer version is still refused.
 - The first step (1 -> 2) fills in the game date for older saves. The Load list marks upgraded saves "old save (v1)", and the "Game loaded" banner says it was upgraded.
 - To test: Esc > Load: your existing saves show "old save (v1)" and their date; load one (the banner says it was upgraded), Save, and Load again: no longer marked old.
+
+**Save safety 3: save size and warnings** (done)
+- The pause menu shows "Saves use 1.2 MB of about 5 MB" (`saveSizeText` in `save.js`, `SAVE_STORAGE` in `settings.js`), in red when nearly full (80%) or when the last Save failed. The Load list shows each save's size.
+- A failed autosave shows a banner (and pauses); a failed Save shows a note and the red line. The earlier save stays. Saving when nearly full adds a warning to the note.
+- Dev tools: Time > Fail next save (the next Save or autosave fails on purpose).
+- To test: Esc: the size line is under the buttons. Dev tools > Fail next save, then Autosave now: a banner. Fail next save again, then Esc > Save: a red warning.

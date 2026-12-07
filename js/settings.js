@@ -77,6 +77,12 @@ const AUTOSAVE = {
   slots: 3,       // how many autosaves are kept
   everyDays: 5,   // game days between autosaves (0 = off)
 };
+// How much the browser lets the game keep. Browsers allow about 5 MB
+// (counted in letters of save text); past warnAt of that, a note warns.
+const SAVE_STORAGE = {
+  limit: 5 * 1024 * 1024,
+  warnAt: 0.8,
+};
 
 // ----- AGE ----- (see family.js)
 // Ages are real years of the calendar (a year is 40 minutes at 1x speed;

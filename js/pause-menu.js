@@ -31,7 +31,8 @@ function makeLoadList(scene, cx, top, onPick) {
   const slots = saveSlotInfo();
   const newest = Math.max(...slots.map((s) => s.savedAt));
   slots.forEach((slot, i) => {
-    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '');
+    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '')
+      + (slot.ok ? '  ·  ' + formatSize(slot.size) : '');
     const b = scene.add.text(cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, {
       fontFamily: 'Arial', fontSize: '14px', align: 'center',
       color: slot.ok ? '#ffffff' : '#777777',
@@ -91,11 +92,17 @@ Object.assign(UIScene.prototype, {
     const main = this.add.container(0, 0);
     main.add([
       button(cx, y + 80, 'Resume', () => this.closeMenu()),
-      button(cx, y + 128, 'Save', () => colony.saveGame()),
+      button(cx, y + 128, 'Save', () => { colony.saveGame(); this.updateSaveSize(); }),
       button(cx, y + 176, 'Load', () => this.showMenuPage('load')),
       button(cx, y + 224, 'Controls', () => this.showMenuPage('controls')),
       button(cx, y + 272, 'Quit to start screen', () => this.showMenuPage('quit')),
     ]);
+    // How much room the saves take (see updateSaveSize), and a warning
+    // when the last Save failed.
+    this.saveSizeLine = this.add.text(cx, y + 330, '', {
+      fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa', align: 'center',
+    }).setOrigin(0.5, 0);
+    main.add(this.saveSizeLine);
 
     // Page 2: the controls, as a table (a header, then one row per key).
     const controls = this.add.container(0, 0);
@@ -154,10 +161,22 @@ Object.assign(UIScene.prototype, {
     if (name === 'load') {
       this.fillLoadPage();
     }
+    if (name === 'main') {
+      this.updateSaveSize();
+    }
     for (const key of Object.keys(this.menuPages)) {
       this.menuPages[key].setVisible(key === name);
     }
     this.menuTitle.setText(this.menuTitles[name]);
+  },
+
+  // The line under the main buttons: how much room the saves take, in red
+  // when nearly full or when the last Save failed.
+  updateSaveSize() {
+    const warn = this.saveFailed || savesNearlyFull();
+    this.saveSizeLine.setText((this.saveFailed ? 'Could not save! The browser refused (its storage may be full).\nYour earlier save is still there.\n' : '')
+      + saveSizeText() + (savesNearlyFull() ? ' (nearly full)' : ''));
+    this.saveSizeLine.setColor(warn ? '#ff6b6b' : '#aaaaaa');
   },
 
   // Open the menu and pause the game. We remember the speed it had, so
