@@ -28,12 +28,14 @@ The game runs in a web browser. It's made with JavaScript and the Phaser 3 game 
 
 ## What's built so far
 
-The full list of steps (1–34), with details and how to test each one, is in **HISTORY.md**. In short:
+Every step, with details and how to test it, is in **HISTORY.md**. In short:
 
 - **The world:** an 80 × 60 map (grass, trees, berry bushes) with a movable, zoomable camera; a start screen to pick the place and era (one place, France, in 1345; see the decision log); a calendar with seasons (no berries regrow in winter); a summer harvest event (good, normal or bad).
-- **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry wood and berries to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. A Stop button holds them still. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 12 villagers.
+- **Villagers:** wander, follow orders (right-click: walk, chop, harvest; Shift for a queue), carry things to the stockpile, eat from it when hungry, starve and lose health without food, and can die. They have eyes that show which way they face. Newcomers ask to join when food is plentiful (Welcome or Turn away), up to 12 villagers.
 - **Building and work:** build mode (B) for walls and doors (drag a line), marking walls and doors to take down; Actions menu (G) to box-mark trees and bushes to gather, or bushes to clear for good; stockpile mode (Z) to add or remove stockpile areas anywhere. Walls and doors closed all round make a room (wooden floor, shown in hover). Each villager owns a bed; its room is their home. Day and night: villagers sleep at night (rest need). Cold winters: rooms keep villagers warm (warmth need). A mood from many causes changes work speed. Villagers have real ages and can die of old age; couples form and share a home, and have children who grow up. Idle villagers do all of this on their own.
-- **Interface:** villager panel (right), bottom bar (Villagers table, Build, Gather, Stockpile), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs Time, Events, Timeline, Effects, Village, Stock, World, Research; events show live why they can or can't happen today).
+- **Combat:** raiders come in raids, go for the stockpile, steal and run off, and break walls and doors to get in. Draft villagers (R) to fight; drag a box to select a group; undrafted villagers flee. Wounds bleed until someone tends them.
+- **History and sickness:** events are entries in `EVENTS` (`data/events.js`): the harvest, newcomers, raids, feast days, the tithe, the war news and refugees of 1345–47, bad weather, effects that last a while (`EFFECTS`: war nearby, hard winter...), and diseases (`DISEASES`): the bloody flux, Saint Anthony's fire, and the Black Death in 1348.
+- **Interface:** villager list (right), bottom bar (Villagers table, Build, Actions, Stockpile, Farm, Research), villager info window (I), pause and speed controls, hover info, event banners (with questions), pause menu (Esc: Save, Load, Controls, Quit), dev tools (`: tabs Time, Events, Timeline, Effects, Village, Stock, World, Research; events show live why they can or can't happen today).
 - **Farming:** field zones (F) for a crop (`CROPS` in `data/crops.js`: nine crops of 1345 France, each with its sowing seasons): villagers plow, sow (seed from the stockpile, kept back from meals), and reap; crops grow by the day; in winter hardy ones wait, others die; the harvest event sets the yield. Food spoils in the stockpile (slower under a roof, grain keeps); villagers eat what spoils first. Crop rotation: soil per field tile, used up by grain, fed by peas and beans and fallow.
 - **Research:** a tech tree like a focus tree (T): `TECHS` in `data/techs.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge lives in villagers' heads (`villager.knows`): the village can use a tech while one living villager knows it, and loses it when the last one dies. Villagers teach rare techs, write them down (books, `RECORDS`) and read them back.
 - **Saving:** in the browser: one manual slot plus 3 rotating autosaves (every 5 days); Load shows a list of slots; every feature is saved.
@@ -79,7 +81,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 | `save.js` | Saving and loading: where the save is kept (the only code that knows), and turning the game into plain data and back |
 | `ui-scene.js` | Everything that stays put on screen: counters, villager panel, speed and Save/Load buttons, hover info, banners and notes |
 | `pause-menu.js` | The pause menu (Esc): Resume, Save, Load, Controls, Quit to start screen |
-| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build, Gather and Stockpile |
+| `bottom-bar.js` | The bar along the bottom and its panels: Villagers (the table), Build, Actions, Stockpile and Farm |
 | `dev-tools.js` | The dev tools (press `): the testing shortcuts and their panel |
 | `villager-info.js` | The villager info window (I): its sections come from `VILLAGER_INFO` in `settings.js` |
 | `research-window.js` | The research tree window (T, a bottom-bar panel) |
@@ -92,109 +94,34 @@ The colony scene is one big class whose methods live in several files. `colony-s
 ## What I want to build next
 
 **High priority: clean-up and known risks.** These come before new features. When a new feature touches one of them, fix it in the same step.
-1. **Old saves must still load.** `SAVE_VERSION` is 2. When the save format changes, raise it and add a step to `SAVE_MIGRATIONS` (`save.js`); new fields also get a default when missing. Check that an older save still loads after each save change. To do here (save safety):
-   - **Autosave to a rotating set of slots: done.** 3 autosave slots every 5 days, plus the manual slot; Load shows a list.
-   - **Version the save and add migrations: done.** `SAVE_MIGRATIONS` upgrades a save one version at a time; newer saves are refused.
-   - **Show the save size and warn if a write fails: done.** The pause menu shows how much room saves take (`SAVE_STORAGE`); a failed autosave shows a banner.
-   - Later: IndexedDB instead of localStorage (the 5 MB limit), compressing saves, and real files when the game becomes an .exe.
-2. **Knowledge in heads and books** (`research.js`), in three steps: 1. heads (done), 2. teaching (done), 3. books (done). Later: more media (tablets, scrolls) as `RECORDS` entries (ask first). See "Knowledge in heads and books" below.
-3. **Events over the years: checked.** `EVENTS` works in any year: dated and year-limited events stop on time, days can't be skipped, a broken entry is blocked and shown in the dev tools (`checkEventTable`), and a day past a season's end counts as its last day. Events tied to a period now have years (feasts from 500, tithe 779–1790, refugees and soldiers until 1364). Places: one place by decision (if more come back, events need a `places` condition, like `RECORDS`). Still to decide: (a) history after 1348: after it only everyday events remain (feasts, harvest, newcomers, raids, weather, tithe, flux); (b) eras that follow the calendar: the era picked at the start stays forever (raid size, the era label); (c) wording that changes with the years: raiders are "Bandits and routiers" in every year, newcomers' names stay medieval, the hard-winter text mentions Martinmas.
-4. **Large files.** `settings.js` split: done (its big tables are in `js/data/`, it is now about 570 lines). `villagers.js` split: done (into `health.js`, `eating.js`, `jobs.js`, `building.js`; about 500 lines left). `colony-scene.js` split: done (into `input.js`, `modes.js`, `camera.js`, `selection.js`; about 400 lines left). All three done; split again when a file passes about 800 lines. Keep the `Object.assign` pattern.
-5. **Combat is pulling focus.** Pause combat step 6 (war, invasion, battle). Raids are the only combat use until the core loop is done.
-6. **Big villages are untested.** Every frame loops over villagers and the map. Check speed with a large village. The 12-villager cap should be revisited as the village grows.
-7. **Interactions between features.** Check new systems against old ones, for example raids and food spoiling, sickness and mood, wounds and drafting, children and events.
-8. **Testing is syntax only.** Keep steps small and say what to test, since you test in the game.
+1. **Old saves must still load.** `SAVE_VERSION` is 4. When the save format changes, raise it and add a step to `SAVE_MIGRATIONS` (`save.js`); new fields also get a default when missing. Check that an older save still loads after each save change. (Save safety is done: 3 rotating autosaves, versions with migrations, the save size shown and failed writes warned.)
+2. **Events over the years.** `EVENTS` works in any year (checked: year limits, no skipped days, broken entries blocked by `checkEventTable`). Still to decide (the user's choice): (a) history after 1348: after it only everyday events remain (feasts, harvest, newcomers, raids, weather, tithe, flux); (b) eras that follow the calendar: the era picked at the start stays forever (raid size, the era label); (c) wording that changes with the years: raiders are "Bandits and routiers" in every year, newcomers' names stay medieval, the hard-winter text mentions Martinmas. If more places ever come back, events need a `places` condition, like `RECORDS`.
+3. **Combat is pulling focus.** Pause combat step 6 (war, invasion, battle). Raids are the only combat use until the core loop is done.
+4. **Big villages are untested.** Every frame loops over villagers and the map. Check speed with a large village. The 12-villager cap should be revisited as the village grows.
+5. **Interactions between features.** Check new systems against old ones, for example raids and food spoiling, sickness and mood, wounds and drafting, children and events.
+6. **Testing is syntax only.** Keep steps small and say what to test, since the user tests in the game.
+7. **Large files.** Split a file by topic when it passes about 800 lines: move the code unchanged and keep the `Object.assign` pattern. (`settings.js`, `villagers.js` and `colony-scene.js` were split this way.)
 
-**Now: farming** (one step at a time). Historically, France in 1345 used the three-field system: winter grain (wheat, rye), a spring crop (barley, oats, peas, beans), and a fallow field; gardens grew cabbage, onions, leeks and turnips (orange carrots only came around 1600).
-1. **Fields and barley (done).** Field zones (F), plow, sow with seed from the stockpile, grow, reap, eat (`farming.js`).
-2. **More crops and seasons (done).** Barley, oats, wheat, rye, peas, beans, cabbage, onions, turnips; winter-hardy crops wait through winter; a sown field can get a next crop; seed for the fields is kept back from meals.
-3. **Storing food for winter (done).** Food spoils per day (`spoils` in `ITEMS`, `SPOIL`): faster in summer, slower in winter and under a roof; grain, peas and beans keep. Villagers eat what spoils first. Some crops stand bad years better (`badYear`).
-4. **Crop rotation (done).** Soil per field tile (`ROTATION`): crops use it up or feed it (`soil` in `CROPS`), the same crop twice costs more, empty and fallow fields rest; yield depends on it. Later maybe a "Three-field system" tech (it would only matter for eras before about 800 AD).
-5. Later: a mill and an oven (bread), manure, droughts.
+**Next step (recommended):** item 4, big villages: measure speed with a large village, fix slow spots, then revisit the 12-villager cap. After that: item 5 (interactions), then item 2's open questions (the user decides those).
 
+**Later ideas, by area** (none picked yet; ask before starting one):
+- **Farming:** a mill and an oven (bread), manure from animals, droughts as events; maybe a "Three-field system" tech (it would only matter for eras before about 800 AD). The daily "Spoiled..." note may need to be quieter.
+- **Houses and families:** a hearth that burns wood for warm nights; stone walls (Masonry) that keep more warmth; furniture and warm homes for mood; very unhappy villagers leaving; family names carried on, inheritance; a faster "years pass" mode.
+- **Knowledge and research:** more media (clay tablets, scrolls) as `RECORDS` entries (ask first); materials (parchment) and fire; maybe only villagers who know a tech can use it (everything asks `knows()` in `research.js`, the one place to change). Scrolling the tree: the window is a fixed size and 3 rows fit (a shortcut that doesn't scale). Cheaper techs past their `knownFrom` year ("behind the times" in HOI4). A research queue; villager skill; real effects for the "coming later" techs (masonry, plate armour, quarantine, printing).
+- **Combat step 6:** war, battle and invasion with the same parts: *invasion* = a big group that wants to kill or capture; *battle* = two sides in the field (maybe allies); *war* = a chain of raids and battles tied to the era. Needs groups/factions and morale (flee when losing). Defences against raids. Rules: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (targets as `id`s). Leftovers: raiders re-plan their path every step (fine for small groups, maybe slow for big battles); raiders don't pick the weaker door; villagers only have fists; soldiers are the `raiders` side under another name.
+- **Events and history:** more history after 1348 (with `date`, `after`, `fromYear`/`toYear` and `EFFECTS`); livestock (for "cattle driven off"); money and prices; a muster that takes a villager away (needs an "away" state); more diseases, tending the sick, sick villagers resting in beds.
+- **Saves:** IndexedDB instead of localStorage (the 5 MB limit), compressing saves, real save files when the game becomes an .exe.
+- **Other:** per-villager work priorities (on top of `WORK`); more kinds of berries; goals or milestones (on hold: more basic features first).
 
-**Houses, rooms and families (done).** Houses are rooms made from walls and doors (RimWorld style: size = how big you draw it, material = the wall type). Ages are real (a child grows up at about 14).
-1. **Rooms (done).** Areas closed in by walls and doors (`rooms.js`).
-2. **Homes (done).** Each villager owns a bed (they take a free one, or right-click a bed to give it); their home is the room the bed is in.
-3. **Night and sleep (done).** Day and night; a rest need; villagers sleep in their own bed (or on the ground, slower) (`sleep.js`).
-4. **Winter cold and warmth (done).** Temperatures by place and season; rooms are warmer by their walls' insulation; a warmth need; cold villagers go into a warm room (`warmth.js`). Later: a hearth (burns wood) for warm nights, and stone walls (Masonry) warmer than wood.
-5. **Happiness (done).** A mood from the `MOOD_CAUSES` table (checks like own room, cold, hunger; memories like slept in a bed, mourning); happy villagers work faster, unhappy ones slower (`mood.js`). Later: very unhappy villagers leave; warm (stone) homes and furniture add mood.
-6. **Age, couples and children** (three parts, `family.js`):
-   - **6a. Ages and old age (done).** Sex and birth date; real ages; death of old age from 60; a 10× speed button.
-   - **6b. Couples (done).** Single adults pair up (`FAMILY`) and move into one room; mood for living together or apart, and for losing a partner.
-   - **6c. Children (done).** Pregnancy, birth (a mixed color), children don't work or fight, sleep in a parent's bed until 6, grow up at 14. Up to 12 villagers.
-   - Later: children learning (knowledge in heads), very unhappy villagers leaving.
-
-**Next feature: the combat system** (planned, not built yet). It is the base for later raids, invasions, battles and wars, so it is built as small reusable parts, and the events come after.
-
-Plan, in small steps (one at a time, test after each):
-1. **Hostile fighters (done, step 45).** A new kind of character next to villagers: has an `id`, a `side` (`'village'` or a hostile side such as `'raiders'`), health, and a position. Drawn like villagers but in another colour. Saved in `makeSaveData()`. A dev tool spawns a few at the map edge. New file `js/combat.js` (adds methods to `ColonyScene`; loaded after `villagers.js`).
-2. **Fighting rules (done, step 46).** One shared fight routine for both sides: find the nearest enemy, walk to it (existing pathfinding), hit in melee with a cooldown. Numbers (damage, speed, range, cooldown) go in `settings.js` in a `COMBAT` table, with a "weapon" per fighter so spears, bows and armour can be added later. All damage goes through `hurt()` and deaths through `killVillager` (or a shared death function), with a cause such as 'a raider'.
-3. **Villagers fight back (done, step 47).** A **Draft** toggle on the villager panel / Villagers table (like RimWorld): drafted villagers stop working, can be ordered with right-click to move or attack, and fight when enemies come close. Undrafted villagers flee from enemies. Fits the existing order queue and Stop button.
-4. **Walls and doors matter (done, step 50).** Enemies path around walls and doors; if there is no way in, they attack the wall or door (walls get health). Door open/closed rules for each side.
-5. **Raid event (done, step 51)** (first real use). Through `showEvent()`: a group arrives at the edge, goes for the stockpile, steals food and wood, then flees. Size depends on the place, era and village wealth. Lives in `calendar.js` with the other events.
-6. **Later: war, battle, invasion.** The same parts with different goals and sizes: *invasion* = a big group that wants to kill or capture; *battle* = two sides in the field (maybe allies); *war* = a longer chain of raids and battles tied to the era. Needs groups/factions, morale (flee when losing), and healing/wounds.
-
-Rules for the combat code: reuse `hurt()`, `showEvent()`, `JOBS` and the registry; fighters are saved as plain data (target stored as an `id`); raise `SAVE_VERSION` (with a migration) when the save format changes.
-
-**Drag-select: done (step 49).** Drag a box to select several villagers at once (to draft and order them as a group).
-
-**Research: done (three steps).** The tech tree (T), research tables, and unlocks. To do later:
-- **Knowledge in heads and books:** step 1 done: each villager knows techs (`knows`); only the one who finishes research learns it; newcomers know what's common in their year; children know nothing; the village loses a tech when the last knower dies. Step 2 done: idle adults teach a tech while fewer than 3 know it (`TEACH`), also to children from 6. Step 3 done: written knowledge (`RECORDS`: one medium per era, books for now): villagers who know Writing write one copy of each tech at a research table; copies are ordinary items (stockpile, carried, stolen); a villager learns a rare or lost tech by reading one. Later: materials (parchment), fire, more media. Later maybe: only villagers who know a tech can use it. Everything asks `knows()` in `research.js`, so that is the one place to change.
-- **Scrolling the tree:** the tree window is a fixed size (3 rows fit). A bigger tree, over several eras, needs scrolling or panning. (A shortcut that doesn't scale yet.)
-- Techs past their `knownFrom` year (common knowledge in the world) could cost less, like "behind the times" in HOI4.
-- A queue of research projects; villager skill making research faster; real effects for the "coming later" techs (masonry, armour, quarantine, printing).
-
-Other ideas:
-
-**First: quality of life (small steps that make the game nicer to play)**
-- Villager panel with status, and camera pan/follow: done (step 10).
-- Pause and speed controls: done (step 11).
-- Queue of orders (Shift + right-click): done (step 12).
-- Number keys 1/2/3 to select a villager and jump the camera to them: done (step 13).
-- Hover info (point at a tile to see what it is): done (step 14).
-
-**Now: UI cleanup (three steps).**
-- Pause menu (Esc): done (step 25).
-- Bottom bar with Villagers and Build panels: done (step 26).
-- Slim villager list on the right: done. Follow, Stop and Draft are in the Villagers table.
-
-**Item rework: done (step 38).** All items (food, wood, seeds) are in one `ITEMS` table (now in `data/items.js`). The stockpile is `this.stock`, a villager's load is `villager.carried`, and stacks, counters, hover text, dot markers, dev tools and saving all loop over `ITEMS`. A new item is one entry (name, unit, stack, side, icon, dot).
-
-**Other reworks for scalability (next, one at a time, tables in pure data so mods can add to them later):**
-- **Tile types table (`TILES`): done (step 39).** Name, save letter, walkable, picture, plan and take-down data per tile, all in one table (now `data/tiles.js`).
-- **Build menu from the table: done (step 40).** A building with a `build` entry in `TILES` appears in the Build panel, the number keys and the labels on its own.
-- **Actions table: done (step 41).** `ACTIONS` in `settings.js`: what each Actions-panel choice marks, its job, colour, hover text and summary.
-- **Work list for villagers: done (step 42).** `WORK` in `settings.js`; `nextAction` loops over it. Next idea on top of it: per-villager work priorities.
-
-All five scalability reworks (items, tiles, build menu, actions, work list) are done.
-
-**Dev tools rework (when the user asks).** The dev tool window (`dev-tools.js`) gets refined after each new feature. A whole rework tidies its tabs and shortcuts in one go (when the user asks). Last one: rework 2, events and effects (2026-12-06).
-
-**Basic colony features.** The game needs more of the basics fleshed out before more events.
-- A stockpile you can see, with wood carried there too: done (step 19).
-- Building wooden walls from blueprints, built by idle villagers: done (step 21).
-- Taking walls down (mark them in build mode): done (step 24).
-- Doors (on open ground or on a wall): done (step 32).
-- Building ideas for later: huts and rooms.
-- Save and load (one slot in the browser): done (step 23). Later: a real save file when the game becomes an .exe, and more slots.
-- Jobs without micromanaging (mark trees and bushes, idle villagers do them): done (step 27).
-- Newcomers asking to join when food is plentiful (Welcome or Turn away): done (step 31).
-- Other ideas: farming, sleep and day/night, winter cold and shelter.
-- On hold for now: goals or milestones to aim for (more basic features come first).
-
-**The big goals:**
-- A start screen where you choose the place and era: done (step 15). (Right now the era is only shown. It starts to matter with the calendar and events.)
-- A calendar with days, seasons and years: done (step 16).
-- Seasons that matter: done (step 17). No berries regrow in winter.
-- Historical events (plagues, wars, harvests) that depend on the place and era you chose. All events are entries in the `EVENTS` table in `data/events.js` (places, years, yearly days, one-off dates, daily chance, once-only, chains with `after`, effects, per-place data and dates in `byPlace`). Done: the harvest (step 18), raids, and the **historical events of France 1345–48** (ten steps): news banners and feast days, the plague rumours, effects that last a while (`EFFECTS`: war nearby, army nearby, wet year, hard winter), the war news of Gascony, Brittany and Normandy, refugees, the tithe and the king's purveyors, soldiers living off the land, bad weather, the bloody flux, Saint Anthony's fire, and the Black Death in 1348. Later: livestock losses, money and prices, a muster that takes villagers away, more years of history after 1348. Ideas for later:
-  - **Sickness: done.** Diseases in `DISEASES` (sickness.js): sick villagers rest, lose health, spread it to those close by; survivors are immune. Disease events use `startOutbreak`. Later: more diseases, tending the sick, beds.
-  - **Raid**: raiders steal part of the stockpile (later: defences). Needs the combat system first (see "Next feature" above).
-  - **Era-specific events**: the Black Death (1348) is done; more timeline events can be added as `EVENTS` entries with a `date`.
+**Dev tools:** refined with each new feature (see the rules); a whole rework only when the user asks. Last one: rework 2, events and effects (2026-12-06).
 
 ## Decision log
 
 - **One place: France, no sub-regions** (2026-12-06). The game has one place, France. Variety comes from eras and events, not regions. Events are defined once for France, with a fixed national date or a broad date range instead of per-region dates.
+- **Houses are rooms made from walls and doors** (RimWorld style: size = how big you draw it, material = the wall type). **Ages are real** calendar years (a child grows up at 14).
+- **Knowledge lives in villagers' heads and in books**, not in the village as a whole: a tech is lost when the last villager who knows it dies, unless a book of it is kept. A village starts knowing what was common before its founding year.
+- **Farming:** field zones (not single marked tiles); no watering (the harvest event is the weather); grain is eaten as it is for now (a mill and oven later); seed for the fields is kept back from meals.
+- **History:** documented history is kept apart from gameplay guesses; no bad harvest is scheduled for 1345 (there's no French record of one); the Black Death has one fixed date (Summer 5, 1348), never earlier; dated national headlines are kept; random war effects about 1–2 times a game are fine.
 
 ## Rules for working on this game
 
