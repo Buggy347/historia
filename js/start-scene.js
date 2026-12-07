@@ -18,11 +18,8 @@ class StartScene extends Phaser.Scene {
     const centerX = VIEW_WIDTH / 2;
 
     // Title and subtitle.
-    this.add.text(centerX, 80, 'HISTORIA', {
+    this.add.text(centerX, 100, "Luke Huard's Historia", {
       fontFamily: 'Georgia', fontSize: '56px', color: '#f1c40f', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.add.text(centerX, 135, 'Found your village', {
-      fontFamily: 'Georgia', fontSize: '22px', color: '#cccccc',
     }).setOrigin(0.5);
 
     // A row of buttons for the place, and the chosen place's description.
