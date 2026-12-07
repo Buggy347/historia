@@ -219,11 +219,11 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The refugees event (see EVENTS.refugees): someone fleeing the war asks
-  // to join, even when the village has no food to spare. The text can be the
-  // place's own (byPlace). Not when the village is full.
+  // to join, even when the village has no food to spare. Not when the village
+  // is full.
   offerRefugee(key) {
     if (!this.gameOver && this.villagers.length < MAX_VILLAGERS) {
-      this.offerNewcomer({ ...EVENTS[key], ...(this.eventPlace(key) || {}) });
+      this.offerNewcomer(EVENTS[key]);
     }
   },
 

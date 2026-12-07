@@ -32,8 +32,8 @@ Object.assign(UIScene.prototype, {
     }).setOrigin(1, 0);
     panel.container.add(panel.header);
 
-    // The techs of this place, and where each one's box goes.
-    const keys = Object.keys(TECHS).filter((key) => colony.techShown(key));
+    // All the techs, and where each one's box goes.
+    const keys = Object.keys(TECHS);
     const boxAt = (key) => ({
       x: TREE.left + TECHS[key].col * TREE.colGap,
       y: TREE.top + TECHS[key].row * TREE.rowGap,

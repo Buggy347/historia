@@ -355,14 +355,13 @@ Object.assign(UIScene.prototype, {
     // A date like { year, season: 'Summer', day } as a day number, to sort by.
     const dayOf = (d) => dateNumber({ year: d.year, season: SEASONS.indexOf(d.season), day: d.day });
 
-    // The events that can happen in this place (see EVENTS), and one row for
-    // an event: Run now, and Go to its date if it has one.
-    const place = this.registry.get('place');
-    const eventKeys = Object.keys(EVENTS).filter((key) => !EVENTS[key].places || EVENTS[key].places.includes(place));
+    // All the events (see EVENTS), and one row for an event: Run now, and Go
+    // to its date if it has one.
+    const eventKeys = Object.keys(EVENTS);
     const eventRow = (key) => {
       const e = EVENTS[key];
       const buttons = [['Run now', () => colony.devRunEvent(key)]];
-      const date = colony.eventDate(key);   // this place's date
+      const date = colony.eventDate(key);
       if (date) {
         buttons.push(['Go to ' + seasonDate(date), () => {
           if (e.once && colony.eventsDone.includes(key)) {
@@ -530,7 +529,7 @@ Object.assign(UIScene.prototype, {
           ['Finish project', withNote(() => colony.devAddResearch(0, true))],
         ] },
         { label: 'Knowledge', buttons: [
-          ['Learn all', () => colony.devSetKnown(Object.keys(TECHS).filter((key) => colony.techShown(key)))],
+          ['Learn all', () => colony.devSetKnown(Object.keys(TECHS))],
           ['Forget all', () => colony.devSetKnown([])],
           ['Starting', () => colony.devSetKnown(colony.startingKnowledge())],
         ] },

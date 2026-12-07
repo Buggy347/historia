@@ -86,7 +86,7 @@ class StartScene extends Phaser.Scene {
   }
 
   // Make a centered row of buttons, one for each entry in "options" (PLACES
-  // or ERAS). Clicking one calls onChoose with its key ('normandy', 'medieval'...).
+  // or ERAS). Clicking one calls onChoose with its key ('france', 'medieval'...).
   makeButtonRow(options, y, onChoose) {
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',

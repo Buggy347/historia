@@ -104,7 +104,7 @@ Object.assign(ColonyScene.prototype, {
   // event can use this: the event's entry says which disease, how many and
   // the banner text.
   startOutbreak(key) {
-    const event = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };   // with this place's own text
+    const event = EVENTS[key];
     const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
       !this.isSick(v) && !v.immune.includes(event.disease)));
     const sick = healthy.slice(0, event.firstSick || 1);

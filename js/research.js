@@ -21,10 +21,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // What a village founded in this era's start year already knows: every
-  // tech of this place whose knownFrom year has come.
+  // tech whose knownFrom year has come.
   startingKnowledge() {
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
-    return Object.keys(TECHS).filter((key) => this.techShown(key)
+    return Object.keys(TECHS).filter((key) => TECHS[key].knownFrom !== undefined
       && TECHS[key].knownFrom !== undefined && TECHS[key].knownFrom <= era.startYear);
   },
 
@@ -60,19 +60,10 @@ Object.assign(ColonyScene.prototype, {
     return 'Research ' + TECHS[tech].name + ' first (T)';
   },
 
-  // Is the tech part of this place's tree? (Techs of other places are hidden.)
-  techShown(key) {
-    const places = TECHS[key].places;
-    return !places || places.includes(this.registry.get('place') || DEFAULT_PLACE);
-  },
-
   // Why the tech can't be researched yet ("From 1450 AD", "Needs Masonry"),
   // or null if nothing is in the way.
   techLock(key) {
     const tech = TECHS[key];
-    if (!this.techShown(key)) {
-      return 'Not known in ' + this.place.name;
-    }
     if (tech.fromYear !== undefined && this.calendar.year < tech.fromYear) {
       return 'From ' + formatYear(tech.fromYear);
     }

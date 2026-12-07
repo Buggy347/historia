@@ -652,3 +652,13 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - In the villager info window (I), good mood causes (+N) are green and bad ones (-N) are red (`GOOD_COLOR`, `BAD_COLOR` in `settings.js`). Any info line starting with + or - gets the colour.
 - To test: select a villager, press I, look at the Mood section.
+
+**One place: France** (done)
+
+- The five regions are merged into one place, France (`PLACES.france`). Events no longer have `places` or `byPlace`: each is defined once, with the general French text. Raids keep their rate (`chancePerDay: 0.044`). The region-only war news (Brittany, the English near Paris) is removed for now; merged versions come in the next step. The Black Death comes in Summer 1348. Old saves from any region load as France.
+- To test: the start screen shows only France; start a new game and load an old save; in the dev tools (`), the event list shows every event and Run now works.
+
+**General events for France** (done)
+
+- Events merged so each is defined once for all of France (24 events). The two requisitions are now one random event (Spring–Autumn, 1345–47). The war effects now come from two random events: `warNearby` ("Fighting nearby", 1345–47, about once or twice) and `armyNearby` ("An army on the road", Summer 1346, 2 in 5). The war news is four national headlines on fixed dates: Brittany (Summer 1345), Gascony (Autumn 1345), the English in Normandy (Summer 1346), Crécy. The Black Death comes on Summer 1348, day 5. The refugee and soldier texts gained a line about the different wars.
+- To test: in the dev tools (`), Run now on warNearby, armyNearby (the effect shows top-left) and requisition; Go to the dated news and the Black Death.

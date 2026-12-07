@@ -66,7 +66,6 @@ Object.assign(ColonyScene.prototype, {
     const c = this.calendar;
     const season = SEASONS[c.season];
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
-    if (e.places && !e.places.includes(this.registry.get('place'))) return false;
     if (e.fromYear !== undefined && c.year < e.fromYear) return false;
     if (e.toYear !== undefined && c.year > e.toYear) return false;
     if (e.seasons && !e.seasons.includes(season)) return false;
@@ -82,36 +81,24 @@ Object.assign(ColonyScene.prototype, {
     if (e.harvest && this.harvest !== e.harvest) return false;
     if (e.inStock && !(this.stock[e.inStock] > 0)) return false;
     if (e.chancePerDay !== undefined) {
-      const place = this.eventPlace(key);
-      const times = place && place.chance !== undefined ? place.chance : 1;
-      if (Math.random() >= e.chancePerDay * times * this.effectChance(key)) return false;
+      if (Math.random() >= e.chancePerDay * this.effectChance(key)) return false;
     }
     return true;
   },
 
-  // The event's own numbers and texts for the village's place (its byPlace
-  // entry in EVENTS), or null if it has none for this place.
-  eventPlace(key) {
-    const byPlace = EVENTS[key].byPlace;
-    return (byPlace && byPlace[this.registry.get('place')]) || null;
-  },
-
-  // The day a one-off event happens in the village's place: its byPlace date
-  // if it has one, or else its own date (or undefined: not a one-off).
+  // The day a one-off event happens (or undefined: not a one-off).
   eventDate(key) {
-    const place = this.eventPlace(key);
-    return (place && place.date) || EVENTS[key].date;
+    return EVENTS[key].date;
   },
 
   // ----- NEWS -----
   // A news event (run: 'showNews'): a banner with the entry's title and text.
-  // A byPlace entry for this place can give its own title and text. If the
-  // entry has a "memory" (a key of MOOD_CAUSES), every villager gets it, with
+  // If the entry has a "memory" (a key of MOOD_CAUSES), every villager gets it, with
   // "about" as the {name} in its text (for example a feast day's name). If it
   // has an "effect" (a key of EFFECTS), that starts for "effectDays" days, and
   // the banner says what it does.
   showNews(key) {
-    const e = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };
+    const e = EVENTS[key];
     if (e.memory) {
       for (const v of this.villagers) {
         this.addMemory(v, e.memory, e.about);
@@ -130,7 +117,7 @@ Object.assign(ColonyScene.prototype, {
   // the tithe or the king's purveyors. The banner says what they want, and
   // the player pays or refuses. All from the event's entry (see EVENTS.tithe).
   demandDues(key) {
-    const e = { ...EVENTS[key], ...(this.eventPlace(key) || {}) };
+    const e = EVENTS[key];
     const amounts = this.duesAmounts(e.take);
     const items = Object.keys(amounts);
     if (items.length === 0) {
@@ -246,7 +233,7 @@ Object.assign(ColonyScene.prototype, {
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      (this.eventPlace('raid') || { size: 1 }).size * (era.raidSize || 1) * (times || 1);
+      (EVENTS.raid.size || 1) * (era.raidSize || 1) * (times || 1);
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
@@ -262,7 +249,7 @@ Object.assign(ColonyScene.prototype, {
     }
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
-    const who = o.who || (this.eventPlace('raid') || { who: 'Raiders' }).who;
+    const who = o.who || EVENTS.raid.who || 'Raiders';
     this.showEvent('Raiders!',
       who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
       ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +
@@ -275,7 +262,7 @@ Object.assign(ColonyScene.prototype, {
   // An effect with "harvest" (like a wet year, see EFFECTS) changes the
   // chances, and ends once the harvest has come.
   rollHarvest() {
-    const h = this.eventPlace('harvest');
+    const h = EVENTS.harvest;
     let good = h.goodChance;
     let bad = h.badChance;
     for (const e of this.effects) {
@@ -303,7 +290,7 @@ Object.assign(ColonyScene.prototype, {
   // Make this year's harvest 'good', 'normal' or 'bad', and announce it.
   // (rollHarvest picks one at random; the dev tools can pick one directly.)
   setHarvest(kind) {
-    const h = this.eventPlace('harvest');
+    const h = EVENTS.harvest;
     this.harvest = kind;
     this.registry.set('harvest', this.harvest);   // the UI shows it
 
@@ -321,7 +308,7 @@ Object.assign(ColonyScene.prototype, {
     if (this.harvest === 'good') {
       return GOOD_HARVEST_BERRIES;
     } else if (this.harvest === 'bad') {
-      return this.eventPlace('harvest').badBerries;
+      return EVENTS.harvest.badBerries;
     }
     return BERRIES_PER_BUSH;
   },

@@ -175,7 +175,7 @@ Object.assign(ColonyScene.prototype, {
   // On poorer soil (0 to 100, left out = 100) it gives less: down to
   // ROTATION.poorYield of it on worn-out soil.
   cropYield(crop, soil) {
-    const h = this.eventPlace('harvest');
+    const h = EVENTS.harvest;
     const bad = CROPS[crop].badYear !== undefined ? CROPS[crop].badYear : h.badCrop;
     const factor = this.harvest === 'good' ? h.goodCrop : this.harvest === 'bad' ? bad : 1;
     const soilFactor = ROTATION.poorYield + (1 - ROTATION.poorYield) * (soil === undefined ? 100 : soil) / 100;
