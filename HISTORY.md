@@ -714,3 +714,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Year limits for events tied to a period: the four church feasts from 500, the tithe 779–1790, refugees and soldiers (their texts are about the Breton war) until 1364.
 - `checkEventTable` (calendar.js) checks the table when the colony starts: an event that points at something missing is listed in the console, never happens, and shows in red in the dev tools Events tab ("broken: ..."). An event's day past the end of a season counts as its last day (`eventDay`), so a smaller `DAYS_PER_SEASON` can't silently drop events.
 - To test: dev tools > Events: no red rows. Time > Go to a date: 1365, then Effects > warNearby > Start: Events shows refugees and soldiers "until 1364 AD".
+
+**Clean-up: settings.js split into data files** (done)
+- The big tables moved out of `settings.js` (now about 570 lines) into `js/data/`: `crops.js`, `tiles.js`, `items.js`, `techs.js`, `events.js`, loaded right after `settings.js` in `index.html`. The code was moved unchanged; nothing in the game is different.
+- To test: start a new game and load an old save; the Build panel, the research tree (T), the fields (F) and the dev tools Events tab all work as before.

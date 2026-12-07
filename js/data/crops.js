@@ -1,0 +1,134 @@
+// data/crops.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Farming data: the crops (CROPS), their pictures, crop rotation (ROTATION)
+//  and the seed a new game starts with. See farming.js.
+
+// Repeat some shapes at every point of a grid (xs across, ys down): a row of
+// plants on a field tile. Gives plain shapes, like any other picture.
+function gridShapes(xs, ys, shapes) {
+  const out = [];
+  for (const y of ys) {
+    for (const x of xs) {
+      for (const s of shapes) {
+        const moved = { ...s };
+        for (const k of ['x', 'x1', 'x2']) if (moved[k] !== undefined) moved[k] += x;
+        for (const k of ['y', 'y1', 'y2']) if (moved[k] !== undefined) moved[k] += y;
+        out.push(moved);
+      }
+    }
+  }
+  return out;
+}
+// What crops look like at each stage, made from a few colours, so a new crop
+// doesn't need a whole picture of its own. (Each gives plain shapes.)
+const SPROUT_ART = gridShapes([6, 15, 24], [7, 15, 23], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 4, color: 0x8fd16a }]);
+// Grain: rows of stalks, ripe with ears of grain on top.
+function grainArt(stalk, ear) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([5, 12, 19, 26], [4, 18], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 11, color: 0x5fa843 }]),
+    ripe: gridShapes([5, 12, 19, 26], [6, 20], [
+      { shape: 'rect', x: 0, y: 0, w: 2, h: 10, color: stalk },
+      { shape: 'circle', x: 1, y: -1, r: 2.5, color: ear },
+    ]),
+  };
+}
+// Leafy heads (cabbage): four round heads, small and green, then big.
+function headArt(color, outline) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 4, color: 0x5fa843 }]),
+    ripe: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 6.5, color: color, outline: outline }]),
+  };
+}
+// Roots (onions, turnips): green tops, ripe with the root showing.
+function rootArt(color, outline) {
+  const leaves = [
+    { shape: 'line', x1: 0, y1: 0, x2: -2, y2: -6, color: 0x5fa843, width: 2 },
+    { shape: 'line', x1: 0, y1: 0, x2: 2, y2: -6, color: 0x5fa843, width: 2 },
+  ];
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([8, 24], [12, 27], leaves),
+    ripe: gridShapes([8, 24], [12, 27], [...leaves, { shape: 'circle', x: 0, y: 1, r: 4, color: color, outline: outline }]),
+  };
+}
+// Pods (peas, beans): green vines, ripe with pods hanging on them.
+function podArt(pod) {
+  const vine = { shape: 'rect', x: 0, y: 0, w: 2, h: 12, color: 0x4e8f36 };
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([6, 15, 24], [3, 17], [vine]),
+    ripe: gridShapes([6, 15, 24], [3, 17], [vine,
+      { shape: 'rect', x: 2, y: 3, w: 3, h: 6, color: pod },
+      { shape: 'rect', x: -3, y: 6, w: 3, h: 5, color: pod }]),
+  };
+}
+
+// Every crop that can be grown in a field. A new crop is one more entry
+// (and its item in ITEMS). Plain data only. The first one is picked when the
+// Farm panel opens. These are the crops of France around 1345 (the three-
+// field system: winter grain, a spring crop, and a field left to rest).
+//   name:       shown in the Farm panel and hover text
+//   seed:       the item sown (one per tile), fetched from the stockpile
+//   item:       the item the harvest gives
+//   sowSeasons: when it can be sown (names from SEASONS)
+//   growDays:   days of growing from sowing to ripe (nothing grows in winter)
+//   winterHardy: true = it waits through the winter in the field; otherwise a
+//               crop still in the field when winter comes dies of the frost
+//   yield:      how much one tile gives in a normal year (times goodCrop or
+//               badCrop of the harvest event in a good or bad year)
+//   badYear:    (optional) its own yield factor in a bad year, for crops that
+//               stand a cold, wet summer better than the place's badCrop
+//   soil:       how each harvest changes the field's soil (see ROTATION):
+//               negative uses it up, positive feeds it (peas and beans)
+//   art:        its picture at each stage, drawn over the plowed field
+const CROPS = {
+  // The spring grains: sown in spring, reaped in summer.
+  barley: { name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
+    art: grainArt(0xb8902e, 0xe6c35c) },
+  // Oats stand a wet, cold year better than the other grains.
+  oats:   { name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
+    art: grainArt(0xbfae6a, 0xe8dca0) },
+  // The winter grains: sown in autumn, they wait under the snow and are ripe
+  // in early summer.
+  wheat:  { name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
+    art: grainArt(0xc08a2e, 0xd9a441) },
+  // Rye gives less than wheat, but grows on poor soil and in bad years.
+  rye:    { name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
+    art: grainArt(0x8a7a50, 0x9c8a5e) },
+  // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
+  peas:   { name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
+    art: podArt(0x8bc34a) },
+  beans:  { name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
+    art: podArt(0x6b8e23) },
+  // The garden: cabbages and onions in the warm months; turnips are sown in
+  // summer and can stay in the ground through the winter.
+  cabbage: { name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
+    art: headArt(0x9ccc65, 0x5a8a2e) },
+  onions:  { name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
+    art: rootArt(0xc9955b, 0x7a5230) },
+  turnips: { name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
+    art: rootArt(0xf0e6f0, 0x8e5a9e) },
+};
+const DEFAULT_CROP = Object.keys(CROPS)[0];
+// A field can also be left fallow (the Farm panel's "Fallow"): nothing is
+// sown, and the soil rests faster (sheep graze it and manure it).
+const FALLOW = 'fallow';
+
+// Crop rotation: every field tile has soil, from 0 (worn out) to 100 (rich).
+//   start:        the soil of a new field
+//   sameCrop:     extra soil lost when a tile grows the same crop as last time
+//   restPerDay:   soil an empty field gets back each day (not in winter)
+//   fallowPerDay: ...and a fallow field
+//   poorYield:    the share of its yield a crop gives on soil 0 (100 = all of it)
+const ROTATION = {
+  start: 100,
+  sameCrop: -10,
+  restPerDay: 0.5,
+  fallowPerDay: 2,
+  poorYield: 0.3,
+};
+// What a new game starts with in the stockpile: seed for the first year.
+const STARTING_STOCK = {
+  barley: 15, oats: 10, wheat: 15, rye: 10, peas: 10, beans: 10, cabbage: 5, onions: 5, turnips: 5,
+};

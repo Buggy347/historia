@@ -23,6 +23,11 @@
        The files share their names with each other, so the ORDER matters: each
        file only uses things from files above it (main.js, last, starts the game). -->
   <script src="js/settings.js"></script>        <!-- numbers, places, eras, jobs, helpers -->
+  <script src="js/data/crops.js"></script>      <!-- data: crops and crop rotation -->
+  <script src="js/data/tiles.js"></script>      <!-- data: tiles and buildings -->
+  <script src="js/data/items.js"></script>      <!-- data: items, drawing item pictures -->
+  <script src="js/data/techs.js"></script>      <!-- data: tech tree, books (after items.js) -->
+  <script src="js/data/events.js"></script>     <!-- data: effects and events -->
   <script src="js/start-scene.js"></script>     <!-- the start screen -->
   <script src="js/colony-scene.js"></script>    <!-- the world: create() and update() -->
   <script src="js/map.js"></script>             <!-- tiles, stockpile, pathfinding -->
