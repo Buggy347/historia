@@ -129,6 +129,17 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 7, color: 0x8b5a2b, dx: -8, dy: -8 },
   },
+  // Stone, mined from rocks (Actions: Mine rocks): a pile of grey blocks.
+  // Stone walls are built from it.
+  stone: {
+    name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end',
+    icon: [
+      { shape: 'rect', x: -9, y: 1,  w: 8, h: 6, color: 0x95a5a6, outline: 0x4d5656 },
+      { shape: 'rect', x: 1,  y: 1,  w: 8, h: 6, color: 0x7f8c8d, outline: 0x4d5656 },
+      { shape: 'rect', x: -4, y: -6, w: 8, h: 6, color: 0xaab7b8, outline: 0x4d5656 },
+    ],
+    dot: { shape: 'rect', size: 6, color: 0x95a5a6, dx: 0, dy: 12 },
+  },
   treeSeeds: {
     name: 'Tree seeds', unit: 'tree seeds', stack: STACK_SIZE, from: 'end',
     // A few small tan seeds.
@@ -142,7 +153,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'spear', 'wood', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'spear', 'wood', 'stone', 'treeSeeds'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

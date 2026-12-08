@@ -5,29 +5,35 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- BUILDING -----
   // Look for a wall blueprint to build. Returns true if this villager took
-  // one on. Only if there's wood in the stockpile for it: every builder who
-  // hasn't fetched their wood yet has 5 wood "promised" to them.
+  // one on. Only if there's wood (or stone, see "item" on the plan) in the
+  // stockpile for it: every builder who hasn't fetched theirs yet has their
+  // plan's cost "promised" to them.
   findBuildWork(villager) {
-    // Wood already promised to builders who haven't fetched theirs yet.
-    let promised = 0;
+    // Wood, stone... already promised to builders who haven't fetched it yet.
+    const promised = {};
     for (const v of this.villagers) {
       if (v.buildTarget) {
         const cost = this.planCost(v.buildTarget.x, v.buildTarget.y);
-        if (this.carriedOf(v, 'wood') < cost) {
-          promised += cost;
+        const item = this.planItem(v.buildTarget.x, v.buildTarget.y);
+        if (this.carriedOf(v, item) < cost) {
+          promised[item] = (promised[item] || 0) + cost;
         }
       }
     }
 
     // Every plan (wall, door, or wall-to-door; see BUILD_PLANS) that nobody
-    // else is building yet, and that the wood left over can pay for...
+    // else is building yet, and that what's left over can pay for...
     const free = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         const plan = BUILD_PLANS[this.map[y][x]];
+        if (!plan) {
+          continue;
+        }
+        const item = plan.item || 'wood';
         const taken = this.villagers.some(
           (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
-        if (plan && !taken && this.stock.wood >= promised + plan.cost) {
+        if (!taken && this.stock[item] >= (promised[item] || 0) + plan.cost) {
           free.push({ x: x, y: y });
         }
       }
@@ -59,8 +65,9 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
 
-    // 1. Not enough wood yet: fetch it from the stockpile.
-    if (this.carriedOf(villager, 'wood') < plan.cost) {
+    // 1. Not enough wood (or stone...) yet: fetch it from the stockpile.
+    const item = plan.item || 'wood';
+    if (this.carriedOf(villager, item) < plan.cost) {
       if (!this.isInStockpile(villager.tileX, villager.tileY)) {
         const path = this.shortestPath(villager, this.stockpileTiles());
         if (path === null) {
@@ -69,7 +76,7 @@ Object.assign(ColonyScene.prototype, {
           this.waitThenStep(villager);
           return;
         }
-        villager.task = 'Fetching wood';
+        villager.task = 'Fetching ' + ITEMS[item].unit;
         villager.path = path;
         const goal = path[path.length - 1];
         villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -77,16 +84,16 @@ Object.assign(ColonyScene.prototype, {
         this.nextAction(villager);   // starts walking
         return;
       }
-      // We're in the stockpile. Is the wood still there? (Someone else
-      // might have used it in the meantime.)
-      const needed = plan.cost - this.carriedOf(villager, 'wood');
-      if (this.stock.wood < needed) {
+      // We're in the stockpile. Is it still there? (Someone else might have
+      // used it in the meantime.)
+      const needed = plan.cost - this.carriedOf(villager, item);
+      if (this.stock[item] < needed) {
         this.releaseBuild(villager);
         this.nextAction(villager);
         return;
       }
-      this.addStock('wood', -needed);   // the counter and the stacks update
-      this.addCarried(villager, 'wood', needed);
+      this.addStock(item, -needed);   // the counter and the stacks update
+      this.addCarried(villager, item, needed);
     }
 
     // 2. Got the wood: walk next to the plan and build it (a job).

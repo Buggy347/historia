@@ -330,11 +330,12 @@ Object.assign(ColonyScene.prototype, {
         // A wall or a door: the plan becomes the real thing...
         const plan = BUILD_PLANS[JOBS[job.type].tile];
         this.map[job.y][job.x] = plan.becomes;
-        this.addCarried(villager, 'wood', -plan.cost);   // ...using up the wood they carried
+        this.addCarried(villager, plan.item || 'wood', -plan.cost);   // ...using up the wood (or stone) they carried
       } else if (TAKE_DOWN[JOBS[job.type].tile]) {
         // A wall or a door taken down: open ground again...
+        const takeDown = TAKE_DOWN[JOBS[job.type].tile];
         this.map[job.y][job.x] = 'grass';
-        this.addCarried(villager, 'wood', TAKE_DOWN[JOBS[job.type].tile].refund);   // ...and some wood back
+        this.addCarried(villager, takeDown.item || 'wood', takeDown.refund);   // ...and some wood (or stone) back
       }
       if (!JOBS[job.type].sameMap) {
         this.drawMap();   // the map changed, so repaint it
@@ -346,6 +347,14 @@ Object.assign(ColonyScene.prototype, {
 
     // What next? If they're carrying berries or wood, that means the stockpile.
     this.nextAction(villager);
+  },
+
+  // A rock broken up (the 'mine' job, see finishJob): open ground, and the
+  // villager carries the stone (to the stockpile, see nextAction).
+  finishMine(villager, job) {
+    this.map[job.y][job.x] = 'grass';
+    this.addCarried(villager, 'stone', STONE_PER_ROCK);
+    this.clearGatherMark(job.x, job.y);
   },
 
   // Is the right thing still on the job's tile (its JOBS tile, or its "also" tile)?

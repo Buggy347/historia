@@ -336,21 +336,27 @@ Object.assign(UIScene.prototype, {
 
   // ----- BUILD PANEL -----
   // Open = build mode. Shows what you can build (every building in TILES with
-  // a "build", one button each) and the wood you have.
+  // a "build", one button each) and the wood and stone you have (every item
+  // a plan is built from).
   makeBuildPanel(barY) {
     const panel = this.makePanelFrame(barY, 470, 66, 'BUILD');
     const woodText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
-    const showWood = () => woodText.setText('Wood in stock: ' + this.colony.stock.wood);
+    const materials = [...new Set(Object.values(BUILD_PLANS).map((plan) => plan.item || 'wood'))];
+    const showWood = () => woodText.setText('In stock: ' +
+      materials.map((item) => this.colony.stock[item] + ' ' + ITEMS[item].unit).join(', '));
     showWood();
-    this.listen(stockKey('wood'), showWood);
+    for (const item of materials) {
+      this.listen(stockKey(item), showWood);
+    }
     // The choice of building: click one to pick it (the picked one is
     // yellow). One button per building, in a row that wraps when it's full.
     const { buttons: choices, rows: buttonRow } = this.makeChoiceButtons(panel,
       BUILDABLE.map((name) => {
         const build = TILES[name].build;
-        return { name: name, text: build.label + '  (' + TILES[build.plan].plan.cost + ' wood)' };
+        const plan = TILES[build.plan].plan;
+        return { name: name, text: build.label + '  (' + plan.cost + ' ' + ITEMS[plan.item || 'wood'].unit + ')' };
       }),
       (name) => this.colony.setBuildChoice(name));
     // (Buildings that need research first are greyed out, see "tech" in TILES.)

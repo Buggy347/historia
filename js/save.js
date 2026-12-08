@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -63,6 +63,11 @@ const SAVE_MIGRATIONS = {
         v.knows.push('milling');
       }
     }
+  },
+  // 5 -> 6: rocks (mined for stone). Maps from before have none, so some
+  // are put on open ground when the game loads (see scatterRocks, map.js).
+  5: (save) => {
+    save.addRocks = true;
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)

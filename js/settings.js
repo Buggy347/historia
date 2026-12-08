@@ -31,6 +31,7 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   leafColor:    the color of tree tops
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
+//   rockChance: how much of it is rocks (mined for stone)
 //   temperature: how warm it is outdoors by day in each season, in °C
 // (Names for newcomers and children are in ERAS.)
 // name, description: shown on the start screen (and the name top-left).
@@ -40,7 +41,7 @@ const PLACES = {
     name: 'France',
     description: 'A village in France',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
-    treeChance: 0.10, bushChance: 0.05,
+    treeChance: 0.10, bushChance: 0.05, rockChance: 0.02,
     temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
   },
 };
@@ -222,9 +223,19 @@ const DOOR_REFUND = 4;          // wood you get back when a door is taken down
 const WALL_HEALTH = 120;
 const DOOR_HEALTH = 80;
 // How well they keep a room warm: °C warmer than outdoors (see COLD).
-// (Later, stone walls can keep more warmth in than wood.)
 const WALL_INSULATION = 12;
 const DOOR_INSULATION = 8;
+// Stone walls (Masonry): built from stone (mined from rocks), slower to
+// build, much harder to break, and warmer: a winter night of -4 °C is
+// 14 °C in a stone room, comfortable without a fire (8 °C with wood).
+const STONE_WALL_COST = 6;          // stone one stone wall needs
+const STONE_WALL_REFUND = 3;        // stone you get back when it's taken down
+const STONE_BUILD_TIME = 5000;      // ms it takes to build one (wood: BUILD_TIME)
+const STONE_WALL_HEALTH = 300;
+const STONE_WALL_INSULATION = 18;
+// Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks).
+const MINE_TIME = 4000;             // ms it takes to break up one rock
+const STONE_PER_ROCK = 6;           // stone you get from it
 // Beds: one tile each, built on open ground. Villagers can walk over them.
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
@@ -434,6 +445,9 @@ const JOBS = {
   buildDoor:   { tile: 'doorBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   convertDoor: { tile: 'wallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildStoneWall:       { tile: 'stoneWallPlan', duration: STONE_BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructStoneWall: { tile: 'stoneWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  mine:    { tile: 'rock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
@@ -516,6 +530,13 @@ const ACTIONS = {
       grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
     },
     summary: [{ one: 'to plant', many: 'to plant' }],
+  },
+  mine: {
+    label: 'Mine rocks', color: 0xbdc3c7,
+    tiles: {
+      rock: { job: 'mine', hover: 'marked to mine' },
+    },
+    summary: [{ one: 'rock', many: 'rocks' }],
   },
 };
 const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts

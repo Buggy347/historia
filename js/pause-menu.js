@@ -13,7 +13,7 @@ const CONTROLS = [
   ['1 / 2 / 3', 'Find a villager'],
   ['Space', 'Pause / carry on'],
   ['B', 'Build mode (walls, doors)'],
-  ['G', 'Actions (chop, harvest, clear, plant)'],
+  ['G', 'Actions (chop, harvest, clear, plant, mine)'],
   ['Z', 'Stockpile areas'],
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],

@@ -39,7 +39,7 @@ const TECHS = {
   },
   masonry: {
     name: 'Masonry', col: 0, row: 1, cost: 30, needs: ['carpentry'],
-    text: 'Cutting stone and laying it with mortar.', later: 'stone walls',
+    text: 'Cutting stone and laying it with mortar: walls that keep the cold out.',
   },
   plateArmour: {
     name: 'Plate armour', col: 1, row: 1, cost: 30, needs: ['smithing'], fromYear: 1330,

@@ -293,6 +293,11 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- DEV TOOLS: NATURE -----
 
+  // Put more rocks on open ground (like loading a save from before rocks).
+  devAddRocks() {
+    return 'Added ' + this.scatterRocks() + ' rocks';
+  },
+
   // Every picked bush gets its berries back right now (and nobody is
   // waiting to regrow any more).
   devRegrowAll() {
@@ -830,6 +835,7 @@ Object.assign(UIScene.prototype, {
           ['Regrow all bushes', () => colony.devRegrowAll()],
           ['Grow saplings', () => colony.devGrowAll()],
           ['Ripen crops', () => colony.devRipenCrops()],
+          ['Add rocks', withNote(() => colony.devAddRocks())],
         ] },
         { label: 'Field soil', buttons: [
           ['Worn out (10%)', () => colony.devSetSoil(10)],

@@ -15,7 +15,9 @@
 //   plan:      (a plan, "blueprint") the job that builds it, the wood a
 //              builder fetches, and the tile it becomes. (A door planned on a
 //              wall only costs the difference: the wall is already there.)
+//              item: what it's built from (a key of ITEMS; left out = wood).
 //   takeDown:  (a tile marked to be taken down) the job, and the wood back
+//              (item: what comes back instead of wood)
 //   cancelTo:  what a plan turns back into if you take the plan back
 //   build:     (a finished building) it shows up in the Build menu: its
 //              label, the plan tile that is placed on open ground, and
@@ -75,6 +77,15 @@ const TILES = {
       { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6b4423 },
       { shape: 'circle', x: 13, y: 13, r: 3, color: 0x27ae60 },
       { shape: 'circle', x: 19, y: 12, r: 3, color: 0x27ae60 },
+    ],
+  },
+  // Rocks: grey boulders. Mined for stone (Actions: Mine rocks), then gone.
+  rock: {
+    name: 'Rock', letter: 'K', walkable: false,
+    art: [
+      { shape: 'circle', x: 13, y: 19, r: 9, color: 0x8e9a9b, outline: 0x4d5656, width: 2 },
+      { shape: 'circle', x: 21, y: 14, r: 7, color: 0xa5b1b2, outline: 0x4d5656, width: 2 },
+      { shape: 'line', x1: 10, y1: 16, x2: 15, y2: 20, color: 0x5f6a6a },
     ],
   },
   // A plowed field: brown soil with darker furrows (crops are drawn on top,
@@ -300,6 +311,40 @@ const TILES = {
     name: 'Bread oven (marked to take down)', letter: 'y', walkable: false,
     like: 'oven', overlay: REMOVE_MARK, restoreTo: 'oven',
     takeDown: { job: 'deconstructOven', refund: OVEN_REFUND },
+  },
+
+  // Stone walls (Masonry): grey blocks with light mortar lines, laid like
+  // bricks. They keep a room warmer than wood and are harder to break.
+  // item: what the plan is built from, and what taking it down gives back
+  // (left out = wood).
+  stoneWallPlan: {
+    name: 'Stone wall plan (needs {cost} stone)', letter: 'T', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'line', x1: 4, y1: TS / 2, x2: TS - 4, y2: TS / 2, color: 0x85c1e9 }],
+    plan: { job: 'buildStoneWall', cost: STONE_WALL_COST, item: 'stone', becomes: 'stoneWall' },
+  },
+  stoneWall: {
+    name: 'Stone wall', letter: 'W', walkable: false, removeAs: 'stoneWallRemove',
+    health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
+    build: { label: 'Stone wall', plan: 'stoneWallPlan', tech: 'masonry' },
+    art: [
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8e9a9b },
+      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xd5dbdb },
+      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0xd5dbdb },
+      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0xd5dbdb },
+      { shape: 'line', x1: 16, y1: 0,  x2: 16, y2: 8,  color: 0xd5dbdb },
+      { shape: 'line', x1: 8,  y1: 8,  x2: 8,  y2: 16, color: 0xd5dbdb },
+      { shape: 'line', x1: 24, y1: 8,  x2: 24, y2: 16, color: 0xd5dbdb },
+      { shape: 'line', x1: 16, y1: 16, x2: 16, y2: 24, color: 0xd5dbdb },
+      { shape: 'line', x1: 8,  y1: 24, x2: 8,  y2: TS, color: 0xd5dbdb },
+      { shape: 'line', x1: 24, y1: 24, x2: 24, y2: TS, color: 0xd5dbdb },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x4d5656 },
+    ],
+  },
+  stoneWallRemove: {
+    name: 'Stone wall (marked to take down)', letter: 'X', walkable: false,
+    like: 'stoneWall', overlay: REMOVE_MARK, restoreTo: 'stoneWall',
+    health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
+    takeDown: { job: 'deconstructStoneWall', refund: STONE_WALL_REFUND, item: 'stone' },
   },
 };
 

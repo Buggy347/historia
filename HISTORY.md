@@ -796,3 +796,11 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Faster: mills, ovens, workbenches, hearths and research tables are found from a list made when the map changes (`tilesByKind` in rooms.js), not by scanning the whole map.
 - Noted, left as is: the tithe on crops doesn't touch flour or bread; a spear is lost when its owner dies.
 - To test: a room with a burning hearth, Save, Load: the flames still show. Dev Spear for all: the Stockpile panel count updates. Mill, oven, workbench and research table still get used.
+
+**Stone walls and rocks** (done)
+- Rocks on the map (about 2% of tiles). Actions (G) > Mine rocks: villagers break them up and carry 6 stone each to the stockpile. Older saves get rocks on open ground when loaded (save version 6).
+- Stone wall (Build, key 9; needs Masonry): 6 stone, slower to build, 300 health (wood: 120), and warmer: a stone room is 18 °C warmer than outdoors (wood: 12), so it stays comfortable on a normal winter night without a fire. Taking one down gives 3 stone back.
+- Building plans can now cost any item (`item` on a plan or take-down in TILES; left out = wood).
+- Doors can't be planned on a stone wall yet: leave a gap and plan the door there.
+- Dev tools > World > Nature: Add rocks.
+- To test: mark rocks with Mine rocks and watch the stone arrive. Research Masonry (dev Research: pick it, Finish project), build a closed stone room, and hover its floor on a winter night: warm without a hearth, a wooden room is not.

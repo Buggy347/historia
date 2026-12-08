@@ -57,7 +57,7 @@ Object.assign(ColonyScene.prototype, {
     const g = this.wallLineGraphics;
     g.clear();
     let count = 0;
-    let wood = 0;
+    const cost = {};   // { wood: 30 } or { stone: 36 }
     for (const t of this.wallLineTiles()) {
       const plan = this.planAt(t.x, t.y);   // what would be planned here (null = blocked)
       g.fillStyle(plan ? 0x5dade2 : 0xe74c3c, plan ? 0.45 : 0.25);
@@ -66,15 +66,21 @@ Object.assign(ColonyScene.prototype, {
         g.lineStyle(1, 0x85c1e9);
         g.strokeRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
         count++;
-        wood += BUILD_PLANS[plan].cost;   // a door on a wall costs less
+        const item = BUILD_PLANS[plan].item || 'wood';
+        cost[item] = (cost[item] || 0) + BUILD_PLANS[plan].cost;   // a door on a wall costs less
       }
     }
     const l = this.wallLine;
     const word = ' ' + TILES[this.buildChoice].build.label.toLowerCase() + (count === 1 ? ' · ' : 's · ');
     this.wallLineLabel
-      .setText(count + word + wood + ' wood')
+      .setText(count + word + (this.itemsText(cost) || '0 wood'))
       .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
       .setVisible(true);
+  },
+
+  // Amounts of items as text: { wood: 30, stone: 6 } -> "30 wood, 6 stone".
+  itemsText(amounts) {
+    return Object.keys(amounts).map((item) => amounts[item] + ' ' + ITEMS[item].unit).join(', ');
   },
 
   // The mouse button was let go: plan walls on every free tile of the line.
@@ -281,7 +287,7 @@ Object.assign(ColonyScene.prototype, {
       if (isStart) {
         const tile = this.tileInfo(tileX, tileY);
         this.dragUnmark = tile !== undefined && tile.restoreTo !== undefined;   // a marked tile
-        this.dragRefund = 0;   // wood the tiles marked in this drag will give back
+        this.dragRefund = {};   // what the tiles marked in this drag will give back: { wood: 8 }
       }
       if (this.dragUnmark) {
         this.unmarkWall(tileX, tileY);
@@ -291,10 +297,11 @@ Object.assign(ColonyScene.prototype, {
         this.markWallForRemoval(tileX, tileY);
         const after = before && this.map[tileY][tileX];
         if (after && after !== before && TAKE_DOWN[after]) {
-          // Just marked: show the wood coming back, like "Take down: +8 wood".
-          this.dragRefund += TAKE_DOWN[after].refund;
+          // Just marked: show what comes back, like "Take down: +8 wood, +3 stone".
+          const item = TAKE_DOWN[after].item || 'wood';
+          this.dragRefund[item] = (this.dragRefund[item] || 0) + TAKE_DOWN[after].refund;
           this.wallLineLabel
-            .setText('Take down: +' + this.dragRefund + ' wood')
+            .setText('Take down: +' + this.itemsText(this.dragRefund).replace(/, /g, ', +'))
             .setPosition(this.tileCenter(tileX), tileY * TILE_SIZE - 2)
             .setVisible(true);
         }

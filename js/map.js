@@ -26,10 +26,16 @@ Object.assign(ColonyScene.prototype, {
     return this.planAt(x, y) !== null;
   },
 
-  // The wood the plan at (x, y) still needs (0 if there's no plan there).
+  // The wood (or stone...) the plan at (x, y) still needs (0 if there's no plan there).
   planCost(x, y) {
     const plan = BUILD_PLANS[this.map[y][x]];
     return plan ? plan.cost : 0;
+  },
+
+  // What the plan at (x, y) is built from (a key of ITEMS): its "item", or wood.
+  planItem(x, y) {
+    const plan = BUILD_PLANS[this.map[y][x]];
+    return (plan && plan.item) || 'wood';
   },
 
   // Plan walls or doors on a list of tiles, like [{x: 5, y: 3}, ...] (a
@@ -180,12 +186,15 @@ Object.assign(ColonyScene.prototype, {
         const roll = Math.random();
         const treeChance = this.place.treeChance;
         const bushChance = this.place.bushChance;
+        const rockChance = this.place.rockChance || 0;
         if (this.isInStockpile(x, y)) {
           row.push('grass');
         } else if (roll < treeChance) {
           row.push('tree');
         } else if (roll < treeChance + bushChance) {
           row.push('bush');
+        } else if (roll < treeChance + bushChance + rockChance) {
+          row.push('rock');
         } else {
           row.push('grass');
         }
@@ -193,6 +202,29 @@ Object.assign(ColonyScene.prototype, {
       map.push(row);
     }
     return map;
+  },
+
+  // Put rocks on open ground (a save from before rocks, or the dev tools):
+  // about as many as a new map has (PLACES rockChance), but never on the
+  // stockpile, a field, a room, a marked tile or under anyone standing there.
+  scatterRocks() {
+    const chance = this.place.rockChance || 0;
+    const standing = new Set([...this.villagers, ...(this.fighters || [])].map((v) => v.tileX + ',' + v.tileY));
+    let added = 0;
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const key = x + ',' + y;
+        if (this.map[y][x] === 'grass' && Math.random() < chance && !this.isInStockpile(x, y)
+            && !this.fields[key] && !this.roomOf(x, y) && !this.isGatherMarked(x, y) && !standing.has(key)) {
+          this.map[y][x] = 'rock';
+          added++;
+        }
+      }
+    }
+    if (added > 0) {
+      this.drawMap();
+    }
+    return added;
   },
 
   // Paint every tile. We wipe the old picture first (clear), so calling
@@ -367,7 +399,7 @@ Object.assign(ColonyScene.prototype, {
         (this.roomOf(tileX, tileY) ? ' (under a roof: food keeps longer)' : '') + this.roomText(tileX, tileY);
     }
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
-    // the wood a plan needs.
+    // the wood (or stone...) a plan needs.
     const tile = this.tileInfo(tileX, tileY);
     const name = (this.isWinter() && tile.winterName ? tile.winterName : tile.name)
       .replace('{ground}', this.place.groundName)
@@ -378,11 +410,13 @@ Object.assign(ColonyScene.prototype, {
     if (markedFor) {
       marked = ' (' + markedFor.hover + ')';
     }
-    // A plan: say whether there's enough wood in stock for it.
+    // A plan: say whether there's enough wood (or stone...) in stock for it.
     const plan = BUILD_PLANS[this.map[tileY][tileX]];
     if (plan) {
-      marked = this.stock.wood >= plan.cost ? ' (enough wood in stock)'
-                                            : ' (not enough wood: ' + this.stock.wood + ' in stock)';
+      const item = this.planItem(tileX, tileY);
+      const unit = ITEMS[item].unit;
+      marked = this.stock[item] >= plan.cost ? ' (enough ' + unit + ' in stock)'
+                                             : ' (not enough ' + unit + ': ' + this.stock[item] + ' in stock)';
     }
     // A damaged wall or door: how much is left (see damageTile in combat.js).
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
