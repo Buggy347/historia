@@ -1,6 +1,7 @@
 // warmth.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Cold and warmth (COLD in settings.js): how warm it is outdoors and inside
 //  rooms, each villager's warmth, and going somewhere warm to warm up.
+//  Hearths: fires that burn wood and warm their room.
 //  Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
@@ -20,10 +21,140 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // How warm it is on the tile (x, y): outdoors, plus the room's warmth if
-  // it's inside a room (see findRooms in rooms.js).
+  // it's inside a room (see findRooms in rooms.js), plus its fires.
   temperatureAt(x, y) {
     const room = this.roomOf(x, y);
-    return this.outdoorTemperature() + (room ? room.warmth : 0);
+    return this.outdoorTemperature() + (room ? room.warmth + this.fireHeat(room) : 0);
+  },
+
+  // ----- HEARTHS -----
+  // A hearth holds wood (this.hearthFuel: { "x,y": 4.5 }). It burns only
+  // when it's needed: in a room that would be colder than comfortable
+  // without it. Then it uses up wood and warms the room (HEARTH).
+
+  // The hearths' wood, from a save (older saves: none, so empty hearths).
+  makeHearths(save) {
+    this.hearthFuel = {};
+    for (const [key, wood] of Object.entries((save && save.hearthFuel) || {})) {
+      if (typeof wood === 'number') {
+        this.hearthFuel[key] = wood;
+      }
+    }
+    this.firesShown = null;   // which fires are drawn (see drawFires)
+  },
+
+  // The wood in the hearth at (x, y).
+  hearthWood(x, y) {
+    return (this.hearthFuel && this.hearthFuel[x + ',' + y]) || 0;
+  },
+
+  // Would this room be colder than comfortable without a fire?
+  needsFire(room) {
+    return this.outdoorTemperature() + room.warmth < COLD.comfortable;
+  },
+
+  // Is the hearth at (x, y) burning? It has wood, and its room needs it.
+  isBurning(x, y) {
+    const room = this.roomOf(x, y);
+    return !!room && this.hearthWood(x, y) > 0 && this.needsFire(room);
+  },
+
+  // °C the room's burning hearths add (less in a big room, see HEARTH).
+  fireHeat(room) {
+    if (!room.hearths || room.hearths.length === 0 || !this.needsFire(room)) {
+      return 0;
+    }
+    const burning = room.hearths.filter((h) => this.hearthWood(h.x, h.y) > 0).length;
+    return Math.round(burning * HEARTH.heat * Math.min(1, HEARTH.fullSize / room.size));
+  },
+
+  // Every frame: burning hearths use up wood. The flames are drawn again
+  // when a fire starts or goes out.
+  burnHearths(delta) {
+    const ms = delta * this.speed;
+    const lit = [];
+    for (const h of this.hearths || []) {
+      if (this.isBurning(h.x, h.y)) {
+        const key = h.x + ',' + h.y;
+        this.hearthFuel[key] = Math.max(0, this.hearthFuel[key] - ms / HEARTH.burnTime);
+        if (this.hearthFuel[key] > 0) {
+          lit.push(key);
+        }
+      }
+    }
+    const shown = lit.join(';');
+    if (shown !== this.firesShown) {
+      this.firesShown = shown;
+      this.drawFires(lit);
+    }
+  },
+
+  // Draw flames on the burning hearths ("x,y" keys).
+  drawFires(lit) {
+    if (!this.fireGraphics) {
+      this.fireGraphics = this.add.graphics().setDepth(2.5);   // over the map, under the villagers
+    }
+    const g = this.fireGraphics;
+    g.clear();
+    for (const key of lit) {
+      const [x, y] = key.split(',').map(Number);
+      const cx = this.tileCenter(x);
+      const cy = this.tileCenter(y);
+      g.fillStyle(0xe67e22).fillCircle(cx, cy + 1, 7);
+      g.fillStyle(0xf1c40f).fillCircle(cx, cy - 1, 4);
+      g.fillStyle(0xfff3b0).fillCircle(cx, cy - 2, 2);
+    }
+  },
+
+  // For hover info on a hearth: " (wood 4/6, burning)".
+  hearthText(x, y) {
+    if (!this.map[y] || this.tileFamily(this.map[y][x]) !== 'hearth') {
+      return '';
+    }
+    const room = this.roomOf(x, y);
+    const wood = this.hearthWood(x, y);
+    const state = !room ? 'outdoors: it warms nothing'
+      : wood <= 0 ? 'out of wood'
+      : this.needsFire(room) ? 'burning' : 'not lit: warm enough without it';
+    return ' (wood ' + Math.ceil(wood) + '/' + HEARTH.maxWood + ', ' + state + ')';
+  },
+
+  // Work (see WORK): bring wood to the closest hearth that's low on it (and
+  // that nobody else is seeing to). It uses the same fetch-then-work steps
+  // as grinding and baking (see continueCraft). Returns true if this
+  // villager took it on.
+  findRefuelWork(villager) {
+    const wood = this.stock.wood;
+    if (wood < 1) {
+      return false;
+    }
+    const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+    const low = (this.hearths || []).filter((h) => this.isTile(h.x, h.y, 'hearth') && this.roomOf(h.x, h.y)
+      && this.hearthWood(h.x, h.y) < HEARTH.refuelAt && this.isStationFree(h.x, h.y));
+    low.sort((a, b) => distance(a) - distance(b));
+    for (const h of low) {
+      if (this.shortestPath(villager, this.sidesOf(h.x, h.y)) !== null) {
+        const n = Math.min(Math.floor(HEARTH.maxWood - this.hearthWood(h.x, h.y)), wood);
+        villager.craftTarget = { x: h.x, y: h.y, fuel: true, n: n, took: null };
+        this.continueCraft(villager);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // The wood is on the fire (the 'refuel' job, see finishJob).
+  finishRefuel(villager, job) {
+    const target = villager.craftTarget;
+    villager.craftTarget = null;
+    if (!target || !target.fuel || !target.took) {
+      return;
+    }
+    const n = Math.min(target.took.wood || 0, this.carriedOf(villager, 'wood'));
+    this.addCarried(villager, 'wood', -n);
+    const key = job.x + ',' + job.y;
+    this.hearthFuel[key] = Math.min(HEARTH.maxWood, this.hearthWood(job.x, job.y) + n);
+    this.floatText(villager, '+' + n + ' wood on the fire', '#f39c12');
   },
 
   // Is it too cold where this villager stands?

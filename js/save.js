@@ -279,7 +279,9 @@ Object.assign(ColonyScene.prototype, {
         plantTarget: tile(v.plantTarget),
         // Grinding or baking (see crafting.js): the station, the recipe and
         // what they took from the stockpile for it. Older saves: none.
+        // (Or wood for a hearth: fuel true, n = how much, see warmth.js.)
         craftTarget: v.craftTarget ? { x: v.craftTarget.x, y: v.craftTarget.y, recipe: v.craftTarget.recipe,
+          fuel: v.craftTarget.fuel, n: v.craftTarget.n,
           took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
@@ -304,6 +306,7 @@ Object.assign(ColonyScene.prototype, {
       // the whole village's: see SAVE_MIGRATIONS.)
       researchCurrent: this.researchCurrent,
       researchProgress: { ...this.researchProgress },
+      hearthFuel: { ...this.hearthFuel },   // wood in each hearth, { "x,y": 4.5 } (see warmth.js). Older saves: none.
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.

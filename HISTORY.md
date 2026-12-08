@@ -775,3 +775,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Stock targets: the Stockpile panel (Z) shows flour and bread with − and + (5 at a time); villagers grind and bake while there's less than the target (start: 10 flour, 20 bread).
 - New table `RECIPES` (`data/recipes.js`) and file `crafting.js`; adding a recipe is one entry. Save version 5: older saves get the new tech for everyone who knows anything.
 - To test: dev tools > Stock: +100 wheat and +100 wood; build a mill and an oven (B); villagers grind, then bake; eat bread and check the mood in the info window (I). Change the targets in the Stockpile panel. An older save still loads and can build a mill.
+
+**Hearths** (done)
+- New building: a **hearth** (Build menu, 5 wood, no tech). Inside a room it holds up to 6 wood and burns when the room would be colder than comfortable without it (cold nights, winter): +10 °C to the room (less in rooms over 20 tiles), about 3 wood per day of burning. Flames show while it burns. Outdoors it does nothing.
+- Idle villagers bring wood from the stockpile when a hearth in a room has less than 3 (new work "Fires", right after taking things down). It reuses the mill and oven's fetch-then-work steps (`craftPlan` in crafting.js).
+- Hover a hearth: its wood and whether it's burning. The hearths' wood is saved (older saves: empty hearths).
+- Dev tools > World > Hearths: Fill, Empty, and how many are burning.
+- To test: build a room with a bed and a hearth; dev tools > Time > Next season until winter, or Dusk for a cold night; the hearth gets wood and burns, the room's hover temperature goes up, and villagers in it stay warm. Empty it and watch them get cold.

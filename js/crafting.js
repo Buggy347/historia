@@ -79,19 +79,38 @@ Object.assign(ColonyScene.prototype, {
     return took;
   },
 
+  // Is nobody else using the station at (x, y)?
+  isStationFree(x, y) {
+    return !this.villagers.some((v) =>
+      (v.craftTarget && v.craftTarget.x === x && v.craftTarget.y === y) ||
+      (v.job && v.job.x === x && v.job.y === y));
+  },
+
   // Every station of a kind on the map that nobody else is using: [{ x, y }].
   freeStations(kind) {
     const stations = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
-        if (this.map[y][x] === kind && !this.villagers.some((v) =>
-            (v.craftTarget && v.craftTarget.x === x && v.craftTarget.y === y) ||
-            (v.job && v.job.x === x && v.job.y === y))) {
+        if (this.map[y][x] === kind && this.isStationFree(x, y)) {
           stations.push({ x: x, y: y });
         }
       }
     }
     return stations;
+  },
+
+  // What a villager's craftTarget needs: the station tile, what to fetch
+  // ("uses", as in RECIPES), the job done there, and the "Fetching..." text.
+  // That's a recipe, or wood for a hearth (fuel: true, see warmth.js).
+  // null if it's no longer known.
+  craftPlan(target) {
+    if (target.fuel) {
+      return { station: 'hearth', uses: [{ item: 'wood', n: target.n }], job: 'refuel',
+               fetching: 'Fetching wood for the fire' };
+    }
+    const r = RECIPES[target.recipe];
+    return r ? { station: r.station, uses: r.uses, job: r.job,
+                 fetching: 'Fetching for ' + ITEMS[target.recipe].name.toLowerCase() } : null;
   },
 
   // Work (see WORK): a recipe below its stock target, with what it uses in
@@ -117,11 +136,12 @@ Object.assign(ColonyScene.prototype, {
 
   // The next part of making something: fetch what it uses from the
   // stockpile, then walk next to the station and work there (the recipe's
-  // job). Works like continuePlant. When it can't go on, they give up, and
+  // job). Works like continuePlant. (Bringing wood to a hearth uses this
+  // too, see craftPlan.) When it can't go on, they give up, and
   // anything they carry goes back to the stockpile (nextAction).
   continueCraft(villager) {
     const target = villager.craftTarget;
-    const recipe = RECIPES[target.recipe];
+    const recipe = this.craftPlan(target);   // (a recipe, or wood for a fire)
     const giveUp = () => {
       this.releaseBuild(villager);
       this.nextAction(villager);
@@ -141,7 +161,7 @@ Object.assign(ColonyScene.prototype, {
           this.waitThenStep(villager);
           return;
         }
-        villager.task = 'Fetching for ' + ITEMS[target.recipe].name.toLowerCase();
+        villager.task = recipe.fetching;
         villager.path = path;
         const goal = path[path.length - 1];
         villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));

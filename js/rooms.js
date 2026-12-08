@@ -13,11 +13,13 @@ Object.assign(ColonyScene.prototype, {
   // it's open land) or is bigger than ROOM.maxSize (a walled yard).
   // Afterwards:
   //   this.roomAt[y * MAP_WIDTH + x] = the room's number in this.rooms, or -1
-  //   this.rooms = [{ size: 12, beds: 1, warmth: 11 }, ...]   (warmth: °C warmer than outdoors)
+  //   this.rooms = [{ size: 12, beds: 1, hearths: [{ x, y }], warmth: 11 }, ...]
+  //   (warmth: °C warmer than outdoors from its walls; a burning hearth adds more, see warmth.js)
   findRooms() {
     const group = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);   // which group each tile is in
     this.roomAt = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);
     this.rooms = [];
+    this.hearths = [];   // every hearth on the map, in a room or not: [{ x, y }] (see warmth.js)
     let groupCount = 0;
 
     for (let startY = 0; startY < MAP_HEIGHT; startY++) {
@@ -31,6 +33,7 @@ Object.assign(ColonyScene.prototype, {
         const tiles = [];
         let touchesEdge = false;
         let beds = 0;
+        const hearths = [];
         const around = new Set();   // the walls and doors around it (tile numbers)
         const stack = [start];
         group[start] = id;
@@ -44,6 +47,8 @@ Object.assign(ColonyScene.prototype, {
           }
           if (this.tileFamily(this.map[y][x]) === 'bed') {
             beds++;
+          } else if (this.tileFamily(this.map[y][x]) === 'hearth') {
+            hearths.push({ x: x, y: y });
           }
           for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
             if (nx < 0 || ny < 0 || nx >= MAP_WIDTH || ny >= MAP_HEIGHT) {
@@ -58,6 +63,7 @@ Object.assign(ColonyScene.prototype, {
             }
           }
         }
+        this.hearths.push(...hearths);
         // Closed in, and small enough: it's a room.
         if (!touchesEdge && tiles.length <= ROOM.maxSize) {
           const roomNumber = this.rooms.length;
@@ -68,11 +74,20 @@ Object.assign(ColonyScene.prototype, {
             const x = index % MAP_WIDTH;
             insulation += TILES[this.map[(index - x) / MAP_WIDTH][x]].insulation || 0;
           }
-          this.rooms.push({ size: tiles.length, beds: beds,
+          this.rooms.push({ size: tiles.length, beds: beds, hearths: hearths,
                             warmth: around.size > 0 ? Math.round(insulation / around.size) : 0 });
           for (const index of tiles) {
             this.roomAt[index] = roomNumber;
           }
+        }
+      }
+    }
+    // The wood in hearths that are gone (taken down, broken) is gone too.
+    if (this.hearthFuel) {
+      const here = new Set(this.hearths.map((h) => h.x + ',' + h.y));
+      for (const key of Object.keys(this.hearthFuel)) {
+        if (!here.has(key)) {
+          delete this.hearthFuel[key];
         }
       }
     }

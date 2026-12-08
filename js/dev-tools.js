@@ -274,6 +274,13 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Put this much wood in every hearth (see warmth.js).
+  devSetHearths(wood) {
+    for (const h of this.hearths || []) {
+      this.hearthFuel[h.x + ',' + h.y] = wood;
+    }
+  },
+
   // ----- DEV TOOLS: NATURE -----
 
   // Every picked bush gets its berries back right now (and nobody is
@@ -818,6 +825,11 @@ Object.assign(UIScene.prototype, {
           ['Worn out (10%)', () => colony.devSetSoil(10)],
           ['Rich (100%)', () => colony.devSetSoil(100)],
         ] },
+        { label: 'Hearths', buttons: [
+          ['Fill', () => colony.devSetHearths(HEARTH.maxWood)],
+          ['Empty', () => colony.devSetHearths(0)],
+        ], status: () => (colony.hearths || []).filter((h) => colony.isBurning(h.x, h.y)).length + ' of ' +
+          (colony.hearths || []).length + ' burning, ' + Math.round(colony.outdoorTemperature()) + ' °C outdoors' },
         { heading: 'Fighters' },
         { label: 'Raiders', buttons: [
           ['Spawn ' + DEV_RAIDER_GROUP, withNote(() => colony.devSpawnRaiders())],

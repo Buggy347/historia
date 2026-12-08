@@ -245,6 +245,19 @@ const MILL_COST = 20;     // wood one mill needs
 const MILL_REFUND = 10;   // wood you get back when it's taken down
 const OVEN_COST = 15;     // wood one oven needs (for its frame and roof)
 const OVEN_REFUND = 7;
+// Hearths (see warmth.js): a fire on a ring of stones, built inside a room.
+// While it has wood and the room would be cold without it, it burns and
+// warms the room. Idle villagers bring it wood from the stockpile.
+const HEARTH_COST = 5;     // wood one hearth needs (the rest is stones)
+const HEARTH_REFUND = 2;
+const HEARTH = {
+  heat: 10,          // °C warmer its room is while it burns...
+  fullSize: 20,      // ...in a room up to this many tiles; a bigger room gets less (heat × fullSize / size)
+  maxWood: 6,        // wood a hearth holds
+  refuelAt: 3,       // villagers bring wood when it has less than this
+  burnTime: 20000,   // ms one wood lasts while it burns (a day is DAY_LENGTH)
+  refuelTime: 1500,  // ms to put the wood on
+};
 const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
@@ -427,6 +440,11 @@ const JOBS = {
   deconstructMill: { tile: 'millRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildOven:       { tile: 'ovenPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructOven: { tile: 'ovenRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildHearth:       { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  // Putting wood on a hearth (see warmth.js and crafting.js).
+  refuel: { tile: 'hearth', done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime,
+            going: 'Going to tend the fire', doing: 'Putting wood on the fire' },
   // (Grinding and baking are added by data/recipes.js, one job per recipe.)
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
@@ -507,6 +525,7 @@ const WORK = [
   { name: 'Tend',      find: 'findTendWork' },         // someone is bleeding
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
+  { name: 'Fires',     find: 'findRefuelWork' },        // a hearth is low on wood (see warmth.js)
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed

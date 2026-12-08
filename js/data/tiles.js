@@ -207,6 +207,29 @@ const TILES = {
     takeDown: { job: 'deconstructResearchTable', refund: RESEARCH_TABLE_REFUND },
   },
 
+  // Hearths: a ring of grey stones with logs in the middle. The flames are
+  // drawn on top while it burns (see drawFires in warmth.js).
+  hearthPlan: {
+    name: 'Hearth plan (needs {cost} wood)', letter: 'z', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x85c1e9 }],
+    plan: { job: 'buildHearth', cost: HEARTH_COST, becomes: 'hearth' },
+  },
+  hearth: {
+    name: 'Hearth', letter: 'H', walkable: false, removeAs: 'hearthRemove',
+    build: { label: 'Hearth', plan: 'hearthPlan' },
+    art: [
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x7f8c8d, outline: 0x4d5656, width: 2 },   // the stones
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3a3a3a },                         // ash
+      { shape: 'line', x1: 10, y1: 12, x2: 22, y2: 20, color: 0x6b4423, width: 3 },               // logs
+      { shape: 'line', x1: 22, y1: 12, x2: 10, y2: 20, color: 0x6b4423, width: 3 },
+    ],
+  },
+  hearthRemove: {
+    name: 'Hearth (marked to take down)', letter: 'Z', walkable: false,
+    like: 'hearth', overlay: REMOVE_MARK, restoreTo: 'hearth',
+    takeDown: { job: 'deconstructHearth', refund: HEARTH_REFUND },
+  },
+
   // Mills: a round millstone on a wooden frame, with a handle to turn it.
   // Villagers stand next to it to grind grain into flour (see RECIPES).
   millPlan: {
