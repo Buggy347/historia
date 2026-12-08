@@ -88,9 +88,10 @@ Object.assign(ColonyScene.prototype, {
 
   // The newcomer was welcomed: they appear at the edge of the map and walk
   // to the stockpile. Returns the new villager (or null if the village is
-  // full, or there's no way in from any edge).
-  addNewcomer(name, color, sex, age) {
-    if (this.villagers.length >= MAX_VILLAGERS) {
+  // full, or there's no way in from any edge). ignoreCap: the dev tools may
+  // go past MAX_VILLAGERS, to test big villages.
+  addNewcomer(name, color, sex, age, ignoreCap) {
+    if (this.villagers.length >= MAX_VILLAGERS && !ignoreCap) {
       return null;
     }
     // Pick a spot on the edge of the map that can reach the stockpile.

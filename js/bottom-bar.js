@@ -172,6 +172,12 @@ Object.assign(UIScene.prototype, {
     ]);
     panel.rows = [];
     panel.rowsFor = '';   // which villagers the rows were made for (their ids)
+    // With more than VILLAGER_TABLE_ROWS villagers the table scrolls (mouse
+    // wheel): "scroll" is the first row showing, and a line at the bottom
+    // says which rows show.
+    panel.scroll = 0;
+    panel.scrollText = this.add.text(332, 0, '', head).setOrigin(0.5, 0);
+    panel.container.add(panel.scrollText);
     return panel;
   },
 
@@ -179,9 +185,7 @@ Object.assign(UIScene.prototype, {
   makeVillagerRows() {
     const panel = this.panels.villagers;
     for (const row of panel.rows) {
-      for (const thing of row.things) {
-        thing.destroy();
-      }
+      row.container.destroy();   // and everything in it
     }
     const c = this.villagerColumns;
     const text = { fontFamily: 'Arial', fontSize: '12px', color: '#ffffff' };
@@ -190,7 +194,7 @@ Object.assign(UIScene.prototype, {
       backgroundColor: '#444444', padding: { x: 6, y: 2 },
     };
     panel.rows = this.colony.villagers.map((villager, i) => {
-      const y = 42 + i * 24;
+      const y = 0;   // inside the row's container (layoutVillagerTable places it)
       // The row's background: click it to select the villager and find them.
       const background = this.add.rectangle(4, y - 2, 656, 22, 0xffffff, 0.06)
         .setOrigin(0, 0)
@@ -223,13 +227,39 @@ Object.assign(UIScene.prototype, {
       const draft = this.add.text(c.draft, y, 'Draft', { ...smallButton, fixedWidth: 38, align: 'center' })
         .setInteractive({ useHandCursor: true });
       draft.on('pointerdown', () => this.colony.toggleDraft(villager));
-      const things = [background, dot, name, doing, food, health, carrying, find, follow, draft];
-      panel.container.add(things);
-      return { villager, doing, food, health, carrying, follow, draft, things };
+      const container = this.add.container(0, 0,
+        [background, dot, name, doing, food, health, carrying, find, follow, draft]);
+      panel.container.add(container);
+      return { villager, doing, food, health, carrying, follow, draft, container };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
-    // Just tall enough for the rows (and the title and headings).
-    this.setPanelHeight(panel, 46 + Math.max(1, panel.rows.length) * 24);
+    this.layoutVillagerTable();
+  },
+
+  // Put the table rows that show in their places (hiding the others), and
+  // make the panel just tall enough for them (and the title and headings).
+  layoutVillagerTable() {
+    const panel = this.panels.villagers;
+    const shown = Math.min(panel.rows.length, VILLAGER_TABLE_ROWS);
+    panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, panel.rows.length - shown);
+    panel.rows.forEach((row, i) => {
+      const place = i - panel.scroll;   // 0 = the top row showing
+      const showing = place >= 0 && place < VILLAGER_TABLE_ROWS;
+      // (Hidden rows also go far off screen, so they can't be clicked.)
+      row.container.setVisible(showing).setY(showing ? 42 + place * 24 : -2000);
+    });
+    const scrolls = panel.rows.length > VILLAGER_TABLE_ROWS;
+    panel.scrollText.setVisible(scrolls).setY(42 + shown * 24);
+    panel.scrollText.setText((panel.scroll + 1) + '-' + (panel.scroll + shown) + ' of ' +
+      panel.rows.length + '   (mouse wheel to scroll)');
+    this.setPanelHeight(panel, 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0));
+  },
+
+  // Scroll the Villagers table by "rows" (positive: down, negative: up).
+  scrollVillagerTable(rows) {
+    const panel = this.panels.villagers;
+    panel.scroll += rows;
+    this.layoutVillagerTable();   // (keeps it in range)
   },
 
   // Every frame (while the panel is open): fill in the table.

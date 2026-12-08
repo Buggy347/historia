@@ -41,6 +41,9 @@ Object.assign(ColonyScene.prototype, {
     // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
     // positive when you roll it toward you (zoom out), negative away (zoom in).
     this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
+      if (this.scene.get('UI').wheelScrollsHere(pointer.x, pointer.y)) {
+        return;   // the wheel scrolls a villager list instead (see ui-scene.js)
+      }
       const newZoom = cam.zoom - deltaY * 0.001;
       // Clamp = keep the number between MIN_ZOOM and MAX_ZOOM.
       cam.setZoom(Phaser.Math.Clamp(newZoom, MIN_ZOOM, MAX_ZOOM));

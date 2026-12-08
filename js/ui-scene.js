@@ -75,7 +75,16 @@ class UIScene extends Phaser.Scene {
     this.uiAreas = [];
 
     this.makeVillagerPanel();
-    this.makeInfoWindow();   // the villager info window (I), see villager-info.js
+    // The mouse wheel over the villager list (or the Villagers table in the
+    // bottom bar) scrolls it (the map doesn't zoom then, see input.js).
+    this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
+      if (this.isOverVillagerList(pointer.x, pointer.y)) {
+        this.scrollVillagerList(Math.sign(deltaY));
+      } else if (this.isOverVillagerTable(pointer.x, pointer.y)) {
+        this.scrollVillagerTable(Math.sign(deltaY));
+      }
+    });
+    this.makeInfoWindow();  // the villager info window (I), see villager-info.js
     this.makeSpeedControls();
     this.makeHoverInfo();
     this.makeBanner();
@@ -378,17 +387,26 @@ class UIScene extends Phaser.Scene {
   // ----- VILLAGER PANEL (top-right) -----------------------------------
   // One row per villager: color dot, name, what they're doing, food bar,
   // and health bar. Click a row to select them and find them.
+  // At most VILLAGER_LIST_ROWS rows show at once. With more villagers, the
+  // list scrolls with the mouse wheel, and a line at the bottom says which
+  // rows show ("1-12 of 20").
   makeVillagerPanel() {
     // The colony scene, so we can read its villagers and move its camera.
     this.colony = this.scene.get('Colony');
     const villagers = this.colony.villagers;
 
     const rowHeight = 40;
+    this.rowHeight = rowHeight;
     const width = 200;
     const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
     const y = 8;                        // 8 pixels from the top
+    const shown = Math.min(villagers.length, VILLAGER_LIST_ROWS);
+    const scrolls = villagers.length > VILLAGER_LIST_ROWS;
+    const footer = scrolls ? 18 : 0;    // room for the "1-12 of 20" line
+    // The first row showing (kept when the panel is made again, if it still fits).
+    this.villagerScroll = Phaser.Math.Clamp(this.villagerScroll || 0, 0, villagers.length - shown);
     // Remember where the panel is, so clicks on it can be ignored by the map.
-    this.panel = { x: x, y: y, width: width, height: villagers.length * rowHeight + 4 };
+    this.panel = { x: x, y: y, width: width, height: shown * rowHeight + 4 + footer };
     this.uiAreas.push(this.panel);
 
     // Everything in the panel goes in one container, so the whole panel can
@@ -401,9 +419,57 @@ class UIScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setInteractive());
 
-    // One row per villager, stacked downwards.
-    this.rows = villagers.map((villager, i) =>
-      this.makeRow(villager, x + 4, y + 4 + i * rowHeight, width - 8, rowHeight - 4));
+    // One row per villager (each in its own container, placed by
+    // layoutVillagerRows).
+    this.rows = villagers.map((villager) => this.makeRow(villager, x + 4, width - 8, rowHeight - 4));
+    this.scrollText = null;
+    if (scrolls) {
+      this.scrollText = this.add.text(x + width / 2, y + shown * rowHeight + 5, '', {
+        fontFamily: 'Arial', fontSize: '11px', color: '#aaaaaa',
+      }).setOrigin(0.5, 0);
+      this.panelContainer.add(this.scrollText);
+    }
+    this.layoutVillagerRows();
+  }
+
+  // Put the rows that show in their places, and hide the others.
+  layoutVillagerRows() {
+    const top = this.panel.y + 4;
+    this.rows.forEach((row, i) => {
+      const place = i - this.villagerScroll;   // 0 = the top row showing
+      const showing = place >= 0 && place < VILLAGER_LIST_ROWS;
+      // (Hidden rows also go far off screen, so they can't be clicked.)
+      row.container.setVisible(showing).setY(showing ? top + place * this.rowHeight : -1000);
+    });
+    if (this.scrollText) {
+      const last = Math.min(this.rows.length, this.villagerScroll + VILLAGER_LIST_ROWS);
+      this.scrollText.setText((this.villagerScroll + 1) + '-' + last + ' of ' + this.rows.length +
+        '   (mouse wheel to scroll)');
+    }
+  }
+
+  // Scroll the list by "rows" (positive: down, negative: up).
+  scrollVillagerList(rows) {
+    const most = Math.max(0, this.rows.length - VILLAGER_LIST_ROWS);
+    this.villagerScroll = Phaser.Math.Clamp(this.villagerScroll + rows, 0, most);
+    this.layoutVillagerRows();
+  }
+
+  // Is the screen position (x, y) on the villager list?
+  isOverVillagerList(x, y) {
+    const p = this.panel;
+    return !!p && x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height;
+  }
+
+  // Is it on the Villagers table in the bottom bar (while it's open)?
+  isOverVillagerTable(x, y) {
+    const a = this.panels && this.openPanel === 'villagers' ? this.panels.villagers.area : null;
+    return !!a && x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height;
+  }
+
+  // Does the mouse wheel scroll a list here (instead of zooming the map)?
+  wheelScrollsHere(x, y) {
+    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y);
   }
 
   // Throw the panel away and make it again (after someone has died, so the
@@ -414,8 +480,10 @@ class UIScene extends Phaser.Scene {
     this.makeVillagerPanel();
   }
 
-  // Build one row of the panel at (x, y). Returns the parts we update later.
-  makeRow(villager, x, y, width, height) {
+  // Build one row of the panel, at x, in its own container (layoutVillagerRows
+  // moves the container up and down). Returns the parts we update later.
+  makeRow(villager, x, width, height) {
+    const y = 0;   // inside the row's container
     // The row's background. Clicking it selects the villager and pans the
     // camera over to them.
     const background = this.add.rectangle(x, y, width, height, 0xffffff, 0.08)
@@ -468,10 +536,11 @@ class UIScene extends Phaser.Scene {
     handButton.on('pointerdown', () => this.colony.toggleDraft(villager));
 
     // (Follow lives in the Villagers table in the bottom bar.)
-    this.panelContainer.add([background, dot, name, status, icons, foodBack, foodBar,
-                             healthBack, healthBar, handButton, hand]);
+    const container = this.add.container(0, 0, [background, dot, name, status, icons, foodBack,
+                                                foodBar, healthBack, healthBar, handButton, hand]);
+    this.panelContainer.add(container);
 
-    return { villager, background, status, foodBar, healthBar, handButton };
+    return { villager, container, background, status, foodBar, healthBar, handButton };
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or

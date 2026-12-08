@@ -453,10 +453,16 @@ function foodColor(food) {
 // Newcomers: on the first day of spring, summer and autumn, a traveler asks
 // to join if the stockpile holds at least this much food per villager.
 const NEWCOMER_FOOD_PER_VILLAGER = 10;
-const MAX_VILLAGERS = 12;   // the village never grows bigger than this (newcomers and births)
-// Each newcomer gets a color nobody else has: purple, orange, teal, pink,
-// white, brown.
-const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63];
+const MAX_VILLAGERS = 30;   // the village never grows bigger than this (newcomers and births)
+const VILLAGER_LIST_ROWS = 12;   // rows shown at once in the villager list (right); more scroll
+const VILLAGER_TABLE_ROWS = 18;  // the same for the Villagers table (bottom bar)
+// Each newcomer gets a color nobody else has (the first free one in this
+// list; enough for a full village): purple, orange, teal, pink, white,
+// brown, then more.
+const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63,
+  0xf4d03f, 0x5dade2, 0xa3e4d7, 0xc0392b, 0x7d3c98, 0x27ae60, 0xd35400, 0x85c1e9,
+  0xf5b7b1, 0x2e4053, 0xb7950b, 0x48c9b0, 0xaf7ac5, 0x6e2c00, 0xd5dbdb, 0x1f618d,
+  0xf8c471, 0x117864, 0xec7063, 0x95a5a6, 0x4a235a, 0xabebc6];
 
 // ----- COMBAT -----
 // The sides a fighter can be on (see combat.js). The village's own side comes

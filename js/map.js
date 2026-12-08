@@ -658,50 +658,70 @@ Object.assign(ColonyScene.prototype, {
   // tiles may be walked on; without it, isWalkable (the villagers' rule).
   // Raiders use their own (see canWalk in combat.js: no going through doors).
   findPathToAny(startX, startY, goals, canWalk) {
+    this.pathSearches = (this.pathSearches || 0) + 1;   // counted for the dev tools' speed readout
     const walkable = canWalk || ((x, y) => this.isWalkable(x, y));
-    // Tiles are stored by a name like "3,4" (x=3, y=4).
-    const tileName = (x, y) => `${x},${y}`;
-
-    // The goals we could stand on (a tree, for example, can't be a goal).
-    const goalNames = new Set();
-    for (const g of goals) {
-      if (walkable(g.x, g.y)) {
-        goalNames.add(tileName(g.x, g.y));
-      }
-    }
-    if (goalNames.size === 0) {
+    // Each tile has a number: y * MAP_WIDTH + x (like rooms.js). Numbers in
+    // plain arrays of numbers ("typed arrays") are much quicker than names.
+    const W = MAP_WIDTH;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < MAP_HEIGHT;
+    if (!inside(startX, startY)) {
       return null;
     }
 
-    // cameFrom: for every tile the ripple has reached, which tile it came from.
-    // The start tile came from nowhere (null).
-    const cameFrom = new Map();
-    cameFrom.set(tileName(startX, startY), null);
+    // The goals we could stand on (a tree, for example, can't be a goal).
+    const isGoal = new Uint8Array(W * MAP_HEIGHT);
+    let anyGoal = false;
+    for (const g of goals) {
+      if (inside(g.x, g.y) && walkable(g.x, g.y)) {
+        isGoal[g.y * W + g.x] = 1;
+        anyGoal = true;
+      }
+    }
+    if (!anyGoal) {
+      return null;
+    }
 
-    // The "edge of the ripple": tiles waiting to spread further, oldest first.
-    const queue = [{ x: startX, y: startY }];
+    // cameFrom: for every tile the ripple has reached, which tile it came
+    // from. -2 = not reached yet, -1 = the start (came from nowhere).
+    const cameFrom = new Int32Array(W * MAP_HEIGHT).fill(-2);
+    const start = startY * W + startX;
+    cameFrom[start] = -1;
 
-    while (queue.length > 0) {
-      const current = queue.shift();
+    // The "edge of the ripple": tiles waiting to spread further, oldest
+    // first. "head" is the next one to look at (quicker than removing it).
+    const queue = new Int32Array(W * MAP_HEIGHT);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+
+    while (head < tail) {
+      const current = queue[head++];
+      const x = current % W;
+      const y = (current - x) / W;
 
       // Reached a goal? Follow the notes backwards to build the route.
-      if (goalNames.has(tileName(current.x, current.y))) {
+      if (isGoal[current]) {
         const path = [];
         let tile = current;
-        while (cameFrom.get(tileName(tile.x, tile.y)) !== null) {
-          path.unshift(tile);   // add to the FRONT, since we're going backwards
-          tile = cameFrom.get(tileName(tile.x, tile.y));
+        while (cameFrom[tile] !== -1) {
+          const tx = tile % W;
+          path.push({ x: tx, y: (tile - tx) / W });
+          tile = cameFrom[tile];
         }
-        return path;
+        return path.reverse();   // we went backwards, so turn it round
       }
 
-      // Spread to each neighbor that is grass and not reached yet.
+      // Spread to each neighbor that can be walked on and isn't reached yet.
       for (const d of DIRECTIONS) {
-        const nx = current.x + d.dx;
-        const ny = current.y + d.dy;
-        if (walkable(nx, ny) && !cameFrom.has(tileName(nx, ny))) {
-          cameFrom.set(tileName(nx, ny), current);
-          queue.push({ x: nx, y: ny });
+        const nx = x + d.dx;
+        const ny = y + d.dy;
+        if (!inside(nx, ny)) {
+          continue;
+        }
+        const next = ny * W + nx;
+        if (cameFrom[next] === -2 && walkable(nx, ny)) {
+          cameFrom[next] = current;
+          queue[tail++] = next;
         }
       }
     }

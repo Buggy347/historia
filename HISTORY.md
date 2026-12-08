@@ -726,3 +726,12 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Clean-up: colony-scene.js split by topic** (done)
 - `colony-scene.js` (now about 400 lines: the class, `create`, `update`) split into `input.js` (the keyboard and mouse setup, moved out of `create` as `setupControls`), `modes.js`, `camera.js` and `selection.js`. Code moved unchanged (checked line by line); nothing in the game is different. High priority item 4 (large files) is done.
 - To test: every key and click: B, G, Z, F, R, I, T, Esc, 1-9, Space, arrows/WASD, mouse wheel, drag-select, right-click orders, drawing walls and boxes; load an old save (camera and selection come back).
+
+**Big villages, step 1: measuring speed** (done)
+- Dev tools > Village > People: "Add 10 villagers" (no questions, even past the 12-villager cap). The status line at the bottom of the dev panel shows frames per second, the slowest frame of the last 3 seconds, and how many paths were looked for in the last second. Only the first ~12 villagers fit in the list on the right.
+- To test: open dev tools (`), add 10 villagers a few times, mark trees and plans, and watch the speed at 1× and 3×.
+
+**Big villages, step 2: faster paths, cap 30, scrolling lists** (done)
+- Measured: 50 villagers at 10× still ran at about 85 fps, so only the cheap fix was done: pathfinding (`findPathToAny`) uses tile numbers and typed arrays instead of text names (same routes, quicker).
+- `MAX_VILLAGERS` is now 30. The villager list on the right shows 12 rows (`VILLAGER_LIST_ROWS`) and the Villagers table 18 (`VILLAGER_TABLE_ROWS`); with more, the mouse wheel over them scrolls (the map doesn't zoom there). More newcomer colours (28), so villagers stay different.
+- To test: dev tools > Add 10 villagers twice; scroll both lists with the wheel, click rows, draft; villagers still walk around walls and raiders still find their way.

@@ -161,6 +161,23 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
+  // Many grown-ups join at once, without asking, even past MAX_VILLAGERS: to
+  // see how fast the game runs with a big village. (Only the first rows fit
+  // in the villager list on the right.)
+  devAddVillagers(count) {
+    let added = 0;
+    for (let i = 0; i < count; i++) {
+      const sex = Math.random() < 0.5 ? 'f' : 'm';
+      const used = this.villagers.map((v) => v.color);
+      const color = NEWCOMER_COLORS.find((c) => !used.includes(c)) || Phaser.Utils.Array.GetRandom(NEWCOMER_COLORS);
+      const age = Phaser.Math.Between(AGE.startMin, AGE.startMax);
+      if (this.addNewcomer(this.freeName(sex), color, sex, age, true)) {
+        added++;
+      }
+    }
+    return added < count ? 'Only ' + added + ' could come in (no way in from the edge?)' : null;
+  },
+
   // The two selected villagers become a couple (any earlier partners are
   // single again). Returns a note if it can't be done.
   devMakeCouple() {
@@ -487,10 +504,22 @@ Object.assign(UIScene.prototype, {
     this.devPanel.add(status);
     this.devLive.push({ text: status, fn: () => {
       const c = this.colony;
-      return c.dateText() + '   ·   speed ' + c.speed + '×\n' +
+      return c.dateText() + '   ·   speed ' + c.speed + '×   ·   ' + this.devSpeedText() + '\n' +
         c.villagers.length + ' villagers · ' + c.selection.length + ' selected · ' +
         c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : '');
     } });
+
+    // How fast the game runs (for big villages): the slowest frame of each
+    // quarter second, for the last 3 seconds, and how many paths were looked
+    // for (see findPathToAny in map.js) in the last second.
+    this.devFrameMax = 0;
+    this.devSlowFrames = [];
+    this.devSearches = [];
+    const onFrame = (time, delta) => {
+      this.devFrameMax = Math.max(this.devFrameMax, delta);
+    };
+    this.events.on('update', onFrame);
+    this.events.once('shutdown', () => this.events.off('update', onFrame));
 
     // Page buttons at the bottom right, for a tab with more than one page.
     const pageStyle = {
@@ -515,6 +544,12 @@ Object.assign(UIScene.prototype, {
 
     // Keep the changing texts up to date while the panel is open.
     this.time.addEvent({ delay: 250, loop: true, callback: () => {
+      this.devSlowFrames.push(this.devFrameMax);
+      this.devFrameMax = 0;
+      this.devSearches.push(this.colony.pathSearches || 0);
+      this.colony.pathSearches = 0;
+      if (this.devSlowFrames.length > 12) this.devSlowFrames.shift();
+      if (this.devSearches.length > 4) this.devSearches.shift();
       if (this.devPanel.visible) {
         this.refreshDevPanel();
       }
@@ -708,7 +743,10 @@ Object.assign(UIScene.prototype, {
         ] },
         { note: 'The selected villagers, or everyone. A disease: the selected, or one at random.' },
         { column: true },
-        { label: 'People', buttons: [['Newcomer asks to join', withNote(() => colony.devNewcomer())]] },
+        { label: 'People', buttons: [
+          ['Newcomer asks to join', withNote(() => colony.devNewcomer())],
+          ['Add 10 villagers', withNote(() => colony.devAddVillagers(10))],
+        ] },
         { label: 'Couple', buttons: [
           ['Pair the 2 selected', withNote(() => colony.devMakeCouple())],
           ['Split up', () => colony.devSplitCouples()],
@@ -722,7 +760,8 @@ Object.assign(UIScene.prototype, {
           ['+40 years', () => colony.devAge(40)],
         ] },
         { note: 'Newcomer: no spare food needed. Pair: a woman and a man (drag a box, or Shift-click). ' +
-          'Child: the selected women. Split up, Older: the selected, or everyone.' },
+          'Child: the selected women. Split up, Older: the selected, or everyone. ' +
+          'Add 10: no questions, even past the ' + MAX_VILLAGERS + '-villager cap (speed test).' },
       ],
 
       // One row per item (see ITEMS), with the amount in the stockpile.
@@ -950,6 +989,16 @@ Object.assign(UIScene.prototype, {
   },
 
   // Update every text on the panel that can change.
+  // "60 fps, slowest frame 17 ms, 12 paths/s": frames per second (60 is
+  // smooth), the slowest frame of the last 3 seconds (over about 50 ms you
+  // see a stutter), and paths looked for in the last second.
+  devSpeedText() {
+    const slowest = Math.round(Math.max(0, ...this.devSlowFrames));
+    const searches = this.devSearches.reduce((sum, n) => sum + n, 0);
+    return Math.round(this.game.loop.actualFps) + ' fps, slowest frame ' + slowest + ' ms, ' +
+      searches + ' paths/s';
+  },
+
   refreshDevPanel() {
     for (const live of this.devLive) {
       live.text.setText(live.fn());
