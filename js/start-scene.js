@@ -34,18 +34,22 @@ class StartScene extends Phaser.Scene {
       fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
     }).setOrigin(0.5);
 
-    // A row of buttons for the era. The label shows the starting year.
-    this.add.text(centerX, 330, 'Era', {
+    // A row of buttons for the era (the label shows the starting year), and
+    // the chosen era's description.
+    this.add.text(centerX, 320, 'Era', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
     this.eraButtons = this.makeButtonRow(ERAS, 365, (key) => {
       this.chosenEra = key;
       this.showChoices();
     });
+    this.eraDescription = this.add.text(centerX, 410, '', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
+    }).setOrigin(0.5);
 
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
-    const startButton = this.add.text(centerX, 460, 'New game', {
+    const startButton = this.add.text(centerX, 470, 'New game', {
       fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
       backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -121,11 +125,12 @@ class StartScene extends Phaser.Scene {
     let x = 0;
     const buttons = Object.keys(options).map((key) => {
       const option = options[key];
-      // Eras show their year too: "Medieval (1200 AD)".
+      // Eras show their year too, on a second line (five in a row would be
+      // too wide on one): "Middle Ages / 1345 AD".
       const label = option.startYear !== undefined
-        ? option.name + ' (' + formatYear(option.startYear) + ')'
+        ? option.name + '\n' + formatYear(option.startYear)
         : option.name;
-      const button = this.add.text(x, y, label, buttonStyle)
+      const button = this.add.text(x, y, label, { ...buttonStyle, align: 'center' })
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => onChoose(key));
@@ -154,6 +159,7 @@ class StartScene extends Phaser.Scene {
     paint(this.placeButtons, this.chosenPlace);
     paint(this.eraButtons, this.chosenEra);
     this.placeDescription.setText(PLACES[this.chosenPlace].description);
+    this.eraDescription.setText(ERAS[this.chosenEra].description);
   }
 }
 

@@ -22,11 +22,11 @@ const TECHS = {
     text: 'Sawing and joining planks into things that open, shut and hold weight.',
   },
   smithing: {
-    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: -1000,
+    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: -800,   // iron reaches Gaul
     text: 'Working iron at the forge.', later: 'iron tools',
   },
   writing: {
-    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: -3000,
+    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: -600,   // the Greeks at Massalia
     text: 'Keeping words and numbers on parchment.', later: 'scrolls that keep knowledge safe',
   },
   forestry: {

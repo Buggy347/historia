@@ -678,6 +678,16 @@ Object.assign(UIScene.prototype, {
           ['+1', () => { t.year = devAddYears(t.year, 1); }],
           ['+10', () => { t.year = devAddYears(t.year, 10); }],
         ] },
+        // The first day of the era after the picked year's (see ERAS).
+        { label: 'Era', buttons: [
+          ['Next era', () => {
+            const keys = Object.keys(ERAS);
+            const next = ERAS[keys[keys.indexOf(eraOfYear(t.year)) + 1]];
+            if (next) {
+              Object.assign(t, { year: next.fromYear, season: 0, day: 1 });
+            }
+          }],
+        ] },
         { label: 'Season', buttons: SEASONS.map((name, i) => [name, () => { t.season = i; }]) },
         { label: 'Day', buttons: [
           ['-1', () => { t.day = Math.max(1, t.day - 1); }],

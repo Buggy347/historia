@@ -120,10 +120,11 @@ const EVENTS = {
   },
   // Raiders (see RAID and startRaid). Any day but in winter, after the first year.
   //   size:   times the number of raiders
-  //   who:    who the raiders are, for the banner
+  //   who:    who the raiders are, for the banner, if this year's era
+  //           doesn't say (its "raiders", see ERAS)
   raid: {
     run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
-    chancePerDay: 0.044, size: 1, who: 'Bandits and routiers',
+    chancePerDay: 0.044, size: 1, who: 'Raiders',
   },
 
   // Refugees: while the war is close, people whose villages were burned ask
@@ -156,7 +157,7 @@ const EVENTS = {
   hardWinterComing: {
     run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2,
     title: 'A hard winter coming',
-    text: 'The geese flew south early, the first frost came weeks before Martinmas, and the wind ' +
+    text: 'The geese flew south early, the first frost came weeks early, and the wind ' +
       'from the north has an edge to it. Everyone says the winter will be a hard one.',
     effect: 'hardWinter', effectDays: 12,
   },

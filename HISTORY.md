@@ -740,3 +740,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Checked raids, spoiling, sickness, mood, wounds, drafting, children and events against each other. Three fixes: a bleeding villager waits for whoever is coming to tend them ("Waiting to be tended", `tenderOf`), like a learner waits for a teacher; sick villagers aren't taught (wasted lessons, and the teacher could catch it); drafted villagers eat when hungry while no enemies are on the map (they stay drafted).
 - Dev tools: Village > Health > Bleeding.
 - To test: Bleeding on one selected villager (they wait, someone bandages them); a sick villager gets no teacher; draft a villager, set Hungry: they eat, but during a raid they fight.
+
+**Five eras that follow the calendar** (done)
+- `ERAS` (settings.js) now has Prehistory (starts 2000 BC), Classical (100 AD), Middle Ages (1345, still the default), Early Modern (1600) and Modern (1850). Each era has a start year, the year it begins in France (`fromYear`: 600 BC, 476, 1500, 1789), its own raid size, raider name and newcomer names. The start screen shows all five, with a description.
+- The era follows the calendar (`eraOfYear`, `eraNow`): the label top-left, newcomer and baby names, the raider name and raid size all come from the current year's era. A banner announces each new era. Nothing new is saved, so old saves load as before.
+- Writing is now known from 600 BC and Smithing from 800 BC, so a Prehistory village has to research them. The hard winter text no longer mentions Martinmas.
+- Dev tools: Time > Go to a date > Next era.
+- To test: start each era from the start screen (year, label, newcomer names, raid banner). In Prehistory, Writing and Smithing are unknown (T). Dev tools > Time > Next era > Go to this date: a "new era" banner, and the label changes. An old save still loads.

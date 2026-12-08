@@ -32,36 +32,100 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
 //   temperature: how warm it is outdoors by day in each season, in °C
-//   names: names for newcomers who join the village (and later children),
-//          women's and men's names
+// (Names for newcomers and children are in ERAS.)
 // name, description: shown on the start screen (and the name top-left).
 // (Saves from before, with a region or 'france' as their place, load as France.)
 const PLACES = {
   france: {
     name: 'France',
-    description: 'A village in the kingdom of France, in the years of the war with England',
+    description: 'A village in France',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
     treeChance: 0.10, bushChance: 0.05,
     temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
+  },
+};
+
+// The eras, in the order of time. The one you pick at the start sets the
+// year the village is founded; after that, the era follows the calendar
+// (eraOfYear): a village founded in 1345 is in the Early Modern era by 1500.
+// Years BC are negative numbers: -500 means 500 BC.
+//   name, description: shown on the start screen (and the name top-left)
+//   startYear: the year a new village of this era is founded
+//   fromYear:  the year the era begins (in France); the first has none
+//   raidSize:  times the number of raiders in a raid (see RAID)
+//   raiders:   who raids the village, for the banner
+//   names:     names for newcomers and children, women's and men's. (They
+//              belong to the era because there's only one place, France. If
+//              more places come back, names need both the place and the era.)
+// The key 'medieval' must stay: saves remember their founding era by key.
+const ERAS = {
+  prehistory: {
+    name: 'Prehistory', startYear: -2000, raidSize: 0.7,
+    description: 'Farmers of the late Stone Age, before metal and writing reach Gaul',
+    raiders: 'Raiders from another tribe',
+    // No names are recorded from this time: these are made up.
+    names: {
+      female: ['Ama', 'Bela', 'Dana', 'Ena', 'Ila', 'Mara', 'Suna', 'Tala'],
+      male: ['Aro', 'Bren', 'Doran', 'Ekko', 'Kar', 'Oru', 'Tal', 'Venn'],
+    },
+  },
+  // From about 600 BC, when the Greeks founded Massalia and writing reached Gaul.
+  classical: {
+    name: 'Classical', startYear: 100, fromYear: -600, raidSize: 0.8,
+    description: 'Roman Gaul, in the long peace of the Empire',
+    raiders: 'Brigands',
+    names: {
+      female: ['Julia', 'Claudia', 'Secundina', 'Marcella', 'Lucilla', 'Prima', 'Severa', 'Vera'],
+      male: ['Marcus', 'Lucius', 'Gaius', 'Sextus', 'Titus', 'Secundus', 'Togirix', 'Cintus'],
+    },
+  },
+  // From 476, the fall of the Western Roman Empire.
+  medieval: {
+    name: 'Middle Ages', startYear: 1345, fromYear: 476, raidSize: 1,
+    description: 'The kingdom of France, in the years of the war with England',
+    raiders: 'Bandits and routiers',
     names: {
       female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
       male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
     },
   },
+  earlyModern: {
+    name: 'Early Modern', startYear: 1600, fromYear: 1500, raidSize: 1,
+    description: 'The France of Henri IV, at peace after the Wars of Religion',
+    raiders: 'Deserters and brigands',
+    names: {
+      female: ['Marguerite', 'Catherine', 'Anne', 'Françoise', 'Madeleine', 'Louise', 'Marie', 'Jacqueline'],
+      male: ['Jean', 'François', 'Nicolas', 'Antoine', 'Jacques', 'Louis', 'Étienne', 'Pierre'],
+    },
+  },
+  // From 1789, the Revolution.
+  modern: {
+    name: 'Modern', startYear: 1850, fromYear: 1789, raidSize: 0.6,
+    description: 'The French countryside as the railways arrive',
+    raiders: 'Brigands',
+    names: {
+      female: ['Joséphine', 'Eugénie', 'Rosalie', 'Victorine', 'Céline', 'Augustine', 'Mathilde', 'Marie'],
+      male: ['Joseph', 'Auguste', 'Victor', 'Eugène', 'Émile', 'Léon', 'Jules', 'Henri'],
+    },
+  },
 };
 
-// The eras you can choose. startYear is the year the village is founded,
-// where the calendar starts. (Only 1345 for now: one more entry adds an era.
-// Years BC would be negative numbers: -500 means 500 BC.)
-// raidSize: times the number of raiders in a raid (see RAID).
-const ERAS = {
-  medieval: { name: 'Medieval', startYear: 1345, raidSize: 1 },
-};
+// The era a year belongs to: the key of the last era that has begun by then.
+function eraOfYear(year) {
+  let found = Object.keys(ERAS)[0];
+  for (const [key, era] of Object.entries(ERAS)) {
+    if (era.fromYear === undefined || era.fromYear <= year) {
+      found = key;
+    }
+  }
+  return found;
+}
 
 // What a new game starts with, and what a save from a place or era that's
-// no longer in the tables falls back to: the first entry of each table.
+// no longer in the tables falls back to: the first place, and the Middle
+// Ages (the era with the most history in the game so far).
 const DEFAULT_PLACE = Object.keys(PLACES)[0];
-const DEFAULT_ERA = Object.keys(ERAS)[0];
+const DEFAULT_ERA = 'medieval';
 
 // ----- CALENDAR -----
 const DAY_LENGTH = 60000;    // ms: one game day lasts 1 minute (at 1× speed)

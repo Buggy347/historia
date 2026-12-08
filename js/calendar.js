@@ -39,12 +39,40 @@ Object.assign(ColonyScene.prototype, {
     // Effects that have run their time end (see EFFECTS).
     this.endEffects();
 
+    // A new year may begin a new era (see ERAS).
+    if (!this.gameOver) {
+      this.checkNewEra();
+    }
+
     // A new day: whatever events fit today happen (see EVENTS).
     this.checkEvents();
 
     // Every few days the game saves itself (see AUTOSAVE).
     if (AUTOSAVE.everyDays > 0 && this.todayNumber() % AUTOSAVE.everyDays === 0) {
       this.autosave();
+    }
+  },
+
+  // ----- ERAS -----
+  // The era of this year (see ERAS and eraOfYear). It follows the calendar;
+  // the era picked at the start (registry 'era') only set the founding year.
+  eraNow() {
+    return ERAS[eraOfYear(this.calendar.year)];
+  },
+
+  // On the first day of a year that begins a new era, tell the player.
+  // (Worked out from the date alone, so there's nothing to save.)
+  checkNewEra() {
+    const c = this.calendar;
+    if (c.season !== 0 || c.day !== 1) {
+      return;
+    }
+    const lastYear = c.year === 1 ? -1 : c.year - 1;   // there was no year 0
+    if (eraOfYear(lastYear) !== eraOfYear(c.year)) {
+      const era = this.eraNow();
+      this.showEvent('A new era: ' + era.name,
+        'The years have moved on, and the world around your village has changed with them.\n\n' +
+        'Your village now lives in a new era: ' + era.name + ', from ' + formatYear(era.fromYear) + '.');
     }
   },
 
@@ -284,10 +312,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // How many raiders come: a few, plus more for a richer stockpile (one more
-  // per RAID.wealthPerRaider things stored), times the place's and era's size
+  // per RAID.wealthPerRaider things stored), times this year's era's size
   // (and "times", for a bigger raid, like angry soldiers).
   raidSize(times) {
-    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
+    const era = this.eraNow();
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
       (EVENTS.raid.size || 1) * (era.raidSize || 1) * (times || 1);
@@ -306,7 +334,7 @@ Object.assign(ColonyScene.prototype, {
     }
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
-    const who = o.who || EVENTS.raid.who || 'Raiders';
+    const who = o.who || this.eraNow().raiders || EVENTS.raid.who || 'Raiders';
     this.showEvent('Raiders!',
       who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
       ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +

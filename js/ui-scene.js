@@ -26,11 +26,14 @@ class UIScene extends Phaser.Scene {
     this.nightShade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, NIGHT.color)
       .setOrigin(0, 0).setAlpha(0).setDepth(-100);
 
-    // Where and when the village is, top-left (from the start screen).
+    // Where and when the village is, top-left: the place, and the era of
+    // this year (it follows the calendar, see eraNow in calendar.js).
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
-    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
-    this.add.text(8, 8, place.name + ' · ' + era.name,
-      { ...style, fontSize: '14px' });
+    const colony = this.scene.get('Colony');
+    const placeText = this.add.text(8, 8, '', { ...style, fontSize: '14px' });
+    const showPlace = () => placeText.setText(place.name + ' · ' + colony.eraNow().name);
+    showPlace();
+    this.listen('date', showPlace);
 
     // The calendar date, just below. The colony writes a new 'date' in the
     // registry each new day, and we show it.

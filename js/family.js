@@ -83,19 +83,19 @@ Object.assign(ColonyScene.prototype, {
   guessSex(name) {
     const starting = VILLAGERS.find((v) => v.name === name);
     if (starting) return starting.sex;
-    for (const place of Object.values(PLACES)) {
-      if (place.names.female.includes(name)) return 'f';
-      if (place.names.male.includes(name)) return 'm';
+    for (const era of Object.values(ERAS)) {
+      if (era.names.female.includes(name)) return 'f';
+      if (era.names.male.includes(name)) return 'm';
     }
     return Math.random() < 0.5 ? 'f' : 'm';
   },
 
-  // A name for a new woman ('f') or man ('m') from the place's names (see
-  // PLACES) that no living villager has yet. If all are taken: a name with
-  // a number, like "Jehan 2".
+  // A name for a new woman ('f') or man ('m') from the names of this year's
+  // era (see ERAS) that no living villager has yet. If all are taken: a name
+  // with a number, like "Jehan 2".
   freeName(sex) {
     const used = this.villagers.map((v) => v.name);
-    const names = this.place.names[sex === 'f' ? 'female' : 'male'];
+    const names = this.eraNow().names[sex === 'f' ? 'female' : 'male'];
     const free = names.find((n) => !used.includes(n));
     if (free) {
       return free;
