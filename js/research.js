@@ -220,10 +220,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Can this villager be taught a tech right now? Alive, old enough, awake,
-  // not drafted, not teaching, nobody else teaching them, and they don't
-  // know it yet.
+  // not sick (they wouldn't wait, and the teacher could catch it), not
+  // drafted, not teaching, nobody else teaching them, and they don't know it yet.
   canLearn(v, key) {
-    return !v.dead && !v.knows.includes(key) && this.ageOf(v) >= TEACH.minAge
+    return !v.dead && !v.knows.includes(key) && this.ageOf(v) >= TEACH.minAge && !this.isSick(v)
       && !v.drafted && !v.sleeping && !(v.job && v.job.type === 'teach') && !this.teacherOf(v);
   },
 

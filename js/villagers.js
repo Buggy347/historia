@@ -323,9 +323,14 @@ Object.assign(ColonyScene.prototype, {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
     } else if (villager.drafted) {
-      // Drafted: no work, no meals on their own. Fight nearby enemies, or
-      // stand ready (see combat.js).
-      this.draftedAction(villager);
+      // Drafted: no work. Fight nearby enemies, or stand ready (see
+      // combat.js). With no enemies on the map at all, they eat when hungry
+      // (and stay drafted), so nobody starves by accident after a raid.
+      if (this.fighters.length === 0 && villager.food < HUNGRY_AT && this.foodInStock() > 0) {
+        this.goEat(villager);
+      } else {
+        this.draftedAction(villager);
+      }
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.
@@ -354,15 +359,17 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.wantsSleep(villager)) {
       // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
       this.goSleep(villager);
-    } else if (!this.isChild(villager) && !this.teacherOf(villager) && this.findWork(villager)) {
+    } else if (!this.isChild(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
+               this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
       // the villager is on the way to it. (Children don't work, see family.js.
-      // Someone with a teacher coming waits for the lesson instead.)
-    } else if (this.teacherOf(villager)) {
-      // 7b. A teacher is coming, or giving a lesson: stay put and learn
-      // (see research.js), then decide again.
+      // Someone with a tender or a teacher coming waits for them instead.)
+    } else if (this.tenderOf(villager) || this.teacherOf(villager)) {
+      // 7b. Someone is coming to tend their wound (see health.js) or to teach
+      // them (see research.js): stay put, then decide again.
       villager.marker.setVisible(false);
-      villager.task = 'Learning ' + TECHS[this.teacherOf(villager).job.tech].name;
+      villager.task = this.tenderOf(villager) ? 'Waiting to be tended'
+        : 'Learning ' + TECHS[this.teacherOf(villager).job.tech].name;
       villager.waitTimer = this.time.delayedCall(1000, () => {
         villager.waitTimer = null;
         this.nextAction(villager);

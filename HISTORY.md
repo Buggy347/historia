@@ -735,3 +735,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Measured: 50 villagers at 10× still ran at about 85 fps, so only the cheap fix was done: pathfinding (`findPathToAny`) uses tile numbers and typed arrays instead of text names (same routes, quicker).
 - `MAX_VILLAGERS` is now 30. The villager list on the right shows 12 rows (`VILLAGER_LIST_ROWS`) and the Villagers table 18 (`VILLAGER_TABLE_ROWS`); with more, the mouse wheel over them scrolls (the map doesn't zoom there). More newcomer colours (28), so villagers stay different.
 - To test: dev tools > Add 10 villagers twice; scroll both lists with the wheel, click rows, draft; villagers still walk around walls and raiders still find their way.
+
+**Clean-up: interactions between features** (done)
+- Checked raids, spoiling, sickness, mood, wounds, drafting, children and events against each other. Three fixes: a bleeding villager waits for whoever is coming to tend them ("Waiting to be tended", `tenderOf`), like a learner waits for a teacher; sick villagers aren't taught (wasted lessons, and the teacher could catch it); drafted villagers eat when hungry while no enemies are on the map (they stay drafted).
+- Dev tools: Village > Health > Bleeding.
+- To test: Bleeding on one selected villager (they wait, someone bandages them); a sick villager gets no teacher; draft a villager, set Hungry: they eat, but during a raid they fight.

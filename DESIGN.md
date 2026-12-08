@@ -98,11 +98,11 @@ The colony scene is one big class whose methods live in several files. `colony-s
 2. **Events over the years.** `EVENTS` works in any year (checked: year limits, no skipped days, broken entries blocked by `checkEventTable`). Still to decide (the user's choice): (a) history after 1348: after it only everyday events remain (feasts, harvest, newcomers, raids, weather, tithe, flux); (b) eras that follow the calendar: the era picked at the start stays forever (raid size, the era label); (c) wording that changes with the years: raiders are "Bandits and routiers" in every year, newcomers' names stay medieval, the hard-winter text mentions Martinmas. If more places ever come back, events need a `places` condition, like `RECORDS`.
 3. **Combat is pulling focus.** Pause combat step 6 (war, invasion, battle). Raids are the only combat use until the core loop is done.
 4. **Big villages.** Checked: 50 villagers at 10× run at about 85 fps (dev tools speed readout); pathfinding made quicker; cap raised to 30. Still slow-ish if needed later: work search runs one path search per target (`takeClosestJob`, `findBuildWork`), `drawMap()` redraws everything on any change.
-5. **Interactions between features.** Check new systems against old ones, for example raids and food spoiling, sickness and mood, wounds and drafting, children and events.
+5. **Interactions between features.** Checked (raids, spoiling, sickness, mood, wounds, drafting, children, events); fixed: patients wait to be tended, the sick aren't taught, drafted villagers eat when no enemies are around. Check again when a new system arrives.
 6. **Testing is syntax only.** Keep steps small and say what to test, since the user tests in the game.
 7. **Large files.** Split a file by topic when it passes about 800 lines: move the code unchanged and keep the `Object.assign` pattern. (`settings.js`, `villagers.js` and `colony-scene.js` were split this way.)
 
-**Next step (recommended):** item 5, interactions between features. After that: item 2's open questions (the user decides those).
+**Next step (recommended):** item 2's open questions (the user decides those).
 
 **Later ideas, by area** (none picked yet; ask before starting one):
 - **Farming:** a mill and an oven (bread), manure from animals, droughts as events; maybe a "Three-field system" tech (it would only matter for eras before about 800 AD). The daily "Spoiled..." note may need to be quieter.

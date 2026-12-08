@@ -79,6 +79,14 @@ Object.assign(ColonyScene.prototype, {
     return false;
   },
 
+  // The villager on their way to tend this one's wound, or tending it (or
+  // null). The patient waits for them (see nextAction), like a learner waits
+  // for a teacher.
+  tenderOf(villager) {
+    return this.villagers.find((t) => !t.dead && t.job && t.job.type === 'tend'
+      && t.job.patientId === villager.id) || null;
+  },
+
   // A villager dies: stop everything they were doing, remove them from the
   // map and the panel, and tell the player. What they carried is lost.
   killVillager(villager, cause) {

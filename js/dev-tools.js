@@ -133,6 +133,16 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // A bleeding wound, as from a hit (see wound() in health.js), to test
+  // tending without a raid.
+  devSetBleeding() {
+    for (const villager of this.devTargets()) {
+      villager.bleeding = true;
+      villager.bleedTime = 0;
+      this.floatText(villager, 'bleeding', '#c0392b');
+    }
+  },
+
   // The selected villagers (or a random one) catch a disease (a key of DISEASES).
   // Returns a note for the player, or nothing.
   devMakeSick(disease) {
@@ -735,6 +745,7 @@ Object.assign(UIScene.prototype, {
           ['Half', () => colony.devSetHealth(50)],
           ['10%', () => colony.devSetHealth(10)],
           ['0 (dies)', () => colony.devSetHealth(0)],
+          ['Bleeding', () => colony.devSetBleeding()],
         ] },
         // One button per disease (see DISEASES).
         { label: 'Sickness', buttons: [
