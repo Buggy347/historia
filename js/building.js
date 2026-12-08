@@ -128,5 +128,6 @@ Object.assign(ColonyScene.prototype, {
   releaseBuild(villager) {
     villager.buildTarget = null;
     villager.plantTarget = null;
+    villager.craftTarget = null;   // (what they fetched for it goes back to the stockpile)
   },
 });

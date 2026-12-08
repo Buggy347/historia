@@ -216,6 +216,9 @@ Object.assign(ColonyScene.prototype, {
           : { berries: s.carrying || 0, wood: s.carryingWood || 0, treeSeeds: s.carryingSeeds || 0 },
         carryDots: carryDots, // the markers that show what they're carrying
         plantTarget: s.plantTarget || null,    // the tile {x, y} they're going to plant
+        // The mill or oven they're grinding or baking at: { x, y, recipe, took }
+        // (see crafting.js), or null.
+        craftTarget: s.craftTarget ? { ...s.craftTarget, took: s.craftTarget.took ? { ...s.craftTarget.took } : null } : null,
         eyes: eyes,          // their two eyes
         // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
         // dy: -1 } is up... New villagers (and older saves) face down.
@@ -348,6 +351,10 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.plantTarget) {
       // 4b. Busy planting: carry on (fetch a seed, then plant it).
       this.continuePlant(villager);
+    } else if (villager.craftTarget) {
+      // 4c. Busy grinding or baking: carry on (fetch what it needs, then
+      // work at the mill or oven, see crafting.js).
+      this.continueCraft(villager);
     } else if (this.isCarrying(villager)) {
       // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);

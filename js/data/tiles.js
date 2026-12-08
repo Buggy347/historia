@@ -206,6 +206,52 @@ const TILES = {
     like: 'researchTable', overlay: REMOVE_MARK, restoreTo: 'researchTable',
     takeDown: { job: 'deconstructResearchTable', refund: RESEARCH_TABLE_REFUND },
   },
+
+  // Mills: a round millstone on a wooden frame, with a handle to turn it.
+  // Villagers stand next to it to grind grain into flour (see RECIPES).
+  millPlan: {
+    name: 'Mill plan (needs {cost} wood)', letter: 'i', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x85c1e9 }],
+    plan: { job: 'buildMill', cost: MILL_COST, becomes: 'mill' },
+  },
+  mill: {
+    name: 'Mill (grinds grain into flour)', letter: 'j', walkable: false, removeAs: 'millRemove',
+    build: { label: 'Mill', plan: 'millPlan', tech: 'milling' },
+    art: [
+      { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0x8b5a2b, outline: 0x5a3a1a },   // the frame
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 11, color: 0x9a9a9a, outline: 0x555555, width: 2 },   // the stone
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 3, color: 0x555555 },                         // the hole for the grain
+      { shape: 'line', x1: TS / 2 + 6, y1: TS / 2 - 6, x2: TS - 5, y2: 5, color: 0x6b4423, width: 3 },   // the handle
+    ],
+  },
+  millRemove: {
+    name: 'Mill (marked to take down)', letter: 'h', walkable: false,
+    like: 'mill', overlay: REMOVE_MARK, restoreTo: 'mill',
+    takeDown: { job: 'deconstructMill', refund: MILL_REFUND },
+  },
+
+  // Ovens: a clay dome with a dark mouth and the glow of the fire. Villagers
+  // bake bread in it, burning wood (see RECIPES).
+  ovenPlan: {
+    name: 'Oven plan (needs {cost} wood)', letter: 'a', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 11, outline: 0x85c1e9 }],
+    plan: { job: 'buildOven', cost: OVEN_COST, becomes: 'oven' },
+  },
+  oven: {
+    name: 'Bread oven (bakes flour into bread)', letter: 'c', walkable: false, removeAs: 'ovenRemove',
+    build: { label: 'Oven', plan: 'ovenPlan', tech: 'milling' },
+    art: [
+      { shape: 'rect', x: 3, y: TS - 10, w: TS - 6, h: 7, color: 0x7f8c8d, outline: 0x4d5656 },   // the stone base
+      { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 12, color: 0xb5651d, outline: 0x6e3b10, width: 2 },   // the dome
+      { shape: 'rect', x: TS / 2 - 5, y: TS / 2 + 2, w: 10, h: 9, color: 0x2b1a0e },            // the mouth
+      { shape: 'circle', x: TS / 2, y: TS / 2 + 8, r: 3, color: 0xf39c12 },                     // the fire
+    ],
+  },
+  ovenRemove: {
+    name: 'Bread oven (marked to take down)', letter: 'y', walkable: false,
+    like: 'oven', overlay: REMOVE_MARK, restoreTo: 'oven',
+    takeDown: { job: 'deconstructOven', refund: OVEN_REFUND },
+  },
 };
 
 // The kinds of plan villagers build, and of thing marked to be taken down, by

@@ -1,0 +1,38 @@
+// data/recipes.js - part of Historia (see DESIGN.md for how the files fit together).
+//  What villagers make at work stations (RECIPES): flour at a mill, bread
+//  in an oven. See crafting.js. Loads after items.js and tiles.js.
+
+// ----- RECIPES -----
+// One entry per thing made. Its key is the item it makes. Idle villagers make
+// it while the village has less of it than its stock target ("keep", which
+// the player changes in the Stockpile panel). Adding a recipe is adding an
+// entry here (and the station's tile in TILES). Plain data only.
+//   station: the tile they work next to (a key of TILES)
+//   uses:    what they fetch from the stockpile first: { item, n } for one
+//            item, or { group, n } for any items of a group (see "group" in
+//            ITEMS), mixed. Never the seed kept back for the fields.
+//   makes:   how many of the item one batch makes
+//   time:    ms one batch takes (at normal speed)
+//   keep:    the stock target a new game starts with
+//   job, going, doing: the villager job (added to JOBS below) and what the
+//            villager panel says while walking there / working
+const RECIPES = {
+  flour: {
+    station: 'mill', uses: [{ group: 'grain', n: 4 }], makes: 4, time: 4000, keep: 10,
+    job: 'grind', going: 'Going to grind grain', doing: 'Grinding grain',
+  },
+  bread: {
+    station: 'oven', uses: [{ item: 'flour', n: 4 }, { item: 'wood', n: 1 }], makes: 5, time: 5000, keep: 20,
+    job: 'bake', going: 'Going to bake', doing: 'Baking bread',
+  },
+};
+// How much a target goes up or down with one click of + or −.
+const RECIPE_KEEP_STEP = 5;
+
+// One job per recipe, done next to its station (see finishCraft in crafting.js).
+for (const [key, r] of Object.entries(RECIPES)) {
+  JOBS[r.job] = {
+    tile: r.station, recipe: key, done: 'finishCraft', sameMap: true,
+    duration: r.time, going: r.going, doing: r.doing,
+  };
+}

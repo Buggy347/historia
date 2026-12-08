@@ -33,6 +33,10 @@ const TECHS = {
     name: 'Woodland care', col: 3, row: 0, cost: 15, knownFrom: -3000,
     text: 'Gathering seeds and planting new trees where old ones were felled.',
   },
+  milling: {
+    name: 'Milling and baking', col: 3, row: 2, cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
+    text: 'Grinding grain into flour between stones, and baking it into bread in an oven.',
+  },
   masonry: {
     name: 'Masonry', col: 0, row: 1, cost: 30, needs: ['carpentry'],
     text: 'Cutting stone and laying it with mortar.', later: 'stone walls',

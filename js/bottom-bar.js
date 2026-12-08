@@ -375,13 +375,37 @@ Object.assign(UIScene.prototype, {
     showSize();
     this.listen('stockpileSize', showSize);
     // Draw or remove: what a left-drag does (a right-drag always removes).
-    const { buttons: choices } = this.makeChoiceButtons(panel,
+    const { buttons: choices, rows } = this.makeChoiceButtons(panel,
       [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' }],
       (name) => this.colony.setZoneChoice(name));
     const showChoice = () => this.highlightChoice(choices, this.registry.get('zoneChoice'));
     showChoice();
     this.listen('zoneChoice', showChoice);
     panel.container.add([sizeText, ...Object.values(choices)]);
+    // Stock targets (see RECIPES): one line per recipe, with − and + buttons.
+    // Idle villagers grind and bake while there's less than the target.
+    const top = 62 + rows * 30;
+    const buttonStyle = {
+      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 8, y: 2 },
+    };
+    Object.keys(RECIPES).forEach((key, i) => {
+      const y = top + i * 26;
+      const line = this.add.text(10, y + 2, '', { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' });
+      const show = () => {
+        const keep = (this.registry.get('craftKeep') || {})[key];
+        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock, keep ' + keep);
+      };
+      show();
+      this.listen('craftKeep', show);
+      this.listen(stockKey(key), show);
+      const minus = this.add.text(300, y, '−', buttonStyle).setInteractive({ useHandCursor: true });
+      const plus = this.add.text(330, y, '+', buttonStyle).setInteractive({ useHandCursor: true });
+      minus.on('pointerdown', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP));
+      plus.on('pointerdown', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP));
+      panel.container.add([line, minus, plus]);
+    });
+    this.setPanelHeight(panel, top + Object.keys(RECIPES).length * 26 + 6);
     return panel;
   },
 

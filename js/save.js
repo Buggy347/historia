@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -51,6 +51,16 @@ const SAVE_MIGRATIONS = {
     for (const v of save.villagers || []) {
       if (!v.learning) {
         v.learning = {};
+      }
+    }
+  },
+  // 4 -> 5: a new tech, Milling and baking, known since long before any
+  // founding year: everyone who knows anything knows it too (children who
+  // know nothing yet stay that way).
+  4: (save) => {
+    for (const v of save.villagers || []) {
+      if (Array.isArray(v.knows) && v.knows.length > 0 && !v.knows.includes('milling')) {
+        v.knows.push('milling');
       }
     }
   },
@@ -267,6 +277,10 @@ Object.assign(ColonyScene.prototype, {
           item: v.job.item, duration: v.job.duration } : null,   // (writing or reading: which copy, how long)
         buildTarget: tile(v.buildTarget),
         plantTarget: tile(v.plantTarget),
+        // Grinding or baking (see crafting.js): the station, the recipe and
+        // what they took from the stockpile for it. Older saves: none.
+        craftTarget: v.craftTarget ? { x: v.craftTarget.x, y: v.craftTarget.y, recipe: v.craftTarget.recipe,
+          took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
@@ -290,6 +304,7 @@ Object.assign(ColonyScene.prototype, {
       // the whole village's: see SAVE_MIGRATIONS.)
       researchCurrent: this.researchCurrent,
       researchProgress: { ...this.researchProgress },
+      craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {

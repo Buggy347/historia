@@ -190,6 +190,8 @@ class ColonyScene extends Phaser.Scene {
 
     // What the village knows, and what it's researching (see research.js).
     this.makeResearch(save);
+    // The stock targets for flour, bread... (see crafting.js).
+    this.makeCrafting(save);
 
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.

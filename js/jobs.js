@@ -336,7 +336,9 @@ Object.assign(ColonyScene.prototype, {
         this.map[job.y][job.x] = 'grass';
         this.addCarried(villager, 'wood', TAKE_DOWN[JOBS[job.type].tile].refund);   // ...and some wood back
       }
-      this.drawMap();   // the map changed, so repaint it
+      if (!JOBS[job.type].sameMap) {
+        this.drawMap();   // the map changed, so repaint it
+      }
     }
     if (BUILD_PLANS[JOBS[job.type].tile]) {
       this.releaseBuild(villager);   // done (or the plan was removed)

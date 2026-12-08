@@ -57,8 +57,14 @@ Object.assign(ColonyScene.prototype, {
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
     if (this.foodInStock() > 0) {
-      this.eatMeal();        // the UI shows it
+      const eaten = this.eatMeal();   // the UI shows it
       villager.food = 100;   // a full belly
+      // A meal with bread in it is a happy memory ("memory" in ITEMS).
+      for (const item of eaten) {
+        if (ITEMS[item].memory) {
+          this.addMemory(villager, ITEMS[item].memory);
+        }
+      }
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
@@ -79,18 +85,23 @@ Object.assign(ColonyScene.prototype, {
   // Use up one meal (FOOD_PER_MEAL) from the stockpile, one bite at a time.
   // Not the seed kept back for the fields (only when nothing else is left);
   // of the rest, what spoils fastest first (see "spoils" in ITEMS), then
-  // whatever there's most of.
+  // whatever there's most of. Returns the kinds of food eaten: ['bread', 'peas'].
   eatMeal() {
     const needs = this.seedNeeds();
     const spare = (item) => this.stock[item] - (needs[item] || 0);
     const spoils = (item) => ITEMS[item].spoils || 0;
+    const eaten = [];
     for (let bite = 0; bite < FOOD_PER_MEAL; bite++) {
       const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0);
       if (food.length === 0) {
-        return;
+        break;
       }
       food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) || spare(b) - spare(a));
       this.addStock(food[0], -1);
+      if (!eaten.includes(food[0])) {
+        eaten.push(food[0]);
+      }
     }
+    return eaten;
   },
 });

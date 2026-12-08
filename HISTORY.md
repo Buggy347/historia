@@ -768,3 +768,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - New file `data/events-classical.js`, 58 BC to 451 AD: Caesar in Gaul and Alesia (with legions in the country in 58–51 BC), the Antonine plague (166) and the plague of Cyprian (252) as `pestilence` waves (the outbreak is smallpox), the martyrs of Lyon, Maternus's deserters (186–87), the Gallic Empire, the great invasion of 275, the Edict of Milan, Julian at Strasbourg, the Rhine crossing (406), the Goths in Aquitaine, Attila and the Catalaunian Plains (451).
 - The Roman tax collector comes every autumn (`tributum`, 27 BC to 476): pay a tenth of the crops or hide the grain (raids likelier). War bands of Franks and Alamanni come now and then in 253–276 and 352–357; the raid banner names them. Refugees of the invasions.
 - To test: start a Classical game (100 AD); the tax collector in autumn. Dev tools > Timeline > Go on antoninePlague, greatInvasion, attila; Effects > Start barbarians, then Events > Run raid: "Franks and Alamanni".
+
+**Mill, oven and bread** (done)
+- New buildings (Build menu, need the new tech "Milling and baking", known since 4000 BC): a **mill** (20 wood) and a **bread oven** (15 wood). Idle villagers fetch 4 grain (any kind, never the seed kept for the fields) and grind it into 4 flour at a mill, then fetch 4 flour and 1 wood and bake 5 bread in an oven.
+- Bread is food: it goes stale fast (eaten first), and a meal with bread gives the memory "Ate fresh bread" (+4 mood for a day). Flour isn't eaten.
+- Stock targets: the Stockpile panel (Z) shows flour and bread with − and + (5 at a time); villagers grind and bake while there's less than the target (start: 10 flour, 20 bread).
+- New table `RECIPES` (`data/recipes.js`) and file `crafting.js`; adding a recipe is one entry. Save version 5: older saves get the new tech for everyone who knows anything.
+- To test: dev tools > Stock: +100 wheat and +100 wood; build a mill and an oven (B); villagers grind, then bake; eat bread and check the mood in the info window (I). Change the targets in the Stockpile panel. An older save still loads and can build a mill.

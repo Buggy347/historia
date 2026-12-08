@@ -17,6 +17,8 @@
 //           seed kept back for the fields, see eatMeal)
 //   spoils: the share of it that rots each day in the stockpile (0.1 = a
 //           tenth a day; left out = it keeps). See SPOIL.
+//   group:  a kind it belongs to, that a recipe can ask for ("any grain")
+//   memory: a mood memory (a key of MOOD_CAUSES) for a meal with it in it
 // Small pictures for crop items (see ITEMS): a sheaf of grain, a pile of three
 // round things (peas, onions...), and the dot over a villager carrying one.
 function sheafIcon(stalk, ear) {
@@ -50,14 +52,27 @@ const ITEMS = {
     ],
     dot: { shape: 'circle', size: 4, color: 0xc0392b, dx: 8, dy: -8 },
   },
+  // Bread (see RECIPES): a brown loaf with cuts on top. It goes stale fast,
+  // so it's eaten first. Eating it is a happy memory ("memory", see MOOD_CAUSES).
+  bread: {
+    name: 'Bread', unit: 'bread', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.12, memory: 'ateBread',
+    icon: [
+      { shape: 'circle', x: -4, y: 1, r: 6, color: 0xc68a3e, outline: 0x6b4423 },
+      { shape: 'circle', x: 4,  y: 1, r: 6, color: 0xc68a3e, outline: 0x6b4423 },
+      { shape: 'rect', x: -4, y: -5, w: 8, h: 12, color: 0xc68a3e },
+      { shape: 'line', x1: -5, y1: -2, x2: -2, y2: 3, color: 0x8a5a24, width: 2 },
+      { shape: 'line', x1: 1, y1: -2, x2: 4, y2: 3, color: 0x8a5a24, width: 2 },
+    ],
+    dot: cropDot(0xc68a3e) },
   // Grains (see CROPS): a sheaf each, in its own colours. Dry grain keeps.
-  barley: { name: 'Barley', unit: 'barley', stack: STACK_SIZE, from: 'start', food: true,
+  // group: 'grain': the mill grinds any of them (see RECIPES).
+  barley: { name: 'Barley', unit: 'barley', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0xb8902e, 0xe6c35c), dot: cropDot(0xe6c35c) },
-  oats:   { name: 'Oats', unit: 'oats', stack: STACK_SIZE, from: 'start', food: true,
+  oats:   { name: 'Oats', unit: 'oats', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0xbfae6a, 0xe8dca0), dot: cropDot(0xe8dca0) },
-  wheat:  { name: 'Wheat', unit: 'wheat', stack: STACK_SIZE, from: 'start', food: true,
+  wheat:  { name: 'Wheat', unit: 'wheat', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0xc08a2e, 0xd9a441), dot: cropDot(0xd9a441) },
-  rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true,
+  rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x8a7a50, 0x9c8a5e), dot: cropDot(0x9c8a5e) },
   // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
   peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
@@ -82,6 +97,16 @@ const ITEMS = {
       { shape: 'rect', x: -5, y: -3, w: 10, h: 3, color: 0x9b59b6 },
     ],
     dot: cropDot(0xf0e6f0) },
+  // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
+  flour: {
+    name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end',
+    icon: [
+      { shape: 'rect', x: -6, y: -4, w: 12, h: 12, color: 0xf2ead8, outline: 0x8a7a5a },
+      { shape: 'rect', x: -3, y: -8, w: 6, h: 4, color: 0xf2ead8, outline: 0x8a7a5a },
+      { shape: 'line', x1: -4, y1: -4, x2: 4, y2: -4, color: 0x6b4423, width: 2 },
+    ],
+    dot: { shape: 'rect', size: 5, color: 0xf2ead8, dx: 8, dy: 8 },
+  },
   wood: {
     name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
@@ -106,7 +131,11 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'wood', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'wood', 'treeSeeds'];
+// The items in a group (see "group" above): itemsInGroup('grain').
+function itemsInGroup(group) {
+  return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);
+}
 // The items villagers eat.
 const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
 

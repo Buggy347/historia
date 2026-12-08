@@ -239,6 +239,12 @@ const ROOM = {
 // (see research.js and TECHS). More tables, more researchers at once.
 const RESEARCH_TABLE_COST = 15;    // wood one research table needs
 const RESEARCH_TABLE_REFUND = 7;   // wood you get back when it's taken down
+// Mills and ovens: one tile each (see RECIPES in data/recipes.js and
+// crafting.js). Villagers stand next to them to grind grain and bake bread.
+const MILL_COST = 20;     // wood one mill needs
+const MILL_REFUND = 10;   // wood you get back when it's taken down
+const OVEN_COST = 15;     // wood one oven needs (for its frame and roof)
+const OVEN_REFUND = 7;
 const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
@@ -359,6 +365,7 @@ const MOOD_CAUSES = {
   newCouple:     { text: 'Together with {name}',         value: 8,   lasts: 5 * DAY_LENGTH },
   lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
+  ateBread:      { text: 'Ate fresh bread',              value: 4,   lasts: DAY_LENGTH },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
@@ -416,14 +423,20 @@ const JOBS = {
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildResearchTable: { tile: 'researchTablePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructResearchTable: { tile: 'researchTableRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildMill:       { tile: 'millPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructMill: { tile: 'millRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildOven:       { tile: 'ovenPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructOven: { tile: 'ovenRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  // (Grinding and baking are added by data/recipes.js, one job per recipe.)
+  // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
   // One lesson (learner: true): aimed at another villager, like tend (see research.js).
   teach:   { learner: true, duration: TEACH.lessonTime, going: 'Going to teach', doing: 'Teaching' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"
   // (the medium's writeTime or readTime) is used instead of this one.
-  write:   { tile: 'researchTable', done: 'finishWriting', duration: 30000, going: 'Going to write', doing: 'Writing' },
-  read:    { check: 'canRead', done: 'finishReading', duration: 5000, going: 'Going to read', doing: 'Reading' },
+  write:   { tile: 'researchTable', done: 'finishWriting', sameMap: true, duration: 30000, going: 'Going to write', doing: 'Writing' },
+  read:    { check: 'canRead', done: 'finishReading', sameMap: true, duration: 5000, going: 'Going to read', doing: 'Reading' },
   // Farming (see farming.js). check: a colony method that says whether the
   // job can still be done there; done: the colony method that finishes it.
   plow: { tile: 'grass', check: 'canPlow', done: 'finishPlow', duration: PLOW_TIME, going: 'Going to plow', doing: 'Plowing' },
@@ -497,6 +510,7 @@ const WORK = [
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
+  { name: 'Craft',     find: 'findCraftWork' },         // grind or bake: below the stock target (see RECIPES)
   { name: 'Teach',     find: 'findTeachWork' },         // a tech fewer than TEACH.wanted know (see research.js)
   { name: 'Read',      find: 'findReadWork' },          // the same, but learning it from a book in the stockpile
   { name: 'Write',     find: 'findWriteWork' },         // a tech with fewer than RECORD_COPIES written copies

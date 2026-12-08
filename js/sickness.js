@@ -30,6 +30,7 @@ Object.assign(ColonyScene.prototype, {
     if (!villager.hasOrder && !villager.drafted) {
       this.dropEverything(villager);
       villager.plantTarget = null;
+      villager.craftTarget = null;
     }
     this.interrupt(villager);
     return true;

@@ -1,0 +1,196 @@
+// crafting.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Making things at work stations (RECIPES in data/recipes.js): grinding
+//  grain into flour at a mill, baking bread in an oven. Idle villagers do it
+//  while the village has less than the stock target. (Methods of the colony scene.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // The stock targets, one per recipe: { flour: 10, bread: 20 }. A new game
+  // (or an older save) starts with each recipe's "keep".
+  makeCrafting(save) {
+    this.craftKeep = {};
+    for (const [key, r] of Object.entries(RECIPES)) {
+      const saved = save && save.craftKeep ? save.craftKeep[key] : undefined;
+      this.craftKeep[key] = typeof saved === 'number' ? saved : r.keep;
+    }
+    this.registry.set('craftKeep', { ...this.craftKeep });
+  },
+
+  // Change a recipe's stock target by "change" (the Stockpile panel's + and −).
+  changeCraftKeep(key, change) {
+    this.craftKeep[key] = Math.max(0, this.craftKeep[key] + change);
+    this.registry.set('craftKeep', { ...this.craftKeep });
+  },
+
+  // How much of a recipe's item the village has or will soon have: in the
+  // stockpile, carried, and batches being made.
+  craftAmount(key) {
+    let amount = this.stock[key] || 0;
+    for (const v of this.villagers) {
+      if (!v.dead) {
+        amount += this.carriedOf(v, key);
+        if (v.craftTarget && v.craftTarget.recipe === key) {
+          amount += RECIPES[key].makes;
+        }
+      }
+    }
+    return amount;
+  },
+
+  // How much of an item the stockpile can spare: not the seed kept back
+  // for the fields (see seedNeeds in farming.js).
+  spareOf(item, needs) {
+    return Math.max(0, (this.stock[item] || 0) - (needs[item] || 0));
+  },
+
+  // The items one "uses" line of a recipe can be: [item] or the whole group.
+  usesItems(use) {
+    return use.group ? itemsInGroup(use.group) : [use.item];
+  },
+
+  // Is everything a recipe uses in the stockpile, to spare?
+  hasCraftInputs(recipe) {
+    const needs = this.seedNeeds();
+    return recipe.uses.every((use) =>
+      this.usesItems(use).reduce((sum, item) => sum + this.spareOf(item, needs), 0) >= use.n);
+  },
+
+  // Take what a recipe uses out of the stockpile (for a group, from what
+  // there's most of first). Returns what was taken, { wheat: 3, rye: 1 },
+  // or null if there isn't enough (then nothing is taken).
+  takeCraftInputs(recipe) {
+    if (!this.hasCraftInputs(recipe)) {
+      return null;
+    }
+    const needs = this.seedNeeds();
+    const took = {};
+    for (const use of recipe.uses) {
+      let left = use.n;
+      const items = this.usesItems(use).sort((a, b) => this.spareOf(b, needs) - this.spareOf(a, needs));
+      for (const item of items) {
+        const n = Math.min(left, this.spareOf(item, needs));
+        if (n > 0) {
+          this.addStock(item, -n);
+          took[item] = (took[item] || 0) + n;
+          left -= n;
+        }
+      }
+    }
+    return took;
+  },
+
+  // Every station of a kind on the map that nobody else is using: [{ x, y }].
+  freeStations(kind) {
+    const stations = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        if (this.map[y][x] === kind && !this.villagers.some((v) =>
+            (v.craftTarget && v.craftTarget.x === x && v.craftTarget.y === y) ||
+            (v.job && v.job.x === x && v.job.y === y))) {
+          stations.push({ x: x, y: y });
+        }
+      }
+    }
+    return stations;
+  },
+
+  // Work (see WORK): a recipe below its stock target, with what it uses in
+  // the stockpile and a free station: take the closest one we can reach.
+  // Returns true if this villager took it on.
+  findCraftWork(villager) {
+    for (const [key, recipe] of Object.entries(RECIPES)) {
+      if (this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {
+        continue;
+      }
+      const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
+      const stations = this.freeStations(recipe.station).sort((a, b) => distance(a) - distance(b));
+      for (const s of stations) {
+        if (this.shortestPath(villager, this.sidesOf(s.x, s.y)) !== null) {
+          villager.craftTarget = { x: s.x, y: s.y, recipe: key, took: null };
+          this.continueCraft(villager);
+          return true;
+        }
+      }
+    }
+    return false;
+  },
+
+  // The next part of making something: fetch what it uses from the
+  // stockpile, then walk next to the station and work there (the recipe's
+  // job). Works like continuePlant. When it can't go on, they give up, and
+  // anything they carry goes back to the stockpile (nextAction).
+  continueCraft(villager) {
+    const target = villager.craftTarget;
+    const recipe = RECIPES[target.recipe];
+    const giveUp = () => {
+      this.releaseBuild(villager);
+      this.nextAction(villager);
+    };
+    // The station is gone (taken down, broken...): give up.
+    if (!recipe || !this.isTile(target.x, target.y, recipe.station)) {
+      giveUp();
+      return;
+    }
+    // 1. Nothing fetched yet: go to the stockpile and take it.
+    if (!target.took) {
+      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
+        const path = this.shortestPath(villager, this.stockpileTiles());
+        if (path === null) {
+          this.releaseBuild(villager);
+          villager.marker.setVisible(false);
+          this.waitThenStep(villager);
+          return;
+        }
+        villager.task = 'Fetching for ' + ITEMS[target.recipe].name.toLowerCase();
+        villager.path = path;
+        const goal = path[path.length - 1];
+        villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+        villager.marker.setVisible(true);
+        this.nextAction(villager);
+        return;
+      }
+      const took = this.takeCraftInputs(recipe);
+      if (!took) {   // someone else took it first
+        giveUp();
+        return;
+      }
+      for (const [item, n] of Object.entries(took)) {
+        this.addCarried(villager, item, n);
+      }
+      target.took = took;
+    }
+    // They lost what they fetched (dropped it off somewhere?): give up.
+    if (Object.entries(target.took).some(([item, n]) => this.carriedOf(villager, item) < n)) {
+      giveUp();
+      return;
+    }
+    // 2. Got it all: walk next to the station and work there.
+    const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));
+    if (path === null) {
+      giveUp();
+      return;
+    }
+    villager.path = path;
+    villager.job = { type: recipe.job, x: target.x, y: target.y };
+    villager.task = JOBS[recipe.job].going;
+    villager.marker.setPosition(this.tileCenter(target.x), this.tileCenter(target.y));
+    villager.marker.setVisible(true);
+    this.nextAction(villager);
+  },
+
+  // A batch is done (the recipe's job, see finishJob): what they carried is
+  // used up, and they carry what they made (to the stockpile, as usual).
+  finishCraft(villager, job) {
+    const target = villager.craftTarget;
+    const key = JOBS[job.type].recipe;
+    villager.craftTarget = null;
+    if (!target || !target.took || target.recipe !== key) {
+      return;
+    }
+    for (const [item, n] of Object.entries(target.took)) {
+      this.addCarried(villager, item, -Math.min(n, this.carriedOf(villager, item)));
+    }
+    this.addCarried(villager, key, RECIPES[key].makes);
+    this.floatText(villager, '+' + RECIPES[key].makes + ' ' + ITEMS[key].unit, '#f5deb3');
+  },
+});
