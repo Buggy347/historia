@@ -1,6 +1,8 @@
 // data/events.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Effects that last a while (EFFECTS) and the events of history (EVENTS).
-//  See calendar.js.
+//  See calendar.js. The history of each era (beyond 1345-48) is added to both
+//  tables from a file of its own (events-classical.js, events-middle-ages.js,
+//  events-early-modern.js).
 
 // ----- EFFECTS -----
 // Things that hold for a while after an event, like a war close by (see
@@ -16,6 +18,8 @@
 //   harvest: { good, bad }: times the chance of a good / bad harvest (see
 //            rollHarvest); such an effect ends when the harvest comes
 //   cold:    °C colder outdoors while it lasts (see outdoorTemperature)
+//   raiders: who raids the village while it lasts, for the banner (instead
+//            of the era's, see startRaid)
 const EFFECTS = {
   wetYear: {
     name: 'A wet year', harvest: { good: 0.5, bad: 2 },
@@ -50,6 +54,8 @@ const EFFECTS = {
 // optional; all the ones given must fit for the event to happen that day:
 //   run:          the colony method that starts it (it gets the event's key)
 //   fromYear / toYear: only in these years (for an event tied to a time)
+//   years:        only in one of these spans of years, for an event that
+//                 belongs to several wars: [[1345, 1347], [1369, 1380]]
 //   seasons, day: only on these days, every year: seasons: ['Summer'], day: 1
 //                 (a day past the end of a season counts as its last day)
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
@@ -135,7 +141,7 @@ const EVENTS = {
   // Its text is about the Breton war (Montfort or Blois), which ended in
   // 1364: a later war gets its own entry.
   refugees: {
-    run: 'offerRefugee', effects: ['warNearby', 'armyNearby'], toYear: 1364,
+    run: 'offerRefugee', effects: ['warNearby', 'armyNearby'], fromYear: 1341, toYear: 1364,
     chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
     text: '{name} has come down the road with a bundle and nothing else. Soldiers burned {his} village ' +
@@ -207,7 +213,7 @@ const EVENTS = {
   // Its text is about the Breton war, which ended in 1364: a later war gets
   // its own entry.
   soldiers: {
-    run: 'demandDues', effects: ['warNearby', 'armyNearby'], toYear: 1364,
+    run: 'demandDues', effects: ['warNearby', 'armyNearby'], fromYear: 1341, toYear: 1364,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
     take: { food: 0.25 },
     title: 'Soldiers on the road',
@@ -222,9 +228,12 @@ const EVENTS = {
 
   // ----- THE HUNDRED YEARS' WAR, 1345-47 -----
   // The war comes close: soldiers of one side or another in the country
-  // (about once or twice in the war years). Starts the warNearby effect.
+  // (about once or twice a year in the war years). Starts the warNearby
+  // effect. The years: 1345-47; the Black Prince's raids, the Navarrese and
+  // the Reims campaign (1355-60); Charles V's war to win the land back
+  // (1369-80); the civil war and the English conquest (1411-44).
   warNearby: {
-    run: 'showNews', fromYear: 1345, toYear: 1347,
+    run: 'showNews', years: [[1345, 1347], [1355, 1360], [1369, 1380], [1411, 1444]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Fighting nearby',
     text: 'Armed men are in the country: a garrison raiding its neighbours, a lord\'s war, or a company ' +
@@ -317,10 +326,12 @@ const EVENTS = {
   // the rye, and eating it poisons people. Only in a bad harvest year, while
   // there's rye in the stockpile (3% a day, not in summer, when the new
   // harvest is still in the fields). It doesn't spread. Throwing out the rye
-  // ends it, but the rye is food (and seed).
+  // ends it, but the rye is food (and seed). From 1095, when the Order of
+  // Saint Anthony was founded in the Dauphiné to care for its victims (the
+  // name came with it).
   //   throwAway, throwLabel, keepLabel: see startOutbreak
   ergotism: {
-    run: 'startOutbreak', seasons: ['Autumn', 'Winter', 'Spring'],
+    run: 'startOutbreak', seasons: ['Autumn', 'Winter', 'Spring'], fromYear: 1095,
     harvest: 'bad', inStock: 'rye', chancePerDay: 0.03,
     disease: 'ergotism', firstSick: 2,
     title: 'Saint Anthony\'s fire',

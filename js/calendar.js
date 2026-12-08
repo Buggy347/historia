@@ -119,6 +119,9 @@ Object.assign(ColonyScene.prototype, {
       if (e.inStock !== undefined && !ITEMS[e.inStock]) wrong.push('no item ' + e.inStock);
       if (e.disease !== undefined && !DISEASES[e.disease]) wrong.push('no disease ' + e.disease);
       if (e.after !== undefined && !(EVENTS[e.after] && EVENTS[e.after].once)) wrong.push('after ' + e.after + ' (not a once event)');
+      if (e.years && !(Array.isArray(e.years) && e.years.every((r) => Array.isArray(r) && r.length === 2))) {
+        wrong.push('years must be a list of [from, to]');
+      }
       for (const s of [...(e.seasons || []), e.date && e.date.season]) {
         if (s && !SEASONS.includes(s)) wrong.push('no season ' + s);
       }
@@ -152,6 +155,9 @@ Object.assign(ColonyScene.prototype, {
     if (this.eventProblems && this.eventProblems[key]) return 'broken: ' + this.eventProblems[key];
     if (e.fromYear !== undefined && c.year < e.fromYear) return 'from ' + formatYear(e.fromYear);
     if (e.toYear !== undefined && c.year > e.toYear) return 'until ' + formatYear(e.toYear);
+    if (e.years && !e.years.some(([from, to]) => c.year >= from && c.year <= to)) {
+      return 'in ' + e.years.map(([from, to]) => formatYear(from) + '–' + formatYear(to)).join(', ');
+    }
     if (e.seasons && !e.seasons.includes(season)) return 'not in ' + season;
     if (e.day !== undefined && c.day !== this.eventDay(e.day)) return 'on day ' + this.eventDay(e.day);
     const date = e.date;
@@ -334,7 +340,10 @@ Object.assign(ColonyScene.prototype, {
     }
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
-    const who = o.who || this.eraNow().raiders || EVENTS.raid.who || 'Raiders';
+    // Who: the event's, else an effect's (like the Great Companies), else the era's.
+    const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
+    const who = o.who || (effect && EFFECTS[effect.key].raiders) ||
+      this.eraNow().raiders || EVENTS.raid.who || 'Raiders';
     this.showEvent('Raiders!',
       who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
       ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +

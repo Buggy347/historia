@@ -711,8 +711,13 @@ Object.assign(UIScene.prototype, {
           'Green: it can happen today, with its chance. Grey: why not.' },
       ],
 
+      // In date order, with a heading for each era (see ERAS).
       Timeline: [
-        ...timeline.map(eventRow),
+        ...timeline.flatMap((key, i) => {
+          const era = eraOfYear(EVENTS[key].date.year);
+          const newEra = i === 0 || era !== eraOfYear(EVENTS[timeline[i - 1]].date.year);
+          return newEra ? [{ heading: ERAS[era].name }, eventRow(key)] : [eventRow(key)];
+        }),
         { label: 'Once-only', text: () => colony.eventsDone.length + ' done' },
         { label: '', buttons: [['Reset once-only events', () => colony.devResetEvents()]] },
         { note: 'In date order. ✓ = it has happened. Go jumps there quietly; the event happens if it fits.' },

@@ -361,6 +361,8 @@ const MOOD_CAUSES = {
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
+  goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
+  badNews:       { text: 'Worried by the news: {name}',  value: -3,  lasts: 2 * DAY_LENGTH },
 };
 const MOOD_SPACIOUS = 16;   // tiles per person in their home room for "spacious"...
 const MOOD_CRAMPED = 6;     // ...and fewer than this for "cramped"
@@ -612,6 +614,16 @@ const DISEASES = {
     spreadRange: 0, spreadChance: 0,
     immuneAfter: false,
     color: 0xc0392b,
+  },
+  // Smallpox (la petite vérole): it spreads easily, and about one in five who
+  // catch it die (4 to 7 days at 5 to 20 health a day). Those who live are
+  // marked by its scars, and never catch it again.
+  smallpox: {
+    name: 'Smallpox', cause: 'smallpox',
+    days: [4, 7], damagePerDay: [5, 20],
+    spreadRange: 2, spreadChance: 0.1,
+    immuneAfter: true,
+    color: 0xd98c8c,
   },
 };
 // How often (ms of game time) sick villagers may pass their disease on.

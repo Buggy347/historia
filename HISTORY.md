@@ -747,3 +747,24 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Writing is now known from 600 BC and Smithing from 800 BC, so a Prehistory village has to research them. The hard winter text no longer mentions Martinmas.
 - Dev tools: Time > Go to a date > Next era.
 - To test: start each era from the start screen (year, label, newcomer names, raid banner). In Prehistory, Writing and Smithing are unknown (T). Dev tools > Time > Next era > Go to this date: a "new era" banner, and the label changes. An old save still loads.
+
+**History for the Middle Ages after 1348** (done)
+- About 25 new entries in `EVENTS` (data/events.js), 1349 to 1453: news on the timeline (the flagellants, Poitiers, the Jacquerie, Brétigny, the war again in 1369, the mad king, Orléans murdered, Agincourt, Troyes, Joan of Arc at Orléans, Reims and Rouen, Arras, hunger in 1438, Castillon and the end of the war). Some news gives everyone a short good or bad mood (`goodNews`, `badNews` in `MOOD_CAUSES`).
+- The plague comes back in waves (1361, 1374, 1400, 1438): the news starts `plagueNearby`, which makes `plagueReturns` possible. Survivors are immune; children born since are not.
+- Great Companies (1360–66) and écorcheurs (1435–44) come now and then, as effects that make raids likelier. Effects can now name the raiders (`raiders` in `EFFECTS`). New dues: the king's ransom (1361–69), the taille (yearly, 1440–1789), soldiers wanting food in the later war years. Later refugees too.
+- New event condition `years` (several spans of years); `warNearby` now covers the war years up to 1444. The Breton-war refugees and soldiers start in 1341, Saint Anthony's fire in 1095, so they no longer show up in other eras.
+- Dev tools: the Timeline tab has a heading for each era.
+- To test: dev tools > Timeline > Go on an event (e.g. jacquerie, plagueAgain, joanOrleans); Effects > Start freeCompanies, then Events > raid > Run: the banner says "Routiers of a Great Company".
+
+**History for the Early Modern era** (done)
+- New file `data/events-early-modern.js`, 1562 to 1788: the wars of religion (Wassy, Saint Bartholomew, the Edict of Nantes), Henri IV killed, plague at Lyon (1628, a `plagueNearby` wave), La Rochelle, war with Spain and the Spaniards at Corbie (1636, maybe an army nearby), the Fronde, the revocation of the Edict of Nantes, the plague of Marseille (news only), the Flour War.
+- Famines: 1661, 1693, 1709, 1740 and the hail of 1788 start `famineYear` (a bad harvest almost certain). The Great Frost (Winter 1708, i.e. January 1709) is 14 °C colder for 5 days (`greatFrost`).
+- New disease: smallpox (`DISEASES.smallpox`, about one in five die, survivors immune), now and then from 1500 to 1800.
+- Soldiers billeted for the winter in the war years (`soldiersQuartered`, food and wood), soldiers in the country in the wars of religion and the Fronde, and refugees of those wars.
+- Clean-up: events.js had passed 800 lines, so the era history is now in its own files (`events-middle-ages.js`, `events-early-modern.js`) that add to `EFFECTS` and `EVENTS` with `Object.assign`.
+- To test: start an Early Modern game; dev tools > Timeline > Go on greatFrost, greatFamine, saintBartholomew; Events > Run smallpox, soldiersQuartered. A Middle Ages save still loads and its events are all there.
+
+**History for the Classical era** (done)
+- New file `data/events-classical.js`, 58 BC to 451 AD: Caesar in Gaul and Alesia (with legions in the country in 58–51 BC), the Antonine plague (166) and the plague of Cyprian (252) as `pestilence` waves (the outbreak is smallpox), the martyrs of Lyon, Maternus's deserters (186–87), the Gallic Empire, the great invasion of 275, the Edict of Milan, Julian at Strasbourg, the Rhine crossing (406), the Goths in Aquitaine, Attila and the Catalaunian Plains (451).
+- The Roman tax collector comes every autumn (`tributum`, 27 BC to 476): pay a tenth of the crops or hide the grain (raids likelier). War bands of Franks and Alamanni come now and then in 253–276 and 352–357; the raid banner names them. Refugees of the invasions.
+- To test: start a Classical game (100 AD); the tax collector in autumn. Dev tools > Timeline > Go on antoninePlague, greatInvasion, attila; Effects > Start barbarians, then Events > Run raid: "Franks and Alamanni".
