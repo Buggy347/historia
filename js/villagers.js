@@ -237,6 +237,8 @@ Object.assign(ColonyScene.prototype, {
         held: s.held || false,              // true while stopped with the Stop button
         drafted: s.drafted || false,        // true while drafted to fight (see combat.js)
         attackTargetId: s.attackTargetId != null ? s.attackTargetId : null,  // the id of the enemy they were sent after
+        // The weapon item they hold, like 'spear' (see findArmWork in combat.js), or null: fists.
+        weapon: s.weapon && ITEMS[s.weapon] && ITEMS[s.weapon].weapon ? s.weapon : null,
         queue: [],           // orders waiting their turn (Shift + right-click),
                              // like { type: 'chop', x: 5, y: 3, marker, label }
       };

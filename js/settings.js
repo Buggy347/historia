@@ -248,7 +248,10 @@ const OVEN_REFUND = 7;
 // Hearths (see warmth.js): a fire on a ring of stones, built inside a room.
 // While it has wood and the room would be cold without it, it burns and
 // warms the room. Idle villagers bring it wood from the stockpile.
-const HEARTH_COST = 5;     // wood one hearth needs (the rest is stones)
+// Workbenches: one tile each. Villagers make spears at them (see RECIPES).
+const WORKBENCH_COST = 15;
+const WORKBENCH_REFUND = 7;
+const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
 const HEARTH_REFUND = 2;
 const HEARTH = {
   heat: 10,          // °C warmer its room is while it burns...
@@ -440,7 +443,9 @@ const JOBS = {
   deconstructMill: { tile: 'millRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildOven:       { tile: 'ovenPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructOven: { tile: 'ovenRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
-  buildHearth:       { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  buildWorkbench:       { tile: 'workbenchPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructWorkbench: { tile: 'workbenchRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildHearth:      { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // Putting wood on a hearth (see warmth.js and crafting.js).
   refuel: { tile: 'hearth', done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime,
@@ -526,6 +531,7 @@ const WORK = [
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
   { name: 'Fires',     find: 'findRefuelWork' },        // a hearth is low on wood (see warmth.js)
+  { name: 'Arm',       find: 'findArmWork' },           // no weapon, and one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
@@ -574,8 +580,9 @@ const SIDES = {
   raiders: { name: 'Raider', color: 0x8e2b2b, weapon: 'club', killer: 'wounds from a raider' },
 };
 
-// Weapons. Every fighter has one (villagers fight with fists for now). Spears,
-// bows and armour will be more entries later.
+// Weapons. Every fighter has one. Villagers fight with fists until they take
+// a weapon item from the stockpile (an item with "weapon", like the spear,
+// see ITEMS and findArmWork in combat.js). Bows and armour can be more entries.
 //   damage:   health taken off by one hit that lands: [lowest, highest]
 //   hitChance: how often a swing lands (0.6 = 60% of the time)
 //   range:    how close (in tiles) they must be to hit; 1 = right next to them
@@ -583,6 +590,9 @@ const SIDES = {
 const WEAPONS = {
   fists: { name: 'Fists', damage: [4, 8],  hitChance: 0.7, range: 1, cooldown: 1200 },
   club:  { name: 'Club',  damage: [5, 10], hitChance: 0.6, range: 1, cooldown: 1500 },
+  // A wooden spear with a fire-hardened point: hits harder, and reaches
+  // over one tile (so it also reaches over a wall).
+  spear: { name: 'Spear', damage: [8, 14], hitChance: 0.65, range: 2, cooldown: 1400 },
 };
 
 // Other combat numbers.

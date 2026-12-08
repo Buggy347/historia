@@ -25,6 +25,11 @@ const RECIPES = {
     station: 'oven', uses: [{ item: 'flour', n: 4 }, { item: 'wood', n: 1 }], makes: 5, time: 5000, keep: 20,
     job: 'bake', going: 'Going to bake', doing: 'Baking bread',
   },
+  // (A weapon's target counts the ones villagers hold too: see craftAmount.)
+  spear: {
+    station: 'workbench', uses: [{ item: 'wood', n: 3 }], makes: 1, time: 6000, keep: 3,
+    job: 'carveSpear', going: 'Going to make a spear', doing: 'Making a spear',
+  },
 };
 // How much a target goes up or down with one click of + or −.
 const RECIPE_KEEP_STEP = 5;

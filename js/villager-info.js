@@ -203,7 +203,11 @@ Object.assign(UIScene.prototype, {
     const lines = ITEM_ORDER
       .filter((item) => this.colony.carriedOf(v, item) > 0)
       .map((item) => ITEMS[item].name + ': ' + this.colony.carriedOf(v, item));
-    return lines.length > 0 ? lines : ['Nothing'];
+    // The weapon they hold (see findArmWork in combat.js).
+    const weapon = this.colony.weaponOf(v);
+    lines.push('Weapon: ' + weapon.name + ' (' + weapon.damage[0] + '-' + weapon.damage[1] + ' damage' +
+      (weapon.range > 1 ? ', reach ' + weapon.range : '') + ')');
+    return lines;
   },
 
   // Mood and everything behind it (see mood.js), best first.

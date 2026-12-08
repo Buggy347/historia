@@ -288,6 +288,7 @@ Object.assign(ColonyScene.prototype, {
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
         drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
         attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
+        weapon: v.weapon,                     // the weapon item they hold, or null (older saves: none)
         facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look
       })),
       // Fighters (raiders...), see combat.js. Older saves have none.

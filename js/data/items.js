@@ -19,6 +19,7 @@
 //           tenth a day; left out = it keeps). See SPOIL.
 //   group:  a kind it belongs to, that a recipe can ask for ("any grain")
 //   memory: a mood memory (a key of MOOD_CAUSES) for a meal with it in it
+//   weapon: villagers without a weapon take it and fight with it (a key of WEAPONS)
 // Small pictures for crop items (see ITEMS): a sheaf of grain, a pile of three
 // round things (peas, onions...), and the dot over a villager carrying one.
 function sheafIcon(stalk, ear) {
@@ -107,6 +108,16 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 5, color: 0xf2ead8, dx: 8, dy: 8 },
   },
+  // Spears (see RECIPES): a long shaft with a dark, hardened point. "weapon":
+  // a villager without one takes it and fights with it (a key of WEAPONS).
+  spear: {
+    name: 'Spear', unit: 'spears', stack: 5, from: 'end', weapon: 'spear',
+    icon: [
+      { shape: 'line', x1: -8, y1: 8, x2: 6, y2: -6, color: 0x8b5a2b, width: 2 },
+      { shape: 'line', x1: 5, y1: -5, x2: 9, y2: -9, color: 0x3a2a1a, width: 3 },
+    ],
+    dot: { shape: 'rect', size: 3, color: 0x8b5a2b, dx: -8, dy: 8 },
+  },
   wood: {
     name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
@@ -131,7 +142,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'wood', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'spear', 'wood', 'treeSeeds'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

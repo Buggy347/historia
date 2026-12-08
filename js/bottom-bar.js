@@ -394,7 +394,9 @@ Object.assign(UIScene.prototype, {
       const line = this.add.text(10, y + 2, '', { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' });
       const show = () => {
         const keep = (this.registry.get('craftKeep') || {})[key];
-        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock, keep ' + keep);
+        // (Weapons: the ones villagers hold count too.)
+        const held = ITEMS[key].weapon ? ' + ' + this.colony.heldCount(key) + ' held' : '';
+        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', keep ' + keep);
       };
       show();
       this.listen('craftKeep', show);

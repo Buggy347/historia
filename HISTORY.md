@@ -782,3 +782,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Hover a hearth: its wood and whether it's burning. The hearths' wood is saved (older saves: empty hearths).
 - Dev tools > World > Hearths: Fill, Empty, and how many are burning.
 - To test: build a room with a bed and a hearth; dev tools > Time > Next season until winter, or Dusk for a cold night; the hearth gets wood and burns, the room's hover temperature goes up, and villagers in it stay warm. Empty it and watch them get cold.
+
+**Spears (defence against raids)** (done)
+- New building: a **workbench** (Build menu, 15 wood, needs Carpentry). Idle villagers make a **spear** there from 3 wood (a new recipe in `RECIPES`), up to a stock target in the Stockpile panel (start: 3). The target counts the spears villagers hold too.
+- A grown-up with no weapon walks to the stockpile and takes a spear (new work "Arm", before farming), and keeps it. Drafted, they fight with it: 8–14 damage instead of 4–8 with fists, and a reach of 2 tiles (also over a wall). The villager info window (I) shows their weapon. A spear is lost when its owner dies; raiders can steal spears from the stockpile.
+- Saved with each villager (older saves: fists).
+- Dev tools > World > Villager weapons: Spear for all, Fists for all.
+- To test: dev tools > Stock: +100 wood; build a workbench; villagers make spears and take them (info window: "Weapon: Spear"). Spawn raiders (World tab), draft, and watch the spear hit from 2 tiles away.

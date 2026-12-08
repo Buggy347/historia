@@ -66,9 +66,50 @@ Object.assign(ColonyScene.prototype, {
     return who.side || 'village';
   },
 
-  // Their weapon (from WEAPONS). Villagers have none yet: fists.
+  // Their weapon (from WEAPONS). A fighter's "weapon" is a key of WEAPONS; a
+  // villager's is the item they hold (a key of ITEMS, like 'spear'), or
+  // null: fists.
   weaponOf(who) {
-    return WEAPONS[who.weapon] || WEAPONS[COMBAT.defaultWeapon];
+    const key = who.side ? who.weapon : (ITEMS[who.weapon] && ITEMS[who.weapon].weapon);
+    return WEAPONS[key] || WEAPONS[COMBAT.defaultWeapon];
+  },
+
+  // ----- ARMING VILLAGERS -----
+  // Work (see WORK): a villager with no weapon walks to the stockpile and
+  // takes one (an item with "weapon" in ITEMS: the best one in stock). They
+  // keep it, also while they work; drafted, they fight with it. Returns true
+  // if they took this on.
+  findArmWork(villager) {
+    if (villager.weapon) {
+      return false;
+    }
+    const best = (a, b) => WEAPONS[ITEMS[b].weapon].damage[1] - WEAPONS[ITEMS[a].weapon].damage[1];
+    const item = ITEM_ORDER.filter((i) => ITEMS[i].weapon && WEAPONS[ITEMS[i].weapon] && this.stock[i] > 0).sort(best)[0];
+    if (!item) {
+      return false;
+    }
+    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+      // We're there: take it.
+      this.addStock(item, -1);
+      villager.weapon = item;
+      this.floatText(villager, 'took a ' + ITEMS[item].name.toLowerCase(), '#dddddd');
+      villager.marker.setVisible(false);
+      this.waitThenStep(villager);
+      return true;
+    }
+    const path = this.shortestPath(villager, this.stockpileTiles());
+    if (path === null || path.length === 0) {
+      return false;
+    }
+    // Walk there; when they arrive, nextAction looks for work again, and
+    // this takes it (if nobody took the last one first).
+    villager.task = 'Going to take a ' + ITEMS[item].name.toLowerCase();
+    villager.path = path;
+    const goal = path[path.length - 1];
+    villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+    villager.marker.setVisible(true);
+    this.takeStep(villager);
+    return true;
   },
 
   // Everyone alive on a different side.

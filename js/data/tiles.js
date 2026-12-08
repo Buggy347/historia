@@ -207,6 +207,32 @@ const TILES = {
     takeDown: { job: 'deconstructResearchTable', refund: RESEARCH_TABLE_REFUND },
   },
 
+  // Workbenches: a long plank table with a saw and shavings. Villagers make
+  // spears at it (see RECIPES).
+  workbenchPlan: {
+    name: 'Workbench plan (needs {cost} wood)', letter: 'P', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 3, y: 9, w: TS - 6, h: 14, outline: 0x85c1e9 }],
+    plan: { job: 'buildWorkbench', cost: WORKBENCH_COST, becomes: 'workbench' },
+  },
+  workbench: {
+    name: 'Workbench (makes spears)', letter: 'B', walkable: false, removeAs: 'workbenchRemove',
+    build: { label: 'Workbench', plan: 'workbenchPlan', tech: 'carpentry' },
+    art: [
+      { shape: 'rect', x: 5, y: 22, w: 3, h: 7, color: 0x4a2f15 },          // legs
+      { shape: 'rect', x: TS - 8, y: 22, w: 3, h: 7, color: 0x4a2f15 },
+      { shape: 'rect', x: 2, y: 9, w: TS - 4, h: 14, color: 0xa0703c, outline: 0x5a3a1a },   // the top
+      { shape: 'rect', x: 6, y: 12, w: 12, h: 4, color: 0xbdc3c7, outline: 0x7f8c8d },       // the saw blade
+      { shape: 'rect', x: 18, y: 12, w: 4, h: 4, color: 0x6b4423 },                          // its handle
+      { shape: 'circle', x: 24, y: 19, r: 1.5, color: 0xe8c99a },                            // shavings
+      { shape: 'circle', x: 20, y: 20, r: 1.5, color: 0xe8c99a },
+    ],
+  },
+  workbenchRemove: {
+    name: 'Workbench (marked to take down)', letter: 'R', walkable: false,
+    like: 'workbench', overlay: REMOVE_MARK, restoreTo: 'workbench',
+    takeDown: { job: 'deconstructWorkbench', refund: WORKBENCH_REFUND },
+  },
+
   // Hearths: a ring of grey stones with logs in the middle. The flames are
   // drawn on top while it burns (see drawFires in warmth.js).
   hearthPlan: {

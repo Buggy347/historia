@@ -23,18 +23,28 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // How much of a recipe's item the village has or will soon have: in the
-  // stockpile, carried, and batches being made.
+  // stockpile, carried, held as a weapon, and batches being made.
   craftAmount(key) {
     let amount = this.stock[key] || 0;
     for (const v of this.villagers) {
       if (!v.dead) {
-        amount += this.carriedOf(v, key);
+        amount += this.carriedOf(v, key) + this.heldOf(v, key);
         if (v.craftTarget && v.craftTarget.recipe === key) {
           amount += RECIPES[key].makes;
         }
       }
     }
     return amount;
+  },
+
+  // 1 if this villager holds the item as their weapon (a spear), else 0.
+  heldOf(v, item) {
+    return ITEMS[item] && ITEMS[item].weapon && v.weapon === item ? 1 : 0;
+  },
+
+  // How many of an item villagers hold as their weapon.
+  heldCount(item) {
+    return this.villagers.reduce((sum, v) => sum + (v.dead ? 0 : this.heldOf(v, item)), 0);
   },
 
   // How much of an item the stockpile can spare: not the seed kept back

@@ -274,6 +274,15 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Give every grown-up villager this weapon item (null: back to fists).
+  devSetWeapons(item) {
+    for (const v of this.villagers) {
+      if (!this.isChild(v)) {
+        v.weapon = item;
+      }
+    }
+  },
+
   // Put this much wood in every hearth (see warmth.js).
   devSetHearths(wood) {
     for (const h of this.hearths || []) {
@@ -836,6 +845,10 @@ Object.assign(UIScene.prototype, {
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
         ] },
+        { label: 'Villager weapons', buttons: [
+          ['Spear for all', () => colony.devSetWeapons('spear')],
+          ['Fists for all', () => colony.devSetWeapons(null)],
+        ], status: () => colony.heldCount('spear') + ' of ' + colony.villagers.length + ' hold a spear' },
         { note: 'Spawned raiders come without a banner. Hurt all three times kills them. ' +
           'A real raid, with its banner: Events > raid > Run.' },
       ],
