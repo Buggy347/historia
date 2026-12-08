@@ -41,6 +41,9 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.firesShown = null;   // which fires are drawn (see drawFires)
+    // (After a Load the scene starts again with the same object, so the old
+    // flames' graphics are gone: drawFires makes new ones.)
+    this.fireGraphics = null;
   },
 
   // The wood in the hearth at (x, y).

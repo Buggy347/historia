@@ -281,6 +281,7 @@ Object.assign(ColonyScene.prototype, {
         v.weapon = item;
       }
     }
+    this.weaponsChanged();
   },
 
   // Put this much wood in every hearth (see warmth.js).

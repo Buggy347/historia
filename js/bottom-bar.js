@@ -400,6 +400,7 @@ Object.assign(UIScene.prototype, {
       };
       show();
       this.listen('craftKeep', show);
+      this.listen('weapons', show);   // (a weapon taken, lost or given)
       this.listen(stockKey(key), show);
       const minus = this.add.text(300, y, '−', buttonStyle).setInteractive({ useHandCursor: true });
       const plus = this.add.text(330, y, '+', buttonStyle).setInteractive({ useHandCursor: true });

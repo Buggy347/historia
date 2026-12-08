@@ -124,6 +124,9 @@ Object.assign(ColonyScene.prototype, {
     // Take them off the list of villagers, and redo the panel without them.
     this.villagers.splice(this.villagers.indexOf(villager), 1);
     this.scene.get('UI').rebuildVillagerPanel();
+    if (villager.weapon) {
+      this.weaponsChanged();   // their spear is lost with them
+    }
     // Everyone mourns them (see mood.js); their partner takes it hardest,
     // and is single again (see family.js).
     for (const other of this.villagers) {

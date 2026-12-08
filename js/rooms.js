@@ -20,6 +20,11 @@ Object.assign(ColonyScene.prototype, {
     this.roomAt = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);
     this.rooms = [];
     this.hearths = [];   // every hearth on the map, in a room or not: [{ x, y }] (see warmth.js)
+    // Where each kind of tile is (not walls and doors): { mill: [{ x, y }], ... }.
+    // Work searches use it instead of looking at the whole map (see freeStations).
+    // (Right for buildings: they only change through drawMap. Not for trees and
+    // bushes, which regrow without a redraw.)
+    this.tilesByKind = {};
     let groupCount = 0;
 
     for (let startY = 0; startY < MAP_HEIGHT; startY++) {
@@ -42,6 +47,8 @@ Object.assign(ColonyScene.prototype, {
           const x = index % MAP_WIDTH;
           const y = (index - x) / MAP_WIDTH;
           tiles.push(index);
+          const kind = this.map[y][x];
+          (this.tilesByKind[kind] = this.tilesByKind[kind] || []).push({ x: x, y: y });
           if (x === 0 || y === 0 || x === MAP_WIDTH - 1 || y === MAP_HEIGHT - 1) {
             touchesEdge = true;
           }

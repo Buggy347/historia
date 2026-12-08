@@ -386,17 +386,9 @@ Object.assign(ColonyScene.prototype, {
       this.researchTables().map((t) => ({ type: 'research', x: t.x, y: t.y })));
   },
 
-  // Every research table on the map: [{ x, y }, ...].
+  // Every research table on the map: [{ x, y }, ...] (from tilesByKind, see findRooms).
   researchTables() {
-    const tables = [];
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        if (this.map[y][x] === JOBS.research.tile) {
-          tables.push({ x: x, y: y });
-        }
-      }
-    }
-    return tables;
+    return [...((this.tilesByKind && this.tilesByKind[JOBS.research.tile]) || [])];
   },
 
   // Something about research changed: tell the screens (the registry).

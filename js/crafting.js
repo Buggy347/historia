@@ -97,16 +97,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Every station of a kind on the map that nobody else is using: [{ x, y }].
+  // (From tilesByKind, see findRooms: no need to look at the whole map.)
   freeStations(kind) {
-    const stations = [];
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        if (this.map[y][x] === kind && this.isStationFree(x, y)) {
-          stations.push({ x: x, y: y });
-        }
-      }
-    }
-    return stations;
+    return ((this.tilesByKind && this.tilesByKind[kind]) || []).filter((t) => this.isStationFree(t.x, t.y));
   },
 
   // What a villager's craftTarget needs: the station tile, what to fetch

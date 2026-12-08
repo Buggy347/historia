@@ -75,6 +75,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- ARMING VILLAGERS -----
+  // Someone took, lost or was given a weapon: tell the screens (the registry
+  // key "weapons", how many weapons villagers hold; see the Stockpile panel).
+  weaponsChanged() {
+    this.registry.set('weapons', this.villagers.filter((v) => !v.dead && v.weapon).length);
+  },
+
   // Work (see WORK): a villager with no weapon walks to the stockpile and
   // takes one (an item with "weapon" in ITEMS: the best one in stock). They
   // keep it, also while they work; drafted, they fight with it. Returns true
@@ -92,6 +98,7 @@ Object.assign(ColonyScene.prototype, {
       // We're there: take it.
       this.addStock(item, -1);
       villager.weapon = item;
+      this.weaponsChanged();
       this.floatText(villager, 'took a ' + ITEMS[item].name.toLowerCase(), '#dddddd');
       villager.marker.setVisible(false);
       this.waitThenStep(villager);

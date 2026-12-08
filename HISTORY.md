@@ -789,3 +789,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved with each villager (older saves: fists).
 - Dev tools > World > Villager weapons: Spear for all, Fists for all.
 - To test: dev tools > Stock: +100 wood; build a workbench; villagers make spears and take them (info window: "Weapon: Spear"). Spawn raiders (World tab), draft, and watch the spear hit from 2 tiles away.
+
+**Clean-up: mill, hearth, spears** (done)
+- Checked the three new features against drafting, orders, sickness, the Stop button, fleeing, death, children, raids, spoiling and old saves: they work together.
+- Fixed: hearth flames vanished after loading a game. The Stockpile panel's "held" spear count now updates when a villager dies or the dev buttons change weapons.
+- Faster: mills, ovens, workbenches, hearths and research tables are found from a list made when the map changes (`tilesByKind` in rooms.js), not by scanning the whole map.
+- Noted, left as is: the tithe on crops doesn't touch flour or bread; a spear is lost when its owner dies.
+- To test: a room with a burning hearth, Save, Load: the flames still show. Dev Spear for all: the Stockpile panel count updates. Mill, oven, workbench and research table still get used.
