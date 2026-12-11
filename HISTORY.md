@@ -817,3 +817,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The autosave now runs just before the day's events and is marked "events still to come" (`eventsPending`). Loading it runs that day's events right away, so a question (tithe, newcomer, refugees...) is no longer lost, and a dated event on an autosave day still happens. Random events are rolled again on load. Older saves: nothing pending.
 - Still open: a manual Save while a question is on screen doesn't keep the question.
 - To test: play until an "Autosaved" note, Load that autosave: any event of that day shows up again right after loading.
+
+**Doors in stone walls** (done)
+- A door can now be planned on a stone wall, like on a wooden one. The builder brings the door's full wood (8) and gets 3 stone back from the wall, which they carry to the stockpile. A table field `giveBack` on a plan does this. The door is still wooden (door styles by era could come later).
+- To test: build a stone wall, choose Door in Build mode and drag over it: the wall shows a blue door shape; a villager brings wood, the wall becomes a door, and stone goes up by 3.

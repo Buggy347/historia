@@ -331,6 +331,9 @@ Object.assign(ColonyScene.prototype, {
         const plan = BUILD_PLANS[JOBS[job.type].tile];
         this.map[job.y][job.x] = plan.becomes;
         this.addCarried(villager, plan.item || 'wood', -plan.cost);   // ...using up the wood (or stone) they carried
+        if (plan.giveBack) {
+          this.addCarried(villager, plan.giveBack.item, plan.giveBack.amount);   // a door in a stone wall: some stone back
+        }
       } else if (TAKE_DOWN[JOBS[job.type].tile]) {
         // A wall or a door taken down: open ground again...
         const takeDown = TAKE_DOWN[JOBS[job.type].tile];

@@ -16,6 +16,7 @@
 //              builder fetches, and the tile it becomes. (A door planned on a
 //              wall only costs the difference: the wall is already there.)
 //              item: what it's built from (a key of ITEMS; left out = wood).
+//              giveBack: { item, amount } the builder gets back when done.
 //   takeDown:  (a tile marked to be taken down) the job, and the wood back
 //              (item: what comes back instead of wood)
 //   cancelTo:  what a plan turns back into if you take the plan back
@@ -146,7 +147,7 @@ const TILES = {
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
-    build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan' }, tech: 'carpentry' },
+    build: { label: 'Door', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
       { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xb07a45 },
@@ -345,6 +346,16 @@ const TILES = {
     like: 'stoneWall', overlay: REMOVE_MARK, restoreTo: 'stoneWall',
     health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
     takeDown: { job: 'deconstructStoneWall', refund: STONE_WALL_REFUND, item: 'stone' },
+  },
+  // A stone wall that will become a (wooden) door: the door costs all its
+  // wood, and the builder gets some stone back from the wall (giveBack).
+  stoneWallDoorPlan: {
+    name: 'Stone wall, to become a door (needs {cost} wood)', letter: 'V', walkable: false,
+    like: 'stoneWall', cancelTo: 'stoneWall', health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
+    overlay: [
+      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
+    ],
+    plan: { job: 'convertStoneDoor', cost: DOOR_COST, becomes: 'door', giveBack: { item: 'stone', amount: STONE_WALL_REFUND } },
   },
 };
 
