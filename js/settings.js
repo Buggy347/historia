@@ -560,6 +560,12 @@ function nextYear(year) {
 const WANDER_STEP_TIME = 400; // ms per tile when wandering (a stroll)
 const ORDER_STEP_TIME = 250;  // ms per tile when sent somewhere (walking with purpose)
 
+// One character per tile (see movement.js).
+const MOVE = {
+  blockWait: 300,   // ms to wait when the next tile is taken, before trying again
+  blockTries: 3,    // tries in a row before looking for a way round the people in the way
+};
+
 const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
 const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
@@ -787,6 +793,18 @@ const HEALTH_COLOR = 0xe84393;      // pink, so the health bar doesn't look like
 const DIRECTIONS = [
   { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
   { dx: 0, dy: 1 }, { dx: 0, dy: -1 },
+];
+
+// The eight ways a walker can move along a path: the four above, plus the
+// diagonals. "cost" is how long the step is: a diagonal is about 1.4 times
+// a straight step (whole numbers, 10 and 14, keep the maths quick). Used by
+// the pathfinding (findPathToAny in map.js). "Next to" still means the four
+// DIRECTIONS above: villagers work from the side of a tree, not its corner.
+const STEPS = [
+  { dx: 1, dy: 0, cost: 10 }, { dx: -1, dy: 0, cost: 10 },
+  { dx: 0, dy: 1, cost: 10 }, { dx: 0, dy: -1, cost: 10 },
+  { dx: 1, dy: 1, cost: 14 }, { dx: -1, dy: 1, cost: 14 },
+  { dx: 1, dy: -1, cost: 14 }, { dx: -1, dy: -1, cost: 14 },
 ];
 
 // The kinds of job a villager can do next to a tile.

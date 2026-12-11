@@ -378,6 +378,9 @@ class ColonyScene extends Phaser.Scene {
 
     // A white ring follows each selected villager.
     this.selection.forEach((v, i) => this.selectionRings[i].setPosition(v.circle.x, v.circle.y));
+    // Faint lines: where each selected villager is going, and their queued
+    // orders (see movement.js).
+    this.drawPathLines();
 
     // If ONE villager is selected, move the name and food bar to wherever
     // they are right now, and show how full they are.

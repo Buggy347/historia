@@ -191,7 +191,8 @@ Object.assign(ColonyScene.prototype, {
   // Walk one step toward the nearest of the goal tiles by this fighter's own
   // walking rules; if walled out, break a way in (see breakThrough).
   stepToward(fighter, goals) {
-    const path = this.findPathToAny(fighter.tileX, fighter.tileY, goals, (x, y) => this.canWalk(fighter, x, y));
+    // (Round other people if there's a way, see pathAroundPeople in movement.js.)
+    const path = this.pathAroundPeople(fighter, goals, (x, y) => this.canWalk(fighter, x, y));
     if (path && path.length > 0) {
       this.stepTo(fighter, path[0].x, path[0].y, () => this.fightStep(fighter));
     } else if (path) {
@@ -291,7 +292,7 @@ Object.assign(ColonyScene.prototype, {
   // and hit the first wall or door on it until it breaks.
   breakThrough(fighter, goals) {
     const path = this.findPathToAny(fighter.tileX, fighter.tileY, goals,
-      (x, y) => this.canWalk(fighter, x, y) || this.isBreakable(x, y));
+      (x, y) => this.canWalk(fighter, x, y) || this.isBreakable(x, y), true);   // true: straight steps only, one wall at a time
     if (!path || path.length === 0) {
       this.fightLater(fighter, COMBAT.thinkTime);   // no way at all (trees?): wait
       return;
@@ -411,7 +412,8 @@ Object.assign(ColonyScene.prototype, {
       return 'hit';
     }
     // (Each side walks by its own rules: raiders can't go through doors.)
-    const path = this.findPathToAny(who.tileX, who.tileY, [{ x: enemy.tileX, y: enemy.tileY }],
+    // (Round other people if there's a way, see pathAroundPeople in movement.js.)
+    const path = this.pathAroundPeople(who, [{ x: enemy.tileX, y: enemy.tileY }],
       (x, y) => this.canWalk(who, x, y));
     if (!path || path.length === 0) {
       return 'stuck';
@@ -421,15 +423,21 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // One step onto the next tile (x, y), sliding there; then onDone.
+  // Someone already there: wait a moment instead (see movement.js).
   stepTo(who, x, y, onDone) {
+    if (this.fighterWaitIfBlocked(who, x, y, onDone)) {
+      return;
+    }
     this.faceToward(who, x, y);
+    const duration = this.stepTime(this.fightStepTime(who), who.tileX, who.tileY, x, y);   // diagonals take longer
     who.tileX = x;
     who.tileY = y;
     this.tweens.add({
       targets: who.circle,
       x: this.tileCenter(x),
       y: this.tileCenter(y),
-      duration: this.fightStepTime(who),
+      duration: duration,
+      ease: 'Linear',
       onComplete: onDone,
     });
   },
@@ -596,7 +604,7 @@ Object.assign(ColonyScene.prototype, {
     for (const d of DIRECTIONS) {
       const x = villager.tileX + d.dx;
       const y = villager.tileY + d.dy;
-      if (this.isWalkable(x, y) && safety(x, y) > bestSafety) {
+      if (this.isWalkable(x, y) && !this.occupantOf(x, y, villager) && safety(x, y) > bestSafety) {
         best = { x: x, y: y };
         bestSafety = safety(x, y);
       }
@@ -646,7 +654,7 @@ Object.assign(ColonyScene.prototype, {
         for (let dx = -r; dx <= r && spots.length < count; dx++) {
           const x = edge.start.x + dx;
           const y = edge.start.y + dy;
-          if (this.isWalkable(x, y) && !taken(x, y)) {
+          if (this.isWalkable(x, y) && !taken(x, y) && !this.occupantOf(x, y)) {
             spots.push({ x: x, y: y });
           }
         }

@@ -839,3 +839,21 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Events: French history and feasts are Europe-only; harvest, newcomers, raids and the wet spring happen everywhere; the hard winter skips Africa and Oceania (half in South America); the flux is 1.5× in Africa; the Black Death also reaches Asia (0.8) and Africa (0.7).
 - Save version 8: old saves (France) load as Europe. Dev tools, Time tab: a Place line (continent, era, when the era began there).
 - To test: start a game on each continent and look at the land, the names, the Farm panel crops and the stockpile seed; dev tools > Events: French news says "not in ..." outside Europe; Time > Next era jumps to that continent's dates; load an old save: it says Europe.
+
+**Diagonal steps (step 1 of better movement)** (done)
+- Paths can now go diagonally (`STEPS` in settings.js). A diagonal costs about 1.4 straight steps and takes 1.4× as long to walk. No cutting corners: a diagonal is only taken if both straight tiles beside it are open, so nobody slips between two walls that touch at a corner. The search is now cheapest-first (Dijkstra, with a small `MinHeap` in map.js); new helpers `canStep` and `stepTime`. Steps use a linear tween, so a path is walked without slowing at each tile. Wandering steps can be diagonal too, and eyes look in 8 directions (`faceToward`, `drawEyes`). Raiders breaking in still go straight, one wall at a time. "Next to" (where villagers stand to work) is still the four sides. Nothing new saved.
+- To test: send a villager across open ground and watch them walk diagonally; build two walls touching at a corner and send someone through the gap: they go round.
+
+**One per tile (step 2 of better movement)** (done)
+- No two characters (villagers or raiders) stand on the same tile. A character's `tileX/tileY` is set to the next tile when a step starts, so it doubles as the reservation (`occupantOf` in the new `movement.js`); nothing new is saved. Beds don't count (a little child sleeps in a parent's bed); characters already sharing a tile (a birth, an old save) simply move off.
+- When the next tile of a path is taken: an idle villager there (wandering or Stopped) steps aside; otherwise the walker waits (`MOVE.blockWait`) and tries again, and after `MOVE.blockTries` tries looks for a way round the people in the way. Two villagers walking into each other head on swap places. Fighters look for a way round people first (`pathAroundPeople`). Wandering, fleeing and raider spawn spots skip taken tiles.
+- To test: select several villagers and send them through a one-tile door: they go one at a time, nobody overlaps; walk someone into a wandering villager: the wanderer steps aside; watch a raid: raiders spread out instead of piling on one tile.
+
+**Re-routing and the stuck check (step 3 of better movement)** (done)
+- Before each path step, `rerouteIfWalled` checks the next tile can still be walked to (a wall built on it, or a diagonal's corner closed). If not, a new path to the same goal is found; with no way there any more, the villager gives up.
+- Blocked by people: after `MOVE.blockTries` waits, one try at a way round them; blocked again (or no way round): stuck. `giveUp` drops the path and the job and decides again (the next queued order starts). A player's order shows a note ("Ada couldn't get there and gave up"); automatic work is just picked again. Multi-goal paths (stockpile, sides of a tree) prefer tiles nobody stands on (`shortestPath`). Dev tools: the status line counts "gave up (stuck)". Nothing new saved.
+- To test: send a villager far away and build a wall across their path while they walk: they go round. Close a room off completely with someone heading inside: they give up with a note. Send a villager to a tile where another is working: after a few seconds, the note.
+
+**Path lines (step 4 of better movement)** (done)
+- Selected villagers show a faint line in their color along the path still to walk, then thinner lines on to each queued order in turn (`drawPathLines` in movement.js, every frame, only for the selection). Nothing saved.
+- To test: select a villager, right-click far away: a faint line shows the route; Shift + right-click a few more spots: thinner lines join them in order; deselect: the lines go.

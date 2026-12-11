@@ -538,7 +538,8 @@ Object.assign(UIScene.prototype, {
       const c = this.colony;
       return c.dateText() + '   ·   speed ' + c.speed + '×   ·   ' + this.devSpeedText() + '\n' +
         c.villagers.length + ' villagers · ' + c.selection.length + ' selected · ' +
-        c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : '');
+        c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : '') +
+        ' · ' + (c.stuckCount || 0) + ' gave up (stuck)';
     } });
 
     // How fast the game runs (for big villages): the slowest frame of each

@@ -423,9 +423,15 @@ Object.assign(ColonyScene.prototype, {
     const dx = Math.sign(x - villager.tileX);
     const dy = Math.sign(y - villager.tileY);
     if (dx !== 0 || dy !== 0) {
-      // Mostly sideways or mostly up/down: eyes only look in 4 directions.
-      villager.facing = Math.abs(x - villager.tileX) >= Math.abs(y - villager.tileY)
-        ? { dx: dx, dy: 0 } : { dx: 0, dy: dy };
+      // Eyes look in 8 directions: straight, or diagonal when the tile is
+      // about as far sideways as up/down (the smaller distance is at least
+      // half the bigger one). Otherwise straight along the bigger one.
+      const ax = Math.abs(x - villager.tileX);
+      const ay = Math.abs(y - villager.tileY);
+      villager.facing = {
+        dx: ax * 2 >= ay ? dx : 0,
+        dy: ay * 2 >= ax ? dy : 0,
+      };
     }
   },
 
@@ -433,7 +439,11 @@ Object.assign(ColonyScene.prototype, {
   // Called every frame (from update), so they follow the body as it moves.
   drawEyes(villager) {
     const g = villager.eyes;
-    const f = villager.facing;
+    // The facing as a direction of length 1 (a diagonal like dx 1, dy 1 is
+    // longer than 1, so it's shrunk), so the eyes sit the same distance
+    // from the middle whichever way they look.
+    const length = Math.hypot(villager.facing.dx, villager.facing.dy) || 1;
+    const f = { dx: villager.facing.dx / length, dy: villager.facing.dy / length };
     const s = villager.circle.scaleX;              // smaller for children (see bodyScale)
     const cx = villager.circle.x + f.dx * 4 * s;   // the eyes sit toward the facing side...
     const cy = villager.circle.y + f.dy * 4 * s;
@@ -472,7 +482,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Take ONE step: the next tile of an order if there is one,
-  // otherwise a random neighboring grass tile.
+  // otherwise a random neighboring open tile (straight or diagonal).
   takeStep(villager) {
     if (villager.dead) {
       return;
@@ -481,13 +491,22 @@ Object.assign(ColonyScene.prototype, {
     let duration;
 
     if (villager.path.length > 0) {
-      // Following an order: take the first tile off the front of the path.
+      // Following a path. A wall built in the way since? Find a new way
+      // (or give up). Someone on the next tile? Wait a moment (and ask them
+      // to step aside if they're idle). (See movement.js.)
+      if (this.rerouteIfWalled(villager) || this.waitIfBlocked(villager)) {
+        return;
+      }
+      // Free: take the first tile off the front of the path.
       nextTile = villager.path.shift();
       duration = ORDER_STEP_TIME;
     } else {
-      // Wandering: keep only steps that land on grass inside the map.
-      const goodSteps = DIRECTIONS.filter((d) =>
-        this.isWalkable(villager.tileX + d.dx, villager.tileY + d.dy));
+      // Wandering: any of the 8 ways (diagonals too), but only steps that
+      // land on open ground inside the map without cutting a corner, and
+      // not where someone else stands (one per tile, see movement.js).
+      const goodSteps = STEPS.filter((d) =>
+        this.canStep(villager.tileX, villager.tileY, villager.tileX + d.dx, villager.tileY + d.dy) &&
+        !this.occupantOf(villager.tileX + d.dx, villager.tileY + d.dy, villager));
 
       // Boxed in? Just wait and try again later.
       if (goodSteps.length === 0) {
@@ -512,7 +531,12 @@ Object.assign(ColonyScene.prototype, {
     // Turn to face the way they're stepping.
     this.faceToward(villager, nextTile.x, nextTile.y);
 
+    // A diagonal step is longer, so it takes longer (see stepTime in map.js).
+    duration = this.stepTime(duration, villager.tileX, villager.tileY, nextTile.x, nextTile.y);
+
     // Remember the new tile, then slide the circle there smoothly (a "tween").
+    // 'Linear' = the same speed all the way, so steps along a path join up
+    // without slowing down at each tile.
     villager.tileX = nextTile.x;
     villager.tileY = nextTile.y;
     this.tweens.add({
@@ -520,6 +544,7 @@ Object.assign(ColonyScene.prototype, {
       x: this.tileCenter(villager.tileX),
       y: this.tileCenter(villager.tileY),
       duration: duration,
+      ease: 'Linear',
       onComplete: () => this.nextAction(villager),  // step done: what next?
     });
   },
