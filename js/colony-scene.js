@@ -152,6 +152,9 @@ class ColonyScene extends Phaser.Scene {
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.
     this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
+    // An autosave made just before the day's events (see nextDay): they
+    // happen on the first frame after loading (see update). Older saves: no.
+    this.eventsPending = !!(save && save.eventsPending);
     // Events whose entry points at something missing (see checkEventTable).
     this.eventProblems = this.checkEventTable();
     // Effects going on, like a war nearby (see EFFECTS and addEffect). Older
@@ -276,6 +279,13 @@ class ColonyScene extends Phaser.Scene {
   // and "delta" (ms since the last frame, about 16 at 60 frames a second).
   update(time, delta) {
     this.moveCamera(delta);
+
+    // Loaded an autosave made before the day's events: run them now (once
+    // the UI is up, so their banners can show).
+    if (this.eventsPending && this.scene.isActive('UI')) {
+      this.eventsPending = false;
+      this.checkEvents();
+    }
 
     // Time passes on the calendar, at the game speed (stopped while paused).
     // Once a full day has gone by, it's the next day.

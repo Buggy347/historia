@@ -44,13 +44,17 @@ Object.assign(ColonyScene.prototype, {
       this.checkNewEra();
     }
 
+    // Every few days the game saves itself (see AUTOSAVE). It saves BEFORE
+    // the day's events, marked "events still to come": loading it runs them
+    // then (see update), so a question an event asks is never lost.
+    if (AUTOSAVE.everyDays > 0 && this.todayNumber() % AUTOSAVE.everyDays === 0) {
+      this.eventsPending = true;
+      this.autosave();
+      this.eventsPending = false;
+    }
+
     // A new day: whatever events fit today happen (see EVENTS).
     this.checkEvents();
-
-    // Every few days the game saves itself (see AUTOSAVE).
-    if (AUTOSAVE.everyDays > 0 && this.todayNumber() % AUTOSAVE.everyDays === 0) {
-      this.autosave();
-    }
   },
 
   // ----- ERAS -----

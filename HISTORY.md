@@ -804,3 +804,16 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Doors can't be planned on a stone wall yet: leave a gap and plan the door there.
 - Dev tools > World > Nature: Add rocks.
 - To test: mark rocks with Mine rocks and watch the stone arrive. Research Masonry (dev Research: pick it, Finish project), build a closed stone room, and hover its floor on a winter night: warm without a hearth, a wooden room is not.
+
+**Clean-up: loading never crashes on renamed things (review S1)** (done)
+- `cleanSave` in save.js runs after the save upgrades and drops anything the game no longer knows: a disease (the villager is well again), a job, a recipe, a queued order, a map letter (becomes grass), a stock or carried item, a sapling's plant, a memory or immunity. What was dropped is listed in the browser console (F12).
+- To test: load your saves (manual and autosaves); everything loads and plays as before, and the console shows no "dropped" warning.
+
+**Clean-up: drafted villagers sleep and warm up (review C1)** (done)
+- When no enemies are on the map, drafted villagers now warm up when cold and sleep when tired, as well as eat (they stay drafted). When raiders arrive they wake within half a second and fight.
+- To test: draft a villager (R) and leave them drafted until night (or a cold winter day): they go to bed or warm up. Dev tools: spawn a raid while they sleep: they get up and fight.
+
+**Clean-up: autosave before the day's events (review S2)** (done)
+- The autosave now runs just before the day's events and is marked "events still to come" (`eventsPending`). Loading it runs that day's events right away, so a question (tithe, newcomer, refugees...) is no longer lost, and a dated event on an autosave day still happens. Random events are rolled again on load. Older saves: nothing pending.
+- Still open: a manual Save while a question is on screen doesn't keep the question.
+- To test: play until an "Autosaved" note, Load that autosave: any event of that day shows up again right after loading.

@@ -190,7 +190,71 @@ function upgradeSave(save) {
   if (from < SAVE_VERSION) {
     save.upgradedFrom = from;   // shown in the Load list
   }
+  cleanSave(save);
   return { save: save };
+}
+
+// After the migrations: drop anything the game no longer knows (a disease,
+// job, recipe, tile... that was renamed or removed), so loading never
+// crashes. What was dropped is listed in the console (F12).
+function cleanSave(save) {
+  const dropped = [];
+  const drop = (what) => dropped.push(what);
+
+  // The map: an unknown letter becomes grass.
+  if (Array.isArray(save.map)) {
+    save.map = save.map.map((line) => line.split('').map((letter) => {
+      if (LETTER_TILES[letter] !== undefined) return letter;
+      drop('map letter ' + letter);
+      return TILE_LETTERS.grass;
+    }).join(''));
+  }
+
+  // The stockpile: unknown items (a book of a renamed tech, too).
+  // (Old names like food and seeds are renamed first, see renamedItems.)
+  const renamed = ColonyScene.prototype.renamedItems;
+  if (save.stock) {
+    save.stock = renamed(save.stock);
+    for (const key of Object.keys(save.stock)) {
+      if (!ITEMS[key]) { drop('item ' + key); delete save.stock[key]; }
+    }
+  }
+  if (Array.isArray(save.growing)) {
+    save.growing = save.growing.filter((g) => PLANTS[g.plant] || (drop('plant ' + g.plant), false));
+  }
+
+  for (const v of save.villagers || []) {
+    const who = v.name + ': ';
+    if (v.sickness && !DISEASES[v.sickness.disease]) {
+      drop(who + 'disease ' + v.sickness.disease);
+      v.sickness = null;
+    }
+    if (Array.isArray(v.immune)) v.immune = v.immune.filter((d) => DISEASES[d]);
+    if (Array.isArray(v.memories)) v.memories = v.memories.filter((m) => MOOD_CAUSES[m.key]);
+    if (v.job && (!JOBS[v.job.type] || (v.job.tech && !TECHS[v.job.tech]) || (v.job.item && !ITEMS[v.job.item]))) {
+      drop(who + 'job ' + v.job.type);
+      v.job = null;
+      v.path = [];
+    }
+    if (v.craftTarget && v.craftTarget.recipe && !RECIPES[v.craftTarget.recipe]) {
+      drop(who + 'recipe ' + v.craftTarget.recipe);
+      v.craftTarget = null;
+      v.path = [];
+    }
+    if (v.carried) {
+      v.carried = renamed(v.carried);
+      for (const key of Object.keys(v.carried)) {
+        if (!ITEMS[key]) { drop(who + 'carried ' + key); delete v.carried[key]; }
+      }
+    }
+    if (Array.isArray(v.queue)) {
+      v.queue = v.queue.filter((o) => o.type === 'move' || JOBS[o.type] || (drop(who + 'order ' + o.type), false));
+    }
+  }
+
+  if (dropped.length > 0) {
+    console.warn('Loading: dropped things the game no longer knows:', dropped);
+  }
 }
 
 // What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt, size }].
@@ -305,6 +369,7 @@ Object.assign(ColonyScene.prototype, {
       })),
       // A raid going on: { killed, escaped, stolen }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
+      eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
       effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
       // Research (see research.js): the project, points per tech. (What's

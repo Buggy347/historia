@@ -329,10 +329,17 @@ Object.assign(ColonyScene.prototype, {
       this.nextAction(villager);
     } else if (villager.drafted) {
       // Drafted: no work. Fight nearby enemies, or stand ready (see
-      // combat.js). With no enemies on the map at all, they eat when hungry
-      // (and stay drafted), so nobody starves by accident after a raid.
-      if (this.fighters.length === 0 && villager.food < HUNGRY_AT && this.foodInStock() > 0) {
+      // combat.js). With no enemies on the map at all, they eat when hungry,
+      // warm up when cold and sleep when tired (and stay drafted), so nobody
+      // starves, freezes or wears out by accident after a raid. (Sleeping and
+      // warming re-decide every half second, so they wake when raiders come.)
+      const calm = this.fighters.length === 0;
+      if (calm && villager.food < HUNGRY_AT && this.foodInStock() > 0) {
         this.goEat(villager);
+      } else if (calm && this.wantsWarmth(villager) && this.goWarmUp(villager)) {
+        // on the way to somewhere warm, or warming up (see warmth.js)
+      } else if (calm && this.wantsSleep(villager)) {
+        this.goSleep(villager);
       } else {
         this.draftedAction(villager);
       }
