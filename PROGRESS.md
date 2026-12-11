@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 10 December 2026, after clickable alerts. Everything is committed and pushed.*
+*Last updated: 11 December 2026, after the settings menu. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 46 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
+- **Size:** 49 script files in `js/` and `js/data/`, about 15,000 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -35,12 +35,16 @@ Since the last update (7 Dec, after the file splits):
 - **Continents** (2 steps): events, crops, techs and records carry `places: { europe: 1, asia: 0.8 }` (where, and how strong: `placeSeverity`); events can have an era range. Six continents (no Antarctica), each with its own land and its own era dates, names and raiders (`PLACES.x.eras`, `eraData`, `eraOfYear(place, year)`); local crops (rice, sorghum, maize, taro); per-place `knownFrom`. Europe is the old France. Save version 8 (old saves load as Europe).
 - **Better movement** (4 steps, new `movement.js`): diagonal steps (cost 14 vs 10, no corner cutting; the path search is now Dijkstra with a `MinHeap` in map.js; `canStep`, `stepTime`); wandering and eyes use 8 directions. One character per tile for villagers and raiders (`occupantOf`; `tileX/tileY` is the reservation, so nothing is saved): walkers wait (`MOVE`), idle villagers step aside, head-on walkers swap, after a few tries one way round people, then `giveUp` (a note for the player's orders). `rerouteIfWalled` finds a new way when a wall goes up in the path. Faint path and queue lines for selected villagers (`drawPathLines`). Dev status line counts "gave up (stuck)".
 - **Clickable alerts** (new `alerts.js`, `ALERTS` in settings.js): small red or orange messages stacked on the left (from y 260), max 5, fading after 8 s; clicking one pans the camera to the villager or spot. Raised by the colony's `alert(text, target, color)` (camera.js; target = villager/fighter or `{ tileX, tileY }`) for starving, bleeding, falling sick, raids starting, broken walls, stealing, escaping raiders and giving up on an order. Not saved. `showNote` stays for short UI feedback.
+- **Hover tooltips** (`addTooltip` in ui-scene.js): Build buttons show purpose, cost, research and what's made there; a Food counter in the bottom bar with days left.
+- **Interface sounds** (new `sound.js`, `SOUNDS` in settings.js, files in `sounds/`): clicks, opening panels, placing. HTML5 Audio so files load from `file://`.
+- **Settings menu** (new `options.js` and `settings-menu.js`): master and interface volume, UI size, fullscreen, colourblind colours; in the Esc menu and on the start screen.
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
 ## Technical notes (not written down elsewhere)
 
 - **Loading order:** `index.html` loads plain `<script>` files in order, and they share global names. ES modules aren't used (browsers block them on `file://`). A file that *uses* a name while loading (a table built from another table) must come after it; methods only run later, so their files can be in any order after the class they extend.
+- **Player options** (`options.js`, loaded before `settings.js`): kept in `localStorage` under `historia-options`, apart from saves. UI size = the game's drawing size (`UI_SIZES` sets `VIEW_WIDTH`/`VIEW_HEIGHT`), so changing it needs a page reload; panels must be placed from `VIEW_WIDTH`/`VIEW_HEIGHT`, never fixed numbers (the start screen shifts its 800×576 layout down by `oy`). Meaningful colours (good/bad, alerts, food bars, take-down marks) come from `COLORS` (the chosen `PALETTES` entry), read when drawn; `ALERTS.danger/warning`, `REMOVE_MARK` and known techs use getters for this.
 - **Three scenes:** `StartScene` ('Start') writes `place` and `era` to the registry and starts 'Colony'. `ColonyScene` ('Colony') is the world and launches 'UI'. `UIScene` ('UI') is everything that stays put on screen, with a fixed camera.
 - **Messages:** banners (`showEvent`, big, pause the game, go in the chronicle), alerts (`alert`, clickable, things happening to someone or somewhere), notes (`showNote`, a line at the top for UI feedback).
 - **The registry** (data shared between scenes): `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `effects`, `place` (a continent key), `era` (the founding era), `research`, `known`, `buildMode`, `buildChoice`, `gatherMode`, `gatherSummary`, `actionChoice`, `zoneMode`, `zoneChoice`, `stockpileSize`, `farmMode`, `farmChoice`, `fieldSize`. Scenes use `listen(key, fn)`, which removes the listener when the scene shuts down (so nothing runs twice after a load).
@@ -60,6 +64,6 @@ Since the last update (7 Dec, after the file splits):
 
 *By default only `node --check` (see CLAUDE.md). The rest is for when the user reports a bug or asks for it.*
 
-- **Logic tests in Node:** join the files listed in `index.html` in order into one bundle and load it with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`), then test functions on hand-made maps. The data files alone (`settings.js` + `js/data/*.js`) load in plain Node with no fake Phaser.
+- **Logic tests in Node:** join the files listed in `index.html` in order into one bundle and load it with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`), then test functions on hand-made maps. The data files alone (`options.js` + `settings.js` + `js/data/*.js`) load in plain Node with no fake Phaser.
 - **Screenshots:** a copy of `index.html` in the scratchpad with absolute `file:///` script paths, a `hook.js` before Phaser that wraps `Phaser.Game` to set `window.game`, and a `drive.js` that waits for the scenes and sets things up. Then headless Chrome: `chrome --headless=new --allow-file-access-from-files --window-size=800,576 --virtual-time-budget=10000 --screenshot=...`. Mouse and keys can't be simulated this way, so the user tests input.
 - **Windows notes:** the shells are PowerShell 5.1 and Git Bash. Don't put double quotes inside a PowerShell here-string commit message. Read the `.js` files as UTF-8 (they contain "×" and "·"); Git stores them with CRLF; Python/sed edits may write LF, which only gives harmless warnings. PowerShell's `>` writes a BOM, so strip it before `JSON.parse`.
