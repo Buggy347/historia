@@ -9,7 +9,7 @@ const TREE = { left: 22, top: 40, boxWidth: 170, boxHeight: 58, colGap: 190, row
 
 // The colors of a box for each state of its tech (see techState in research.js).
 const TECH_COLORS = {
-  known:     { fill: 0x1e4d2b, edge: 0x2ecc71, name: '#ffffff', status: '#7bed9f' },
+  known:     { fill: 0x1e4d2b, get edge() { return COLORS.knownEdge; }, name: '#ffffff', get status() { return COLORS.knownText; } },
   current:   { fill: 0x4a3b0c, edge: 0xf1c40f, name: '#ffffff', status: '#f1c40f' },
   available: { fill: 0x22313f, edge: 0x5dade2, name: '#ffffff', status: '#d6eaf8' },
   locked:    { fill: 0x1a1a1a, edge: 0x555555, name: '#888888', status: '#888888' },

@@ -17,45 +17,49 @@ class StartScene extends Phaser.Scene {
 
   create() {
     clickSounds(this);   // buttons click
+    fullscreenOnFirstClick(this);   // if the player keeps the game fullscreen
     // What's chosen right now. These are keys of PLACES and ERAS.
     this.chosenPlace = DEFAULT_PLACE;
     this.chosenEra = DEFAULT_ERA;
 
     const centerX = VIEW_WIDTH / 2;
+    // The screen was laid out for 800 x 576; at a bigger UI size (options.js)
+    // everything moves down by oy to stay in the middle.
+    const oy = (VIEW_HEIGHT - 576) / 2;
 
     // Title and subtitle.
-    this.add.text(centerX, 100, "Luke Huard's Historia", {
+    this.add.text(centerX, oy + 100, "Luke Huard's Historia", {
       fontFamily: 'Georgia', fontSize: '56px', color: '#f1c40f', fontStyle: 'bold',
     }).setOrigin(0.5);
 
     // A row of buttons for the place, and the chosen place's description.
-    this.add.text(centerX, 200, 'Place', {
+    this.add.text(centerX, oy + 200, 'Place', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    this.placeButtons = this.makeButtonRow(PLACES, 235, (key) => {
+    this.placeButtons = this.makeButtonRow(PLACES, oy + 235, (key) => {
       this.chosenPlace = key;
       this.showChoices();
     });
-    this.placeDescription = this.add.text(centerX, 280, '', {
+    this.placeDescription = this.add.text(centerX, oy + 280, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
     }).setOrigin(0.5);
 
     // A row of buttons for the era (the label shows the starting year), and
     // the chosen era's description.
-    this.add.text(centerX, 320, 'Era', {
+    this.add.text(centerX, oy + 320, 'Era', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    this.eraButtons = this.makeButtonRow(ERAS, 365, (key) => {
+    this.eraButtons = this.makeButtonRow(ERAS, oy + 365, (key) => {
       this.chosenEra = key;
       this.showChoices();
     });
-    this.eraDescription = this.add.text(centerX, 410, '', {
+    this.eraDescription = this.add.text(centerX, oy + 410, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
     }).setOrigin(0.5);
 
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
-    const startButton = this.add.text(centerX, 470, 'New game', {
+    const startButton = this.add.text(centerX, oy + 470, 'New game', {
       fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
       backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
@@ -69,12 +73,12 @@ class StartScene extends Phaser.Scene {
     // Load saved game: start the colony from the save instead. Greyed out
     // when there's no save yet.
     const canLoad = hasSave();
-    const loadButton = this.add.text(centerX, 520, 'Load saved game', {
+    const loadButton = this.add.text(centerX, oy + 520, 'Load saved game', {
       fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold',
       color: canLoad ? '#ffffff' : '#777777',
       backgroundColor: canLoad ? '#2c3e50' : '#222222', padding: { x: 16, y: 6 },
     }).setOrigin(0.5);
-    const loadMessage = this.add.text(centerX, 552, '', {
+    const loadMessage = this.add.text(centerX, oy + 552, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ff6b6b',
     }).setOrigin(0.5);
     if (canLoad) {
@@ -82,7 +86,32 @@ class StartScene extends Phaser.Scene {
       loadButton.on('pointerdown', () => this.openLoadList(loadMessage));
     }
 
+    // Settings (volumes, UI size...), in the top right corner.
+    const settingsButton = this.add.text(VIEW_WIDTH - 12, 12, 'Settings', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
+      backgroundColor: '#444444', padding: { x: 12, y: 6 },
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    settingsButton.on('pointerdown', () => this.openSettings());
+
     this.showChoices();
+  }
+
+  // The Settings window: a dark layer and a box with the settings page
+  // (makeSettingsPage in settings-menu.js).
+  openSettings() {
+    const centerX = VIEW_WIDTH / 2;
+    const boxH = SETTINGS_PAGE_HEIGHT + 90;
+    const top = VIEW_HEIGHT / 2 - boxH / 2;
+    const win = this.add.container(0, 0).setDepth(100);
+    win.add([
+      // Interactive, so clicks don't reach the buttons behind it.
+      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x000000, 0.6).setOrigin(0, 0).setInteractive(),
+      this.add.rectangle(centerX, top, SETTINGS_PAGE.width + 40, boxH, 0x1e1a14, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf1c40f),
+      this.add.text(centerX, top + 18, 'Settings', {
+        fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+      }).setOrigin(0.5, 0),
+      makeSettingsPage(this, centerX, top + 66, () => win.destroy(), false),
+    ]);
   }
 
   // The Load window: a dark layer, a box with the save slots (see

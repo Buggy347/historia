@@ -11,12 +11,11 @@ const MAP_WIDTH = 80;      // how many tiles across
 const MAP_HEIGHT = 60;     // how many tiles down
 
 // The game window. It's smaller than the map, so it works like a camera
-// looking at one part of the map at a time.
-const VIEW_WIDTH = 800;
-const VIEW_HEIGHT = 576;
+// looking at one part of the map at a time. Its size is the player's UI
+// size option (UI_SIZES in options.js; normal is 800 x 576).
+const VIEW_WIDTH = UI_SIZES[options.uiSize].width;
+const VIEW_HEIGHT = UI_SIZES[options.uiSize].height;
 const BOTTOM_BAR_HEIGHT = 34;   // the bar along the bottom of the screen (Villagers, Build)
-const GOOD_COLOR = '#2ecc71';   // text colour for good numbers (+10 mood...)
-const BAD_COLOR = '#e74c3c';    // text colour for bad numbers (-15 mood...)
 
 const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
@@ -782,8 +781,9 @@ const ALERTS = {
   max: 5,              // at most this many at once (the oldest goes)
   time: 8000,          // ms (real time) each one stays before fading
   top: 260,            // where the stack starts on screen (px from the top)
-  danger: '#ff6b6b',   // red: someone's life is at risk
-  warning: '#ffa94d',  // orange: something to look at
+  // Their colours come from the palette (COLORS in options.js).
+  get danger() { return COLORS.danger; },    // red: someone's life is at risk
+  get warning() { return COLORS.warning; },  // orange: something to look at
 };
 
 const WOUND = {
@@ -956,11 +956,11 @@ const WORK = [
 // red when nearly starving. Used by the bar on the map AND the panel.
 function foodColor(food) {
   if (food >= HUNGRY_AT) {
-    return 0x2ecc71;   // green
+    return COLORS.foodFed;       // green (blue when colourblind)
   } else if (food >= 10) {
-    return 0xf1c40f;   // yellow: hungry
+    return COLORS.foodHungry;    // yellow: hungry
   } else {
-    return 0xe74c3c;   // red: nearly starving
+    return COLORS.foodStarving;  // red: nearly starving
   }
 }
 

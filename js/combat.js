@@ -482,7 +482,7 @@ Object.assign(ColonyScene.prototype, {
     }
     // How hard: a random whole number in the weapon's damage range.
     const damage = Phaser.Math.Between(weapon.damage[0], weapon.damage[1]);
-    this.floatText(enemy, '-' + damage, '#ff6b6b');
+    this.floatText(enemy, '-' + damage, COLORS.danger);
     // How a death is told: "...died of wounds from a raider" or "(wounds from Ada)".
     const killer = fighter.side ? SIDES[fighter.side].killer : 'wounds from ' + fighter.name;
     this.hurt(enemy, damage, killer);

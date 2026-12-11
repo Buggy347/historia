@@ -285,7 +285,7 @@ Object.assign(UIScene.prototype, {
       const starving = this.colony.isStarving(v) ? ' (starving)' : '';
       row.doing.setText(v.task + queued + starving);
       row.food.setText(Math.round(v.food) + '%')
-        .setColor('#' + foodColor(v.food).toString(16).padStart(6, '0'));
+        .setColor(colorText(foodColor(v.food)));
       row.health.setText(Math.floor(v.health) + '%');
       const carried = [];
       for (const item of ITEM_ORDER) {
@@ -424,7 +424,7 @@ Object.assign(UIScene.prototype, {
       const days = this.colony.foodDaysLeft();
       const daysText = days === Infinity ? '' : '  (~' + Math.floor(days) + ' days)';
       text.setText('Food: ' + this.colony.foodInStock() + daysText)
-        .setColor(days < FOOD_LOW_DAYS ? '#ff6b6b' : '#ffffff');
+        .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : '#ffffff');
     };
     show();
     for (const item of FOOD_ITEMS) {

@@ -42,11 +42,11 @@ Object.assign(UIScene.prototype, {
       });
       // Lines that start with + or - go in these, in green and red.
       const good = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: GOOD_COLOR,
+        fontFamily: 'Arial', fontSize: '12px', color: COLORS.good,
         wordWrap: { width: width - 20 },
       });
       const bad = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: BAD_COLOR,
+        fontFamily: 'Arial', fontSize: '12px', color: COLORS.bad,
         wordWrap: { width: width - 20 },
       });
       this.infoWindow.add([title, body, good, bad]);

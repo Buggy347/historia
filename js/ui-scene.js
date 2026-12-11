@@ -52,7 +52,7 @@ class UIScene extends Phaser.Scene {
     const harvestText = this.add.text(8, 60, '', { ...style, fontSize: '14px' });
     const showHarvest = (value) => {
       const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
-      const colors = { good: '#2ecc71', normal: '#ffffff', bad: '#ff6b6b' };
+      const colors = { good: COLORS.good, normal: '#ffffff', bad: COLORS.danger };
       harvestText.setText('Harvest: ' + names[value]).setColor(colors[value]);
     };
     showHarvest(this.registry.get('harvest'));
@@ -635,7 +635,7 @@ class UIScene extends Phaser.Scene {
       const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
       row.status.setText(v.task + queued + (starving ? ' (starving)' : '') + (v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : ''));
       if (row.wasStarving !== starving) {
-        row.status.setColor(starving ? '#ff6b6b' : '#cccccc');
+        row.status.setColor(starving ? COLORS.danger : '#cccccc');
         row.wasStarving = starving;
       }
 

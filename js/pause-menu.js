@@ -89,13 +89,6 @@ Object.assign(UIScene.prototype, {
     const cx = VIEW_WIDTH / 2;
     const colony = this.colony;
 
-    // Sound on or off (a player setting, see sound.js).
-    const soundLabel = () => 'Sound: ' + (soundMuted ? 'Off' : 'On');
-    const soundButton = button(cx, y + 272, soundLabel(), () => {
-      setSoundMuted(!soundMuted);
-      soundButton.setText(soundLabel());
-    });
-
     // Page 1: the main buttons.
     const main = this.add.container(0, 0);
     main.add([
@@ -103,7 +96,7 @@ Object.assign(UIScene.prototype, {
       button(cx, y + 128, 'Save', () => { colony.saveGame(); this.updateSaveSize(); }),
       button(cx, y + 176, 'Load', () => this.showMenuPage('load')),
       button(cx, y + 224, 'Controls', () => this.showMenuPage('controls')),
-      soundButton,
+      button(cx, y + 272, 'Settings', () => this.showMenuPage('settings')),
       button(cx, y + 320, 'Quit to start screen', () => this.showMenuPage('quit')),
     ]);
     // How much room the saves take (see updateSaveSize), and a warning
@@ -155,9 +148,12 @@ Object.assign(UIScene.prototype, {
       load.add(button(cx, y + 80 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 14, 'Back', () => this.showMenuPage('main')));
     };
 
-    this.menu.add([main, controls, quit, load]);
-    this.menuPages = { main: main, controls: controls, quit: quit, load: load };
-    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load' };
+    // Page 5: Settings (volumes, UI size...; see settings-menu.js).
+    const settings = makeSettingsPage(this, cx, y + 80, () => this.showMenuPage('main'), true);
+
+    this.menu.add([main, controls, quit, load, settings]);
+    this.menuPages = { main: main, controls: controls, quit: quit, load: load, settings: settings };
+    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load', settings: 'Settings' };
 
     // While the menu is open, its dark layer covers the whole screen, so the
     // map ignores clicks and hover info hides (see isOverUI).
@@ -165,7 +161,7 @@ Object.assign(UIScene.prototype, {
     this.uiAreas.push(this.menuArea);
   },
 
-  // Show one page of the menu: 'main', 'controls', 'quit' or 'load'.
+  // Show one page of the menu: 'main', 'controls', 'quit', 'load' or 'settings'.
   showMenuPage(name) {
     if (name === 'load') {
       this.fillLoadPage();
@@ -185,7 +181,7 @@ Object.assign(UIScene.prototype, {
     const warn = this.saveFailed || savesNearlyFull();
     this.saveSizeLine.setText((this.saveFailed ? 'Could not save! The browser refused (its storage may be full).\nYour earlier save is still there.\n' : '')
       + saveSizeText() + (savesNearlyFull() ? ' (nearly full)' : ''));
-    this.saveSizeLine.setColor(warn ? '#ff6b6b' : '#aaaaaa');
+    this.saveSizeLine.setColor(warn ? COLORS.danger : '#aaaaaa');
   },
 
   // Open the menu and pause the game. We remember the speed it had, so

@@ -4,11 +4,8 @@
 //  Phaser to use HTML5 Audio, which can load files from there.
 //  If a sound file is missing, the game just stays quiet.
 
-// Mute is the player's own setting (like a game option), kept in the
-// browser apart from the save games.
-const SOUND_MUTE_KEY = 'historia-sound-muted';
-let soundMuted = false;
-try { soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === '1'; } catch (e) { /* no storage: sound on */ }
+// The volumes are the player's options (options.js, the Settings page):
+// master (everything) times interface (these sounds).
 
 // When the last interface sound played (ms). Two sounds from one click
 // (for example "open" from a panel button, then the general "click") would
@@ -25,11 +22,12 @@ function loadSounds(scene) {
   }
 }
 
-// Play one sound by its key in SOUNDS.list. Does nothing when muted, when
-// the key is unknown, or when its file couldn't be loaded.
+// Play one sound by its key in SOUNDS.list. Does nothing when the volume
+// is 0, when the key is unknown, or when its file couldn't be loaded.
 function playSound(scene, key) {
   const sound = SOUNDS.list[key];
-  if (soundMuted || !sound || !scene.cache.audio.exists(key)) {
+  const volume = options.master * options.ui;
+  if (volume <= 0 || !sound || !scene.cache.audio.exists(key)) {
     return;
   }
   const now = performance.now();
@@ -38,7 +36,7 @@ function playSound(scene, key) {
   }
   lastSoundTime = now;
   try {
-    scene.sound.play(key, { volume: SOUNDS.volume * (sound.volume ?? 1) });
+    scene.sound.play(key, { volume: volume * SOUNDS.volume * (sound.volume ?? 1) });
   } catch (e) { /* a sound that won't play is never worth a crash */ }
 }
 
@@ -53,10 +51,4 @@ function clickSounds(scene) {
       playSound(scene, 'click');
     }
   });
-}
-
-// Turn sound on or off, and remember it.
-function setSoundMuted(muted) {
-  soundMuted = muted;
-  try { localStorage.setItem(SOUND_MUTE_KEY, muted ? '1' : '0'); } catch (e) { /* fine */ }
 }

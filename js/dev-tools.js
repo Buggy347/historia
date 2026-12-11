@@ -648,7 +648,7 @@ Object.assign(UIScene.prototype, {
         labelWidth: 120,
         buttons: buttons,
         status: () => eventStatus(key),
-        statusColor: () => (colony.eventProblems[key] ? '#ff6b6b' : colony.eventBlocker(key) ? '#888888' : GOOD_COLOR),
+        statusColor: () => (colony.eventProblems[key] ? COLORS.danger : colony.eventBlocker(key) ? '#888888' : COLORS.good),
       };
     };
 

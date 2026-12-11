@@ -39,11 +39,12 @@
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
 const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
-// Marked to be taken down: a red X and a red edge on top.
+// Marked to be taken down: a red X and a red edge on top (the colour comes
+// from the palette, COLORS.mark in options.js).
 const REMOVE_MARK = [
-  { shape: 'line', x1: 6, y1: 6, x2: TS - 6, y2: TS - 6, color: 0xe74c3c, width: 3 },
-  { shape: 'line', x1: TS - 6, y1: 6, x2: 6, y2: TS - 6, color: 0xe74c3c, width: 3 },
-  { shape: 'rect', x: 1, y: 1, w: TS - 2, h: TS - 2, outline: 0xe74c3c, width: 2 },
+  { shape: 'line', x1: 6, y1: 6, x2: TS - 6, y2: TS - 6, get color() { return COLORS.mark; }, width: 3 },
+  { shape: 'line', x1: TS - 6, y1: 6, x2: 6, y2: TS - 6, get color() { return COLORS.mark; }, width: 3 },
+  { shape: 'rect', x: 1, y: 1, w: TS - 2, h: TS - 2, get outline() { return COLORS.mark; }, width: 2 },
 ];
 const TILES = {
   grass: { name: '{ground}', letter: 'g', walkable: true },
