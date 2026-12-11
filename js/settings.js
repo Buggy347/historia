@@ -685,6 +685,7 @@ const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
 const HUNGRY_AT = 30;         // below this food level, villagers go and eat
 const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
 const FOOD_PER_MEAL = 5;      // stored food one meal uses up
+const FOOD_LOW_DAYS = 3;      // the food counter (bottom bar) turns red below this many days
 
 // Night and sleep (see sleep.js). A day starts at dawn; night is its last part.
 const NIGHT = {

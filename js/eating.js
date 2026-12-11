@@ -75,6 +75,21 @@ Object.assign(ColonyScene.prototype, {
     return FOOD_ITEMS.reduce((sum, item) => sum + this.stock[item], 0);
   },
 
+  // About how much stored food the village eats in a day, worked out from
+  // the hunger numbers in settings.js: a villager loses 100 food every
+  // HUNGER_DRAIN_TIME, eats at HUNGRY_AT, and a meal (FOOD_PER_MEAL) fills
+  // them back up to 100. (An estimate: spoiling is not counted.)
+  foodPerDay() {
+    const mealsEach = (DAY_LENGTH / HUNGER_DRAIN_TIME) * 100 / (100 - HUNGRY_AT);
+    return this.villagers.length * mealsEach * FOOD_PER_MEAL;
+  },
+
+  // About how many days the food in the stockpile lasts (Infinity: no one eats).
+  foodDaysLeft() {
+    const perDay = this.foodPerDay();
+    return perDay > 0 ? this.foodInStock() / perDay : Infinity;
+  },
+
   // Food beyond the seed the fields need (see seedNeeds in farming.js): what
   // the village has to spare (for newcomers and children).
   spareFood() {

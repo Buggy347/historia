@@ -32,6 +32,7 @@ Object.assign(UIScene.prototype, {
       this.barButtons[name] = button;
       x += button.width + 6;
     }
+    this.makeFoodCounter(barY);
 
     // The panels, sitting just above the bar (hidden until opened).
     this.panels = {
@@ -112,6 +113,7 @@ Object.assign(UIScene.prototype, {
   // Show one panel (or none, with null), and color its button yellow.
   setOpenPanel(name) {
     this.openPanel = name;
+    this.hideTooltip();   // (a button that hides never says the mouse left it)
     for (const key of Object.keys(this.panels)) {
       const open = key === name;
       this.panels[key].container.setVisible(open);
@@ -367,8 +369,91 @@ Object.assign(UIScene.prototype, {
     showChoice();
     this.listen('buildChoice', showChoice);
     this.listen('known', showChoice);
+    // Hover a button: what it costs, what it needs and what it's for.
+    for (const name of BUILDABLE) {
+      this.addTooltip(choices[name], () => this.buildTooltip(name));
+    }
     panel.container.add([woodText, ...Object.values(choices)]);
     return panel;
+  },
+
+  // The tooltip of a Build button, made from the tables (TILES, TECHS,
+  // RECIPES), so a new building gets one without new code here.
+  buildTooltip(name) {
+    const tile = TILES[name];
+    const build = tile.build;
+    const plan = TILES[build.plan].plan;
+    const item = plan.item || 'wood';
+    const lines = [build.label];
+    if (build.about) {
+      lines.push(build.about);
+    }
+    lines.push('');
+    lines.push('Cost: ' + plan.cost + ' ' + ITEMS[item].unit + '   (you have ' + this.colony.stock[item] + ')');
+    if (build.tech) {
+      lines.push('Needs research: ' + TECHS[build.tech].name +
+        (this.colony.isUnlocked(build.tech) ? ' (known)' : ' (not known yet)'));
+    }
+    // What villagers make at it (RECIPES with this station).
+    for (const [key, recipe] of Object.entries(RECIPES)) {
+      if (recipe.station === name) {
+        const uses = recipe.uses.map((u) => u.n + ' ' + (u.item ? ITEMS[u.item].unit : 'any ' + u.group)).join(' + ');
+        lines.push('Makes: ' + recipe.makes + ' ' + ITEMS[key].name.toLowerCase() + ' from ' + uses);
+      }
+    }
+    if (tile.insulation) {
+      lines.push('Room warmth: +' + tile.insulation + ' °C over outdoors');
+    }
+    if (tile.health) {
+      lines.push('Strength: ' + tile.health + ' (against raiders)');
+    }
+    return lines.join('\n');
+  },
+
+  // ----- FOOD COUNTER (right end of the bar) -----
+  // The food in the stockpile and about how many days it lasts. Hover it
+  // for the details (see foodPerDay in eating.js).
+  makeFoodCounter(barY) {
+    const text = this.add.text(VIEW_WIDTH - 10, barY + BOTTOM_BAR_HEIGHT / 2, '', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
+    }).setOrigin(1, 0.5);
+    const show = () => {
+      const days = this.colony.foodDaysLeft();
+      const daysText = days === Infinity ? '' : '  (~' + Math.floor(days) + ' days)';
+      text.setText('Food: ' + this.colony.foodInStock() + daysText)
+        .setColor(days < FOOD_LOW_DAYS ? '#ff6b6b' : '#ffffff');
+    };
+    show();
+    for (const item of FOOD_ITEMS) {
+      this.listen(stockKey(item), show);
+    }
+    this.listen('date', show);   // (villagers come and go)
+    this.addTooltip(text, () => this.foodTooltip());
+  },
+
+  foodTooltip() {
+    const colony = this.colony;
+    const lines = ['Food in the stockpile:'];
+    for (const item of FOOD_ITEMS) {
+      if (colony.stock[item] > 0) {
+        lines.push('  ' + ITEMS[item].name + ': ' + colony.stock[item]);
+      }
+    }
+    if (lines.length === 1) {
+      lines.push('  none');
+    }
+    const needs = colony.seedNeeds();
+    const seed = Object.keys(needs).reduce((sum, item) => sum + Math.min(needs[item], colony.stock[item] || 0), 0);
+    if (seed > 0) {
+      lines.push('Kept back as seed: ' + seed);
+    }
+    lines.push('');
+    const perDay = colony.foodPerDay();
+    lines.push('Eaten per day: about ' + perDay.toFixed(1) + '  (' + colony.villagers.length + ' villagers)');
+    const days = colony.foodDaysLeft();
+    lines.push(days === Infinity ? 'No one to feed' : 'Lasts about ' + Math.floor(days) + ' days');
+    lines.push('(Not counting spoiling.)');
+    return lines.join('\n');
   },
 
   // ----- STOCKPILE PANEL -----

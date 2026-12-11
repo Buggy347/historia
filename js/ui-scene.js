@@ -97,6 +97,7 @@ class UIScene extends Phaser.Scene {
     this.makeInfoWindow();  // the villager info window (I), see villager-info.js
     this.makeSpeedControls();
     this.makeHoverInfo();
+    this.makeTooltip();
     this.makeBanner();
     this.makeDevPanel();
     this.makeBottomBar();    // Villagers and Build (the Build panel explains build mode)
@@ -319,15 +320,54 @@ class UIScene extends Phaser.Scene {
     // The label goes just below-right of the mouse. Near the right or bottom
     // edge of the window it flips to the other side, so it never goes off screen.
     this.hoverText.setText(this.colony.describeSpot(world.x, world.y));
+    this.placeNearPointer(this.hoverText, pointer);
+  }
+
+  // Put a label just below-right of the mouse. Near the right or bottom edge
+  // of the window it flips to the other side, so it never goes off screen.
+  placeNearPointer(label, pointer) {
     let x = pointer.x + 14;
     let y = pointer.y + 16;
-    if (x + this.hoverText.width > VIEW_WIDTH) {
-      x = pointer.x - 8 - this.hoverText.width;
+    if (x + label.width > VIEW_WIDTH) {
+      x = pointer.x - 8 - label.width;
     }
-    if (y + this.hoverText.height > VIEW_HEIGHT) {
-      y = pointer.y - 8 - this.hoverText.height;
+    if (y + label.height > VIEW_HEIGHT) {
+      y = pointer.y - 8 - label.height;
     }
-    this.hoverText.setPosition(x, y).setVisible(true);
+    label.setPosition(x, y).setVisible(true);
+  }
+
+  // ----- TOOLTIPS -----------------------------------------------------
+  // A box of text next to the mouse while it's over a button (or other
+  // thing on screen). addTooltip(thing, textFn): textFn is a function that
+  // returns the text, so the numbers in it stay up to date while it shows.
+  makeTooltip() {
+    this.tooltip = this.add.text(0, 0, '', {
+      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', lineSpacing: 3,
+      backgroundColor: '#000000dd', padding: { x: 7, y: 5 },
+    }).setVisible(false).setDepth(2000);
+    this.tooltipFn = null;   // the text of the tooltip showing (null: none)
+  }
+
+  addTooltip(thing, textFn) {
+    thing.setInteractive();   // (keeps its hand cursor if it already had one)
+    thing.on('pointerover', () => { this.tooltipFn = textFn; });
+    thing.on('pointerout', () => this.hideTooltip());
+  }
+
+  hideTooltip() {
+    this.tooltipFn = null;
+    this.tooltip.setVisible(false);
+  }
+
+  // Every frame: refresh the tooltip's text and follow the mouse.
+  updateTooltip() {
+    if (!this.tooltipFn) {
+      return;
+    }
+    this.tooltip.setText(this.tooltipFn());
+    this.placeNearPointer(this.tooltip, this.input.activePointer);
+    this.hoverText.setVisible(false);   // no map label under it
   }
 
   // ----- SPEED CONTROLS (top-center) ----------------------------------
@@ -580,6 +620,7 @@ class UIScene extends Phaser.Scene {
     this.temperatureText.setText('Outdoors: ' + outdoors + ' °C' + (this.colony.isNight() ? ' (night)' : ''))
       .setColor(outdoors < COLD.comfortable ? '#9fd3ff' : '#ffffff');
     this.updateHoverInfo();
+    this.updateTooltip();
     this.updateVillagersPanel();
     this.updateInfoWindow();
     for (const row of this.rows) {
