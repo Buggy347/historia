@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 10 December 2026, after the movement upgrade. Everything is committed and pushed.*
+*Last updated: 10 December 2026, after clickable alerts. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 47 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
+- **Size:** 46 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -34,6 +34,7 @@ Since the last update (7 Dec, after the file splits):
 - **Chronicle** (C): every banner and notable moment, with a run summary.
 - **Continents** (2 steps): events, crops, techs and records carry `places: { europe: 1, asia: 0.8 }` (where, and how strong: `placeSeverity`); events can have an era range. Six continents (no Antarctica), each with its own land and its own era dates, names and raiders (`PLACES.x.eras`, `eraData`, `eraOfYear(place, year)`); local crops (rice, sorghum, maize, taro); per-place `knownFrom`. Europe is the old France. Save version 8 (old saves load as Europe).
 - **Better movement** (4 steps, new `movement.js`): diagonal steps (cost 14 vs 10, no corner cutting; the path search is now Dijkstra with a `MinHeap` in map.js; `canStep`, `stepTime`); wandering and eyes use 8 directions. One character per tile for villagers and raiders (`occupantOf`; `tileX/tileY` is the reservation, so nothing is saved): walkers wait (`MOVE`), idle villagers step aside, head-on walkers swap, after a few tries one way round people, then `giveUp` (a note for the player's orders). `rerouteIfWalled` finds a new way when a wall goes up in the path. Faint path and queue lines for selected villagers (`drawPathLines`). Dev status line counts "gave up (stuck)".
+- **Clickable alerts** (new `alerts.js`, `ALERTS` in settings.js): small red or orange messages stacked on the left (from y 260), max 5, fading after 8 s; clicking one pans the camera to the villager or spot. Raised by the colony's `alert(text, target, color)` (camera.js; target = villager/fighter or `{ tileX, tileY }`) for starving, bleeding, falling sick, raids starting, broken walls, stealing, escaping raiders and giving up on an order. Not saved. `showNote` stays for short UI feedback.
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
@@ -41,6 +42,7 @@ Since the last update (7 Dec, after the file splits):
 
 - **Loading order:** `index.html` loads plain `<script>` files in order, and they share global names. ES modules aren't used (browsers block them on `file://`). A file that *uses* a name while loading (a table built from another table) must come after it; methods only run later, so their files can be in any order after the class they extend.
 - **Three scenes:** `StartScene` ('Start') writes `place` and `era` to the registry and starts 'Colony'. `ColonyScene` ('Colony') is the world and launches 'UI'. `UIScene` ('UI') is everything that stays put on screen, with a fixed camera.
+- **Messages:** banners (`showEvent`, big, pause the game, go in the chronicle), alerts (`alert`, clickable, things happening to someone or somewhere), notes (`showNote`, a line at the top for UI feedback).
 - **The registry** (data shared between scenes): `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `effects`, `place` (a continent key), `era` (the founding era), `research`, `known`, `buildMode`, `buildChoice`, `gatherMode`, `gatherSummary`, `actionChoice`, `zoneMode`, `zoneChoice`, `stockpileSize`, `farmMode`, `farmChoice`, `fieldSize`. Scenes use `listen(key, fn)`, which removes the listener when the scene shuts down (so nothing runs twice after a load).
 - **`nextAction(villager)`** (villagers.js) runs after every step; the first rule that fits wins: flee from a close enemy → keep walking → start the job → next queued order → drafted (`draftedAction`) → held (eat or stand still) → sick (`sickAction`) → continue a build → continue a planting → deliver what they carry → eat if hungry → warm up if cold → sleep if night or tired → find work (`findWork` tries each `WORK` entry; not children) → wait for a teacher → wander.
 - **Jobs:** `startJob` and `finishJob` (jobs.js) are generic, driven by `JOBS` (with optional `check` and `done` method names). Any damage goes through `hurt()` (health.js); death through `killVillager` (or `killFighter` for raiders).
