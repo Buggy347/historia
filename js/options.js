@@ -15,6 +15,8 @@ const OPTION_DEFAULTS = {
   uiSize: 'normal',    // a key of UI_SIZES
   palette: 'normal',   // a key of PALETTES
   fullscreen: false,   // go fullscreen at the first click
+  hints: true,         // tutorial hints (see hints.js)
+  hintsSeen: [],       // ids of the HINTS already shown
 };
 
 // UI size = the size the game is drawn at, before it is stretched to fill
@@ -65,6 +67,7 @@ try {
 } catch (e) { /* no storage or a broken value: the defaults */ }
 if (!UI_SIZES[options.uiSize]) options.uiSize = 'normal';
 if (!PALETTES[options.palette]) options.palette = 'normal';
+if (!Array.isArray(options.hintsSeen)) options.hintsSeen = [];
 
 // Change one option and remember it.
 function setOption(key, value) {

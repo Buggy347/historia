@@ -14,6 +14,9 @@ Object.assign(ColonyScene.prototype, {
   selectMany(list) {
     this.selection = list.filter((v) => !v.dead);
     this.selected = this.selection[0] || null;
+    if (this.selected) {
+      this.hint('select');
+    }
     for (const ring of this.selectionRings) {
       ring.destroy();
     }

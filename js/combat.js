@@ -529,6 +529,7 @@ Object.assign(ColonyScene.prototype, {
     if (villager.drafted) {
       villager.held = false;          // drafted replaces "stopped"
       this.dropEverything(villager);
+      this.hint('draft');
     }
     this.interrupt(villager);         // react now, not after the current rest or job
   },

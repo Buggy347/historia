@@ -112,7 +112,8 @@ Object.assign(UIScene.prototype, {
 
   // Show one panel (or none, with null), and color its button yellow.
   setOpenPanel(name) {
-    if (name && name !== this.openPanel) {
+    const opening = name && name !== this.openPanel;
+    if (opening) {
       playSound(this, 'open');
     }
     this.openPanel = name;
@@ -128,6 +129,11 @@ Object.assign(UIScene.prototype, {
     this.updateVillagersPanel();   // fill the table straight away (if it's open)
     this.refreshResearchPanel();   // and the research tree
     this.refreshChroniclePanel();  // and the chronicle
+    // The tutorial hint (hints.js): a hint for this panel, and out of its way.
+    if (opening) {
+      this.showHint('panel:' + name);
+    }
+    this.layoutHint();
   },
 
   // A panel's frame: a dark box above the bar, with a title. Returns the
@@ -158,6 +164,7 @@ Object.assign(UIScene.prototype, {
     panel.container.y = panel.barY - height - 4;
     panel.area.y = panel.container.y;
     panel.area.height = height;
+    this.layoutHint();   // the tutorial hint stays above it (hints.js)
   },
 
   // ----- VILLAGERS PANEL -----

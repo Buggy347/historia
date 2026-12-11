@@ -364,6 +364,9 @@ Object.assign(ColonyScene.prototype, {
   startRaid(options) {
     const o = options || {};
     const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
+    if (count > 0) {
+      this.hint('raid');
+    }
     if (count === 0) {
       return;   // no edge with a way in: no raid
     }

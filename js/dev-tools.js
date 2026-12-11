@@ -844,6 +844,10 @@ Object.assign(UIScene.prototype, {
           ['Ripen crops', () => colony.devRipenCrops()],
           ['Add rocks', withNote(() => colony.devAddRocks())],
         ] },
+        { label: 'Hints', buttons: [
+          ['Show all again', () => { resetHints(); this.showHint('start'); }],
+          ['Hide', () => this.closeHint()],
+        ], status: () => (options.hints ? 'on' : 'off') + ', ' + options.hintsSeen.length + ' of ' + HINTS.length + ' seen' },
         { label: 'Field soil', buttons: [
           ['Worn out (10%)', () => colony.devSetSoil(10)],
           ['Rich (100%)', () => colony.devSetSoil(100)],

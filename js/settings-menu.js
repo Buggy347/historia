@@ -1,11 +1,12 @@
 // settings-menu.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The Settings page: volumes, UI size, fullscreen, colourblind colours.
+//  The Settings page: volumes, UI size, fullscreen, colourblind colours,
+//  tutorial hints.
 //  The options themselves live in options.js. The page is used by the pause
 //  menu (Esc) and the start screen.
 
 const SETTINGS_PAGE = { width: 400, rowHeight: 46 };
 // How long the page is, from its top to the bottom of the Back button.
-const SETTINGS_PAGE_HEIGHT = SETTINGS_PAGE.rowHeight * 6 + 40;
+const SETTINGS_PAGE_HEIGHT = SETTINGS_PAGE.rowHeight * 7 + 40;
 
 // Fullscreen is remembered, but a browser only allows it after a click.
 // So when it's on, the first click of the session goes fullscreen.
@@ -130,6 +131,23 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
     }
   });
 
-  button(cx, top + rowH * 5 + 30, 'Back', 160, onBack);
+  // Tutorial hints (hints.js): on or off, and "Show again" to see every
+  // hint from the start.
+  const hintY = top + rowH * 5 + 16;
+  label(hintY, 'Tutorial hints');
+  const hintLabel = () => (options.hints ? 'On' : 'Off');
+  const hintButton = button(right - 50, hintY, hintLabel(), 100, () => {
+    setOption('hints', !options.hints);
+    hintButton.setText(hintLabel());
+  });
+  button(right - 165, hintY, 'Show again', 110, () => {
+    resetHints();   // (hints.js)
+    hintButton.setText(hintLabel());
+    if (scene.showNote) {
+      scene.showNote('Every hint will show again');
+    }
+  });
+
+  button(cx, top + rowH * 6 + 30, 'Back', 160, onBack);
   return page;
 }

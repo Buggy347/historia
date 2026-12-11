@@ -92,6 +92,15 @@ Object.assign(ColonyScene.prototype, {
     this.scene.get('UI').showAlert(text, t, color);
   },
 
+  // A tutorial hint for something that just happened (see HINTS in
+  // data/help.js and hints.js): shown once, if hints are on.
+  hint(on) {
+    const ui = this.scene.get('UI');
+    if (ui && ui.showHint) {
+      ui.showHint(on);
+    }
+  },
+
   // Lock the camera onto a villager, or unlock it if it's already on them.
   toggleFollow(villager) {
     if (this.following === villager) {

@@ -77,7 +77,8 @@ class UIScene extends Phaser.Scene {
     });
     this.makeAlerts();
 
-    // (The list of controls is in the pause menu: Esc, then Controls.)
+    // (The list of controls, CONTROLS in data/help.js, is the help screen: H,
+    // or Esc, then Controls.)
 
     // Rectangles on screen that belong to the UI (the panel, the speed
     // buttons). Clicks inside them are ignored by the map. See isOverUI().
@@ -103,6 +104,7 @@ class UIScene extends Phaser.Scene {
     this.makeDevPanel();
     this.makeBottomBar();    // Villagers and Build (the Build panel explains build mode)
     this.makePauseMenu();
+    this.makeHintBox();      // tutorial hints (see hints.js)
 
     // A short note at the top ("Game saved"), which fades away by itself.
     this.note = this.add.text(VIEW_WIDTH / 2, 104, '', {

@@ -1,0 +1,66 @@
+// data/help.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Help for new players: the list of controls (the H screen, also Esc >
+//  Controls) and the tutorial hints that pop up the first time you do
+//  something (shown by hints.js).
+
+// The controls: one row per key, as [key, what it does]. A new key is one
+// more line here; the help screen grows by itself.
+const CONTROLS = [
+  ['Arrows / WASD', 'Move the camera'],
+  ['Mouse wheel', 'Zoom'],
+  ['Left-click', 'Select a villager'],
+  ['Left-drag', 'Select a group (Shift: add to it)'],
+  ['Right-click', 'Order: walk, chop, harvest; on a bed: make it theirs'],
+  ['Shift + right-click', 'Queue an order'],
+  ['1 - 9', 'Find a villager (in build mode: pick what to build)'],
+  ['Space', 'Pause / carry on'],
+  ['B', 'Build mode (walls, doors, workplaces)'],
+  ['G', 'Actions (chop, harvest, clear, mine)'],
+  ['Z', 'Stockpile areas'],
+  ['F', 'Farm fields'],
+  ['R', 'Draft / undraft (then right-click a raider)'],
+  ['I', 'Info window of the selected villager'],
+  ['T', 'Research tree'],
+  ['C', 'Chronicle (the village story)'],
+  ['H', 'This help screen'],
+  ['Esc', 'Leave a mode, close a window, or the menu'],
+  ['`', 'Dev tools'],
+];
+
+// The tutorial hints. Each one shows once (remembered in the browser, see
+// options.hintsSeen), the first time its "on" happens:
+//   'start'          the game begins
+//   'select'         a villager is selected
+//   'order'          a villager is given a right-click order
+//   'draft'          a villager is drafted
+//   'raid'           raiders arrive
+//   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, farm,
+//                    villagers, research, chronicle)
+// "after": only once that other hint has been shown (to chain them).
+// A new hint is one more entry here.
+const HINTS = [
+  { id: 'welcome', on: 'start',
+    text: 'Welcome! Left-click a villager to select them. Press H at any time to see all the controls.' },
+  { id: 'select', on: 'select',
+    text: 'Right-click a tree to chop it, or a berry bush to pick its berries. Shift + right-click queues more orders.' },
+  { id: 'order', on: 'order',
+    text: 'Villagers carry what they gather to the stockpile, and eat from it. To mark many trees or bushes at once, press G.' },
+  { id: 'gather', on: 'panel:gather',
+    text: 'Pick an action in the panel below, then drag a box over the map. Idle villagers do the work. Esc leaves.' },
+  { id: 'build', on: 'panel:build',
+    text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag removes plans.' },
+  { id: 'zone', on: 'panel:zone',
+    text: 'Drag a box to add stockpile area. Under a roof, food keeps longer.' },
+  { id: 'farm', on: 'panel:farm',
+    text: 'Pick a crop, then drag a box to make a field. Each crop is sown only in some seasons: hover a crop to see when.' },
+  { id: 'research', on: 'panel:research',
+    text: 'Pick a tech to research. Villagers with nothing else to do study at a research table (build one with B).' },
+  { id: 'villagers', on: 'panel:villagers',
+    text: 'Every villager at a glance. Click a row to find them; press I for one villager\'s full info.' },
+  { id: 'chronicle', on: 'panel:chronicle',
+    text: 'The chronicle writes down everything that happens to your village, with its date.' },
+  { id: 'draft', on: 'draft',
+    text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
+  { id: 'raid', on: 'raid',
+    text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders.' },
+];

@@ -184,6 +184,9 @@ Object.assign(ColonyScene.prototype, {
       }
     });
 
+    // H opens (or closes) the help screen: all the controls (CONTROLS).
+    this.input.keyboard.addKey('H').on('down', () => this.scene.get('UI').toggleHelp());
+
     // C opens (or closes) the chronicle (see chronicle-window.js).
     this.input.keyboard.addKey('C').on('down', () => {
       const ui = this.scene.get('UI');

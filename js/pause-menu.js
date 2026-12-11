@@ -2,26 +2,8 @@
 //  The pause menu (Esc, or the Menu button): Resume, Save, Load, Controls,
 //  Quit to start screen. Methods of the UI scene.
 
-// The Controls page: one row per key, as [key, what it does].
-const CONTROLS = [
-  ['Arrows / WASD', 'Move the camera'],
-  ['Mouse wheel', 'Zoom'],
-  ['Left-click', 'Select a villager'],
-  ['Left-drag', 'Select a group (Shift: add to it)'],
-  ['Right-click', 'Order: walk, chop, harvest; on a bed: make it theirs'],
-  ['Shift + right-click', 'Queue an order'],
-  ['1 / 2 / 3', 'Find a villager'],
-  ['Space', 'Pause / carry on'],
-  ['B', 'Build mode (walls, doors)'],
-  ['G', 'Actions (chop, harvest, clear, plant, mine)'],
-  ['Z', 'Stockpile areas'],
-  ['R', 'Draft / undraft (then right-click a raider)'],
-  ['I', 'Info window of the selected villager'],
-  ['T', 'Research tree'],
-  ['C', 'Chronicle (the village story)'],
-  ['Esc', 'This menu'],
-  ['`', 'Dev tools'],
-];
+// The Controls page shows CONTROLS (data/help.js); H opens it directly.
+const CONTROLS_ROW = 20;   // the height of one row
 
 // The list of save slots to load from (one button each, see SAVE_SLOTS),
 // used by the pause menu and the start screen. Empty or broken slots are
@@ -56,7 +38,7 @@ Object.assign(UIScene.prototype, {
   makePauseMenu() {
     this.menuOpen = false;
     const width = 460;
-    const height = 70 + 24 * (CONTROLS.length + 1) + 90;
+    const height = Math.max(480, 70 + CONTROLS_ROW * (CONTROLS.length + 1) + 56);
     const x = VIEW_WIDTH / 2 - width / 2;
     const y = VIEW_HEIGHT / 2 - height / 2;
 
@@ -110,7 +92,7 @@ Object.assign(UIScene.prototype, {
     const controls = this.add.container(0, 0);
     const keyX = x + 24;
     const actionX = x + 190;
-    const rowH = 24;
+    const rowH = CONTROLS_ROW;
     const headStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#999999', fontStyle: 'bold' };
     controls.add([
       this.add.text(keyX, y + 62, 'KEY', headStyle),
@@ -122,11 +104,18 @@ Object.assign(UIScene.prototype, {
         controls.add(this.add.rectangle(x + 12, ry - 2, width - 24, rowH, 0xffffff, 0.06).setOrigin(0, 0));
       }
       controls.add([
-        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '14px', color: '#f1c40f', fontStyle: 'bold' }),
-        this.add.text(actionX, ry + 2, what, { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff' }),
+        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '13px', color: '#f1c40f', fontStyle: 'bold' }),
+        this.add.text(actionX, ry + 2, what, { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' }),
       ]);
     });
-    controls.add(button(cx, y + 82 + CONTROLS.length * rowH + 14, 'Back', () => this.showMenuPage('main')));
+    // Back: to the main page, or (when H opened the help) out of the menu.
+    controls.add(button(cx, y + 82 + CONTROLS.length * rowH + 10, 'Back', () => {
+      if (this.helpOnly) {
+        this.closeMenu();
+      } else {
+        this.showMenuPage('main');
+      }
+    }));
 
     // Page 3: are you sure you want to quit?
     const quit = this.add.container(0, 0);
@@ -169,6 +158,10 @@ Object.assign(UIScene.prototype, {
     if (name === 'main') {
       this.updateSaveSize();
     }
+    if (name !== 'controls') {
+      this.helpOnly = false;
+    }
+    this.menuPage = name;
     for (const key of Object.keys(this.menuPages)) {
       this.menuPages[key].setVisible(key === name);
     }
@@ -208,6 +201,23 @@ Object.assign(UIScene.prototype, {
     this.menu.setVisible(false);
     this.menuArea.hidden = true;
     this.colony.setSpeed(this.speedBeforeMenu);
+  },
+
+  // H: the help screen (the Controls page of the menu, game paused). H again
+  // (or Back) closes it; from another menu page it switches to the help.
+  toggleHelp() {
+    if (this.menuOpen && this.menuPage === 'controls') {
+      if (this.helpOnly) {
+        this.closeMenu();
+      } else {
+        this.showMenuPage('main');
+      }
+      return;
+    }
+    const opening = !this.menuOpen;
+    this.openMenu();
+    this.showMenuPage('controls');
+    this.helpOnly = opening;
   },
 
   // Quit: stop the colony (it cleans up after itself) and go back to the

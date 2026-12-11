@@ -223,6 +223,7 @@ Object.assign(ColonyScene.prototype, {
     villager.held = false;   // an order also ends "stopped" (the Stop button)
     villager.attackTargetId = null;   // a drafted villager sent somewhere stops chasing
     villager.hasOrder = true;
+    this.hint('order');
     villager.orderTarget = { x: markerX, y: markerY };   // the spot this order is about
     villager.path = path;
     villager.job = job;
