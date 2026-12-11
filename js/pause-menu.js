@@ -89,6 +89,13 @@ Object.assign(UIScene.prototype, {
     const cx = VIEW_WIDTH / 2;
     const colony = this.colony;
 
+    // Sound on or off (a player setting, see sound.js).
+    const soundLabel = () => 'Sound: ' + (soundMuted ? 'Off' : 'On');
+    const soundButton = button(cx, y + 272, soundLabel(), () => {
+      setSoundMuted(!soundMuted);
+      soundButton.setText(soundLabel());
+    });
+
     // Page 1: the main buttons.
     const main = this.add.container(0, 0);
     main.add([
@@ -96,11 +103,12 @@ Object.assign(UIScene.prototype, {
       button(cx, y + 128, 'Save', () => { colony.saveGame(); this.updateSaveSize(); }),
       button(cx, y + 176, 'Load', () => this.showMenuPage('load')),
       button(cx, y + 224, 'Controls', () => this.showMenuPage('controls')),
-      button(cx, y + 272, 'Quit to start screen', () => this.showMenuPage('quit')),
+      soundButton,
+      button(cx, y + 320, 'Quit to start screen', () => this.showMenuPage('quit')),
     ]);
     // How much room the saves take (see updateSaveSize), and a warning
     // when the last Save failed.
-    this.saveSizeLine = this.add.text(cx, y + 330, '', {
+    this.saveSizeLine = this.add.text(cx, y + 378, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa', align: 'center',
     }).setOrigin(0.5, 0);
     main.add(this.saveSizeLine);
@@ -189,6 +197,7 @@ Object.assign(UIScene.prototype, {
     this.menuOpen = true;
     this.speedBeforeMenu = this.colony.speed;
     this.colony.setSpeed(0);
+    playSound(this, 'open');
     this.showMenuPage('main');
     this.menu.setVisible(true);
     this.menuArea.hidden = false;

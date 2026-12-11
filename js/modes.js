@@ -88,6 +88,7 @@ Object.assign(ColonyScene.prototype, {
     const tiles = this.wallLineTiles();
     this.cancelWallLine();
     this.placeBlueprints(tiles);
+    playSound(this, 'place');
   },
 
   // Forget the line and hide its preview.
@@ -260,6 +261,7 @@ Object.assign(ColonyScene.prototype, {
     const kind = this.gatherBox.kind;
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
+    playSound(this, 'place');
     if (kind === 'field') {
       this.setFieldArea(area.left, area.top, area.right, area.bottom, mark ? this.farmChoice : null);
     } else if (kind === 'zone') {

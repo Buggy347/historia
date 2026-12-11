@@ -865,3 +865,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Hover tooltips with real numbers** (done)
 - A reusable tooltip (`addTooltip(thing, textFn)` in ui-scene.js; the text updates while it shows). Build buttons show what the building is for (`about` in each `build` of TILES), its cost and what you have, the research it needs, what's made at it (from `RECIPES`), and walls' warmth and strength. A new **Food** counter at the right of the bottom bar shows the food in stock and about how many days it lasts (red under `FOOD_LOW_DAYS`); hover it for each food, the seed kept back, food eaten per day (`foodPerDay` in eating.js, from the hunger numbers) and days left. Not saved (nothing new to store).
 - To test: open Build (B) and hover each button; hover the Food counter, add food in dev tools > Village and watch the numbers change.
+
+**Sound, step 1: interface sounds** (done)
+- New `sound.js`: `loadSounds` (from the start screen's preload), `playSound(scene, key)`, and `clickSounds(scene)` so every button (hand cursor) clicks. Sounds are listed in `SOUNDS` (settings.js); files go in `sounds/` (click, open, place .ogg). Phaser uses HTML5 Audio (main.js) so files load from file://. "open" plays when a bottom-bar panel or the Esc menu opens, "place" when a wall line, box mark, stockpile or field is placed. Sound On/Off in the Esc menu, kept in the browser (not in saves). Missing files = silence, no errors.
+- To test: put three .ogg files in sounds/, open index.html, click buttons, open panels, place walls; toggle Sound in Esc.

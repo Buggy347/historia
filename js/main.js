@@ -17,6 +17,8 @@ new Phaser.Game({
   width: VIEW_WIDTH,                   // the game's own size: 800 x 576 pixels
   height: VIEW_HEIGHT,
   backgroundColor: '#000000',
+  // HTML5 Audio can load sound files from file:// (Web Audio can't).
+  audio: { disableWebAudio: true },
   // Stretch to fill the browser window (keeping the shape), centered.
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // All the scenes. Only the first one (the start screen) starts by itself.

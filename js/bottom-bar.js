@@ -112,6 +112,9 @@ Object.assign(UIScene.prototype, {
 
   // Show one panel (or none, with null), and color its button yellow.
   setOpenPanel(name) {
+    if (name && name !== this.openPanel) {
+      playSound(this, 'open');
+    }
     this.openPanel = name;
     this.hideTooltip();   // (a button that hides never says the mouse left it)
     for (const key of Object.keys(this.panels)) {

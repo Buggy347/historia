@@ -40,6 +40,7 @@ Every step, with details and how to test it, is in **HISTORY.md**. In short:
 - **Research:** a tech tree like a focus tree (T): `TECHS` in `data/techs.js`, each locked by year, place and earlier techs; a village starts knowing what was common before its founding year. Villagers with nothing else to do research at research tables. Techs unlock buildings and actions (`tech` in `TILES` / `ACTIONS`). Knowledge lives in villagers' heads (`villager.knows`): the village can use a tech while one living villager knows it, and loses it when the last one dies. Villagers teach rare techs, write them down (books, `RECORDS`) and read them back.
 - **Chronicle:** every banner and notable moment is written down with its date (C, a bottom-bar panel), with a summary of the run (years, peak population, births, deaths, events weathered), Copy to clipboard, and the summary on the final banner.
 - **Saving:** in the browser: one manual slot plus 3 rotating autosaves (every 5 days); Load shows a list of slots; every feature is saved.
+- **Sound:** interface sounds (button clicks, opening panels, placing), files in `sounds/`, Sound On/Off in the Esc menu.
 - **Offline:** Phaser is included in `libs/`, so no internet is needed.
 
 **How to run it:** double-click `index.html` in the project folder. It opens in your browser on the start screen. No internet needed.
@@ -56,6 +57,7 @@ The game code is split into small files in the `js/` folder. There are no build 
 |------|--------------|
 | `settings.js` | All the numbers you can change to experiment, the places (`PLACES`) and eras (`ERAS`), the kinds of job (`JOBS`), the starting villagers, and small helpers (`foodColor`, `formatYear`) |
 | `data/*.js` | The big data tables, one file per topic, loaded right after `settings.js`: `crops.js` (`CROPS`, `ROTATION`), `tiles.js` (`TILES`), `items.js` (`ITEMS`, `SPOIL`, `drawShapes`, `drawItemIcon`), `techs.js` (`TECHS`, `RECORDS`; after `items.js`), `recipes.js` (`RECIPES`: what mills and ovens make; adds their jobs to `JOBS`), `events.js` (`EFFECTS`, `EVENTS`), then one file per era that adds its history to both (`events-classical.js`, `events-middle-ages.js`, `events-early-modern.js`) |
+| `sound.js` | Sounds (`SOUNDS` in `settings.js`, files in `sounds/`): loading (`loadSounds`), playing (`playSound`), button clicks (`clickSounds`), mute |
 | `start-scene.js` | The start screen: choosing a place and era, Start, Load saved game |
 | `colony-scene.js` | The colony scene (the world): `create()` builds it, `update()` runs every frame |
 | `input.js` | The keyboard and mouse: what each key and click does (`setupControls`, called from `create()`) |

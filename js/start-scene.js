@@ -10,7 +10,13 @@ class StartScene extends Phaser.Scene {
     super('Start');
   }
 
+  // Load the sound files (shared by all scenes; see sound.js).
+  preload() {
+    loadSounds(this);
+  }
+
   create() {
+    clickSounds(this);   // buttons click
     // What's chosen right now. These are keys of PLACES and ERAS.
     this.chosenPlace = DEFAULT_PLACE;
     this.chosenEra = DEFAULT_ERA;

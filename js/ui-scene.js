@@ -14,6 +14,7 @@ class UIScene extends Phaser.Scene {
   }
 
   create() {
+    clickSounds(this);   // buttons click (see sound.js)
     const style = {
       fontFamily: 'Arial',
       color: '#ffffff',

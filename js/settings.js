@@ -1107,3 +1107,18 @@ const VILLAGERS = [
   { name: 'Cora', color: 0xf1c40f, sex: 'f', age: 31 }, // yellow
 ];
 
+
+// ---------------------------------------------------------------------
+//  SOUNDS (played by sound.js). One line per sound: its file in the
+//  sounds/ folder and how loud it is (0 to 1). A missing file is fine:
+//  that sound just stays quiet.
+// ---------------------------------------------------------------------
+const SOUNDS = {
+  volume: 0.6,   // all sounds together
+  gap: 60,       // ms: a second sound this soon after one is skipped
+  list: {
+    click: { file: 'sounds/click.ogg', volume: 0.6 },  // any button
+    open:  { file: 'sounds/open.ogg',  volume: 0.5 },  // opening a panel or the menu
+    place: { file: 'sounds/place.ogg', volume: 0.5 },  // walls, marks, stockpile, fields
+  },
+};
