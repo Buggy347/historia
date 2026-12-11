@@ -776,6 +776,15 @@ const HEALTH_LOSS_TIME = 120000;     // ms of starving to lose all health (2 min
 const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minutes)
 // Wounds (see wound() in villagers.js): a villager hurt in a fight may start
 // bleeding, which drains health until it clots by itself or someone tends it.
+// Alerts: small clickable messages on the left (see alerts.js).
+const ALERTS = {
+  max: 5,              // at most this many at once (the oldest goes)
+  time: 8000,          // ms (real time) each one stays before fading
+  top: 260,            // where the stack starts on screen (px from the top)
+  danger: '#ff6b6b',   // red: someone's life is at risk
+  warning: '#ffa94d',  // orange: something to look at
+};
+
 const WOUND = {
   bleedChance: 0.5,       // chance a hit that lands makes a villager bleed
   minDamage: 5,           // ...only hits at least this hard

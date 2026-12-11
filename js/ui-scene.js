@@ -69,7 +69,12 @@ class UIScene extends Phaser.Scene {
     // temperature, in orange: one line each, with the days left.
     const effectsText = this.add.text(8, 138, this.registry.get('effects') || '',
       { ...style, fontSize: '14px', color: '#ffa94d' });
-    this.listen('effects', (parent, value) => effectsText.setText(value));
+    this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
+    this.listen('effects', (parent, value) => {
+      effectsText.setText(value);
+      this.layoutAlerts();
+    });
+    this.makeAlerts();
 
     // (The list of controls is in the pause menu: Esc, then Controls.)
 
@@ -562,7 +567,7 @@ class UIScene extends Phaser.Scene {
         return true;
       }
     }
-    return false;
+    return this.isOverAlert(x, y);   // the alerts on the left (see alerts.js)
   }
 
   // Every frame: refresh each row with the villager's latest state.

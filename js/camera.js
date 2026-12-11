@@ -71,10 +71,25 @@ Object.assign(ColonyScene.prototype, {
 
   // Smoothly slide the camera over to a villager (used by the panel).
   panTo(villager) {
+    this.panToPoint(villager.circle.x, villager.circle.y);
+  },
+
+  // The same for any spot on the map, in pixels (used by alerts).
+  panToPoint(x, y) {
     this.stopFollowing();
     // pan(x, y, time in ms, easing): "Sine.easeInOut" starts slow, speeds
     // up, and slows down again at the end, so it feels smooth.
-    this.cameras.main.pan(villager.circle.x, villager.circle.y, 600, 'Sine.easeInOut');
+    this.cameras.main.pan(x, y, 600, 'Sine.easeInOut');
+  },
+
+  // A clickable alert on the left (see alerts.js). "target": a villager or
+  // fighter, or a tile { tileX, tileY }. "color": ALERTS.danger (default) or
+  // ALERTS.warning.
+  alert(text, target, color) {
+    const t = target && !target.circle && target.tileX !== undefined
+      ? { x: (target.tileX + 0.5) * TILE_SIZE, y: (target.tileY + 0.5) * TILE_SIZE }
+      : target;
+    this.scene.get('UI').showAlert(text, t, color);
   },
 
   // Lock the camera onto a villager, or unlock it if it's already on them.

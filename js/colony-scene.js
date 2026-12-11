@@ -323,7 +323,12 @@ class ColonyScene extends Phaser.Scene {
 
       // Health: starving hurts, a little every frame. Otherwise (once they've
       // eaten) they slowly heal. Same speed maths as hunger.
-      if (this.isStarving(villager)) {
+      const starving = this.isStarving(villager);
+      if (starving && !villager.wasStarving) {
+        this.alert(villager.name + ' is starving', villager);   // (see alerts.js)
+      }
+      villager.wasStarving = starving;
+      if (starving) {
         this.hurt(villager, (delta * this.speed / HEALTH_LOSS_TIME) * 100, 'starvation');
       }
       if (!villager.dead) {

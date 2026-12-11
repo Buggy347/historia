@@ -857,3 +857,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Path lines (step 4 of better movement)** (done)
 - Selected villagers show a faint line in their color along the path still to walk, then thinner lines on to each queued order in turn (`drawPathLines` in movement.js, every frame, only for the selection). Nothing saved.
 - To test: select a villager, right-click far away: a faint line shows the route; Shift + right-click a few more spots: thinner lines join them in order; deselect: the lines go.
+
+**Clickable alerts** (done)
+- Small messages stack on the left under the effects (`alerts.js`, `ALERTS` in settings.js): "Cora is starving", "Bram is bleeding", "Ada has caught the plague", "Raiders spotted", walls broken, raiders stealing or getting away, a villager giving up on an order. Red for danger, orange for warnings; at most 5, each fades after 8 seconds; the same message again restarts its time. Click one: the camera slides to the villager (where they are now) or the spot. The colony calls `this.alert(text, target, color)` (camera.js). Not saved.
+- To test: dev tools Village tab: set a villager's food to 0, give a wound, make someone sick; Events: a raid. Alerts appear on the left; click one and the camera goes there.

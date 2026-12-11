@@ -228,7 +228,7 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     if (taken.length > 0) {
-      this.scene.get('UI').showNote('A raider stole ' + taken.join(', ') + '!');
+      this.alert('A raider stole ' + taken.join(', ') + '!', fighter, ALERTS.warning);
     }
   },
 
@@ -245,7 +245,7 @@ Object.assign(ColonyScene.prototype, {
     const y = fighter.tileY;
     if (x === 0 || y === 0 || x === MAP_WIDTH - 1 || y === MAP_HEIGHT - 1) {
       const loot = this.lootText(fighter);
-      this.scene.get('UI').showNote('A raider got away' + (loot ? ' with ' + loot : ''));
+      this.alert('A raider got away' + (loot ? ' with ' + loot : ''), { tileX: x, tileY: y }, ALERTS.warning);
       if (this.raid && fighter.goal === 'raid') {
         this.raid.escaped += 1;
         for (const item of Object.keys(fighter.loot)) {
@@ -356,7 +356,7 @@ Object.assign(ColonyScene.prototype, {
       this.tileDamage[key] = { family: this.tileFamily(this.map[y][x]), damage: damage };
     } else {
       delete this.tileDamage[key];
-      this.scene.get('UI').showNote(tile.name.replace(/ \(.*\)/, '') + ' broken!');
+      this.alert(tile.name.replace(/ \(.*\)/, '') + ' broken!', { tileX: x, tileY: y });
       this.map[y][x] = tile.breaksTo;
       this.drawMap();
     }

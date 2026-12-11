@@ -34,6 +34,7 @@ Object.assign(ColonyScene.prototype, {
       villager.bleeding = true;
       villager.bleedTime = 0;
       this.floatText(villager, 'bleeding', '#c0392b');
+      this.alert(villager.name + ' is bleeding', villager);
     }
   },
 

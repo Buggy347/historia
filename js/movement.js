@@ -167,7 +167,7 @@ Object.assign(ColonyScene.prototype, {
   // tools (stuckCount).
   giveUp(villager) {
     if (villager.hasOrder) {
-      this.scene.get('UI').showNote(villager.name + ' couldn\'t get there and gave up');
+      this.alert(villager.name + ' couldn\'t get there and gave up', villager, ALERTS.warning);
     }
     villager.path = [];
     villager.job = null;

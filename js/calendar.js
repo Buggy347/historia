@@ -367,6 +367,7 @@ Object.assign(ColonyScene.prototype, {
     if (count === 0) {
       return;   // no edge with a way in: no raid
     }
+    this.alert('Raiders spotted', this.fighters[this.fighters.length - count]);
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
     // Who: the event's, else an effect's (like the Great Companies), else the era's.

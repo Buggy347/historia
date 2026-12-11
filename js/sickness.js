@@ -25,6 +25,7 @@ Object.assign(ColonyScene.prototype, {
       damagePerDay: Phaser.Math.Between(disease.damagePerDay[0], disease.damagePerDay[1]),
     };
     this.floatText(villager, 'sick', '#c5d86d');
+    this.alert(villager.name + ' has caught ' + disease.cause, villager);
     // Sick villagers don't work: drop the work they were doing (but not a
     // player's order), and decide again right now.
     if (!villager.hasOrder && !villager.drafted) {
