@@ -1,10 +1,10 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 7 December 2026, after the three file splits (settings.js, villagers.js, colony-scene.js). Everything is committed and pushed.*
+*Last updated: 10 December 2026, after continents replaced France. Everything is committed and pushed.*
 
 ## What this project is
 
-**Historia** is a top-down 2D colony sim in the browser, in the spirit of RimWorld, made by a **beginner** with **JavaScript and Phaser 3**. The player picks a place and an era (for now only France, 1345), and historical events hit the village. The player keeps the village alive: villagers look after themselves only with what the player has had them gather and store.
+**Historia** is a top-down 2D colony sim in the browser, in the spirit of RimWorld, made by a **beginner** with **JavaScript and Phaser 3**. The player picks a continent and an era (five eras, Prehistory to Modern), and historical events hit the village (so far only Europe has real history). The player keeps the village alive: villagers look after themselves only with what the player has had them gather and store.
 
 - **GitHub:** https://github.com/Buggy347/historia (branch `main`)
 - **Run it:** double-click `index.html` (works offline: Phaser 3.80.1 is in `libs/`). No build tools, no npm, no server.
@@ -12,7 +12,8 @@
   - **DESIGN.md:** the idea, a summary of what's built, the code layout (every file), the plans (High priority, Next step, Later ideas), the decision log and the rules. Read it first.
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
-- **Size:** 37 script files in `js/` and `js/data/`, about 11,000 lines, with lots of beginner-friendly comments.
+- **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
+- **Size:** 46 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -24,22 +25,25 @@ The rules are in DESIGN.md and CLAUDE.md. Also good to know:
 
 ## Where things stand
 
-Since the last update (6 Dec, after the historical events of 1345–48):
-- **Save safety 1–3:** 3 rotating autosaves plus the manual slot, save versions with `SAVE_MIGRATIONS` (now version 4), the save size in the pause menu and a warning when a write fails.
-- **Knowledge 1–3:** techs live in villagers' heads (`villager.knows`), idle villagers teach rare techs (`TEACH`), and books (`RECORDS`) keep them as items.
-- **Event check:** `EVENTS` works in any year; `checkEventTable` blocks broken entries.
-- **Start screen title:** "Luke Huard's Historia" (no subtitle).
-- **Clean-up:** the three biggest files were split by topic (see DESIGN.md, "How the code is organized"); DESIGN.md and this file were tidied.
+Since the last update (7 Dec, after the file splits):
+- **Big villages:** cap 30, faster pathfinding, scrolling villager lists, dev speed readout.
+- **Eras:** five eras that follow the calendar; history files for Classical, Middle Ages (1345–1453) and Early Modern.
+- **Crafting:** mill, oven and bread (`RECIPES`, crafting.js); hearths that burn wood; spears made at a workbench.
+- **Stone:** rocks mined for stone, stone walls (Masonry), doors in stone walls.
+- **REVIEW.md fixes:** `cleanSave` on load (S1), drafted villagers sleep and warm up (C1), autosave before the day's events (S2).
+- **Chronicle** (C): every banner and notable moment, with a run summary.
+- **Continents** (2 steps): events, crops, techs and records carry `places: { europe: 1, asia: 0.8 }` (where, and how strong: `placeSeverity`); events can have an era range. Six continents (no Antarctica), each with its own land and its own era dates, names and raiders (`PLACES.x.eras`, `eraData`, `eraOfYear(place, year)`); local crops (rice, sorghum, maize, taro); per-place `knownFrom`. Europe is the old France. Save version 8 (old saves load as Europe).
 
-**Next:** High priority item 4 in DESIGN.md, big villages (measure speed, fix slow spots, revisit the 12-villager cap).
+**Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
 ## Technical notes (not written down elsewhere)
 
 - **Loading order:** `index.html` loads plain `<script>` files in order, and they share global names. ES modules aren't used (browsers block them on `file://`). A file that *uses* a name while loading (a table built from another table) must come after it; methods only run later, so their files can be in any order after the class they extend.
 - **Three scenes:** `StartScene` ('Start') writes `place` and `era` to the registry and starts 'Colony'. `ColonyScene` ('Colony') is the world and launches 'UI'. `UIScene` ('UI') is everything that stays put on screen, with a fixed camera.
-- **The registry** (data shared between scenes): `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `effects`, `place`, `era`, `research`, `known`, `buildMode`, `buildChoice`, `gatherMode`, `gatherSummary`, `actionChoice`, `zoneMode`, `zoneChoice`, `stockpileSize`, `farmMode`, `farmChoice`, `fieldSize`. Scenes use `listen(key, fn)`, which removes the listener when the scene shuts down (so nothing runs twice after a load).
+- **The registry** (data shared between scenes): `stock_<item>` (see `stockKey`), `speed`, `date`, `harvest`, `effects`, `place` (a continent key), `era` (the founding era), `research`, `known`, `buildMode`, `buildChoice`, `gatherMode`, `gatherSummary`, `actionChoice`, `zoneMode`, `zoneChoice`, `stockpileSize`, `farmMode`, `farmChoice`, `fieldSize`. Scenes use `listen(key, fn)`, which removes the listener when the scene shuts down (so nothing runs twice after a load).
 - **`nextAction(villager)`** (villagers.js) runs after every step; the first rule that fits wins: flee from a close enemy → keep walking → start the job → next queued order → drafted (`draftedAction`) → held (eat or stand still) → sick (`sickAction`) → continue a build → continue a planting → deliver what they carry → eat if hungry → warm up if cold → sleep if night or tired → find work (`findWork` tries each `WORK` entry; not children) → wait for a teacher → wander.
 - **Jobs:** `startJob` and `finishJob` (jobs.js) are generic, driven by `JOBS` (with optional `check` and `done` method names). Any damage goes through `hurt()` (health.js); death through `killVillager` (or `killFighter` for raiders).
+- **Place:** the colony has `this.placeKey` and `this.place` (from `PLACES`); `this.eraNow()` gives the merged era data of this year in this place. Anything place-specific goes through `placeSeverity` / `placeValue` (settings.js).
 - **Time:** `setSpeed()` sets `time.timeScale` and `tweens.timeScale` (0 = paused). Needs and the calendar use `delta * this.speed`. `nextDay()` runs `checkEvents()` and the daily checks (crops, ages, couples, births, spoiling, autosave).
 - **The map:** `map[y][x]` holds a `TILES` key. It's drawn once into a RenderTexture (`drawMap()`), and redrawn only when tiles change; `findRooms()` runs inside it.
 - **Save and load** (save.js):
@@ -54,4 +58,4 @@ Since the last update (6 Dec, after the historical events of 1345–48):
 
 - **Logic tests in Node:** join the files listed in `index.html` in order into one bundle and load it with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`), then test functions on hand-made maps. The data files alone (`settings.js` + `js/data/*.js`) load in plain Node with no fake Phaser.
 - **Screenshots:** a copy of `index.html` in the scratchpad with absolute `file:///` script paths, a `hook.js` before Phaser that wraps `Phaser.Game` to set `window.game`, and a `drive.js` that waits for the scenes and sets things up. Then headless Chrome: `chrome --headless=new --allow-file-access-from-files --window-size=800,576 --virtual-time-budget=10000 --screenshot=...`. Mouse and keys can't be simulated this way, so the user tests input.
-- **Windows notes:** the shells are PowerShell 5.1 and Git Bash. Don't put double quotes inside a PowerShell here-string commit message. Read the `.js` files as UTF-8 (they contain "×" and "·"); they use CRLF line endings. PowerShell's `>` writes a BOM, so strip it before `JSON.parse`.
+- **Windows notes:** the shells are PowerShell 5.1 and Git Bash. Don't put double quotes inside a PowerShell here-string commit message. Read the `.js` files as UTF-8 (they contain "×" and "·"); Git stores them with CRLF; Python/sed edits may write LF, which only gives harmless warnings. PowerShell's `>` writes a BOM, so strip it before `JSON.parse`.
