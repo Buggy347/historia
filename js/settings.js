@@ -22,9 +22,9 @@ const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
 const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 
-// The places you can found your village in, chosen on the start screen.
-// One place for now: France, with no sub-regions (see the decision log in
-// DESIGN.md). Variety comes from eras and events.
+// The places you can found your village in, chosen on the start screen:
+// the continents (see the decision log in DESIGN.md; no Antarctica, where
+// no one lived in any of the game's eras). Each is one typical land of it.
 // Each place has its own land:
 //   groundName:   what the open ground is called (shown by hover info)
 //   groundColors: two shades, in a checkerboard so you can see the tiles
@@ -33,89 +33,400 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //                            (0.12 = 12% of tiles)
 //   rockChance: how much of it is rocks (mined for stone)
 //   temperature: how warm it is outdoors by day in each season, in °C
-// (Names for newcomers and children are in ERAS.)
+//   eras: what each era is like there (see ERAS): when it begins
+//         (fromYear), its description, who raids and the names of its
+//         people. Anything left out comes from ERAS.
 // name, description: shown on the start screen (and the name top-left).
-// (Saves from before, with a region or 'france' as their place, load as France.)
+// The keys must stay (saves remember their place by key). Saves from
+// before continents (place 'france') load as Europe (see SAVE_MIGRATIONS).
 const PLACES = {
-  france: {
-    name: 'France',
-    description: 'A village in France',
+  // France, as the game had it before continents.
+  europe: {
+    name: 'Europe',
+    description: 'A village in France: green farmland, mild winters',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
     treeChance: 0.10, bushChance: 0.05, rockChance: 0.02,
     temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
+    eras: {
+      prehistory: {
+        description: 'Farmers of the late Stone Age, before metal and writing reach Gaul',
+        raiders: 'Raiders from another tribe',
+        // No names are recorded from this time: these are made up.
+        names: {
+          female: ['Ama', 'Bela', 'Dana', 'Ena', 'Ila', 'Mara', 'Suna', 'Tala'],
+          male: ['Aro', 'Bren', 'Doran', 'Ekko', 'Kar', 'Oru', 'Tal', 'Venn'],
+        },
+      },
+      // From about 600 BC, when the Greeks founded Massalia and writing reached Gaul.
+      classical: {
+        fromYear: -600,
+        description: 'Roman Gaul, in the long peace of the Empire',
+        raiders: 'Brigands',
+        names: {
+          female: ['Julia', 'Claudia', 'Secundina', 'Marcella', 'Lucilla', 'Prima', 'Severa', 'Vera'],
+          male: ['Marcus', 'Lucius', 'Gaius', 'Sextus', 'Titus', 'Secundus', 'Togirix', 'Cintus'],
+        },
+      },
+      // From 476, the fall of the Western Roman Empire.
+      medieval: {
+        fromYear: 476,
+        description: 'The kingdom of France, in the years of the war with England',
+        raiders: 'Bandits and routiers',
+        names: {
+          female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
+          male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
+        },
+      },
+      earlyModern: {
+        fromYear: 1500,
+        description: 'The France of Henri IV, at peace after the Wars of Religion',
+        raiders: 'Deserters and brigands',
+        names: {
+          female: ['Marguerite', 'Catherine', 'Anne', 'Françoise', 'Madeleine', 'Louise', 'Marie', 'Jacqueline'],
+          male: ['Jean', 'François', 'Nicolas', 'Antoine', 'Jacques', 'Louis', 'Étienne', 'Pierre'],
+        },
+      },
+      // From 1789, the Revolution.
+      modern: {
+        fromYear: 1789,
+        description: 'The French countryside as the railways arrive',
+        raiders: 'Brigands',
+        names: {
+          female: ['Joséphine', 'Eugénie', 'Rosalie', 'Victorine', 'Céline', 'Augustine', 'Mathilde', 'Marie'],
+          male: ['Joseph', 'Auguste', 'Victor', 'Eugène', 'Émile', 'Léon', 'Jules', 'Henri'],
+        },
+      },
+    },
+  },
+  // Northern China, on the Yellow River: hot summers, cold dry winters.
+  asia: {
+    name: 'Asia',
+    description: 'A village in northern China: loess fields, hot summers, cold dry winters',
+    groundName: 'Grass', groundColors: [0x8aa84a, 0x82a042], leafColor: 0x3f6b2a,
+    treeChance: 0.07, bushChance: 0.05, rockChance: 0.02,
+    temperature: [14, 26, 14, -3],
+    eras: {
+      prehistory: {
+        description: 'Millet farmers on the Yellow River, before bronze',
+        raiders: 'Raiders from another clan',
+        // No names are recorded from this time: these are made up.
+        names: {
+          female: ['Ai', 'Lan', 'Mei', 'Nu', 'Shi', 'Ya', 'Yu', 'Zhu'],
+          male: ['Ba', 'Gan', 'Hou', 'Kun', 'Mao', 'Shun', 'Tai', 'Yao'],
+        },
+      },
+      // From 1046 BC, the Zhou: written records, states and the classics.
+      classical: {
+        fromYear: -1046,
+        description: 'Han China, in the long peace after the great wars',
+        raiders: 'Bandits',
+        names: {
+          female: ['Ying', 'Hui', 'Jun', 'Zhen', 'Lan', 'Yan', 'Shu', 'Ji'],
+          male: ['Guang', 'Wu', 'Ping', 'Xin', 'Yi', 'Bo', 'Liang', 'Chao'],
+        },
+      },
+      // From 220, the fall of the Han.
+      medieval: {
+        fromYear: 220,
+        description: 'China under the Mongol Yuan, as floods and famine spread',
+        raiders: 'Bandits and rebels',
+        names: {
+          female: ['Yuhua', 'Qing', 'Lian', 'Xiu', 'Ruyi', 'Fang', 'Cuilan', 'Miaoyin'],
+          male: ['Wen', 'Jie', 'Ming', 'Shan', 'Fu', 'Gui', 'Rong', 'Bao'],
+        },
+      },
+      // From 1368, the Ming.
+      earlyModern: {
+        fromYear: 1368,
+        description: 'Ming China, in the late years of the Wanli Emperor',
+        raiders: 'Bandits and deserters',
+        names: {
+          female: ['Yulan', 'Xiulan', 'Cuiying', 'Shuzhen', 'Lihua', 'Guiying', 'Qiaoniang', 'Meiniang'],
+          male: ['Wenming', 'Dacheng', 'Yongan', 'Zhiyuan', 'Shiqing', 'Guocai', 'Tianfu', 'Jinbao'],
+        },
+      },
+      // From 1839, the Opium War.
+      modern: {
+        fromYear: 1839,
+        description: 'Qing China, as the Opium Wars shake the old order',
+        raiders: 'Rebels and bandits',
+        names: {
+          female: ['Shuying', 'Guilan', 'Yuzhen', 'Fengying', 'Xiuzhen', 'Suzhen', 'Lanying', 'Jinhua'],
+          male: ['Dexin', 'Fuxing', 'Changgeng', 'Youcai', 'Wanli', 'Shoushan', 'Jiahe', 'Zhongshan'],
+        },
+      },
+    },
+  },
+  // The Sahel of West Africa, on the Niger: dry grass, warm all year.
+  africa: {
+    name: 'Africa',
+    description: 'A village in the Sahel of West Africa: dry grassland, warm all year',
+    groundName: 'Dry grass', groundColors: [0xb5a84e, 0xad9f45], leafColor: 0x5d7a2a,
+    treeChance: 0.04, bushChance: 0.04, rockChance: 0.03,
+    temperature: [30, 28, 27, 24],
+    eras: {
+      prehistory: {
+        description: 'Herders and millet farmers of a greener Sahel',
+        raiders: 'Raiders from another clan',
+        // No names are recorded from before the empires: these are made up.
+        names: {
+          female: ['Ama', 'Dene', 'Kani', 'Nene', 'Sadi', 'Tene', 'Wuri', 'Yaba'],
+          male: ['Bori', 'Dogo', 'Gado', 'Kamo', 'Sabe', 'Tano', 'Waro', 'Zube'],
+        },
+      },
+      // From about 500 BC, when iron working spread along the Niger.
+      classical: {
+        fromYear: -500,
+        description: 'The middle Niger, where Djenné-Djeno grows rich on trade',
+        raiders: 'Raiders from the desert',
+        names: {
+          female: ['Ama', 'Dene', 'Kani', 'Nene', 'Sadi', 'Tene', 'Wuri', 'Yaba'],
+          male: ['Bori', 'Dogo', 'Gado', 'Kamo', 'Sabe', 'Tano', 'Waro', 'Zube'],
+        },
+      },
+      // From about 750: the empire of Ghana, and trade across the Sahara.
+      medieval: {
+        fromYear: 750,
+        description: 'The empire of Mali, in the years after Mansa Musa',
+        raiders: 'Raiders from the desert',
+        names: {
+          female: ['Kassi', 'Sogolon', 'Nana', 'Sira', 'Kadiatou', 'Fanta', 'Mariama', 'Djeneba'],
+          male: ['Musa', 'Mamadou', 'Bakary', 'Sekou', 'Fode', 'Lansana', 'Karamoko', 'Siriman'],
+        },
+      },
+      // From 1464, the rise of Songhai.
+      earlyModern: {
+        fromYear: 1464,
+        description: 'The Niger bend, after the fall of Songhai',
+        raiders: 'Raiders and slavers',
+        names: {
+          female: ['Aissata', 'Fatoumata', 'Hawa', 'Kadidia', 'Aminata', 'Bintou', 'Oumou', 'Kadja'],
+          male: ['Mahmud', 'Ishaq', 'Daoud', 'Alfa', 'Boubacar', 'Hamadou', 'Issa', 'Moussa'],
+        },
+      },
+      // From 1804, the Sokoto jihad.
+      modern: {
+        fromYear: 1804,
+        description: 'The Sokoto Caliphate and the kingdoms of the Sahel',
+        raiders: 'Raiders from a rival emirate',
+        names: {
+          female: ['Hadiza', 'Maryam', 'Habiba', 'Hauwa', 'Zainab', 'Saratu', 'Ladi', 'Asma'],
+          male: ['Usman', 'Bello', 'Abdullahi', 'Umaru', 'Garba', 'Audu', 'Haruna', 'Yakubu'],
+        },
+      },
+    },
+  },
+  // The eastern woodlands: thick forest, cold winters.
+  northAmerica: {
+    name: 'North America',
+    description: 'A village in the eastern woodlands: deep forest, cold winters',
+    groundName: 'Grass', groundColors: [0x5e9a44, 0x56923c], leafColor: 0x2a5a26,
+    treeChance: 0.16, bushChance: 0.06, rockChance: 0.02,
+    temperature: [11, 23, 11, -4],
+    eras: {
+      prehistory: {
+        description: 'Hunters and gatherers of the woodlands, planting their first seeds',
+        raiders: 'Raiders from another band',
+        // No names are recorded from before contact: these are made up.
+        names: {
+          female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
+          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+        },
+      },
+      // From about 500 BC: the Woodland peoples, mounds and pottery.
+      classical: {
+        fromYear: -500,
+        description: 'The Hopewell woodlands, where mounds are raised and trade goes far',
+        raiders: 'Raiders from another people',
+        names: {
+          female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
+          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+        },
+      },
+      // From about 800: the Mississippian towns and maize fields.
+      medieval: {
+        fromYear: 800,
+        description: 'The Mississippian towns, with their great earthen mounds',
+        raiders: 'Warriors from a rival town',
+        names: {
+          female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
+          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+        },
+      },
+      // From 1500, as European ships reach the coast.
+      earlyModern: {
+        fromYear: 1500,
+        description: 'The eastern woodlands, as the first European ships arrive',
+        raiders: 'War parties',
+        names: {
+          female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
+          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+        },
+      },
+      // From 1776, American independence.
+      modern: {
+        fromYear: 1776,
+        description: 'The American frontier, with railroads and farms spreading west',
+        raiders: 'Outlaws',
+        names: {
+          female: ['Mary', 'Sarah', 'Martha', 'Hannah', 'Eliza', 'Abigail', 'Lydia', 'Ruth'],
+          male: ['John', 'William', 'James', 'Samuel', 'Thomas', 'Henry', 'George', 'Isaac'],
+        },
+      },
+    },
+  },
+  // A valley of the Andes: rocky mountain grass, mild all year.
+  southAmerica: {
+    name: 'South America',
+    description: 'A village in an Andean valley: rocky mountain grass, mild all year',
+    groundName: 'Mountain grass', groundColors: [0x8a9c5a, 0x829452], leafColor: 0x4a6b30,
+    treeChance: 0.05, bushChance: 0.05, rockChance: 0.06,
+    temperature: [15, 16, 15, 10],
+    eras: {
+      prehistory: {
+        description: 'Farmers of the Andean valleys, growing maize and beans',
+        raiders: 'Raiders from another clan',
+        // No names are recorded from before the Inca: these are made up.
+        names: {
+          female: ['Anka', 'Killa', 'Nina', 'Sisa', 'Tika', 'Urpi', 'Yaku', 'Wayta'],
+          male: ['Apu', 'Kusi', 'Ankas', 'Raymi', 'Sayri', 'Tukuy', 'Wari', 'Yupa'],
+        },
+      },
+      // From about 900 BC: Chavín, the first great temples.
+      classical: {
+        fromYear: -900,
+        description: 'The Andes of the Moche and Nazca, master potters and builders',
+        raiders: 'Warriors from a rival valley',
+        names: {
+          female: ['Anka', 'Killa', 'Nina', 'Sisa', 'Tika', 'Urpi', 'Yaku', 'Wayta'],
+          male: ['Apu', 'Kusi', 'Ankas', 'Raymi', 'Sayri', 'Tukuy', 'Wari', 'Yupa'],
+        },
+      },
+      // From about 600: the Wari and Tiwanaku empires.
+      medieval: {
+        fromYear: 600,
+        description: 'An Andean valley, before the rise of the Inca',
+        raiders: 'Warriors of a rival lord',
+        names: {
+          female: ['Ocllo', 'Cusi', 'Chimpu', 'Rahua', 'Curi', 'Tocto', 'Chuqui', 'Sisa'],
+          male: ['Huaman', 'Tupac', 'Amaru', 'Yupanqui', 'Sinchi', 'Quispe', 'Mayta', 'Titu'],
+        },
+      },
+      // From 1532, the Spanish conquest.
+      earlyModern: {
+        fromYear: 1532,
+        description: 'Colonial Peru, under the Spanish viceroys',
+        raiders: 'Bandits and runaway soldiers',
+        names: {
+          female: ['Juana', 'Catalina', 'Isabel', 'Inés', 'María', 'Francisca', 'Ana', 'Beatriz'],
+          male: ['Diego', 'Juan', 'Francisco', 'Pedro', 'Martín', 'Alonso', 'Felipe', 'Cristóbal'],
+        },
+      },
+      // From 1821, independence.
+      modern: {
+        fromYear: 1821,
+        description: 'The young republic of Peru, in the years of the guano boom',
+        raiders: 'Bandits',
+        names: {
+          female: ['Rosa', 'Manuela', 'Josefa', 'Mercedes', 'Petrona', 'Dolores', 'Carmen', 'Gregoria'],
+          male: ['José', 'Manuel', 'Mariano', 'Santiago', 'Agustín', 'Ramón', 'Toribio', 'Faustino'],
+        },
+      },
+    },
+  },
+  // The islands of the western Pacific: green, warm all year.
+  oceania: {
+    name: 'Oceania',
+    description: 'A village on a Pacific island: thick green growth, warm all year',
+    groundName: 'Grass', groundColors: [0x5fb84a, 0x57b042], leafColor: 0x2a7a2a,
+    treeChance: 0.14, bushChance: 0.08, rockChance: 0.01,
+    temperature: [25, 27, 25, 22],
+    eras: {
+      prehistory: {
+        description: 'Taro gardeners in the highlands of New Guinea',
+        raiders: 'Raiders from another clan',
+        // No names are recorded from before contact: these are made up.
+        names: {
+          female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
+          male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
+        },
+      },
+      // From about 1500 BC: the Lapita voyagers settle the islands.
+      classical: {
+        fromYear: -1500,
+        description: 'Island gardeners of the western Pacific, children of the Lapita voyagers',
+        raiders: 'Raiders from another island',
+        names: {
+          female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
+          male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
+        },
+      },
+      // From about 1000: the great canoes reach the far islands.
+      medieval: {
+        fromYear: 1000,
+        description: 'The Pacific islands, as great canoes sail to new lands',
+        raiders: 'War canoes from a rival island',
+        names: {
+          female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
+          male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
+        },
+      },
+      // From 1595, the first European ships (Mendaña at the Marquesas).
+      earlyModern: {
+        fromYear: 1595,
+        description: 'The islands of the Pacific, as the first European ships pass by',
+        raiders: 'Raiders from a rival tribe',
+        names: {
+          female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
+          male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
+        },
+      },
+      // From 1788, the first colony in Australia.
+      modern: {
+        fromYear: 1788,
+        description: 'The colonies of the South Seas, in the years of the gold rush',
+        raiders: 'Bushrangers',
+        names: {
+          female: ['Mary', 'Ellen', 'Margaret', 'Catherine', 'Bridget', 'Ann', 'Jane', 'Elizabeth'],
+          male: ['John', 'Patrick', 'James', 'Michael', 'William', 'Thomas', 'Charles', 'Robert'],
+        },
+      },
+    },
   },
 };
 
 // The eras, in the order of time. The one you pick at the start sets the
 // year the village is founded; after that, the era follows the calendar
-// (eraOfYear): a village founded in 1345 is in the Early Modern era by 1500.
-// Years BC are negative numbers: -500 means 500 BC.
-//   name, description: shown on the start screen (and the name top-left)
+// (eraOfYear): a village in Europe founded in 1345 is in the Early Modern
+// era by 1500. Years BC are negative numbers: -500 means 500 BC.
+// What an era is like in each place (when it begins, names, raiders) is in
+// PLACES; these are the parts every place shares:
+//   name:      shown on the start screen (and the name top-left)
 //   startYear: the year a new village of this era is founded
-//   fromYear:  the year the era begins (in France); the first has none
 //   raidSize:  times the number of raiders in a raid (see RAID)
-//   raiders:   who raids the village, for the banner
-//   names:     names for newcomers and children, women's and men's. (They
-//              belong to the era because there's only one place, France. If
-//              more places come back, names need both the place and the era.)
 // The key 'medieval' must stay: saves remember their founding era by key.
 const ERAS = {
-  prehistory: {
-    name: 'Prehistory', startYear: -2000, raidSize: 0.7,
-    description: 'Farmers of the late Stone Age, before metal and writing reach Gaul',
-    raiders: 'Raiders from another tribe',
-    // No names are recorded from this time: these are made up.
-    names: {
-      female: ['Ama', 'Bela', 'Dana', 'Ena', 'Ila', 'Mara', 'Suna', 'Tala'],
-      male: ['Aro', 'Bren', 'Doran', 'Ekko', 'Kar', 'Oru', 'Tal', 'Venn'],
-    },
-  },
-  // From about 600 BC, when the Greeks founded Massalia and writing reached Gaul.
-  classical: {
-    name: 'Classical', startYear: 100, fromYear: -600, raidSize: 0.8,
-    description: 'Roman Gaul, in the long peace of the Empire',
-    raiders: 'Brigands',
-    names: {
-      female: ['Julia', 'Claudia', 'Secundina', 'Marcella', 'Lucilla', 'Prima', 'Severa', 'Vera'],
-      male: ['Marcus', 'Lucius', 'Gaius', 'Sextus', 'Titus', 'Secundus', 'Togirix', 'Cintus'],
-    },
-  },
-  // From 476, the fall of the Western Roman Empire.
-  medieval: {
-    name: 'Middle Ages', startYear: 1345, fromYear: 476, raidSize: 1,
-    description: 'The kingdom of France, in the years of the war with England',
-    raiders: 'Bandits and routiers',
-    names: {
-      female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
-      male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
-    },
-  },
-  earlyModern: {
-    name: 'Early Modern', startYear: 1600, fromYear: 1500, raidSize: 1,
-    description: 'The France of Henri IV, at peace after the Wars of Religion',
-    raiders: 'Deserters and brigands',
-    names: {
-      female: ['Marguerite', 'Catherine', 'Anne', 'Françoise', 'Madeleine', 'Louise', 'Marie', 'Jacqueline'],
-      male: ['Jean', 'François', 'Nicolas', 'Antoine', 'Jacques', 'Louis', 'Étienne', 'Pierre'],
-    },
-  },
-  // From 1789, the Revolution.
-  modern: {
-    name: 'Modern', startYear: 1850, fromYear: 1789, raidSize: 0.6,
-    description: 'The French countryside as the railways arrive',
-    raiders: 'Brigands',
-    names: {
-      female: ['Joséphine', 'Eugénie', 'Rosalie', 'Victorine', 'Céline', 'Augustine', 'Mathilde', 'Marie'],
-      male: ['Joseph', 'Auguste', 'Victor', 'Eugène', 'Émile', 'Léon', 'Jules', 'Henri'],
-    },
-  },
+  prehistory:  { name: 'Prehistory', startYear: -2000, raidSize: 0.7 },
+  classical:   { name: 'Classical', startYear: 100, raidSize: 0.8 },
+  medieval:    { name: 'Middle Ages', startYear: 1345, raidSize: 1 },
+  earlyModern: { name: 'Early Modern', startYear: 1600, raidSize: 1 },
+  modern:      { name: 'Modern', startYear: 1850, raidSize: 0.6 },
 };
 
-// The era a year belongs to: the key of the last era that has begun by then.
-function eraOfYear(year) {
+// An era in a place: ERAS with the place's own (see PLACES eras), as one
+// object: { name, startYear, raidSize, fromYear, description, raiders, names }.
+function eraData(place, key) {
+  const own = PLACES[place] && PLACES[place].eras ? PLACES[place].eras[key] : null;
+  return { ...ERAS[key], ...(own || {}) };
+}
+
+// The era a year belongs to in a place: the key of the last era that has
+// begun there by then.
+function eraOfYear(place, year) {
   let found = Object.keys(ERAS)[0];
-  for (const [key, era] of Object.entries(ERAS)) {
-    if (era.fromYear === undefined || era.fromYear <= year) {
+  for (const key of Object.keys(ERAS)) {
+    const from = eraData(place, key).fromYear;
+    if (from === undefined || from <= year) {
       found = key;
     }
   }
@@ -123,11 +434,11 @@ function eraOfYear(year) {
 }
 
 // Where something belongs (an event, crop, tech or record): its "places" is
-// { placeKey: severity }, for example { france: 1 }. The keys are the places
-// it's in; the number is how strong it is there (1 = as written, 0.5 = half:
-// for an event, half the chance, the sick, the dues, the raiders and the
-// days of its effect). No "places" = everywhere, at 1. Returns 0 where it
-// doesn't belong.
+// { placeKey: severity }, for example { europe: 1, asia: 0.5 }. The keys are
+// the places it's in; the number is how strong it is there (1 = as written,
+// 0.5 = half: for an event, half the chance, the sick, the dues, the
+// raiders and the days of its effect). No "places" = everywhere, at 1.
+// Returns 0 where it doesn't belong.
 function placeSeverity(entry, place) {
   if (!entry.places) {
     return 1;
@@ -135,21 +446,37 @@ function placeSeverity(entry, place) {
   return entry.places[place] || 0;
 }
 
+// A number that can differ by place: either one number for everywhere, or
+// { europe: -800, asia: -600 } (a place left out has none: undefined).
+// Used for a tech's knownFrom and a record's fromYear.
+function placeValue(value, place) {
+  return value !== null && typeof value === 'object' ? value[place] : value;
+}
+
 // Is this year inside an era range ['medieval', 'earlyModern'] (from the
-// first era to the last, both included)? No range = always.
-function inEraRange(range, year) {
+// first era to the last, both included) in this place? No range = always.
+function inEraRange(range, place, year) {
   if (!range) {
     return true;
   }
   const keys = Object.keys(ERAS);
-  const now = keys.indexOf(eraOfYear(year));
+  const now = keys.indexOf(eraOfYear(place, year));
   return now >= keys.indexOf(range[0]) && now <= keys.indexOf(range[1]);
 }
 
+// Every place: for events, crops and techs found everywhere ({ europe: 1, ... }).
+function everywhere() {
+  const all = {};
+  for (const key of Object.keys(PLACES)) {
+    all[key] = 1;
+  }
+  return all;
+}
+
 // What a new game starts with, and what a save from a place or era that's
-// no longer in the tables falls back to: the first place, and the Middle
+// no longer in the tables falls back to: Europe, and the Middle
 // Ages (the era with the most history in the game so far).
-const DEFAULT_PLACE = Object.keys(PLACES)[0];
+const DEFAULT_PLACE = 'europe';
 const DEFAULT_ERA = 'medieval';
 
 // ----- CALENDAR -----
@@ -743,6 +1070,8 @@ const VILLAGER_INFO = [
 ];
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
+// A new village names them from its place and era (see makeVillagers); the
+// names here are for saves from before that (see guessSex).
 // sex: 'f' or 'm'; age: in years when the village is founded (see AGE).
 const VILLAGERS = [
   { name: 'Ada',  color: 0xe74c3c, sex: 'f', age: 24 }, // red

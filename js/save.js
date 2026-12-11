@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 7;
+const SAVE_VERSION = 8;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -36,8 +36,9 @@ const SAVE_MIGRATIONS = {
     let known = save.known;
     if (!Array.isArray(known)) {
       const era = ERAS[save.era] || ERAS[DEFAULT_ERA];
-      known = Object.keys(TECHS).filter((key) => TECHS[key].knownFrom !== undefined
-        && TECHS[key].knownFrom <= era.startYear);
+      // (Saves this old are all from France: Europe.)
+      known = Object.keys(TECHS).filter((key) => placeValue(TECHS[key].knownFrom, 'europe') !== undefined
+        && placeValue(TECHS[key].knownFrom, 'europe') <= era.startYear);
     }
     for (const v of save.villagers || []) {
       if (!Array.isArray(v.knows)) {
@@ -74,6 +75,12 @@ const SAVE_MIGRATIONS = {
   6: (save) => {
     save.chronicle = [];
     save.chronicleStats = { foundedYear: save.calendar ? save.calendar.year : undefined };
+  },
+  // 7 -> 8: continents replace France. Every save from before was in
+  // France (or one of its old regions): now Europe, which keeps France's
+  // land, eras and history.
+  7: (save) => {
+    save.place = 'europe';
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)

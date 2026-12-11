@@ -8,11 +8,18 @@ Object.assign(ColonyScene.prototype, {
   // ----- VILLAGERS -----
   // Make the villagers: from a save ("saved" is the saved list), or else the
   // usual three from VILLAGERS, on random spots near the middle of the map.
+  // Their names come from the founding era in this place (see PLACES eras):
+  // the first woman's name, the first man's, and so on.
   makeVillagers(saved) {
     if (saved) {
       return saved.map((s) => this.makeVillager(s));
     }
+    const eraKey = ERAS[this.registry.get('era')] ? this.registry.get('era') : DEFAULT_ERA;
+    const names = eraData(this.placeKey, eraKey).names;
+    const used = { f: 0, m: 0 };
     return VILLAGERS.map((info) => {
+      const list = names[info.sex === 'f' ? 'female' : 'male'];
+      const name = list[used[info.sex]++ % list.length];
       // Keep picking random tiles near the middle of the map (within 5 tiles
       // of the center) until we land on grass. The camera starts there too.
       const midX = Math.floor(MAP_WIDTH / 2);
@@ -25,7 +32,7 @@ Object.assign(ColonyScene.prototype, {
 
       return this.makeVillager({
         id: this.nextVillagerId++,   // a number that's theirs for good
-        name: info.name, color: info.color, tileX: x, tileY: y,
+        name: name, color: info.color, tileX: x, tileY: y,
         sex: info.sex, born: this.birthDateForAge(info.age),   // see family.js
         // Everyone starts a bit differently full (60 to 100), so they don't
         // all get hungry together.

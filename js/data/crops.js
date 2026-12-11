@@ -66,9 +66,12 @@ function podArt(pod) {
 
 // Every crop that can be grown in a field. A new crop is one more entry
 // (and its item in ITEMS). Plain data only. The first one is picked when the
-// Farm panel opens. These are the crops of France around 1345 (the three-
-// field system: winter grain, a spring crop, and a field left to rest).
-//   places:     where it's grown (see placeSeverity in settings.js)
+// Farm panel opens. The first nine are the crops of France around 1345 (the
+// three-field system: winter grain, a spring crop, and a field left to
+// rest); then a staple for each other continent.
+//   places:     where it's grown (see placeSeverity in settings.js); every
+//               place needs at least one crop
+//   startSeed:  how much of its seed a new village there starts with
 //   name:       shown in the Farm panel and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
@@ -85,32 +88,50 @@ function podArt(pod) {
 //   art:        its picture at each stage, drawn over the plowed field
 const CROPS = {
   // The spring grains: sown in spring, reaped in summer.
-  barley: { places: { france: 1 }, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
+  barley: { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
     art: grainArt(0xb8902e, 0xe6c35c) },
   // Oats stand a wet, cold year better than the other grains.
-  oats:   { places: { france: 1 }, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
+  oats:   { places: { europe: 1 }, startSeed: 10, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
     art: grainArt(0xbfae6a, 0xe8dca0) },
   // The winter grains: sown in autumn, they wait under the snow and are ripe
   // in early summer.
-  wheat:  { places: { france: 1 }, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
+  wheat:  { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
     art: grainArt(0xc08a2e, 0xd9a441) },
   // Rye gives less than wheat, but grows on poor soil and in bad years.
-  rye:    { places: { france: 1 }, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
+  rye:    { places: { europe: 1 }, startSeed: 10, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
     art: grainArt(0x8a7a50, 0x9c8a5e) },
   // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
-  peas:   { places: { france: 1 }, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
+  peas:   { places: { europe: 1 }, startSeed: 10, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
     art: podArt(0x8bc34a) },
-  beans:  { places: { france: 1 }, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
+  beans:  { places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 }, startSeed: 10, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
     art: podArt(0x6b8e23) },
   // The garden: cabbages and onions in the warm months; turnips are sown in
   // summer and can stay in the ground through the winter.
-  cabbage: { places: { france: 1 }, name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
+  cabbage: { places: { europe: 1, asia: 1 }, startSeed: 5, name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
     art: headArt(0x9ccc65, 0x5a8a2e) },
-  onions:  { places: { france: 1 }, name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
+  onions:  { places: { europe: 1, asia: 1, africa: 1 }, startSeed: 5, name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
     art: rootArt(0xc9955b, 0x7a5230) },
-  turnips: { places: { france: 1 }, name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
+  turnips: { places: { europe: 1, asia: 1 }, startSeed: 5, name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
     art: rootArt(0xf0e6f0, 0x8e5a9e) },
+  // The staples of the other continents. Rice: a summer grain of the wet fields.
+  rice:    { places: { asia: 1 }, startSeed: 30, name: 'Rice', seed: 'rice', item: 'rice', sowSeasons: ['Spring'], growDays: 16, soil: -20, yield: 6,
+    art: grainArt(0xa8a060, 0xf0ead0) },
+  // Sorghum stands a dry, bad year better than most grains.
+  sorghum: { places: { africa: 1 }, startSeed: 30, name: 'Sorghum', seed: 'sorghum', item: 'sorghum', sowSeasons: ['Spring', 'Summer'], growDays: 14, soil: -15, yield: 5, badYear: 0.8,
+    art: grainArt(0x9a6a3a, 0xb5482e) },
+  // Maize: tall stalks, a big yield, hard on the soil (beans put it back).
+  maize:   { places: { northAmerica: 1, southAmerica: 1 }, startSeed: 30, name: 'Maize', seed: 'maize', item: 'maize', sowSeasons: ['Spring'], growDays: 15, soil: -25, yield: 7,
+    art: grainArt(0x7a9a3a, 0xf2c230) },
+  // Taro: a root of the island gardens. It can stay in the ground through the winter.
+  taro:    { places: { oceania: 1 }, startSeed: 40, name: 'Taro', seed: 'taro', item: 'taro', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 20, winterHardy: true, soil: -10, yield: 6,
+    art: headArt(0x4e8f36, 0x2e5f1c) },
 };
+// Every place must have a crop to grow (or a village there could never farm).
+for (const [key, place] of Object.entries(PLACES)) {
+  if (!Object.values(CROPS).some((crop) => placeSeverity(crop, key) > 0)) {
+    console.error('No crop grows in ' + place.name + ': give one a place in CROPS');
+  }
+}
 const DEFAULT_CROP = Object.keys(CROPS)[0];
 // A field can also be left fallow (the Farm panel's "Fallow"): nothing is
 // sown, and the soil rests faster (sheep graze it and manure it).
@@ -129,7 +150,14 @@ const ROTATION = {
   fallowPerDay: 2,
   poorYield: 0.3,
 };
-// What a new game starts with in the stockpile: seed for the first year.
-const STARTING_STOCK = {
-  barley: 15, oats: 10, wheat: 15, rye: 10, peas: 10, beans: 10, cabbage: 5, onions: 5, turnips: 5,
-};
+// What a new game in a place starts with in the stockpile: seed for the
+// first year, of every crop grown there (its startSeed).
+function startingStock(place) {
+  const stock = {};
+  for (const crop of Object.values(CROPS)) {
+    if (placeSeverity(crop, place) > 0) {
+      stock[crop.seed] = (stock[crop.seed] || 0) + (crop.startSeed || 0);
+    }
+  }
+  return stock;
+}

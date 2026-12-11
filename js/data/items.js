@@ -75,6 +75,19 @@ const ITEMS = {
     icon: sheafIcon(0xc08a2e, 0xd9a441), dot: cropDot(0xd9a441) },
   rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x8a7a50, 0x9c8a5e), dot: cropDot(0x9c8a5e) },
+  // The staple grains of other continents (see PLACES): rice (Asia), sorghum
+  // (Africa), maize (the Americas). The mill grinds them too.
+  rice:    { name: 'Rice', unit: 'rice', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: sheafIcon(0xa8a060, 0xf0ead0), dot: cropDot(0xf0ead0) },
+  sorghum: { name: 'Sorghum', unit: 'sorghum', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: sheafIcon(0x9a6a3a, 0xb5482e), dot: cropDot(0xb5482e) },
+  maize:   { name: 'Maize', unit: 'maize', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: [
+      { shape: 'rect', x: -3, y: -8, w: 6, h: 16, color: 0xf2c230, outline: 0xa07a10 },
+      { shape: 'line', x1: -3, y1: 8, x2: -6, y2: -4, color: 0x6aa84f, width: 2 },
+      { shape: 'line', x1: 3, y1: 8, x2: 6, y2: -4, color: 0x6aa84f, width: 2 },
+    ],
+    dot: cropDot(0xf2c230) },
   // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
   peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
     icon: pileIcon(0x8bc34a, 0x3e5f1c, 3.5), dot: cropDot(0x8bc34a) },
@@ -98,6 +111,9 @@ const ITEMS = {
       { shape: 'rect', x: -5, y: -3, w: 10, h: 3, color: 0x9b59b6 },
     ],
     dot: cropDot(0xf0e6f0) },
+  // Taro (Oceania): a brown root, it keeps a while.
+  taro:    { name: 'Taro', unit: 'taro', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+    icon: pileIcon(0x8a6a4a, 0x4a3420, 5), dot: cropDot(0x8a6a4a) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
     name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end',
@@ -153,7 +169,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'flour', 'spear', 'wood', 'stone', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'taro', 'flour', 'spear', 'wood', 'stone', 'treeSeeds'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

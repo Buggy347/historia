@@ -670,6 +670,10 @@ Object.assign(UIScene.prototype, {
     return {
       Time: [
         { label: 'Today', text: () => colony.dateText() },
+        { label: 'Place', text: () => {
+          const era = colony.eraNow();
+          return colony.place.name + ' · ' + era.name + (era.fromYear !== undefined ? ' (from ' + formatYear(era.fromYear) + ')' : '');
+        } },
         { label: 'Skip', buttons: [
           ['+1 day', () => colony.devNextDay()],
           ['Next season', () => colony.devNextSeason()],
@@ -704,9 +708,9 @@ Object.assign(UIScene.prototype, {
         { label: 'Era', buttons: [
           ['Next era', () => {
             const keys = Object.keys(ERAS);
-            const next = ERAS[keys[keys.indexOf(eraOfYear(t.year)) + 1]];
-            if (next) {
-              Object.assign(t, { year: next.fromYear, season: 0, day: 1 });
+            const nextKey = keys[keys.indexOf(eraOfYear(colony.placeKey, t.year)) + 1];
+            if (nextKey) {
+              Object.assign(t, { year: eraData(colony.placeKey, nextKey).fromYear, season: 0, day: 1 });
             }
           }],
         ] },
@@ -736,8 +740,8 @@ Object.assign(UIScene.prototype, {
       // In date order, with a heading for each era (see ERAS).
       Timeline: [
         ...timeline.flatMap((key, i) => {
-          const era = eraOfYear(EVENTS[key].date.year);
-          const newEra = i === 0 || era !== eraOfYear(EVENTS[timeline[i - 1]].date.year);
+          const era = eraOfYear(colony.placeKey, EVENTS[key].date.year);
+          const newEra = i === 0 || era !== eraOfYear(colony.placeKey, EVENTS[timeline[i - 1]].date.year);
           return newEra ? [{ heading: ERAS[era].name }, eventRow(key)] : [eventRow(key)];
         }),
         { label: 'Once-only', text: () => colony.eventsDone.length + ' done' },

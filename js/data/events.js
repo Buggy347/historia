@@ -53,8 +53,9 @@ const EFFECTS = {
 // plus the colony method that starts it. Plain data only. Every condition is
 // optional; all the ones given must fit for the event to happen that day:
 //   run:          the colony method that starts it (it gets the event's key)
-//   places:       where it happens, with its severity there: { france: 1 }
-//                 (see placeSeverity in settings.js; 0.5 = half as strong)
+//   places:       where it happens, with its severity there: { europe: 1, asia: 0.5 }
+//                 (see placeSeverity in settings.js; 0.5 = half as strong);
+//                 everywhere() = every place. French history is { europe: 1 }.
 //   eras:         only from the first era to the last: ['medieval', 'earlyModern']
 //   fromYear / toYear: only in these years (for an event tied to a time)
 //   years:        only in one of these spans of years, for an event that
@@ -83,7 +84,7 @@ const EVENTS = {
   // year in real life; here it's always early spring.) From about 500, when
   // the countryside of Gaul had become Christian.
   easter: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', seasons: ['Spring'], day: 4, fromYear: 500,
     memory: 'feast', about: 'Easter',
     title: 'Easter',
@@ -91,7 +92,7 @@ const EVENTS = {
       'the village goes to Mass in its best clothes and breaks its fast together.',
   },
   saintJohn: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', seasons: ['Summer'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Saint John\'s Eve',
     title: 'Saint John\'s Eve',
@@ -99,7 +100,7 @@ const EVENTS = {
       'Tonight the village dances around the flames, and leaps over the embers for luck.',
   },
   martinmas: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', seasons: ['Autumn'], day: 8, fromYear: 500,
     memory: 'feast', about: 'Martinmas',
     title: 'Martinmas',
@@ -107,7 +108,7 @@ const EVENTS = {
       'Before the long winter, the village eats well one last time.',
   },
   christmas: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', seasons: ['Winter'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Christmas',
     title: 'Christmas',
@@ -120,7 +121,7 @@ const EVENTS = {
   //   goodCrop / badCrop: field crops give this many times their yield (see CROPS)
   //   good / normal / bad: the message shown for each kind of year
   harvest: {
-    places: { france: 1 },
+    places: everywhere(),
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
     goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
     good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
@@ -130,7 +131,7 @@ const EVENTS = {
   // A traveler may ask to join, on the first day of each season but winter
   // (only if the village has food to spare, see checkNewcomer).
   newcomer: {
-    places: { france: 1 },
+    places: everywhere(),
     run: 'checkNewcomer', seasons: ['Spring', 'Summer', 'Autumn'], day: 1,
   },
   // Raiders (see RAID and startRaid). Any day but in winter, after the first year.
@@ -138,7 +139,7 @@ const EVENTS = {
   //   who:    who the raiders are, for the banner, if this year's era
   //           doesn't say (its "raiders", see ERAS)
   raid: {
-    places: { france: 1 },
+    places: everywhere(),
     run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
     chancePerDay: 0.044, size: 1, who: 'Raiders',
   },
@@ -151,7 +152,7 @@ const EVENTS = {
   // Its text is about the Breton war (Montfort or Blois), which ended in
   // 1364: a later war gets its own entry.
   refugees: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'offerRefugee', effects: ['warNearby', 'armyNearby'], fromYear: 1341, toYear: 1364,
     chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
@@ -165,7 +166,7 @@ const EVENTS = {
   // makes a bad harvest likelier (it ends when the harvest comes, see
   // rollHarvest); a hard winter is colder (from the end of autumn to spring).
   wetSpring: {
-    places: { france: 1 },
+    places: everywhere(),
     run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'],
     title: 'Rain, and more rain',
     text: 'It has rained for weeks. The fields are mud, the young grain is yellow and thin, ' +
@@ -173,7 +174,7 @@ const EVENTS = {
     effect: 'wetYear', effectDays: 20,
   },
   hardWinterComing: {
-    places: { france: 1 },
+    places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 0.5 },   // (no frost in the Sahel or the islands)
     run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2,
     title: 'A hard winter coming',
     text: 'The geese flew south early, the first frost came weeks early, and the wind ' +
@@ -194,7 +195,7 @@ const EVENTS = {
   // (29 September). Every household's duty from Charlemagne's law of 779
   // until the Revolution abolished it (last collected in 1790).
   tithe: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', seasons: ['Autumn'], day: 2, fromYear: 779, toYear: 1790,
     take: { crops: 0.1 },
     title: 'The tithe',
@@ -209,7 +210,7 @@ const EVENTS = {
   // the army (the "prise"), now and then in the war years (as in spring 1346,
   // when the Duke of Normandy gathered a great army against Aiguillon).
   requisition: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', fromYear: 1345, toYear: 1347,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     take: { food: 0.15, wood: 0.15 },
@@ -228,7 +229,7 @@ const EVENTS = {
   // Its text is about the Breton war, which ended in 1364: a later war gets
   // its own entry.
   soldiers: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', effects: ['warNearby', 'armyNearby'], fromYear: 1341, toYear: 1364,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
     take: { food: 0.25 },
@@ -249,7 +250,7 @@ const EVENTS = {
   // the Reims campaign (1355-60); Charles V's war to win the land back
   // (1369-80); the civil war and the English conquest (1411-44).
   warNearby: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', years: [[1345, 1347], [1355, 1360], [1369, 1380], [1411, 1444]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Fighting nearby',
@@ -260,7 +261,7 @@ const EVENTS = {
   // An army on the march passes near the village, as the English did in the
   // summer of 1346 (a 2 in 5 chance that summer). Starts the armyNearby effect.
   armyNearby: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', fromYear: 1346, toYear: 1346,
     seasons: ['Summer'], chancePerDay: 0.05, once: true, notDuring: ['armyNearby'],
     title: 'An army on the road',
@@ -273,7 +274,7 @@ const EVENTS = {
   // The War of the Breton Succession: Montfort's party, with English help,
   // against Charles of Blois, the French king's nephew (Cadoret, June 1345).
   warInBrittany: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Summer', day: 2 },
     title: 'War in Brittany',
@@ -285,7 +286,7 @@ const EVENTS = {
   // The Earl of Derby's campaign in Gascony: Bergerac (August 1345) and
   // Auberoche (21 October 1345).
   warInGascony: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Autumn', day: 6 },
     title: 'War in Gascony',
@@ -297,7 +298,7 @@ const EVENTS = {
   // Edward III's campaign of 1346: he lands in the Cotentin (12 July) and
   // comes up the Seine almost to Paris (mid-August)...
   englishInvasion: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 6 },
     title: 'The English in Normandy',
@@ -307,7 +308,7 @@ const EVENTS = {
   },
   // ...and beats the French king at Crécy (26 August 1346).
   newsCrecy: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 10 },
     title: 'Disaster at Crécy',
@@ -319,7 +320,7 @@ const EVENTS = {
   // reached Constantinople (summer) and Sicily (October), then the port of
   // Marseille in Provence (November 1347). Then the blackDeath event below.
   plagueRumours: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1347, season: 'Summer', day: 8 },
     title: 'A pestilence in the East',
@@ -328,7 +329,7 @@ const EVENTS = {
       'It is very far away. Most people cross themselves and go back to work.',
   },
   plagueMarseille: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true, after: 'plagueRumours',
     date: { year: 1347, season: 'Autumn', day: 9 },
     title: 'The pestilence at Marseille',
@@ -339,7 +340,7 @@ const EVENTS = {
   // The bloody flux: now and then in the warm months (about 1 year in 8),
   // more often with the war nearby (see EFFECTS). Any year.
   flux: {
-    places: { france: 1 },
+    places: { ...everywhere(), africa: 1.5 },   // (more often in the heat)
     run: 'startOutbreak', seasons: ['Summer', 'Autumn'], chancePerDay: 0.006,
     disease: 'flux', firstSick: 1,
     title: 'The bloody flux',
@@ -356,7 +357,7 @@ const EVENTS = {
   // name came with it).
   //   throwAway, throwLabel, keepLabel: see startOutbreak
   ergotism: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'startOutbreak', seasons: ['Autumn', 'Winter', 'Spring'], fromYear: 1095,
     harvest: 'bad', inStock: 'rye', chancePerDay: 0.03,
     disease: 'ergotism', firstSick: 2,
@@ -374,7 +375,7 @@ const EVENTS = {
   //   firstSick: how many villagers catch it at the start
   //   title, text: the banner
   blackDeath: {
-    places: { france: 1 },
+    places: { europe: 1, asia: 0.8, africa: 0.7 },   // (it never reached the Americas or the Pacific)
     run: 'startOutbreak',
     date: { year: 1348, season: 'Summer', day: 5 }, once: true,
     disease: 'plague', firstSick: 1,

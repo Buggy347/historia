@@ -37,7 +37,7 @@ Object.assign(EVENTS, {
   // The plague comes back: only while news of a new wave has started the
   // plagueNearby effect (it makes this 3% a day; there's no chance without it).
   plagueReturns: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'startOutbreak', effects: ['plagueNearby'], seasons: ['Spring', 'Summer', 'Autumn'],
     chancePerDay: 0.01, disease: 'plague', firstSick: 1,
     title: 'The plague is back',
@@ -47,7 +47,7 @@ Object.assign(EVENTS, {
   // The flagellants came into northern France in the summer of 1349, until
   // the Pope and the king forbade them (October 1349).
   flagellants: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1349, season: 'Summer', day: 8 },
     title: 'The flagellants',
@@ -59,7 +59,7 @@ Object.assign(EVENTS, {
   // The Black Prince beats King John II at Poitiers and takes him prisoner
   // (19 September 1356).
   newsPoitiers: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1356, season: 'Autumn', day: 3 },
     memory: 'badNews', about: 'the king taken',
@@ -72,7 +72,7 @@ Object.assign(EVENTS, {
   // (28 May 1358), and are crushed at Mello (10 June). The nobles' revenge
   // falls on villages far and wide.
   jacquerie: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1358, season: 'Spring', day: 10 },
     title: 'The Jacquerie',
@@ -86,7 +86,7 @@ Object.assign(EVENTS, {
   // The Treaty of Brétigny (8 May 1360): peace, a third of France to
   // England, and a ransom of three million gold écus for King John.
   treatyBretigny: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1360, season: 'Spring', day: 8 },
     memory: 'goodNews', about: 'peace',
@@ -100,7 +100,7 @@ Object.assign(EVENTS, {
   // the land until Du Guesclin led them off to Spain (1366). A few times in
   // those years. Starts the freeCompanies effect.
   greatCompanies: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', fromYear: 1360, toYear: 1366,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['freeCompanies'],
     title: 'A Great Company',
@@ -112,7 +112,7 @@ Object.assign(EVENTS, {
   // King John's ransom: from December 1360, a tax on everything sold (the
   // aides) and on every hearth, year after year, until the war began again.
   kingsRansom: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', seasons: ['Winter'], day: 2, fromYear: 1361, toYear: 1369,
     take: { food: 0.05 },
     title: 'The king\'s ransom',
@@ -126,7 +126,7 @@ Object.assign(EVENTS, {
   // The plague's second great wave (1361), "the children's plague": it killed
   // most of all the young, born since 1348, who had never had it.
   plagueAgain: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1361, season: 'Spring', day: 6 },
     title: 'The pestilence again',
@@ -136,7 +136,7 @@ Object.assign(EVENTS, {
   },
   // Charles V renews the war (1369), and wins most of the land back by 1380.
   warAgain: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1369, season: 'Spring', day: 8 },
     title: 'The war begins again',
@@ -146,7 +146,7 @@ Object.assign(EVENTS, {
   },
   // The plague's third wave (1374).
   plague1374: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1374, season: 'Summer', day: 2 },
     title: 'The plague comes back',
@@ -156,7 +156,7 @@ Object.assign(EVENTS, {
   },
   // King Charles VI goes mad in the forest of Le Mans (5 August 1392).
   madKing: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1392, season: 'Summer', day: 8 },
     memory: 'badNews', about: 'the mad king',
@@ -167,7 +167,7 @@ Object.assign(EVENTS, {
   },
   // A plague wave at the turn of the century (1399-1400).
   plague1400: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1400, season: 'Summer', day: 3 },
     title: 'Plague in the towns',
@@ -179,7 +179,7 @@ Object.assign(EVENTS, {
   // the Fearless, Duke of Burgundy (23 November 1407): the start of the civil
   // war between Armagnacs and Burgundians.
   orleansMurdered: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1407, season: 'Autumn', day: 10 },
     title: 'Murder in Paris',
@@ -189,7 +189,7 @@ Object.assign(EVENTS, {
   },
   // Henry V beats the French at Agincourt (25 October 1415).
   newsAgincourt: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1415, season: 'Autumn', day: 7 },
     memory: 'badNews', about: 'Agincourt',
@@ -200,7 +200,7 @@ Object.assign(EVENTS, {
   },
   // The Treaty of Troyes (21 May 1420): Henry V becomes the heir of France.
   treatyTroyes: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1420, season: 'Spring', day: 10 },
     memory: 'badNews', about: 'an English heir',
@@ -211,7 +211,7 @@ Object.assign(EVENTS, {
   },
   // Joan of Arc relieves Orléans (8 May 1429)...
   joanOrleans: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1429, season: 'Spring', day: 8 },
     memory: 'goodNews', about: 'the siege of Orléans raised',
@@ -222,7 +222,7 @@ Object.assign(EVENTS, {
   },
   // ...and has the Dauphin crowned Charles VII at Reims (17 July 1429).
   joanReims: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true, after: 'joanOrleans',
     date: { year: 1429, season: 'Summer', day: 6 },
     memory: 'goodNews', about: 'the king crowned',
@@ -232,7 +232,7 @@ Object.assign(EVENTS, {
   },
   // Joan is burned at Rouen (30 May 1431).
   joanBurned: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1431, season: 'Spring', day: 10 },
     memory: 'badNews', about: 'the Maid burned',
@@ -244,7 +244,7 @@ Object.assign(EVENTS, {
   // The Treaty of Arras (21 September 1435): Burgundy makes peace with
   // Charles VII. The soldiers this sets free become the écorcheurs.
   treatyArras: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1435, season: 'Autumn', day: 3 },
     memory: 'goodNews', about: 'peace with Burgundy',
@@ -257,7 +257,7 @@ Object.assign(EVENTS, {
   // countryside after Arras, until the king's standing army of 1445 took the
   // best of them in. A few times in those years. Starts the ecorcheurs effect.
   ecorcheursCome: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', fromYear: 1435, toYear: 1444,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['ecorcheurs'],
     title: 'The écorcheurs',
@@ -268,7 +268,7 @@ Object.assign(EVENTS, {
   },
   // Famine and plague together in northern France (1437-39).
   hunger1438: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1438, season: 'Spring', day: 5 },
     memory: 'badNews', about: 'hunger and plague',
@@ -281,7 +281,7 @@ Object.assign(EVENTS, {
   // Orléans (November 1439) to pay a standing army. Every year until the
   // Revolution (abolished in 1789).
   taille: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', seasons: ['Spring'], day: 3, fromYear: 1440, toYear: 1789,
     take: { food: 0.08 },
     title: 'The taille',
@@ -294,7 +294,7 @@ Object.assign(EVENTS, {
   },
   // The battle of Castillon (17 July 1453): the end of the Hundred Years' War.
   endOfWar: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1453, season: 'Summer', day: 6 },
     memory: 'goodNews', about: 'the end of the war',
@@ -305,7 +305,7 @@ Object.assign(EVENTS, {
   },
   // Refugees in the later war years (see refugees above; the same choice).
   refugeesLater: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'offerRefugee', effects: ['warNearby', 'armyNearby', 'freeCompanies', 'ecorcheurs'],
     years: [[1365, 1453]], chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
@@ -317,7 +317,7 @@ Object.assign(EVENTS, {
   // Soldiers living off the land in the later war years and with the
   // companies (see soldiers above; the same choice).
   routiersPatis: {
-    places: { france: 1 },
+    places: { europe: 1 },
     run: 'demandDues', effects: ['warNearby', 'armyNearby', 'freeCompanies', 'ecorcheurs'],
     years: [[1360, 1453]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
     take: { food: 0.25 },

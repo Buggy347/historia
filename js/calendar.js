@@ -61,7 +61,7 @@ Object.assign(ColonyScene.prototype, {
   // The era of this year (see ERAS and eraOfYear). It follows the calendar;
   // the era picked at the start (registry 'era') only set the founding year.
   eraNow() {
-    return ERAS[eraOfYear(this.calendar.year)];
+    return eraData(this.placeKey, eraOfYear(this.placeKey, this.calendar.year));
   },
 
   // On the first day of a year that begins a new era, tell the player.
@@ -72,7 +72,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     const lastYear = c.year === 1 ? -1 : c.year - 1;   // there was no year 0
-    if (eraOfYear(lastYear) !== eraOfYear(c.year)) {
+    if (eraOfYear(this.placeKey, lastYear) !== eraOfYear(this.placeKey, c.year)) {
       const era = this.eraNow();
       this.showEvent('A new era: ' + era.name,
         'The years have moved on, and the world around your village has changed with them.\n\n' +
@@ -166,7 +166,7 @@ Object.assign(ColonyScene.prototype, {
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     if (this.eventProblems && this.eventProblems[key]) return 'broken: ' + this.eventProblems[key];
     if (this.eventSeverity(key) <= 0) return 'not in ' + this.place.name;
-    if (!inEraRange(e.eras, c.year)) return 'only in ' + e.eras.map((x) => ERAS[x].name).join(' to ');
+    if (!inEraRange(e.eras, this.placeKey, c.year)) return 'only in ' + e.eras.map((x) => ERAS[x].name).join(' to ');
     if (e.fromYear !== undefined && c.year < e.fromYear) return 'from ' + formatYear(e.fromYear);
     if (e.toYear !== undefined && c.year > e.toYear) return 'until ' + formatYear(e.toYear);
     if (e.years && !e.years.some(([from, to]) => c.year >= from && c.year <= to)) {

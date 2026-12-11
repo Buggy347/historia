@@ -12,60 +12,52 @@
 //   col, row:   where its box sits in the tree (row 0 at the top)
 //   needs:      techs that must be known first (lines join them in the tree)
 //   fromYear:   it can't be researched before this year
-//   knownFrom:  a village founded in or after this year already knows it
-//   places:     where it can be known (see placeSeverity in settings.js)
+//   knownFrom:  a village founded in or after this year already knows it:
+//               one year for everywhere, or a year per place
+//               ({ europe: -800, asia: -600 }; a place left out never starts with it)
+//   places:     (optional) the only places it can be known (see placeSeverity)
 //   later:      what it will do once that part of the game exists
 // What a tech unlocks is written on the thing itself: "tech" on a building's
 // "build" in TILES, or on an entry of ACTIONS.
 const TECHS = {
   carpentry: {
-    places: { france: 1 },
     name: 'Carpentry', col: 0, row: 0, cost: 20, knownFrom: -3000,
     text: 'Sawing and joining planks into things that open, shut and hold weight.',
   },
   smithing: {
-    places: { france: 1 },
-    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: -800,   // iron reaches Gaul
+    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: { europe: -800, asia: -600, africa: -500, northAmerica: 1650, southAmerica: 1550, oceania: 1800 },   // iron: Gaul, China, the Niger; elsewhere it came with the Europeans
     text: 'Working iron at the forge.', later: 'iron tools',
   },
   writing: {
-    places: { france: 1 },
-    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: -600,   // the Greeks at Massalia
+    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: { europe: -600, asia: -1200, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 },   // Massalia; Shang China; Arabic script along the Niger; the rest with the Europeans
     text: 'Keeping words and numbers on parchment.', later: 'scrolls that keep knowledge safe',
   },
   forestry: {
-    places: { france: 1 },
     name: 'Woodland care', col: 3, row: 0, cost: 15, knownFrom: -3000,
     text: 'Gathering seeds and planting new trees where old ones were felled.',
   },
   milling: {
-    places: { france: 1 },
     name: 'Milling and baking', col: 3, row: 2, cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
     text: 'Grinding grain into flour between stones, and baking it into bread in an oven.',
   },
   masonry: {
-    places: { france: 1 },
     name: 'Masonry', col: 0, row: 1, cost: 30, needs: ['carpentry'],
     text: 'Cutting stone and laying it with mortar: walls that keep the cold out.',
   },
   plateArmour: {
-    places: { france: 1 },
     name: 'Plate armour', col: 1, row: 1, cost: 30, needs: ['smithing'], fromYear: 1330,
     text: 'Plates of iron shaped to the body, over mail.', later: 'armour for fighters',
   },
   printing: {
-    places: { france: 1 },
     name: 'Printing press', col: 2, row: 1, cost: 60, needs: ['writing'], fromYear: 1450,
     text: 'Movable type: many copies of a book, quickly and cheaply.', later: 'books',
   },
   quarantine: {
-    places: { france: 1 },
     name: 'Quarantine', col: 3, row: 1, cost: 30, needs: ['writing'], fromYear: 1377,
     text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
     later: 'sickness that spreads less',
   },
   handCannon: {
-    places: { france: 1 },
     name: 'Hand cannon', col: 1, row: 2, cost: 40, needs: ['plateArmour'], fromYear: 1380,
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
   },
@@ -78,8 +70,9 @@ const TECHS = {
 // books. Plain data only. A copy of a tech in a medium is an ordinary item
 // (made below), so it's stored, carried and stolen like anything else.
 //   name, plural: "Book of Masonry", "2 books of Masonry"
-//   fromYear:     used from this year (toYear: until)
-//   places:       where it's used (see placeSeverity in settings.js)
+//   fromYear:     used from this year (toYear: until): one year, or a year
+//                 per place like knownFrom in TECHS
+//   places:       (optional) the only places it's used (see placeSeverity)
 //   needs:        the tech a villager must know to write or read one
 //   writeTime:    ms to write one copy, at a research table
 //   readTime:     ms one reading session lasts
@@ -87,8 +80,9 @@ const TECHS = {
 //   stack, icon, dot: as in ITEMS
 const RECORDS = {
   book: {
-    places: { france: 1 },
-    name: 'Book', plural: 'books', fromYear: 400, needs: 'writing',
+    name: 'Book', plural: 'books',
+    // Books (codices, or bound paper in China); elsewhere they come with Islam or the Europeans.
+    fromYear: { europe: 400, asia: 100, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 }, needs: 'writing',
     writeTime: 30000, readTime: 5000, readPoints: 1, stack: 5,
     // A closed book: a dark red cover, pale page edges, a spine.
     icon: [

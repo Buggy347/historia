@@ -26,8 +26,10 @@ Object.assign(ColonyScene.prototype, {
   // What people already know in a year: every tech whose knownFrom year
   // has come, in this place (newcomers know this).
   commonKnowledge(year) {
-    return Object.keys(TECHS).filter((key) => TECHS[key].knownFrom !== undefined
-      && TECHS[key].knownFrom <= year && placeSeverity(TECHS[key], this.placeKey) > 0);
+    return Object.keys(TECHS).filter((key) => {
+      const from = placeValue(TECHS[key].knownFrom, this.placeKey);   // (see placeValue)
+      return from !== undefined && from <= year && placeSeverity(TECHS[key], this.placeKey) > 0;
+    });
   },
 
   // What the first villagers of a village founded in this era know.
@@ -273,11 +275,13 @@ Object.assign(ColonyScene.prototype, {
     const year = this.calendar.year;
     let best = null;
     for (const [key, r] of Object.entries(RECORDS)) {
-      if ((r.fromYear !== undefined && year < r.fromYear) || (r.toYear !== undefined && year > r.toYear)
+      const from = placeValue(r.fromYear, this.placeKey);
+      if ((r.fromYear !== undefined && (from === undefined || year < from)) || (r.toYear !== undefined && year > r.toYear)
           || placeSeverity(r, this.placeKey) <= 0) {
         continue;
       }
-      if (best === null || (r.fromYear || -Infinity) > (RECORDS[best].fromYear || -Infinity)) {
+      const bestFrom = best === null ? undefined : placeValue(RECORDS[best].fromYear, this.placeKey);
+      if (best === null || (from === undefined ? -Infinity : from) > (bestFrom === undefined ? -Infinity : bestFrom)) {
         best = key;
       }
     }

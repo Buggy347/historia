@@ -171,8 +171,8 @@ class ColonyScene extends Phaser.Scene {
     // a shared notebook that every scene can read. The UI scene shows them.
     // What the stockpile holds, one number per item (see ITEMS). Saves from
     // before the item rework have storedFood and wood (and maybe seeds) instead.
-    // (A new game starts with STARTING_STOCK: seed for the first spring.)
-    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : { ...STARTING_STOCK };
+    // (A new game starts with startingStock: seed for the first spring, see crops.js.)
+    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : startingStock(this.placeKey);
     // Saves from before the rename have food and seeds: now berries and treeSeeds.
     if (saved.food !== undefined) { saved.berries = saved.food; }
     if (saved.seeds !== undefined) { saved.treeSeeds = saved.seeds; }
