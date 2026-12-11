@@ -147,6 +147,14 @@ const SAVE_STORAGE = {
   limit: 5 * 1024 * 1024,
   warnAt: 0.8,
 };
+// The chronicle (chronicle.js): every banner becomes an entry, except
+// these titles. textLength: an entry keeps at most this many letters of
+// the banner's first line. rows: entries shown at once in the panel.
+const CHRONICLE = {
+  skip: ['Autosave failed'],
+  textLength: 140,
+  rows: 16,
+};
 
 // ----- AGE ----- (see family.js)
 // Ages are real years of the calendar (a year is 40 minutes at 1x speed;

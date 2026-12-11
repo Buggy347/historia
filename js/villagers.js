@@ -111,6 +111,7 @@ Object.assign(ColonyScene.prototype, {
       knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
     });
     this.villagers.push(villager);
+    this.addChronicle(name + ' joins the village', '');   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
     this.updateKnown();    // they may bring knowledge the village had lost

@@ -282,6 +282,7 @@ Object.assign(ColonyScene.prototype, {
       parentIds: parents.map((p) => p.id), parentNames: parents.map((p) => p.name),
     });
     this.villagers.push(child);
+    this.chronicleStats.births++;   // (the banner below adds the entry, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     for (const parent of parents) {
       this.addMemory(parent, 'newChild', name);

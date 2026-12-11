@@ -807,6 +807,8 @@ Object.assign(UIScene.prototype, {
           ['+10 years', () => colony.devAge(10)],
           ['+40 years', () => colony.devAge(40)],
         ] },
+        { label: 'Chronicle', text: () => colony.chronicle.length + ' entries, ' + colony.chronicleStats.eventsWeathered + ' events' },
+        { label: '', buttons: [['Add a test entry', () => colony.addChronicle('A test entry', 'Added with the dev tools.')]] },
         { note: 'Newcomer: no spare food needed. Pair: a woman and a man (drag a box, or Shift-click). ' +
           'Child: the selected women. Split up, Older: the selected, or everyone. ' +
           'Add 10: no questions, even past the ' + MAX_VILLAGERS + '-villager cap (speed test).' },

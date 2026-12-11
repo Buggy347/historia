@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research'], ['chronicle', 'Chronicle']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
@@ -41,6 +41,7 @@ Object.assign(UIScene.prototype, {
       zone: this.makeZonePanel(barY),
       farm: this.makeFarmPanel(barY),
       research: this.makeResearchPanel(barY),   // the research tree (see research-window.js)
+      chronicle: this.makeChroniclePanel(barY),   // the village's story (see chronicle-window.js)
     };
 
     // Build mode decides whether the Build panel is open, so the B key, Esc
@@ -121,6 +122,7 @@ Object.assign(UIScene.prototype, {
     }
     this.updateVillagersPanel();   // fill the table straight away (if it's open)
     this.refreshResearchPanel();   // and the research tree
+    this.refreshChroniclePanel();  // and the chronicle
   },
 
   // A panel's frame: a dark box above the bar, with a title. Returns the

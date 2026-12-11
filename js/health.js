@@ -94,6 +94,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     villager.dead = true;
+    this.chronicleStats.deaths++;   // for the chronicle's summary
 
     // Stop whatever they were doing (walking, working, resting, orders,
     // building), so no timer or animation tries to move them later.
@@ -158,7 +159,8 @@ Object.assign(ColonyScene.prototype, {
     if (this.villagers.length === 0) {
       this.gameOver = true;
       this.showEvent('Your village is gone',
-        message + '\n\nNobody is left. Reload the page to start again.', true);
+        message + '\n\nNobody is left. The story of your village:\n' + this.chronicleSummary().join('\n')
+        + '\n\nPress C to read the chronicle. Reload the page to start again.', true);
     } else {
       this.showEvent(villager.name + ' has died', message);
     }

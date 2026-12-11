@@ -91,6 +91,7 @@ Object.assign(ColonyScene.prototype, {
         if (EVENTS[key].once) {
           this.eventsDone.push(key);   // never again (saved)
         }
+        this.chronicleStats.eventsWeathered++;   // for the chronicle's summary
         this[EVENTS[key].run](key);
       }
     }
@@ -418,7 +419,9 @@ Object.assign(ColonyScene.prototype, {
   // stays paused for good.
   // "choices" (optional): buttons to pick from instead of OK, like
   // [{ label: 'Welcome', action: () => ... }, { label: 'Turn away', action: () => ... }].
+  // Every banner also goes into the chronicle (see chronicle.js).
   showEvent(title, text, final, choices) {
+    this.addChronicle(title, text);
     this.setSpeed(0);
     this.scene.get('UI').showBanner(title, text, final, choices);
   },

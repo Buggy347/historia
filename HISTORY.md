@@ -821,3 +821,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Doors in stone walls** (done)
 - A door can now be planned on a stone wall, like on a wooden one. The builder brings the door's full wood (8) and gets 3 stone back from the wall, which they carry to the stockpile. A table field `giveBack` on a plan does this. The door is still wooden (door styles by era could come later).
 - To test: build a stone wall, choose Door in Build mode and drag over it: the wall shows a blue door shape; a villager brings wood, the wall becomes a door, and stone goes up by 3.
+
+**Chronicle and end-of-run summary** (done)
+- Every banner (deaths, births, events, raids, harvests, new eras, research...) is written into the village's chronicle with its date, plus the founding, newcomers joining and the first building of each kind. Press C (or Chronicle on the bottom bar): a summary (years survived, villagers now and at most, births, deaths, events weathered) and the entries, newest first (mouse wheel scrolls). Copy puts it all on the clipboard. When the last villager dies, the final banner shows the summary. Saved (save version 7; older saves start with "The chronicle begins").
+- Dev tools, Village tab: Chronicle count and "Add a test entry".
+- To test: start a game, press C ("The village is founded"); let a few events happen and build a first wall; Copy and paste into a text editor; save, load, press C again.

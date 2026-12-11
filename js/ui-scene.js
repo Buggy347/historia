@@ -85,6 +85,8 @@ class UIScene extends Phaser.Scene {
         this.scrollVillagerList(Math.sign(deltaY));
       } else if (this.isOverVillagerTable(pointer.x, pointer.y)) {
         this.scrollVillagerTable(Math.sign(deltaY));
+      } else if (this.isOverChronicle(pointer.x, pointer.y)) {
+        this.scrollChronicle(Math.sign(deltaY));
       }
     });
     this.makeInfoWindow();  // the villager info window (I), see villager-info.js
@@ -472,7 +474,7 @@ class UIScene extends Phaser.Scene {
 
   // Does the mouse wheel scroll a list here (instead of zooming the map)?
   wheelScrollsHere(x, y) {
-    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y);
+    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y) || this.isOverChronicle(x, y);
   }
 
   // Throw the panel away and make it again (after someone has died, so the

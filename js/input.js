@@ -184,6 +184,14 @@ Object.assign(ColonyScene.prototype, {
       }
     });
 
+    // C opens (or closes) the chronicle (see chronicle-window.js).
+    this.input.keyboard.addKey('C').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (!ui.menuOpen) {
+        ui.togglePanel('chronicle');
+      }
+    });
+
     this.input.keyboard.addKey('B').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {   // (not while the pause menu is open)
         this.setBuildMode(!this.buildMode);

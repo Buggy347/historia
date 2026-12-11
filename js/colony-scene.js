@@ -134,6 +134,7 @@ class ColonyScene extends Phaser.Scene {
 
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
+    this.setupChronicle(save);   // the village's story and its numbers (see chronicle.js)
     this.refreshHomes();   // their beds (and the owner dots on them), see rooms.js
     // Fighters on other sides, like raiders (see combat.js). None in a new game.
     // Damaged walls and doors (see damageTile in combat.js): by "x,y".

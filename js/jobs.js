@@ -331,6 +331,7 @@ Object.assign(ColonyScene.prototype, {
         const plan = BUILD_PLANS[JOBS[job.type].tile];
         this.map[job.y][job.x] = plan.becomes;
         this.addCarried(villager, plan.item || 'wood', -plan.cost);   // ...using up the wood (or stone) they carried
+        this.noteBuilt(plan.becomes);   // the first of its kind goes into the chronicle
         if (plan.giveBack) {
           this.addCarried(villager, plan.giveBack.item, plan.giveBack.amount);   // a door in a stone wall: some stone back
         }

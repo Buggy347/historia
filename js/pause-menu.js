@@ -18,6 +18,7 @@ const CONTROLS = [
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],
   ['T', 'Research tree'],
+  ['C', 'Chronicle (the village story)'],
   ['Esc', 'This menu'],
   ['`', 'Dev tools'],
 ];
