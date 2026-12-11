@@ -74,6 +74,11 @@ Object.assign(ColonyScene.prototype, {
     return share >= 1 ? 'ripe' : share < 0.4 ? 'sprout' : 'growing';
   },
 
+  // The crops grown in this village's place (keys of CROPS, see their "places").
+  cropsHere() {
+    return Object.keys(CROPS).filter((crop) => placeSeverity(CROPS[crop], this.placeKey) > 0);
+  },
+
   // Can this crop be sown today? (Its sowSeasons, see CROPS.) Never a fallow field.
   isSowingTime(crop) {
     return crop !== FALLOW && CROPS[crop].sowSeasons.includes(SEASONS[this.calendar.season]);

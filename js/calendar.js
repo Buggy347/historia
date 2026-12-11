@@ -130,6 +130,13 @@ Object.assign(ColonyScene.prototype, {
       for (const s of [...(e.seasons || []), e.date && e.date.season]) {
         if (s && !SEASONS.includes(s)) wrong.push('no season ' + s);
       }
+      for (const [place, severity] of Object.entries(e.places || {})) {
+        if (!PLACES[place]) wrong.push('no place ' + place);
+        if (typeof severity !== 'number') wrong.push('severity for ' + place + ' must be a number');
+      }
+      if (e.eras && !(Array.isArray(e.eras) && e.eras.length === 2 && e.eras.every((x) => ERAS[x]))) {
+        wrong.push('eras must be [first era, last era]');
+      }
       if (wrong.length > 0) {
         problems[key] = wrong.join(', ');
         console.error('EVENTS.' + key + ' is broken: ' + problems[key]);
@@ -158,6 +165,8 @@ Object.assign(ColonyScene.prototype, {
     const season = SEASONS[c.season];
     const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     if (this.eventProblems && this.eventProblems[key]) return 'broken: ' + this.eventProblems[key];
+    if (this.eventSeverity(key) <= 0) return 'not in ' + this.place.name;
+    if (!inEraRange(e.eras, c.year)) return 'only in ' + e.eras.map((x) => ERAS[x].name).join(' to ');
     if (e.fromYear !== undefined && c.year < e.fromYear) return 'from ' + formatYear(e.fromYear);
     if (e.toYear !== undefined && c.year > e.toYear) return 'until ' + formatYear(e.toYear);
     if (e.years && !e.years.some(([from, to]) => c.year >= from && c.year <= to)) {
@@ -184,7 +193,19 @@ Object.assign(ColonyScene.prototype, {
   // (undefined if it has no chance: then it always happens on a day that fits).
   eventChanceToday(key) {
     const e = EVENTS[key];
-    return e.chancePerDay === undefined ? undefined : e.chancePerDay * this.effectChance(key);
+    return e.chancePerDay === undefined ? undefined : e.chancePerDay * this.effectChance(key) * this.eventSeverity(key);
+  },
+
+  // How strong the event is in this village's place (see placeSeverity):
+  // 1 = as written, 0 = it doesn't happen here. It scales the chance, the
+  // number who fall sick, the dues, the raiders and the days of an effect.
+  eventSeverity(key) {
+    return placeSeverity(EVENTS[key], this.placeKey);
+  },
+
+  // An event's effect days, times its severity here.
+  severityDays(key, days) {
+    return Math.max(1, Math.round(days * this.eventSeverity(key)));
   },
 
   // ----- NEWS -----
@@ -202,7 +223,7 @@ Object.assign(ColonyScene.prototype, {
     }
     let text = e.text;
     if (e.effect) {
-      this.addEffect(e.effect, e.effectDays);
+      this.addEffect(e.effect, this.severityDays(key, e.effectDays));
       text += '\n\n' + EFFECTS[e.effect].text;
     }
     this.showEvent(e.title, text);
@@ -214,7 +235,7 @@ Object.assign(ColonyScene.prototype, {
   // the player pays or refuses. All from the event's entry (see EVENTS.tithe).
   demandDues(key) {
     const e = EVENTS[key];
-    const amounts = this.duesAmounts(e.take);
+    const amounts = this.duesAmounts(e.take, this.eventSeverity(key));
     const items = Object.keys(amounts);
     if (items.length === 0) {
       this.showEvent(e.title, e.text + '\n\n' + e.nothing);   // nothing worth taking
@@ -238,10 +259,11 @@ Object.assign(ColonyScene.prototype, {
           }
         }
         if (e.refuseEffect) {
-          this.addEffect(e.refuseEffect, e.refuseEffectDays);
+          this.addEffect(e.refuseEffect, this.severityDays(key, e.refuseEffectDays));
         }
         if (e.refuseRaid && !this.raid && !this.gameOver) {
-          this.startRaid(e.refuseRaid);   // they come to take it anyway
+          // they come to take it anyway (more of them where it's stronger)
+          this.startRaid({ ...e.refuseRaid, size: (e.refuseRaid.size || 1) * this.eventSeverity(key) });
         }
       } },
     ]);
@@ -250,13 +272,15 @@ Object.assign(ColonyScene.prototype, {
   // How much of each item dues take: take is { group: share }, where a group
   // is 'crops' (what the fields give, see CROPS), 'food' (any food) or one
   // item. { crops: 0.1 } = a tenth of every crop in the stockpile.
-  duesAmounts(take) {
+  // "severity" (optional) multiplies every share (never more than all of it).
+  duesAmounts(take, severity) {
     const cropItems = Object.keys(CROPS).map((crop) => CROPS[crop].item);
     const amounts = {};
     for (const group of Object.keys(take)) {
       const items = group === 'crops' ? cropItems : group === 'food' ? FOOD_ITEMS : [group];
       for (const item of items) {
-        const count = Math.floor((this.stock[item] - (amounts[item] || 0)) * take[group]);
+        const share = Math.min(1, take[group] * (severity === undefined ? 1 : severity));
+        const count = Math.floor((this.stock[item] - (amounts[item] || 0)) * share);
         if (count > 0) {
           amounts[item] = (amounts[item] || 0) + count;
         }
@@ -318,7 +342,7 @@ Object.assign(ColonyScene.prototype, {
   // in the first year). It starts unless a raid is still going on.
   checkRaid() {
     if (!this.gameOver && !this.raid) {
-      this.startRaid();
+      this.startRaid({ size: this.eventSeverity('raid') });
     }
   },
 
@@ -397,7 +421,7 @@ Object.assign(ColonyScene.prototype, {
     const count = this.berriesPerBush();
     const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';
     // Field crops too (see CROPS): "Per field tile: barley 5, oats 6, ..."
-    const crops = 'Per field tile: ' + Object.keys(CROPS).map((crop) =>
+    const crops = 'Per field tile: ' + this.cropsHere().map((crop) =>
       CROPS[crop].name.toLowerCase() + ' ' + this.cropYield(crop)).join(', ') + '.';
     this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops);
   },

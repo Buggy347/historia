@@ -434,7 +434,7 @@ Object.assign(UIScene.prototype, {
     this.listen('fieldSize', showSize);
     const cropText = (crop) => CROPS[crop].name + ' (' + this.registry.get(stockKey(CROPS[crop].seed)) + ')';
     const { buttons: choices, rows } = this.makeChoiceButtons(panel,
-      [...Object.keys(CROPS).map((crop) => ({ name: crop, text: cropText(crop) })),
+      [...this.colony.cropsHere().map((crop) => ({ name: crop, text: cropText(crop) })),
        { name: FALLOW, text: 'Fallow' }, { name: 'remove', text: 'Remove field' }],
       (name) => this.colony.setFarmChoice(name));
     // Room for the info line under the buttons (see makeChoiceButtons).
@@ -444,7 +444,7 @@ Object.assign(UIScene.prototype, {
       fontFamily: 'Arial', fontSize: '12px', color: '#dddddd', wordWrap: { width: 450 },
     });
     // The seed in stock on each crop's button stays up to date.
-    for (const crop of Object.keys(CROPS)) {
+    for (const crop of this.colony.cropsHere()) {
       this.listen(stockKey(CROPS[crop].seed), () => choices[crop].setText(cropText(crop)));
     }
     const showChoice = () => {

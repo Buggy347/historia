@@ -230,7 +230,7 @@ Object.assign(ColonyScene.prototype, {
     // see farming.js). What a left-drag does: a key of CROPS, or 'remove'.
     this.farmMode = false;
     this.registry.set('farmMode', false);   // the Farm panel follows this
-    this.setFarmChoice(DEFAULT_CROP);
+    this.setFarmChoice(this.cropsHere()[0] || FALLOW);
     this.input.keyboard.addKey('F').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {
         this.setFarmMode(!this.farmMode);

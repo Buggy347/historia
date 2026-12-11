@@ -45,6 +45,7 @@ Object.assign(EVENTS, {
   // The tribute: the Roman land tax, from Augustus's census of Gaul (27 BC)
   // to the end of the Empire in the West, paid in grain once a year.
   tributum: {
+    places: { france: 1 },
     run: 'demandDues', seasons: ['Autumn'], day: 4, fromYear: -27, toYear: 476,
     take: { crops: 0.1 },
     title: 'The tax collector',
@@ -58,6 +59,7 @@ Object.assign(EVENTS, {
   // The pestilence: only while the pestilence effect is on (it makes this 3%
   // a day; there's no chance without it). Probably smallpox.
   romanPestilence: {
+    places: { france: 1 },
     run: 'startOutbreak', effects: ['pestilence'], seasons: ['Spring', 'Summer', 'Autumn'],
     chancePerDay: 0.01, disease: 'smallpox', firstSick: 1,
     title: 'The pestilence',
@@ -69,6 +71,7 @@ Object.assign(EVENTS, {
   // Caesar's war in Gaul (58-51 BC): it begins with the Helvetii on the move
   // (spring 58 BC)...
   caesarInGaul: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: -58, season: 'Spring', day: 3 },
     memory: 'badNews', about: 'the Romans in Gaul',
@@ -79,6 +82,7 @@ Object.assign(EVENTS, {
   },
   // ...and is decided at Alesia (autumn 52 BC), where Vercingetorix surrenders.
   alesia: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: -52, season: 'Autumn', day: 3 },
     memory: 'badNews', about: 'Alesia',
@@ -90,6 +94,7 @@ Object.assign(EVENTS, {
   // The war comes close in Caesar's war (58-51 BC). The same warNearby
   // effect as in the Middle Ages.
   romanWar: {
+    places: { france: 1 },
     run: 'showNews', years: [[-58, -51]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Legions in the country',
@@ -100,6 +105,7 @@ Object.assign(EVENTS, {
   // The Antonine plague (from 165-166): brought back by the army from the
   // war in the East, it spread across the whole Empire.
   antoninePlague: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 166, season: 'Autumn', day: 2 },
     title: 'A pestilence from the East',
@@ -111,6 +117,7 @@ Object.assign(EVENTS, {
   // The martyrs of Lyon (177): Christians killed in the amphitheatre,
   // among them the slave girl Blandina.
   martyrsLyon: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 177, season: 'Summer', day: 1 },
     title: 'The Christians of Lyon',
@@ -122,6 +129,7 @@ Object.assign(EVENTS, {
   // The war of the deserters (186-187): Maternus, a soldier, leads bands of
   // deserters and outlaws in plundering Gaul. A few times in those years.
   desertersCome: {
+    places: { france: 1 },
     run: 'showNews', fromYear: 186, toYear: 187,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03, notDuring: ['deserters'],
     title: 'Maternus\'s deserters',
@@ -132,6 +140,7 @@ Object.assign(EVENTS, {
   // The plague of Cyprian (249-262), named after the Bishop of Carthage
   // who described it.
   plagueCyprian: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 252, season: 'Summer', day: 2 },
     title: 'Pestilence again',
@@ -142,6 +151,7 @@ Object.assign(EVENTS, {
   // Raids from across the Rhine in the crisis of the third century
   // (253-276) and in the 350s. A few times in those years.
   barbariansCome: {
+    places: { france: 1 },
     run: 'showNews', years: [[253, 276], [352, 357]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['barbarians', 'invasion'],
     title: 'War bands from across the Rhine',
@@ -153,6 +163,7 @@ Object.assign(EVENTS, {
   // Postumus, governor on the Rhine, makes himself emperor of the West (260):
   // the Gallic Empire, until 274.
   gallicEmpire: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 260, season: 'Autumn', day: 1 },
     title: 'An emperor of Gaul',
@@ -163,6 +174,7 @@ Object.assign(EVENTS, {
   // The great invasion (275-276): after Aurelian's murder, Franks and
   // Alamanni sack some sixty towns of Gaul.
   greatInvasion: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 275, season: 'Autumn', day: 5 },
     memory: 'badNews', about: 'the invasion',
@@ -174,6 +186,7 @@ Object.assign(EVENTS, {
   },
   // The Edict of Milan (313): Constantine and Licinius allow Christianity.
   edictMilan: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 313, season: 'Spring', day: 3 },
     title: 'The Christians allowed',
@@ -183,6 +196,7 @@ Object.assign(EVENTS, {
   },
   // Julian beats the Alamanni at Strasbourg (August 357).
   julianStrasbourg: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 357, season: 'Summer', day: 8 },
     memory: 'goodNews', about: 'victory at Strasbourg',
@@ -193,6 +207,7 @@ Object.assign(EVENTS, {
   // The Rhine crossing (31 December 406): Vandals, Alans and Suebi cross
   // the frozen Rhine and plunder Gaul for three years.
   rhineCrossing: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 406, season: 'Winter', day: 4 },
     memory: 'badNews', about: 'the Rhine crossing',
@@ -204,6 +219,7 @@ Object.assign(EVENTS, {
   },
   // The Visigoths are settled in Aquitaine by treaty (418).
   visigoths: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 418, season: 'Autumn', day: 2 },
     title: 'The Goths in Aquitaine',
@@ -213,6 +229,7 @@ Object.assign(EVENTS, {
   },
   // Attila invades Gaul (451): Metz is sacked (7 April)...
   attila: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 451, season: 'Spring', day: 4 },
     memory: 'badNews', about: 'the Huns',
@@ -225,6 +242,7 @@ Object.assign(EVENTS, {
   // ...and is stopped on the Catalaunian Plains (20 June 451) by Aetius,
   // the Romans and the Visigoths.
   catalaunianPlains: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 451, season: 'Summer', day: 3 },
     memory: 'goodNews', about: 'the Huns beaten',
@@ -234,6 +252,7 @@ Object.assign(EVENTS, {
   },
   // Refugees of the invasions (the same choice as in the Middle Ages).
   refugeesClassical: {
+    places: { france: 1 },
     run: 'offerRefugee', effects: ['barbarians', 'invasion', 'deserters', 'warNearby'],
     toYear: 476, chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',

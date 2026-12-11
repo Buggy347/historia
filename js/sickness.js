@@ -108,7 +108,9 @@ Object.assign(ColonyScene.prototype, {
     const event = EVENTS[key];
     const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
       !this.isSick(v) && !v.immune.includes(event.disease)));
-    const sick = healthy.slice(0, event.firstSick || 1);
+    // (More or fewer where the event is stronger or weaker, see eventSeverity.)
+    const count = Math.max(1, Math.round((event.firstSick || 1) * this.eventSeverity(key)));
+    const sick = healthy.slice(0, count);
     for (const v of sick) {
       this.makeSick(v, event.disease);
     }

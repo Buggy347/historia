@@ -53,7 +53,8 @@ class ColonyScene extends Phaser.Scene {
 
     // The place chosen on the start screen. It decides what the land looks
     // like. (If there's no choice, for example while testing, use the default.)
-    this.place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
+    this.placeKey = PLACES[this.registry.get('place')] ? this.registry.get('place') : DEFAULT_PLACE;
+    this.place = PLACES[this.placeKey];
 
     // The stockpile: the tiles where the village keeps its food and wood, as
     // a set like { '39,29': true, ... } (tile x,y). The player can add and

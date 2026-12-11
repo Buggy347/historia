@@ -25,6 +25,7 @@ Object.assign(EVENTS, {
   // Dates: the calendar year turns in spring, so January 1709 is Winter 1708.
   // Smallpox, now and then (about once in 15 years), until vaccination.
   smallpox: {
+    places: { france: 1 },
     run: 'startOutbreak', fromYear: 1500, toYear: 1800,
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.002,
     disease: 'smallpox', firstSick: 1,
@@ -36,6 +37,7 @@ Object.assign(EVENTS, {
   // The Wars of Religion: the massacre of Protestants at Wassy (1 March
   // 1562) starts thirty-six years of civil war.
   warsOfReligion: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1562, season: 'Spring', day: 1 },
     memory: 'badNews', about: 'war between Catholics and Huguenots',
@@ -47,6 +49,7 @@ Object.assign(EVENTS, {
   // Saint Bartholomew's Day (24 August 1572): the massacre of the Huguenots
   // in Paris, then in the towns of the provinces.
   saintBartholomew: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1572, season: 'Summer', day: 10 },
     memory: 'badNews', about: 'the massacre in Paris',
@@ -57,6 +60,7 @@ Object.assign(EVENTS, {
   },
   // The Edict of Nantes (April 1598): Henri IV ends the wars of religion.
   edictNantes: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1598, season: 'Spring', day: 5 },
     memory: 'goodNews', about: 'peace',
@@ -68,6 +72,7 @@ Object.assign(EVENTS, {
   // The war comes close in the wars of religion (1562-98) and the Fronde
   // (1648-53). The same warNearby effect as in the Middle Ages.
   warNearbyLater: {
+    places: { france: 1 },
     run: 'showNews', years: [[1562, 1598], [1648, 1653]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Soldiers in the country',
@@ -77,6 +82,7 @@ Object.assign(EVENTS, {
   },
   // Refugees of the wars of religion, the war with Spain and the Fronde.
   refugeesEarlyModern: {
+    places: { france: 1 },
     run: 'offerRefugee', effects: ['warNearby', 'armyNearby'],
     years: [[1562, 1598], [1635, 1659]], chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
@@ -87,6 +93,7 @@ Object.assign(EVENTS, {
   },
   // Henri IV is murdered by Ravaillac in Paris (14 May 1610).
   henriKilled: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1610, season: 'Spring', day: 9 },
     memory: 'badNews', about: 'the good king killed',
@@ -96,6 +103,7 @@ Object.assign(EVENTS, {
   },
   // A great plague wave (1628-31), from Lyon across much of France.
   plagueLyon: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1628, season: 'Summer', day: 9 },
     title: 'Plague at Lyon',
@@ -106,6 +114,7 @@ Object.assign(EVENTS, {
   // La Rochelle, the Huguenots' stronghold, surrenders to Richelieu
   // (28 October 1628) after a siege of fourteen months.
   laRochelle: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1628, season: 'Autumn', day: 7 },
     title: 'La Rochelle has fallen',
@@ -114,6 +123,7 @@ Object.assign(EVENTS, {
   },
   // France declares war on Spain (May 1635), joining the Thirty Years' War.
   warWithSpain: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1635, season: 'Spring', day: 9 },
     memory: 'badNews', about: 'war with Spain',
@@ -126,6 +136,7 @@ Object.assign(EVENTS, {
   // Corbie (15 August 1636), and its cavalry raids to within a few days of
   // Paris (a 2 in 5 chance that summer).
   spanishInvasion: {
+    places: { france: 1 },
     run: 'showNews', fromYear: 1636, toYear: 1636,
     seasons: ['Summer'], chancePerDay: 0.05, once: true, notDuring: ['armyNearby'],
     title: 'The Spaniards are coming',
@@ -136,6 +147,7 @@ Object.assign(EVENTS, {
   // Soldiers in winter quarters: in the war years, a village could be made
   // to house and feed soldiers (the logement des gens de guerre).
   soldiersQuartered: {
+    places: { france: 1 },
     run: 'demandDues', years: [[1635, 1659], [1672, 1678], [1688, 1697], [1701, 1714]],
     seasons: ['Autumn', 'Winter'], chancePerDay: 0.015,
     take: { food: 0.2, wood: 0.1 },
@@ -150,6 +162,7 @@ Object.assign(EVENTS, {
   // The Fronde: Paris rises against Mazarin (the barricades, 26 August 1648),
   // and five years of civil war follow.
   fronde: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1648, season: 'Summer', day: 10 },
     title: 'Barricades in Paris',
@@ -161,6 +174,7 @@ Object.assign(EVENTS, {
   // The famine of 1661-62, as Louis XIV began to rule (the crisis of the
   // accession), after a cold, wet year.
   hunger1661: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1661, season: 'Spring', day: 3 },
     title: 'A cold, wet spring',
@@ -171,6 +185,7 @@ Object.assign(EVENTS, {
   // The Revocation of the Edict of Nantes (18 October 1685): Protestantism
   // is banned, and many Huguenots flee abroad.
   revocation: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1685, season: 'Autumn', day: 6 },
     title: 'The Edict of Nantes revoked',
@@ -181,6 +196,7 @@ Object.assign(EVENTS, {
   // The great famine of 1693-94, after the wet summer of 1692 and a cold
   // spring: more than a million dead in France.
   greatFamine: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1693, season: 'Spring', day: 5 },
     memory: 'badNews', about: 'the famine',
@@ -193,6 +209,7 @@ Object.assign(EVENTS, {
   // hundred years. Rivers froze, the vines and fruit trees died, and the
   // winter wheat froze in the ground...
   greatFrost: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1708, season: 'Winter', day: 5 },
     title: 'The Great Frost',
@@ -202,6 +219,7 @@ Object.assign(EVENTS, {
   },
   // ...so the harvest of 1709 failed.
   frostKilledWheat: {
+    places: { france: 1 },
     run: 'showNews', once: true, after: 'greatFrost',
     date: { year: 1709, season: 'Spring', day: 2 },
     memory: 'badNews', about: 'the frozen wheat',
@@ -213,6 +231,7 @@ Object.assign(EVENTS, {
   // The plague of Marseille (from June 1720), the last great plague in
   // France: a wall was built across Provence to hold it in, and it held.
   plagueProvence: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1720, season: 'Summer', day: 5 },
     memory: 'badNews', about: 'the plague at Marseille',
@@ -223,6 +242,7 @@ Object.assign(EVENTS, {
   },
   // The famine of 1740, after the bitter winter of 1739-40.
   famine1740: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1740, season: 'Spring', day: 2 },
     title: 'A late spring',
@@ -233,6 +253,7 @@ Object.assign(EVENTS, {
   // The Flour War (April-May 1775): riots over the price of bread, after
   // the grain trade was set free.
   flourWar: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1775, season: 'Spring', day: 7 },
     title: 'The Flour War',
@@ -244,6 +265,7 @@ Object.assign(EVENTS, {
   // (here a little earlier, before the game's harvest at the start of
   // summer), and the dear bread of the next spring helped start the Revolution.
   hail1788: {
+    places: { france: 1 },
     run: 'showNews', once: true,
     date: { year: 1788, season: 'Spring', day: 10 },
     memory: 'badNews', about: 'the hailstorm',

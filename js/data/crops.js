@@ -68,6 +68,7 @@ function podArt(pod) {
 // (and its item in ITEMS). Plain data only. The first one is picked when the
 // Farm panel opens. These are the crops of France around 1345 (the three-
 // field system: winter grain, a spring crop, and a field left to rest).
+//   places:     where it's grown (see placeSeverity in settings.js)
 //   name:       shown in the Farm panel and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
@@ -84,30 +85,30 @@ function podArt(pod) {
 //   art:        its picture at each stage, drawn over the plowed field
 const CROPS = {
   // The spring grains: sown in spring, reaped in summer.
-  barley: { name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
+  barley: { places: { france: 1 }, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
     art: grainArt(0xb8902e, 0xe6c35c) },
   // Oats stand a wet, cold year better than the other grains.
-  oats:   { name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
+  oats:   { places: { france: 1 }, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
     art: grainArt(0xbfae6a, 0xe8dca0) },
   // The winter grains: sown in autumn, they wait under the snow and are ripe
   // in early summer.
-  wheat:  { name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
+  wheat:  { places: { france: 1 }, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
     art: grainArt(0xc08a2e, 0xd9a441) },
   // Rye gives less than wheat, but grows on poor soil and in bad years.
-  rye:    { name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
+  rye:    { places: { france: 1 }, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
     art: grainArt(0x8a7a50, 0x9c8a5e) },
   // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
-  peas:   { name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
+  peas:   { places: { france: 1 }, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
     art: podArt(0x8bc34a) },
-  beans:  { name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
+  beans:  { places: { france: 1 }, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
     art: podArt(0x6b8e23) },
   // The garden: cabbages and onions in the warm months; turnips are sown in
   // summer and can stay in the ground through the winter.
-  cabbage: { name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
+  cabbage: { places: { france: 1 }, name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
     art: headArt(0x9ccc65, 0x5a8a2e) },
-  onions:  { name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
+  onions:  { places: { france: 1 }, name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
     art: rootArt(0xc9955b, 0x7a5230) },
-  turnips: { name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
+  turnips: { places: { france: 1 }, name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
     art: rootArt(0xf0e6f0, 0x8e5a9e) },
 };
 const DEFAULT_CROP = Object.keys(CROPS)[0];

@@ -24,10 +24,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // What people already know in a year: every tech whose knownFrom year
-  // has come (newcomers know this).
+  // has come, in this place (newcomers know this).
   commonKnowledge(year) {
     return Object.keys(TECHS).filter((key) => TECHS[key].knownFrom !== undefined
-      && TECHS[key].knownFrom <= year);
+      && TECHS[key].knownFrom <= year && placeSeverity(TECHS[key], this.placeKey) > 0);
   },
 
   // What the first villagers of a village founded in this era know.
@@ -97,6 +97,9 @@ Object.assign(ColonyScene.prototype, {
   // or null if nothing is in the way.
   techLock(key) {
     const tech = TECHS[key];
+    if (placeSeverity(tech, this.placeKey) <= 0) {
+      return 'Not in ' + this.place.name;
+    }
     if (tech.fromYear !== undefined && this.calendar.year < tech.fromYear) {
       return 'From ' + formatYear(tech.fromYear);
     }
@@ -268,11 +271,10 @@ Object.assign(ColonyScene.prototype, {
   // whose years (and places) fit, or null before writing exists.
   currentRecord() {
     const year = this.calendar.year;
-    const place = this.registry.get('place');
     let best = null;
     for (const [key, r] of Object.entries(RECORDS)) {
       if ((r.fromYear !== undefined && year < r.fromYear) || (r.toYear !== undefined && year > r.toYear)
-          || (r.places && !r.places.includes(place))) {
+          || placeSeverity(r, this.placeKey) <= 0) {
         continue;
       }
       if (best === null || (r.fromYear || -Infinity) > (RECORDS[best].fromYear || -Infinity)) {

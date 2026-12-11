@@ -122,6 +122,30 @@ function eraOfYear(year) {
   return found;
 }
 
+// Where something belongs (an event, crop, tech or record): its "places" is
+// { placeKey: severity }, for example { france: 1 }. The keys are the places
+// it's in; the number is how strong it is there (1 = as written, 0.5 = half:
+// for an event, half the chance, the sick, the dues, the raiders and the
+// days of its effect). No "places" = everywhere, at 1. Returns 0 where it
+// doesn't belong.
+function placeSeverity(entry, place) {
+  if (!entry.places) {
+    return 1;
+  }
+  return entry.places[place] || 0;
+}
+
+// Is this year inside an era range ['medieval', 'earlyModern'] (from the
+// first era to the last, both included)? No range = always.
+function inEraRange(range, year) {
+  if (!range) {
+    return true;
+  }
+  const keys = Object.keys(ERAS);
+  const now = keys.indexOf(eraOfYear(year));
+  return now >= keys.indexOf(range[0]) && now <= keys.indexOf(range[1]);
+}
+
 // What a new game starts with, and what a save from a place or era that's
 // no longer in the tables falls back to: the first place, and the Middle
 // Ages (the era with the most history in the game so far).
