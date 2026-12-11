@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 10 December 2026, after continents replaced France. Everything is committed and pushed.*
+*Last updated: 10 December 2026, after the movement upgrade. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 46 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
+- **Size:** 47 script files in `js/` and `js/data/`, about 14,000 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -33,6 +33,7 @@ Since the last update (7 Dec, after the file splits):
 - **REVIEW.md fixes:** `cleanSave` on load (S1), drafted villagers sleep and warm up (C1), autosave before the day's events (S2).
 - **Chronicle** (C): every banner and notable moment, with a run summary.
 - **Continents** (2 steps): events, crops, techs and records carry `places: { europe: 1, asia: 0.8 }` (where, and how strong: `placeSeverity`); events can have an era range. Six continents (no Antarctica), each with its own land and its own era dates, names and raiders (`PLACES.x.eras`, `eraData`, `eraOfYear(place, year)`); local crops (rice, sorghum, maize, taro); per-place `knownFrom`. Europe is the old France. Save version 8 (old saves load as Europe).
+- **Better movement** (4 steps, new `movement.js`): diagonal steps (cost 14 vs 10, no corner cutting; the path search is now Dijkstra with a `MinHeap` in map.js; `canStep`, `stepTime`); wandering and eyes use 8 directions. One character per tile for villagers and raiders (`occupantOf`; `tileX/tileY` is the reservation, so nothing is saved): walkers wait (`MOVE`), idle villagers step aside, head-on walkers swap, after a few tries one way round people, then `giveUp` (a note for the player's orders). `rerouteIfWalled` finds a new way when a wall goes up in the path. Faint path and queue lines for selected villagers (`drawPathLines`). Dev status line counts "gave up (stuck)".
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
@@ -45,6 +46,7 @@ Since the last update (7 Dec, after the file splits):
 - **Jobs:** `startJob` and `finishJob` (jobs.js) are generic, driven by `JOBS` (with optional `check` and `done` method names). Any damage goes through `hurt()` (health.js); death through `killVillager` (or `killFighter` for raiders).
 - **Place:** the colony has `this.placeKey` and `this.place` (from `PLACES`); `this.eraNow()` gives the merged era data of this year in this place. Anything place-specific goes through `placeSeverity` / `placeValue` (settings.js).
 - **Time:** `setSpeed()` sets `time.timeScale` and `tweens.timeScale` (0 = paused). Needs and the calendar use `delta * this.speed`. `nextDay()` runs `checkEvents()` and the daily checks (crops, ages, couples, births, spoiling, autosave).
+- **Movement:** villagers walk with one tween per tile (`takeStep`, ease 'Linear'); fighters with `stepTo` (combat.js). Both check `movement.js` first (blocked, wall in the way). `DIRECTIONS` (4-way) still means "next to" (work sides, flee); `STEPS` (8-way) is for walking. Raiders breaking walls search with straight steps only (`findPathToAny(..., straight)`).
 - **The map:** `map[y][x]` holds a `TILES` key. It's drawn once into a RenderTexture (`drawMap()`), and redrawn only when tiles change; `findRooms()` runs inside it.
 - **Save and load** (save.js):
   - `writeSaveText`, `readSaveText` and `hasSave` are the only code touching `localStorage` (so they can become real files in an .exe). Slots: `SAVE_SLOTS` (manual + `AUTOSAVE.slots`).
