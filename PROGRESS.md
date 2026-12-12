@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 11 December 2026, after naming the village and surnames. Everything is committed and pushed.*
+*Last updated: 11 December 2026, after choice events (showChoice). Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 52 script files in `js/` and `js/data/`, about 15,000 lines, with lots of beginner-friendly comments.
+- **Size:** 53 script files in `js/` and `js/data/`, about 15,800 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -40,6 +40,7 @@ Since the last update (7 Dec, after the file splits):
 - **Settings menu** (new `options.js` and `settings-menu.js`): master and interface volume, UI size, fullscreen, colourblind colours; in the Esc menu and on the start screen.
 - **Tutorial hints and help** (new `data/help.js` with `CONTROLS` and `HINTS`, new `hints.js`): **H** opens the Controls page (paused); a hint box pops up once per hint the first time you do something (start, select, order, open a panel, draft, raid), via the colony's `hint(on)` (camera.js) or `showHint('panel:<name>')` in `setOpenPanel`. Seen hints and on/off live in options (`hintsSeen`, `hints`), not saves. The box sits bottom-right above the bar and moves away from open panels (`layoutHint`); placed from screenshots. Settings row and dev tools World > Hints.
 - **Village name and surnames** (new `data/names.js`, which adds `villageNames` and `surnames` to `PLACES.x.eras` and `surnameFirst` to Asia; `fullName`, `randomVillageName`): the player types the name on the start screen (keyboard listener, grey era suggestion used only if left empty, Enter starts); `colony.villageName` (saved, registry `villageName`) shows top-left, in the chronicle, summary, Copy text and banners. Villagers store `firstName` + `surname`; `villager.name` is the full name built in `makeVillager`, so every existing use shows it. `freeName` compares first names; `randomSurname` (family.js); children take the father's surname. Save version 9 (old saves get a made-up village name; old villagers keep one name).
+- **Choice events** (new `choices.js`): `run: 'showChoice'` with `choices: [{ label, outcomes, needs, then }]`; outcomes come from the `CHOICE_OUTCOMES` table (`addItems`, `takeShare`, `memory`, `effect`, `raid`, `sick`, `addVillager`, `learnTech`; each has `check` and `run`, so a new kind is one entry). `needs` hides buttons the stockpile can't pay for; `then` is a second banner; the choice goes into the chronicle; `checkChoiceEvent` (called from `checkEventTable`) blocks broken entries. Example: `peddler`. Helpers pulled out for it: `sickenSome` (sickness.js), `makeStranger` / `addStranger` (villagers.js). Also REVIEW.md H2 for raids (`checkRaid(key)` reads its own entry's `size`, `who`, `title`, `text`) and H3 (raid, newcomer and harvest texts in `EVENTS`, `NEW_ERA` in events.js, `fillIn(text, values)` in settings.js). No save change. Dues, outbreaks and refugees still use their own runs (could become showChoice later).
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
@@ -68,4 +69,4 @@ Since the last update (7 Dec, after the file splits):
 
 - **Logic tests in Node:** join the files listed in `index.html` in order into one bundle and load it with `vm` and a fake `Phaser` (`Scene`, `Game`, `Math.Between`, `Math.Distance`), then test functions on hand-made maps. The data files alone (`options.js` + `settings.js` + `js/data/*.js`) load in plain Node with no fake Phaser.
 - **Screenshots:** for options like UI size, set `historia-options` in localStorage in a `<script>` before `options.js` loads. A copy of `index.html` in the scratchpad with absolute `file:///` script paths, a `hook.js` before Phaser that wraps `Phaser.Game` to set `window.game`, and a `drive.js` that waits for the scenes and sets things up. Then headless Chrome: `chrome --headless=new --allow-file-access-from-files --window-size=800,576 --virtual-time-budget=10000 --screenshot=...`. Mouse and keys can't be simulated this way, so the user tests input.
-- **Windows notes:** the shells are PowerShell 5.1 and Git Bash. Don't put double quotes inside a PowerShell here-string commit message. Read the `.js` files as UTF-8 (they contain "×" and "·"); Git stores them with CRLF; Python/sed edits may write LF, which only gives harmless warnings. PowerShell's `>` writes a BOM, so strip it before `JSON.parse`.
+- **Windows notes:** the shells are PowerShell 5.1 and Git Bash. Don't edit JS strings through a Python heredoc in Bash: `\\n` got collapsed into real newlines once; use the Edit tool for multi-line edits. Don't put double quotes inside a PowerShell here-string commit message. Read the `.js` files as UTF-8 (they contain "×" and "·"); Git stores them with CRLF; Python/sed edits may write LF, which only gives harmless warnings. PowerShell's `>` writes a BOM, so strip it before `JSON.parse`.
