@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 11 December 2026, after fleeing children run fast. Everything is committed and pushed.*
+*Last updated: 11 December 2026, after the stockpile hover change. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -43,6 +43,7 @@ Since the last update (7 Dec, after the file splits):
 - **Choice events** (new `choices.js`): `run: 'showChoice'` with `choices: [{ label, outcomes, needs, then }]`; outcomes come from the `CHOICE_OUTCOMES` table (`addItems`, `takeShare`, `memory`, `effect`, `raid`, `sick`, `addVillager`, `learnTech`; each has `check` and `run`, so a new kind is one entry). `needs` hides buttons the stockpile can't pay for; `then` is a second banner; the choice goes into the chronicle; `checkChoiceEvent` (called from `checkEventTable`) blocks broken entries. Example: `peddler`. Helpers pulled out for it: `sickenSome` (sickness.js), `makeStranger` / `addStranger` (villagers.js). Also REVIEW.md H2 for raids (`checkRaid(key)` reads its own entry's `size`, `who`, `title`, `text`) and H3 (raid, newcomer and harvest texts in `EVENTS`, `NEW_ERA` in events.js, `fillIn(text, values)` in settings.js). No save change. Dues, outbreaks and refugees still use their own runs (could become showChoice later).
 - **Quarantine and Smithing do something:** techs can have a `does` text (tree and "Research complete" banner); recipes can need a `tech`. Quarantine (`isQuarantined`, sickness.js): sick villagers with a catching disease rest in bed, and it only spreads within the same room (`roomOf`). Smithing: mining may give iron ore (`MINE_FINDS` in settings.js, read in jobs.js); the workbench makes iron spears (own stock target); a villager walks to the stockpile to swap for a stronger weapon (combat.js, strength = `WEAPONS[...].damage[1]`). Dev tools: Fighters → "Iron spear for all". No save change.
 - **Fleeing children run fast:** in `takeStep` (villagers.js), a child whose task is 'Fleeing' steps at `AGE.childStepTime` (180 ms, no hunger or tiredness slowdown), faster than adults on orders (250) and raiders (`COMBAT.stepTime` 350), so raiders can't catch them. Wandering and walking stay normal (the user chose this). No save change.
+- **Stockpile hover shows one stack:** the whole-stock list on stockpile tiles got too long, so `describeSpot` (map.js) now describes only the stack on the hovered tile, via `stackAt(x, y)`: "Berries: 10 (35 total in stock)", then "(spoils)" / "(spoils; slower under a roof)" / "(keeps)" for food and "(N kept as seed)" from `seedNeeds()`; an empty tile says "Stockpile (empty)". Wording chosen by the user. The bottom-bar food tooltip is unchanged. No save change.
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
