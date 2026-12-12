@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 11 December 2026, after choice events (showChoice). Everything is committed and pushed.*
+*Last updated: 11 December 2026, after fleeing children run fast. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 53 script files in `js/` and `js/data/`, about 15,800 lines, with lots of beginner-friendly comments.
+- **Size:** 53 script files in `js/` and `js/data/`, about 15,900 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -41,6 +41,8 @@ Since the last update (7 Dec, after the file splits):
 - **Tutorial hints and help** (new `data/help.js` with `CONTROLS` and `HINTS`, new `hints.js`): **H** opens the Controls page (paused); a hint box pops up once per hint the first time you do something (start, select, order, open a panel, draft, raid), via the colony's `hint(on)` (camera.js) or `showHint('panel:<name>')` in `setOpenPanel`. Seen hints and on/off live in options (`hintsSeen`, `hints`), not saves. The box sits bottom-right above the bar and moves away from open panels (`layoutHint`); placed from screenshots. Settings row and dev tools World > Hints.
 - **Village name and surnames** (new `data/names.js`, which adds `villageNames` and `surnames` to `PLACES.x.eras` and `surnameFirst` to Asia; `fullName`, `randomVillageName`): the player types the name on the start screen (keyboard listener, grey era suggestion used only if left empty, Enter starts); `colony.villageName` (saved, registry `villageName`) shows top-left, in the chronicle, summary, Copy text and banners. Villagers store `firstName` + `surname`; `villager.name` is the full name built in `makeVillager`, so every existing use shows it. `freeName` compares first names; `randomSurname` (family.js); children take the father's surname. Save version 9 (old saves get a made-up village name; old villagers keep one name).
 - **Choice events** (new `choices.js`): `run: 'showChoice'` with `choices: [{ label, outcomes, needs, then }]`; outcomes come from the `CHOICE_OUTCOMES` table (`addItems`, `takeShare`, `memory`, `effect`, `raid`, `sick`, `addVillager`, `learnTech`; each has `check` and `run`, so a new kind is one entry). `needs` hides buttons the stockpile can't pay for; `then` is a second banner; the choice goes into the chronicle; `checkChoiceEvent` (called from `checkEventTable`) blocks broken entries. Example: `peddler`. Helpers pulled out for it: `sickenSome` (sickness.js), `makeStranger` / `addStranger` (villagers.js). Also REVIEW.md H2 for raids (`checkRaid(key)` reads its own entry's `size`, `who`, `title`, `text`) and H3 (raid, newcomer and harvest texts in `EVENTS`, `NEW_ERA` in events.js, `fillIn(text, values)` in settings.js). No save change. Dues, outbreaks and refugees still use their own runs (could become showChoice later).
+- **Quarantine and Smithing do something:** techs can have a `does` text (tree and "Research complete" banner); recipes can need a `tech`. Quarantine (`isQuarantined`, sickness.js): sick villagers with a catching disease rest in bed, and it only spreads within the same room (`roomOf`). Smithing: mining may give iron ore (`MINE_FINDS` in settings.js, read in jobs.js); the workbench makes iron spears (own stock target); a villager walks to the stockpile to swap for a stronger weapon (combat.js, strength = `WEAPONS[...].damage[1]`). Dev tools: Fighters → "Iron spear for all". No save change.
+- **Fleeing children run fast:** in `takeStep` (villagers.js), a child whose task is 'Fleeing' steps at `AGE.childStepTime` (180 ms, no hunger or tiredness slowdown), faster than adults on orders (250) and raiders (`COMBAT.stepTime` 350), so raiders can't catch them. Wandering and walking stay normal (the user chose this). No save change.
 
 **Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
 
