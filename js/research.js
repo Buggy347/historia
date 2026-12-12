@@ -74,7 +74,8 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The names of what a tech unlocks: buildings ("tech" on their "build" in
-  // TILES) and actions ("tech" in ACTIONS). Like ['Door', 'Bed'].
+  // TILES), actions ("tech" in ACTIONS) and things made ("tech" in RECIPES).
+  // Like ['Door', 'Bed'].
   techUnlocks(key) {
     const names = [];
     for (const kind of BUILDABLE) {
@@ -85,6 +86,11 @@ Object.assign(ColonyScene.prototype, {
     for (const action of Object.values(ACTIONS)) {
       if (action.tech === key) {
         names.push(action.label);
+      }
+    }
+    for (const [item, recipe] of Object.entries(RECIPES)) {
+      if (recipe.tech === key) {
+        names.push(ITEMS[item].name);
       }
     }
     return names;
@@ -179,6 +185,7 @@ Object.assign(ColonyScene.prototype, {
     if (!quiet) {
       const unlocks = this.techUnlocks(key);
       const more = (unlocks.length > 0 ? '\n\nYou can now use: ' + unlocks.join(', ') + '.' : '') +
+        (tech.does ? '\n\n' + tech.does + '.' : '') +
         (tech.later ? '\n\nComing later: ' + tech.later + '.' : '');
       const knowers = this.knowersOf(key);
       const only = knowers.length === 1

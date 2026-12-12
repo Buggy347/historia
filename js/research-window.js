@@ -186,6 +186,9 @@ Object.assign(UIScene.prototype, {
     if (unlocks.length > 0) {
       lines.push('Unlocks: ' + unlocks.join(', ') + '.');
     }
+    if (tech.does) {
+      lines.push(tech.does + '.');
+    }
     if (tech.later) {
       lines.push('Coming later: ' + tech.later + '.');
     }

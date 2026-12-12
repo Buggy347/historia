@@ -134,6 +134,15 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 3, color: 0x8b5a2b, dx: -8, dy: 8 },
   },
+  // Iron spears (Smithing, see RECIPES): the same shaft with a grey iron head.
+  ironSpear: {
+    name: 'Iron spear', unit: 'iron spears', stack: 5, from: 'end', weapon: 'ironSpear',
+    icon: [
+      { shape: 'line', x1: -8, y1: 8, x2: 5, y2: -5, color: 0x8b5a2b, width: 2 },
+      { shape: 'line', x1: 4, y1: -4, x2: 9, y2: -9, color: 0xb0b8bc, width: 3 },
+    ],
+    dot: { shape: 'rect', size: 3, color: 0xb0b8bc, dx: -8, dy: 2 },
+  },
   wood: {
     name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
@@ -156,6 +165,18 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 6, color: 0x95a5a6, dx: 0, dy: 12 },
   },
+  // Iron ore: found when mining rocks, once the village knows Smithing (see
+  // MINE_FINDS). Iron spears are made from it.
+  ironOre: {
+    name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
+    // Rusty red-brown lumps.
+    icon: [
+      { shape: 'circle', x: -4, y: 3, r: 5, color: 0x8a4b32, outline: 0x3d1f14 },
+      { shape: 'circle', x: 4, y: 2, r: 4, color: 0x6e3b28, outline: 0x3d1f14 },
+      { shape: 'circle', x: 0, y: -4, r: 4, color: 0x9c5a3c, outline: 0x3d1f14 },
+    ],
+    dot: { shape: 'circle', size: 3, color: 0x8a4b32, dx: 8, dy: 12 },
+  },
   treeSeeds: {
     name: 'Tree seeds', unit: 'tree seeds', stack: STACK_SIZE, from: 'end',
     // A few small tan seeds.
@@ -169,7 +190,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'taro', 'flour', 'spear', 'wood', 'stone', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'taro', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

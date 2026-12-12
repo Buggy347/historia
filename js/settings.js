@@ -608,6 +608,12 @@ const STONE_WALL_INSULATION = 18;
 // Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks).
 const MINE_TIME = 4000;             // ms it takes to break up one rock
 const STONE_PER_ROCK = 6;           // stone you get from it
+// What else a mined rock may give (see finishMine in jobs.js), one entry per
+// find: the item, the chance a rock has it, how many [lowest, highest], and
+// the tech the village must know to spot it (none: always).
+const MINE_FINDS = [
+  { item: 'ironOre', chance: 0.5, amount: [1, 2], tech: 'smithing' },
+];
 // Beds: one tile each, built on open ground. Villagers can walk over them.
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
@@ -948,7 +954,7 @@ const WORK = [
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
   { name: 'Fires',     find: 'findRefuelWork' },        // a hearth is low on wood (see warmth.js)
-  { name: 'Arm',       find: 'findArmWork' },           // no weapon, and one is in the stockpile (see combat.js)
+  { name: 'Arm',       find: 'findArmWork' },           // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
@@ -1011,6 +1017,8 @@ const WEAPONS = {
   // A wooden spear with a fire-hardened point: hits harder, and reaches
   // over one tile (so it also reaches over a wall).
   spear: { name: 'Spear', damage: [8, 14], hitChance: 0.65, range: 2, cooldown: 1400 },
+  // A spear with a forged iron head (Smithing): hits harder and more often.
+  ironSpear: { name: 'Iron spear', damage: [11, 18], hitChance: 0.7, range: 2, cooldown: 1400 },
 };
 
 // Other combat numbers.

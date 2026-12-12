@@ -889,3 +889,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - A raid event uses its own `size`, `who`, `title` and `text` (`checkRaid(key)`), so a Viking raid can be one more entry.
 - Banner texts moved into the data: raid, newcomer (with its Welcome / Turn away buttons), harvest titles, and the new-era banner (`NEW_ERA`), filled in with `fillIn` (settings.js).
 - To test: dev tools (`) → Events → run `peddler` with and without 20 wood / 10 stone; run `raid`, `newcomer`, `harvest` (same texts as before).
+
+**Quarantine and Smithing do something** (done)
+- Techs can have a `does` text (shown in the tree and the "Research complete" banner); recipes can have a `tech` (only made while the village knows it, listed under "Unlocks").
+- **Quarantine:** sick villagers with a catching disease rest in their bed (no bed: stand still) instead of wandering, and their sickness only passes to people in the same room (walls keep it in).
+- **Smithing:** mining a rock may also give 1–2 iron ore (`MINE_FINDS` in settings.js). The workbench makes **iron spears** (2 wood + 1 iron ore; stronger than wooden spears), with their own stock target. Villagers with a wooden spear swap it for an iron one when one is in stock.
+- Dev tools: Fighters → "Iron spear for all".
+- To test: dev Research → Learn all, then Village → Sickness → plague: the sick go to bed and stay there. Mine some rocks (Middle Ages village): iron ore appears; with a workbench, iron spears get made and villagers swap. Load an older save.

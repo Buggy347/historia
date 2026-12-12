@@ -16,6 +16,7 @@
 //   keep:    the stock target a new game starts with
 //   job, going, doing: the villager job (added to JOBS below) and what the
 //            villager panel says while walking there / working
+//   tech:    (optional) only made while the village knows this tech (TECHS)
 const RECIPES = {
   flour: {
     station: 'mill', uses: [{ group: 'grain', n: 4 }], makes: 4, time: 4000, keep: 10,
@@ -29,6 +30,11 @@ const RECIPES = {
   spear: {
     station: 'workbench', uses: [{ item: 'wood', n: 3 }], makes: 1, time: 6000, keep: 3,
     job: 'carveSpear', going: 'Going to make a spear', doing: 'Making a spear',
+  },
+  ironSpear: {
+    station: 'workbench', uses: [{ item: 'wood', n: 2 }, { item: 'ironOre', n: 1 }], makes: 1, time: 8000, keep: 3,
+    tech: 'smithing',
+    job: 'forgeSpear', going: 'Going to forge a spear', doing: 'Forging an iron spear',
   },
 };
 // How much a target goes up or down with one click of + or −.

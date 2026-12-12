@@ -81,25 +81,29 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('weapons', this.villagers.filter((v) => !v.dead && v.weapon).length);
   },
 
-  // Work (see WORK): a villager with no weapon walks to the stockpile and
-  // takes one (an item with "weapon" in ITEMS: the best one in stock). They
-  // keep it, also while they work; drafted, they fight with it. Returns true
-  // if they took this on.
+  // Work (see WORK): a villager with no weapon, or a weaker one than the best
+  // in stock (a wooden spear, with iron spears in stock), walks to the
+  // stockpile and takes the best one (an item with "weapon" in ITEMS),
+  // putting their old one back. They keep it, also while they work; drafted,
+  // they fight with it. Returns true if they took this on.
   findArmWork(villager) {
-    if (villager.weapon) {
+    const strength = (i) => WEAPONS[ITEMS[i].weapon].damage[1];
+    const item = ITEM_ORDER.filter((i) => ITEMS[i].weapon && WEAPONS[ITEMS[i].weapon] && this.stock[i] > 0)
+      .sort((a, b) => strength(b) - strength(a))[0];
+    if (!item || (villager.weapon && strength(item) <= this.weaponOf(villager).damage[1])) {
       return false;
     }
-    const best = (a, b) => WEAPONS[ITEMS[b].weapon].damage[1] - WEAPONS[ITEMS[a].weapon].damage[1];
-    const item = ITEM_ORDER.filter((i) => ITEMS[i].weapon && WEAPONS[ITEMS[i].weapon] && this.stock[i] > 0).sort(best)[0];
-    if (!item) {
-      return false;
-    }
+    const name = ITEMS[item].name.toLowerCase();
+    const aName = (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;   // "a spear", "an iron spear"
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
-      // We're there: take it.
+      // We're there: put back the old one (if any) and take it.
+      if (villager.weapon) {
+        this.addStock(villager.weapon, 1);
+      }
       this.addStock(item, -1);
       villager.weapon = item;
       this.weaponsChanged();
-      this.floatText(villager, 'took a ' + ITEMS[item].name.toLowerCase(), '#dddddd');
+      this.floatText(villager, 'took ' + aName, '#dddddd');
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
       return true;
@@ -110,7 +114,7 @@ Object.assign(ColonyScene.prototype, {
     }
     // Walk there; when they arrive, nextAction looks for work again, and
     // this takes it (if nobody took the last one first).
-    villager.task = 'Going to take a ' + ITEMS[item].name.toLowerCase();
+    villager.task = 'Going to take ' + aName;
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));

@@ -865,8 +865,10 @@ Object.assign(UIScene.prototype, {
         ] },
         { label: 'Villager weapons', buttons: [
           ['Spear for all', () => colony.devSetWeapons('spear')],
+          ['Iron spear for all', () => colony.devSetWeapons('ironSpear')],
           ['Fists for all', () => colony.devSetWeapons(null)],
-        ], status: () => colony.heldCount('spear') + ' of ' + colony.villagers.length + ' hold a spear' },
+        ], status: () => colony.heldCount('spear') + ' spears, ' + colony.heldCount('ironSpear') +
+          ' iron spears held (' + colony.villagers.length + ' villagers)' },
         { note: 'Spawned raiders come without a banner. Hurt all three times kills them. ' +
           'A real raid, with its banner: Events > raid > Run.' },
       ],

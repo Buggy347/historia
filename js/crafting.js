@@ -116,12 +116,13 @@ Object.assign(ColonyScene.prototype, {
                  fetching: 'Fetching for ' + ITEMS[target.recipe].name.toLowerCase() } : null;
   },
 
-  // Work (see WORK): a recipe below its stock target, with what it uses in
-  // the stockpile and a free station: take the closest one we can reach.
-  // Returns true if this villager took it on.
+  // Work (see WORK): a recipe the village knows (its "tech"), below its stock
+  // target, with what it uses in the stockpile and a free station: take the
+  // closest one we can reach. Returns true if this villager took it on.
   findCraftWork(villager) {
     for (const [key, recipe] of Object.entries(RECIPES)) {
-      if (this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {
+      if (!this.isUnlocked(recipe.tech) ||
+          this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {
         continue;
       }
       const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);

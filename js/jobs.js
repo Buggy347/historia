@@ -354,10 +354,18 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A rock broken up (the 'mine' job, see finishJob): open ground, and the
-  // villager carries the stone (to the stockpile, see nextAction).
+  // villager carries the stone (to the stockpile, see nextAction), and
+  // sometimes more (MINE_FINDS: iron ore, once the village knows Smithing).
   finishMine(villager, job) {
     this.map[job.y][job.x] = 'grass';
     this.addCarried(villager, 'stone', STONE_PER_ROCK);
+    for (const find of MINE_FINDS) {
+      if (this.isUnlocked(find.tech) && Math.random() < find.chance) {
+        const n = Phaser.Math.Between(find.amount[0], find.amount[1]);
+        this.addCarried(villager, find.item, n);
+        this.floatText(villager, '+' + n + ' ' + ITEMS[find.item].unit, '#dddddd');
+      }
+    }
     this.clearGatherMark(job.x, job.y);
   },
 

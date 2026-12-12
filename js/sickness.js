@@ -62,8 +62,17 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Does the village keep the sick apart (the Quarantine tech) from this
+  // villager's disease? Only diseases that spread.
+  isQuarantined(villager) {
+    return this.isSick(villager) && DISEASES[villager.sickness.disease].spreadChance > 0
+      && this.knows('quarantine');
+  },
+
   // What a sick villager does when nothing else needs doing (see nextAction):
   // bring what they carry to the stockpile, eat when hungry, else rest.
+  // With Quarantine they rest in their bed (or stand still, with no bed)
+  // instead of wandering among the others.
   sickAction(villager) {
     if (this.isCarrying(villager)) {
       this.deliverGoods(villager);
@@ -73,6 +82,15 @@ Object.assign(ColonyScene.prototype, {
       // cold: somewhere warm (see warmth.js)
     } else if (this.wantsSleep(villager)) {
       this.goSleep(villager);   // night or tired: to bed, like everyone (see sleep.js)
+    } else if (this.isQuarantined(villager)) {
+      if (this.sleepBedOf(villager)) {
+        this.goSleep(villager);   // (to their bed, and lie down there)
+        villager.task = villager.sleeping === 'bed' ? 'Sick (kept apart, in bed)'
+          : villager.sleeping ? 'Sick (kept apart)' : 'Sick (going to bed, kept apart)';
+      } else {
+        this.holdStill(villager);
+        villager.task = 'Sick (kept apart)';
+      }
     } else {
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
@@ -81,7 +99,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Once per frame: every SICKNESS_CHECK_TIME (game time), each sick villager
-  // may pass their disease to each healthy villager close by.
+  // may pass their disease to each healthy villager close by. With
+  // Quarantine (see isQuarantined), only to those in the same room as them
+  // (or, outdoors, outdoors too): walls keep it in.
   spreadSickness(delta) {
     this.sicknessTimer += delta * this.speed;
     if (this.sicknessTimer < SICKNESS_CHECK_TIME) {
@@ -91,9 +111,11 @@ Object.assign(ColonyScene.prototype, {
     const sick = this.villagers.filter((v) => this.isSick(v));
     for (const from of sick) {
       const disease = DISEASES[from.sickness.disease];
+      const room = this.isQuarantined(from) ? this.roomOf(from.tileX, from.tileY) : undefined;
       for (const to of this.villagers) {
         const distance = Math.abs(to.tileX - from.tileX) + Math.abs(to.tileY - from.tileY);
         if (to !== from && !this.isSick(to) && distance <= disease.spreadRange
+            && (room === undefined || this.roomOf(to.tileX, to.tileY) === room)
             && Math.random() < disease.spreadChance) {
           this.makeSick(to, from.sickness.disease);
         }

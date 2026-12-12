@@ -408,7 +408,8 @@ Object.assign(UIScene.prototype, {
     for (const [key, recipe] of Object.entries(RECIPES)) {
       if (recipe.station === name) {
         const uses = recipe.uses.map((u) => u.n + ' ' + (u.item ? ITEMS[u.item].unit : 'any ' + u.group)).join(' + ');
-        lines.push('Makes: ' + recipe.makes + ' ' + ITEMS[key].name.toLowerCase() + ' from ' + uses);
+        const locked = this.colony.isUnlocked(recipe.tech) ? '' : ' (needs ' + TECHS[recipe.tech].name + ')';
+        lines.push('Makes: ' + recipe.makes + ' ' + ITEMS[key].name.toLowerCase() + ' from ' + uses + locked);
       }
     }
     if (tile.insulation) {
@@ -499,10 +500,14 @@ Object.assign(UIScene.prototype, {
         const keep = (this.registry.get('craftKeep') || {})[key];
         // (Weapons: the ones villagers hold count too.)
         const held = ITEMS[key].weapon ? ' + ' + this.colony.heldCount(key) + ' held' : '';
-        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', keep ' + keep);
+        // (Not made while the village doesn't know its tech: say so instead of the target.)
+        const tech = RECIPES[key].tech;
+        const target = this.colony.isUnlocked(tech) ? 'keep ' + keep : 'needs ' + TECHS[tech].name;
+        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', ' + target);
       };
       show();
       this.listen('craftKeep', show);
+      this.listen('known', show);   // (a tech learned or lost)
       this.listen('weapons', show);   // (a weapon taken, lost or given)
       this.listen(stockKey(key), show);
       const minus = this.add.text(300, y, '−', buttonStyle).setInteractive({ useHandCursor: true });
