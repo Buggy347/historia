@@ -36,6 +36,10 @@
 //   encloses:  (walls, doors) it closes in a room (see rooms.js)
 //   insulation: (walls, doors) °C warmer a room is than outdoors, if all its
 //              walls were this (a room uses the average of its walls and doors)
+//   joins:     tiles with the same "joins" melt into one shape: a dark edge is
+//              drawn only where the neighbour isn't one of them (rocks in a hill)
+//   mined:     (rocks) what mining it gives: { item: how many }, a number or
+//              [lowest, highest] (see finishMine in jobs.js)
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
 const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
@@ -82,13 +86,30 @@ const TILES = {
       { shape: 'circle', x: 19, y: 12, r: 3, color: 0x27ae60 },
     ],
   },
-  // Rocks: grey boulders. Mined for stone (Actions: Mine rocks), then gone.
+  // Rocks: solid grey blocks with a few cracks, in hills (see terrain.js).
+  // Mined for stone (Actions: Mine rocks), then gone.
   rock: {
-    name: 'Rock', letter: 'K', walkable: false,
+    name: 'Rock', letter: 'K', walkable: false, joins: 'rock', mined: { stone: STONE_PER_ROCK },
     art: [
-      { shape: 'circle', x: 13, y: 19, r: 9, color: 0x8e9a9b, outline: 0x4d5656, width: 2 },
-      { shape: 'circle', x: 21, y: 14, r: 7, color: 0xa5b1b2, outline: 0x4d5656, width: 2 },
-      { shape: 'line', x1: 10, y1: 16, x2: 15, y2: 20, color: 0x5f6a6a },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8e9a9b },
+      { shape: 'rect', x: 3, y: 3, w: 12, h: 9, color: 0x99a5a6 },          // lighter faces
+      { shape: 'rect', x: 17, y: 18, w: 11, h: 10, color: 0x99a5a6 },
+      { shape: 'line', x1: 6, y1: 20, x2: 12, y2: 26, color: 0x6c7778 },    // cracks
+      { shape: 'line', x1: 20, y1: 5, x2: 26, y2: 11, color: 0x6c7778 },
+      { shape: 'line', x1: 26, y1: 11, x2: 26, y2: 15, color: 0x6c7778 },
+    ],
+  },
+  // Rock with iron ore in it: the same block with rusty lumps. Mined for
+  // stone and iron ore (iron spears need Smithing to forge it).
+  ironRock: {
+    name: 'Rock with iron ore', letter: 'I', walkable: false, joins: 'rock',
+    mined: { stone: 3, ironOre: [2, 4] },
+    like: 'rock',
+    overlay: [
+      { shape: 'circle', x: 9, y: 10, r: 3.5, color: 0x9c5a3c, outline: 0x3d1f14 },
+      { shape: 'circle', x: 21, y: 13, r: 3, color: 0x8a4b32, outline: 0x3d1f14 },
+      { shape: 'circle', x: 13, y: 22, r: 3, color: 0x8a4b32, outline: 0x3d1f14 },
+      { shape: 'circle', x: 24, y: 24, r: 2, color: 0x9c5a3c, outline: 0x3d1f14 },
     ],
   },
   // A plowed field: brown soil with darker furrows (crops are drawn on top,

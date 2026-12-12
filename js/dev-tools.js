@@ -293,9 +293,10 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- DEV TOOLS: NATURE -----
 
-  // Put more rocks on open ground (like loading a save from before rocks).
-  devAddRocks() {
-    return 'Added ' + this.scatterRocks() + ' rocks';
+  // Raise one more hill on open ground (maybe with an ore vein, see HILLS).
+  devAddHill() {
+    const added = this.raiseHills(1);   // stops after the first hill that fits
+    return added > 0 ? 'Added a hill of ' + added + ' rocks' : 'No room for a hill';
   },
 
   // Every picked bush gets its berries back right now (and nobody is
@@ -842,7 +843,7 @@ Object.assign(UIScene.prototype, {
           ['Regrow all bushes', () => colony.devRegrowAll()],
           ['Grow saplings', () => colony.devGrowAll()],
           ['Ripen crops', () => colony.devRipenCrops()],
-          ['Add rocks', withNote(() => colony.devAddRocks())],
+          ['Add a hill', withNote(() => colony.devAddHill())],
         ] },
         { label: 'Hints', buttons: [
           ['Show all again', () => { resetHints(); this.showHint('start'); }],

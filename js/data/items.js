@@ -165,8 +165,8 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 6, color: 0x95a5a6, dx: 0, dy: 12 },
   },
-  // Iron ore: found when mining rocks, once the village knows Smithing (see
-  // MINE_FINDS). Iron spears are made from it.
+  // Iron ore: mined from the ore veins in hills (ironRock in TILES). Iron
+  // spears are made from it, once the village knows Smithing.
   ironOre: {
     name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
     // Rusty red-brown lumps.

@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 9;
+const SAVE_VERSION = 10;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -66,7 +66,7 @@ const SAVE_MIGRATIONS = {
     }
   },
   // 5 -> 6: rocks (mined for stone). Maps from before have none, so some
-  // are put on open ground when the game loads (see scatterRocks, map.js).
+  // hills are raised on open ground when the game loads (see raiseHills, terrain.js).
   5: (save) => {
     save.addRocks = true;
   },
@@ -89,6 +89,15 @@ const SAVE_MIGRATIONS = {
   8: (save) => {
     if (!save.villageName) {
       save.villageName = randomVillageName(save.place || DEFAULT_PLACE, save.era || DEFAULT_ERA);
+    }
+  },
+  // 9 -> 10: iron ore is now in the rocks (ironRock in TILES) instead of a
+  // lucky find when mining. Old maps keep their scattered rocks, and about
+  // 1 in 7 of them get iron ore, so an old village isn't left without iron.
+  9: (save) => {
+    if (Array.isArray(save.map)) {
+      save.map = save.map.map((line) => line.split('').map((letter) =>
+        (letter === TILE_LETTERS.rock && Math.random() < 1 / 7 ? TILE_LETTERS.ironRock : letter)).join(''));
     }
   },
 };

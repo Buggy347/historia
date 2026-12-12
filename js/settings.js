@@ -30,7 +30,7 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   leafColor:    the color of tree tops
 //   treeChance / bushChance: how much of the land is trees / berry bushes
 //                            (0.12 = 12% of tiles)
-//   rockChance: how much of it is rocks (mined for stone)
+//   rockChance: how much of it is rock, gathered into hills (see HILLS)
 //   temperature: how warm it is outdoors by day in each season, in °C
 //   eras: what each era is like there (see ERAS): when it begins
 //         (fromYear), its description, who raids and the names of its
@@ -44,7 +44,7 @@ const PLACES = {
     name: 'Europe',
     description: 'A village in France: green farmland, mild winters',
     groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
-    treeChance: 0.10, bushChance: 0.05, rockChance: 0.02,
+    treeChance: 0.10, bushChance: 0.05, rockChance: 0.04,
     temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
     eras: {
       prehistory: {
@@ -102,7 +102,7 @@ const PLACES = {
     name: 'Asia',
     description: 'A village in northern China: loess fields, hot summers, cold dry winters',
     groundName: 'Grass', groundColors: [0x8aa84a, 0x82a042], leafColor: 0x3f6b2a,
-    treeChance: 0.07, bushChance: 0.05, rockChance: 0.02,
+    treeChance: 0.07, bushChance: 0.05, rockChance: 0.05,
     temperature: [14, 26, 14, -3],
     eras: {
       prehistory: {
@@ -161,7 +161,7 @@ const PLACES = {
     name: 'Africa',
     description: 'A village in the Sahel of West Africa: dry grassland, warm all year',
     groundName: 'Dry grass', groundColors: [0xb5a84e, 0xad9f45], leafColor: 0x5d7a2a,
-    treeChance: 0.04, bushChance: 0.04, rockChance: 0.03,
+    treeChance: 0.04, bushChance: 0.04, rockChance: 0.04,
     temperature: [30, 28, 27, 24],
     eras: {
       prehistory: {
@@ -220,7 +220,7 @@ const PLACES = {
     name: 'North America',
     description: 'A village in the eastern woodlands: deep forest, cold winters',
     groundName: 'Grass', groundColors: [0x5e9a44, 0x56923c], leafColor: 0x2a5a26,
-    treeChance: 0.16, bushChance: 0.06, rockChance: 0.02,
+    treeChance: 0.16, bushChance: 0.06, rockChance: 0.03,
     temperature: [11, 23, 11, -4],
     eras: {
       prehistory: {
@@ -279,7 +279,7 @@ const PLACES = {
     name: 'South America',
     description: 'A village in an Andean valley: rocky mountain grass, mild all year',
     groundName: 'Mountain grass', groundColors: [0x8a9c5a, 0x829452], leafColor: 0x4a6b30,
-    treeChance: 0.05, bushChance: 0.05, rockChance: 0.06,
+    treeChance: 0.05, bushChance: 0.05, rockChance: 0.12,
     temperature: [15, 16, 15, 10],
     eras: {
       prehistory: {
@@ -338,7 +338,7 @@ const PLACES = {
     name: 'Oceania',
     description: 'A village on a Pacific island: thick green growth, warm all year',
     groundName: 'Grass', groundColors: [0x5fb84a, 0x57b042], leafColor: 0x2a7a2a,
-    treeChance: 0.14, bushChance: 0.08, rockChance: 0.01,
+    treeChance: 0.14, bushChance: 0.08, rockChance: 0.03,
     temperature: [25, 27, 25, 22],
     eras: {
       prehistory: {
@@ -610,15 +610,24 @@ const STONE_WALL_REFUND = 3;        // stone you get back when it's taken down
 const STONE_BUILD_TIME = 5000;      // ms it takes to build one (wood: BUILD_TIME)
 const STONE_WALL_HEALTH = 300;
 const STONE_WALL_INSULATION = 18;
-// Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks).
+// Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks). What
+// each kind of rock gives is its "mined" in TILES (iron ore rock: ore too).
 const MINE_TIME = 4000;             // ms it takes to break up one rock
-const STONE_PER_ROCK = 6;           // stone you get from it
-// What else a mined rock may give (see finishMine in jobs.js), one entry per
-// find: the item, the chance a rock has it, how many [lowest, highest], and
-// the tech the village must know to spot it (none: always).
-const MINE_FINDS = [
-  { item: 'ironOre', chance: 0.5, amount: [1, 2], tech: 'smithing' },
-];
+const STONE_PER_ROCK = 6;           // stone you get from a plain rock
+// Hills: rocks come in hills and ridges, not one by one (see terrain.js).
+// A place's rockChance says how much of the land is rock in all.
+const HILLS = {
+  radius: [2, 5],      // how far a hill reaches from its middle, in tiles [lowest, highest]
+  stretch: [1, 2.2],   // how much longer than wide it is (long ones are ridges)
+  bumpiness: 0.3,      // how ragged its edge is (0 = a smooth oval)
+  clearAround: 6,      // no rock this close to the starting stockpile (villagers start there)
+  tries: 60,           // hills tried before giving up (some don't fit)
+  // Ore inside the hills, one entry per kind: the tile it is (in TILES), the
+  // chance a hill has a vein of it, and how many tiles a vein is [lowest, highest].
+  veins: [
+    { tile: 'ironRock', chance: 0.6, size: [2, 5] },
+  ],
+};
 // Beds: one tile each, built on open ground. Villagers can walk over them.
 // (They don't sleep in them yet: sleep comes later.)
 const BED_COST = 10;            // wood one bed needs
@@ -838,7 +847,7 @@ const STEPS = [
 
 // The kinds of job a villager can do next to a tile.
 //   tile:     what must be on the tile for the job (a tree, a bush)
-//   also:     (optional) another tile the job works on too
+//   also:     (optional) another tile the job works on too (or a list of them)
 //   duration: how long the job takes, in ms
 //   going / doing: what the villager panel says while walking there / working
 const JOBS = {
@@ -854,7 +863,7 @@ const JOBS = {
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildStoneWall:       { tile: 'stoneWallPlan', duration: STONE_BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructStoneWall: { tile: 'stoneWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
-  mine:    { tile: 'rock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
+  mine:    { tile: 'rock', also: 'ironRock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
@@ -941,7 +950,8 @@ const ACTIONS = {
   mine: {
     label: 'Mine rocks', color: 0xbdc3c7,
     tiles: {
-      rock: { job: 'mine', hover: 'marked to mine' },
+      rock:     { job: 'mine', hover: 'marked to mine' },
+      ironRock: { job: 'mine', hover: 'marked to mine' },
     },
     summary: [{ one: 'rock', many: 'rocks' }],
   },

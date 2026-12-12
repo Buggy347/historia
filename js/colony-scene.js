@@ -151,9 +151,9 @@ class ColonyScene extends Phaser.Scene {
     this.tileDamageGraphics = this.add.graphics().setDepth(3);   // their red bars
     this.drawTileDamage();
     this.fighters = this.makeFighters(save ? save.fighters : null);
-    // A save from before rocks (see SAVE_MIGRATIONS): put some on open ground.
+    // A save from before rocks (see SAVE_MIGRATIONS): raise hills on open ground.
     if (save && save.addRocks) {
-      this.scatterRocks();
+      this.raiseHills(this.rockTarget());
     }
     // A raid going on right now (see startRaid): how it's going, or null.
     // The one-off events that have already happened (keys of EVENTS, see

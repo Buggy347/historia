@@ -17,7 +17,7 @@
 //               ({ europe: -800, asia: -600 }; a place left out never starts with it)
 //   places:     (optional) the only places it can be known (see placeSeverity)
 //   does:       (optional) what knowing it does, besides what it unlocks
-//               (like "Mining rocks also gives iron ore")
+//               (like "The sick keep to their beds")
 //   later:      what it will do once that part of the game exists
 // What a tech unlocks is written on the thing itself: "tech" on a building's
 // "build" in TILES, or on an entry of ACTIONS or RECIPES.
@@ -29,7 +29,6 @@ const TECHS = {
   smithing: {
     name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: { europe: -800, asia: -600, africa: -500, northAmerica: 1650, southAmerica: 1550, oceania: 1800 },   // iron: Gaul, China, the Niger; elsewhere it came with the Europeans
     text: 'Working iron at the forge.',
-    does: 'Mining rocks also gives iron ore',   // (see MINE_FINDS)
   },
   writing: {
     name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: { europe: -600, asia: -1200, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 },   // Massalia; Shang China; Arabic script along the Niger; the rest with the Europeans

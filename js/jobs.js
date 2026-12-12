@@ -354,16 +354,16 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A rock broken up (the 'mine' job, see finishJob): open ground, and the
-  // villager carries the stone (to the stockpile, see nextAction), and
-  // sometimes more (MINE_FINDS: iron ore, once the village knows Smithing).
+  // villager carries what it gave (its "mined" in TILES: stone, and iron ore
+  // from an ore rock) to the stockpile (see nextAction).
   finishMine(villager, job) {
+    const mined = TILES[this.map[job.y][job.x]].mined || {};
     this.map[job.y][job.x] = 'grass';
-    this.addCarried(villager, 'stone', STONE_PER_ROCK);
-    for (const find of MINE_FINDS) {
-      if (this.isUnlocked(find.tech) && Math.random() < find.chance) {
-        const n = Phaser.Math.Between(find.amount[0], find.amount[1]);
-        this.addCarried(villager, find.item, n);
-        this.floatText(villager, '+' + n + ' ' + ITEMS[find.item].unit, '#dddddd');
+    for (const [item, amount] of Object.entries(mined)) {
+      const n = Array.isArray(amount) ? Phaser.Math.Between(amount[0], amount[1]) : amount;
+      this.addCarried(villager, item, n);
+      if (item !== 'stone') {
+        this.floatText(villager, '+' + n + ' ' + ITEMS[item].unit, '#dddddd');
       }
     }
     this.clearGatherMark(job.x, job.y);
@@ -386,7 +386,7 @@ Object.assign(ColonyScene.prototype, {
     if (info.check && !info.tile) {
       return true;    // a job with only a check (reading, see research.js): the check decides
     }
-    return this.isTile(job.x, job.y, info.tile) || (info.also !== undefined && this.isTile(job.x, job.y, info.also));
+    return this.isTile(job.x, job.y, info.tile) || [].concat(info.also || []).some((t) => this.isTile(job.x, job.y, t));
   },
 
   // Stop the job's animation and hide the bar.

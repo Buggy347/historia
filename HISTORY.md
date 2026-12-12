@@ -904,3 +904,10 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Stockpile hover shows one stack** (done)
 - Hovering a stockpile tile no longer lists everything in stock. It describes only the stack on that tile: "Berries: 10 (35 total in stock)", whether that food spoils (slower under a roof) or keeps, and how much is kept back as seed. An empty tile says "Stockpile (empty)".
 - To test: hover different stacks in the stockpile; hover an empty stockpile tile.
+
+**Rocky hills with iron ore** (done)
+- Rocks are solid grey squares that melt into one shape (a dark edge only where the hill ends: `joins` in TILES). They come in hills and ridges, not one by one (`HILLS` in settings.js, `terrain.js`): stretched ovals with ragged edges, never close to the stockpile, and a hill never cuts off part of the map (a closed-in valley becomes rock). `rockChance` per place is the share of the land that is rock (the Andes are the rockiest).
+- Iron ore sits in veins inside some hills: "Rock with iron ore" (`ironRock`). Mining it gives 3 stone and 2–4 iron ore, with or without Smithing (Smithing is still needed to forge iron spears). What any rock gives is its `mined` in TILES; `MINE_FINDS` is gone. More ores later = one line in `HILLS.veins`.
+- Old saves (version 10): their scattered rocks stay, and about 1 in 7 become iron ore rock. Clean-up: making the map moved to `terrain.js` and pathfinding to `pathfinding.js` (map.js was past 800 lines).
+- Dev tools: World → "Add a hill" (replaces "Add rocks").
+- To test: start new games (Europe, then the Andes) and look at the hills and ore. Mark a hill with Actions → Mine rocks: villagers mine it from the outside in, and ore tiles give iron ore. Load an older save.
