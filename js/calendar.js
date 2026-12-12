@@ -74,9 +74,8 @@ Object.assign(ColonyScene.prototype, {
     const lastYear = c.year === 1 ? -1 : c.year - 1;   // there was no year 0
     if (eraOfYear(this.placeKey, lastYear) !== eraOfYear(this.placeKey, c.year)) {
       const era = this.eraNow();
-      this.showEvent('A new era: ' + era.name,
-        'The years have moved on, and the world around your village has changed with them.\n\n' +
-        'Your village now lives in a new era: ' + era.name + ', from ' + formatYear(era.fromYear) + '.');
+      const values = { era: era.name, year: formatYear(era.fromYear) };
+      this.showEvent(fillIn(NEW_ERA.title, values), fillIn(NEW_ERA.text, values));   // (see NEW_ERA)
     }
   },
 
@@ -136,6 +135,9 @@ Object.assign(ColonyScene.prototype, {
       }
       if (e.eras && !(Array.isArray(e.eras) && e.eras.length === 2 && e.eras.every((x) => ERAS[x]))) {
         wrong.push('eras must be [first era, last era]');
+      }
+      if (e.run === 'showChoice') {
+        wrong.push(...this.checkChoiceEvent(e));   // its choices (see choices.js)
       }
       if (wrong.length > 0) {
         problems[key] = wrong.join(', ');
@@ -338,11 +340,14 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- RAIDS -----
-  // The raid event fits today (see EVENTS.raid: its chance, no winter, not
-  // in the first year). It starts unless a raid is still going on.
-  checkRaid() {
+  // A raid event fits today (see EVENTS.raid: its chance, no winter, not
+  // in the first year). It starts unless a raid is still going on. Its own
+  // entry says how many (size), who, and the banner, so another raid event
+  // (Vikings...) can have its own.
+  checkRaid(key) {
+    const e = EVENTS[key];
     if (!this.gameOver && !this.raid) {
-      this.startRaid({ size: this.eventSeverity('raid') });
+      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key), who: e.who, title: e.title, text: e.text });
     }
   },
 
@@ -353,14 +358,15 @@ Object.assign(ColonyScene.prototype, {
     const era = this.eraNow();
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      (EVENTS.raid.size || 1) * (era.raidSize || 1) * (times || 1);
+      (era.raidSize || 1) * (times || 1);
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
   // A raid: a group of raiders appears at one edge, heading for the stockpile
   // (see raidStep in combat.js), and a banner warns the player.
-  // "options" (optional, from another event, see refuseRaid in demandDues):
-  //   who: who they are, for the banner; size: times the number of raiders.
+  // "options" (optional, from the event, see checkRaid and refuseRaid in demandDues):
+  //   who: who they are, for the banner; size: times the number of raiders;
+  //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders}.
   startRaid(options) {
     const o = options || {};
     const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
@@ -375,12 +381,9 @@ Object.assign(ColonyScene.prototype, {
     this.raid = { killed: 0, escaped: 0, stolen: {} };
     // Who: the event's, else an effect's (like the Great Companies), else the era's.
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
-    const who = o.who || (effect && EFFECTS[effect.key].raiders) ||
-      this.eraNow().raiders || EVENTS.raid.who || 'Raiders';
-    this.showEvent('Raiders!',
-      who + ' are coming: ' + count + ' raider' + (count === 1 ? '' : 's') +
-      ', after your stockpile.\n\nDraft your villagers (R) to fight them off, or let them take ' +
-      'what they can carry. Villagers who aren\'t drafted will run.');
+    const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';
+    const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };
+    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values));
   },
 
   // ----- THE HARVEST -----
@@ -421,13 +424,12 @@ Object.assign(ColonyScene.prototype, {
     this.harvest = kind;
     this.registry.set('harvest', this.harvest);   // the UI shows it
 
-    const titles = { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' };
     const count = this.berriesPerBush();
     const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';
     // Field crops too (see CROPS): "Per field tile: barley 5, oats 6, ..."
     const crops = 'Per field tile: ' + this.cropsHere().map((crop) =>
       CROPS[crop].name.toLowerCase() + ' ' + this.cropYield(crop)).join(', ') + '.';
-    this.showEvent(titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops);
+    this.showEvent(h.titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops);
   },
 
   // How many berries one bush gives right now, depending on the harvest.

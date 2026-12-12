@@ -123,9 +123,9 @@ And three separate "promised stock" sums (wood/stone for builders, seeds for pla
 - `'bread'` for the bread memory (`eating.js:88`).
 *Fix:* put what a tile gives in its `TILES` entry (`gives: { wood: 5 }`, `seedChance`), the hearth's fuel in `HEARTH.fuel`, and a `memory` on the bread item. Then other eras/continents can use other materials (peat, dung, reed) without code.
 
-**H2. Raid and harvest settings read by name. (Low)** `EVENTS.raid.size`, `EVENTS.raid.who` and `EVENTS.harvest` are read directly (calendar.js:327, 346, 359, 387, 405; farming.js:178). A second raid or harvest event can't have its own numbers. *Fix:* pass the event's key to `checkRaid` / `rollHarvest` and read *that* entry.
+**H2. Raid and harvest settings read by name. (Low) — FIXED for raids (checkRaid(key)); harvest numbers still read EVENTS.harvest** `EVENTS.raid.size`, `EVENTS.raid.who` and `EVENTS.harvest` are read directly (calendar.js:327, 346, 359, 387, 405; farming.js:178). A second raid or harvest event can't have its own numbers. *Fix:* pass the event's key to `checkRaid` / `rollHarvest` and read *that* entry.
 
-**H3. Banner texts in code. (Low)** Harvest titles (`calendar.js:391`), the "new era" banner (`calendar.js:73`), the raid banner (`calendar.js:347`), the newcomer question and its Welcome / Turn away buttons (`villagers.js:61-76`), the outbreak buttons. These will sound wrong in some eras or continents. *Fix:* move them into the event entries (`EVENTS.raid.title/text`, `EVENTS.newcomer.title/text/welcome/turnAway`), with `{who}`, `{count}` fill-ins.
+**H3. Banner texts in code. (Low) — FIXED (raid, newcomer, harvest titles in EVENTS; NEW_ERA; fillIn)** Harvest titles (`calendar.js:391`), the "new era" banner (`calendar.js:73`), the raid banner (`calendar.js:347`), the newcomer question and its Welcome / Turn away buttons (`villagers.js:61-76`), the outbreak buttons. These will sound wrong in some eras or continents. *Fix:* move them into the event entries (`EVENTS.raid.title/text`, `EVENTS.newcomer.title/text/welcome/turnAway`), with `{who}`, `{count}` fill-ins.
 
 **H4. Numbers in settings.js that are really per-building data. (Low)** `WALL_COST`, `MILL_COST`, `OVEN_REFUND`, `BUILD_TIME`... are constants, then copied into `TILES` and `JOBS`. *Fix:* see D4.
 
@@ -196,10 +196,10 @@ Of the 66 era events, all use these four runs. **This part is in good shape.**
 
 **Still needs code (Medium):**
 1. **A new disease or mood memory**: they're in `settings.js`, not `js/data/` (still data, but another file).
-2. **Choices with other outcomes**: only pay/refuse (dues) and keep/throw away (outbreak) exist. "Hide in the woods or stay", "give a villager to the muster", "gain an item", "lose a building" need a new method.
-3. **A raid of its own** (Vikings with their own size and name): `checkRaid` reads `EVENTS.raid`, not the new entry (H2). Today only possible through an effect with `raiders`.
+2. **Choices with other outcomes** — FIXED (run: showChoice, choices.js): only pay/refuse (dues) and keep/throw away (outbreak) exist. "Hide in the woods or stay", "give a villager to the muster", "gain an item", "lose a building" need a new method.
+3. **A raid of its own** — FIXED (H2) (Vikings with their own size and name): `checkRaid` reads `EVENTS.raid`, not the new entry (H2). Today only possible through an effect with `raiders`.
 4. **Place or era conditions**: there's no `places` or `eras` field (only years). Needed for continents.
-5. **Gaining things**: no event can add items, villagers, knowledge or books.
+5. **Gaining things** — FIXED for items, villagers and knowledge (showChoice; books not yet): no event can add items, villagers, knowledge or books.
 
 *Fix (one step, scales well):* a generic `run: 'showChoice'` with `choices: [{ label, outcomes: [...] }]`, where an outcome is one of a small list (`addItems`, `takeShare`, `memory`, `effect`, `raid`, `sick`, `addVillager`, `learnTech`). Then nearly every future event is data only.
 

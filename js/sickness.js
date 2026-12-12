@@ -101,20 +101,27 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Up to "count" random villagers who can still catch a disease fall sick
+  // with it. Returns the ones who did.
+  sickenSome(diseaseKey, count) {
+    const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
+      !v.dead && !this.isSick(v) && !v.immune.includes(diseaseKey)));
+    const sick = healthy.slice(0, count);
+    for (const v of sick) {
+      this.makeSick(v, diseaseKey);
+    }
+    return sick;
+  },
+
   // A disease event (see EVENTS, for example blackDeath): some villagers who
   // can still catch it fall sick, and a banner tells the player. Any disease
   // event can use this: the event's entry says which disease, how many and
   // the banner text.
   startOutbreak(key) {
     const event = EVENTS[key];
-    const healthy = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
-      !this.isSick(v) && !v.immune.includes(event.disease)));
     // (More or fewer where the event is stronger or weaker, see eventSeverity.)
     const count = Math.max(1, Math.round((event.firstSick || 1) * this.eventSeverity(key)));
-    const sick = healthy.slice(0, count);
-    for (const v of sick) {
-      this.makeSick(v, event.disease);
-    }
+    const sick = this.sickenSome(event.disease, count);
     if (sick.length === 0) {
       return;
     }

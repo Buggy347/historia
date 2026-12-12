@@ -78,6 +78,33 @@ const EFFECTS = {
 //   about:        ...with this as its {name}
 //   effect:       optional, a key of EFFECTS that starts (or lasts longer)...
 //   effectDays:   ...for this many days
+// A choice event (run: 'showChoice', see choices.js) asks a question with
+// buttons, and each button's outcomes happen when it's picked:
+//   title, text:  the banner
+//   choices:      [{ label, outcomes, needs, then }]
+//     label:      the button
+//     outcomes:   a list of what happens, each one of (see CHOICE_OUTCOMES):
+//                 { addItems: { wood: 10, bread: -5 } }  items gained (or lost)
+//                 { takeShare: { food: 0.2 } }   a share taken, like dues ('crops', 'food' or an item)
+//                 { memory: 'feast', about: 'X' }   a MOOD_CAUSES memory for everyone
+//                 { effect: 'warNearby', days: 20 }   an EFFECTS entry starts
+//                 { raid: { who, size, title, text } }   a raid (see startRaid)
+//                 { sick: 'flux', count: 1 }   villagers fall sick (a key of DISEASES)
+//                 { addVillager: { food: 20 } }   a stranger joins (food: how fed)
+//                 { learnTech: 'masonry', count: 1 }   grown-ups learn a tech
+//     needs:      optional, items the stockpile must hold for the button to
+//                 show: { wood: 20 } (one choice must have no needs)
+//     then:       optional, the text of a second banner after picking
+// The amounts taken, raiders, sick and effect days scale with the severity.
+
+// The banner when a new era begins (see checkNewEra): {era} = its name,
+// {year} = the year it began.
+const NEW_ERA = {
+  title: 'A new era: {era}',
+  text: 'The years have moved on, and the world around your village has changed with them.\n\n' +
+    'Your village now lives in a new era: {era}, from {year}.',
+};
+
 const EVENTS = {
   // Feast days of the church year, the same days every year. Each gives every
   // villager a happy memory for a couple of days. (Easter moves from year to
@@ -120,28 +147,59 @@ const EVENTS = {
   //   badBerries: berries per bush in a bad year
   //   goodCrop / badCrop: field crops give this many times their yield (see CROPS)
   //   good / normal / bad: the message shown for each kind of year
+  //   titles: the banner's title for each kind of year
   harvest: {
     places: everywhere(),
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
     goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
+    titles: { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' },
     good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
     normal: 'An ordinary year. The bushes and fields give what they usually give.',
     bad: 'A cold, wet summer. Most of the berries rot on the bushes, and the grain lies flat in the mud.',
   },
   // A traveler may ask to join, on the first day of each season but winter
   // (only if the village has food to spare, see checkNewcomer).
+  //   title, text: the question ({name}, {age}, {She}, {she}, {him}, {his}:
+  //                see offerNewcomer); welcome, turnAway: the two buttons
+  //                (also for refugees, unless their entry has its own)
   newcomer: {
     places: everywhere(),
     run: 'checkNewcomer', seasons: ['Spring', 'Summer', 'Autumn'], day: 1,
+    title: '{name} asks to join',
+    text: 'A traveler has heard that your village has food to spare, and asks to live with you. ' +
+      '{She} is {age} years old.\n\nOne more pair of hands, and one more mouth to feed.',
+    welcome: 'Welcome', turnAway: 'Turn away',
   },
   // Raiders (see RAID and startRaid). Any day but in winter, after the first year.
+  // Another raid event (Vikings...) can use run: 'checkRaid' with its own:
   //   size:   times the number of raiders
-  //   who:    who the raiders are, for the banner, if this year's era
-  //           doesn't say (its "raiders", see ERAS)
+  //   who:    who the raiders are, for the banner (else an effect's
+  //           "raiders", else this year's era's, see ERAS)
+  //   title, text: the banner ({who}, {count}, {raiders} = "raider" or
+  //           "raiders"); also used by raids from other events
   raid: {
     places: everywhere(),
     run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
-    chancePerDay: 0.044, size: 1, who: 'Raiders',
+    chancePerDay: 0.044, size: 1,
+    title: 'Raiders!',
+    text: '{who} are coming: {count} {raiders}, after your stockpile.\n\nDraft your villagers (R) to fight them off, ' +
+      'or let them take what they can carry. Villagers who aren\'t drafted will run.',
+  },
+  // A peddler offers a trade (a choice event, see showChoice). Anywhere, now
+  // and then (about once in two years), never in winter or the first year.
+  peddler: {
+    places: everywhere(),
+    run: 'showChoice', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true, chancePerDay: 0.008,
+    title: 'A peddler',
+    text: 'A peddler has come up the road with a heavy pack, and opens it by the stockpile. ' +
+      'He has bread, and a good spear, and he wants wood and stone in return.',
+    choices: [
+      { label: '20 wood for 6 bread', needs: { wood: 20 },
+        outcomes: [{ addItems: { wood: -20, bread: 6 } }] },
+      { label: '10 stone for a spear', needs: { stone: 10 },
+        outcomes: [{ addItems: { stone: -10, spear: 1 } }] },
+      { label: 'Send him on', outcomes: [] },
+    ],
   },
 
   // Refugees: while the war is close, people whose villages were burned ask

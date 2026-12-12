@@ -551,6 +551,14 @@ function formatYear(year) {
   return year < 0 ? (-year) + ' BC' : year + ' AD';
 }
 
+// Fill in a banner text: every {key} becomes values[key], for example
+// fillIn('{who} are coming', { who: 'Vikings' }) -> 'Vikings are coming'.
+// A {key} with no value is left as it is.
+function fillIn(text, values) {
+  return String(text).replace(/\{(\w+)\}/g, (all, key) =>
+    values[key] !== undefined ? String(values[key]) : all);
+}
+
 // The year after this one. There was no year 0: 1 BC was followed by 1 AD.
 function nextYear(year) {
   return year === -1 ? 1 : year + 1;

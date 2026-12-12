@@ -56,37 +56,48 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // A traveler asks to join: a banner with "Welcome" and "Turn away". A
-  // woman or a man, with a name that fits the place (one nobody has yet),
-  // a color nobody has yet, and a grown-up age (see AGE).
-  // "story" (optional, for example a refugee, see offerRefugee): its own
-  // { title, text, food }. In the title and text, {name}, {age}, {She},
-  // {she}, {him} and {his} are filled in. food: how fed they arrive (0 to 100).
-  offerNewcomer(story) {
+  // A stranger who might join: a woman or a man, with a name that fits the
+  // place (one nobody has yet), a color nobody has yet, and a grown-up age
+  // (see AGE). Not in the village yet (see addStranger).
+  makeStranger() {
     const usedColors = this.villagers.map((v) => v.color);
     const sex = Math.random() < 0.5 ? 'f' : 'm';
     const firstName = this.freeName(sex);
     const surname = this.randomSurname();
-    const name = fullName(firstName, surname, this.placeKey);
-    const color = NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0];
-    const age = Phaser.Math.Between(AGE.startMin, AGE.startMax);
-    const s = story || {
-      title: '{name} asks to join',
-      text: 'A traveler has heard that your village has food to spare, and asks to live with you. ' +
-        '{She} is {age} years old.\n\nOne more pair of hands, and one more mouth to feed.',
+    return {
+      sex: sex, firstName: firstName, surname: surname,
+      name: fullName(firstName, surname, this.placeKey),
+      color: NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0],
+      age: Phaser.Math.Between(AGE.startMin, AGE.startMax),
     };
-    const f = sex === 'f';
-    const fill = (text) => text.replaceAll('{name}', name).replaceAll('{age}', age)
-      .replaceAll('{She}', f ? 'She' : 'He').replaceAll('{she}', f ? 'she' : 'he')
-      .replaceAll('{him}', f ? 'her' : 'him').replaceAll('{his}', f ? 'her' : 'his');
-    this.showEvent(fill(s.title), fill(s.text), false, [
-      { label: 'Welcome', action: () => {
-        const villager = this.addNewcomer(firstName, color, sex, age, false, surname);
-        if (villager && s.food !== undefined) {
-          villager.food = s.food;
-        }
-      } },
-      { label: 'Turn away', action: () => {} },   // they go on their way
+  },
+
+  // The stranger joins (see addNewcomer), arriving this fed (0 to 100) if
+  // "food" is given. Returns the villager, or null if they couldn't.
+  addStranger(p, food) {
+    const villager = this.addNewcomer(p.firstName, p.color, p.sex, p.age, false, p.surname);
+    if (villager && food !== undefined) {
+      villager.food = food;
+    }
+    return villager;
+  },
+
+  // A traveler asks to join: a banner with "Welcome" and "Turn away" (see
+  // EVENTS.newcomer for its texts and buttons).
+  // "story" (optional, for example a refugee, see offerRefugee): its own
+  // { title, text, food, welcome, turnAway }. In the title and text, {name},
+  // {age}, {She}, {she}, {him} and {his} are filled in. food: how fed they
+  // arrive (0 to 100).
+  offerNewcomer(story) {
+    const p = this.makeStranger();
+    const usual = EVENTS.newcomer;
+    const s = story || usual;
+    const f = p.sex === 'f';
+    const values = { name: p.name, age: p.age, She: f ? 'She' : 'He', she: f ? 'she' : 'he',
+      him: f ? 'her' : 'him', his: f ? 'her' : 'his' };
+    this.showEvent(fillIn(s.title, values), fillIn(s.text, values), false, [
+      { label: s.welcome || usual.welcome, action: () => this.addStranger(p, s.food) },
+      { label: s.turnAway || usual.turnAway, action: () => {} },   // they go on their way
     ]);
   },
 
