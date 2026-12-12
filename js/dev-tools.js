@@ -913,12 +913,19 @@ Object.assign(UIScene.prototype, {
           ['Set 90', () => colony.devSetStability(90)],
           ["A day's move", () => colony.updateStability()],
         ] },
+        // Political power (see POWER and POWER_CAUSES).
+        { label: 'Power', buttons: [
+          ['-50', () => colony.devSetPower(colony.power - 50)],
+          ['+50', () => colony.devSetPower(colony.power + 50)],
+          ['Set 0', () => colony.devSetPower(0)],
+          ['Set max', () => colony.devSetPower(POWER.max)],
+        ], status: () => Math.floor(colony.power) + ', ' + Math.round(colony.powerPerDay() * 100) / 100 + ' a day' },
         { label: 'Memories', buttons: [
           ...Object.keys(STABILITY_CAUSES).filter((key) => STABILITY_CAUSES[key].lasts)
             .map((key) => [key, () => colony.devAddVillageMemory(key)]),
           ['Clear', () => colony.devClearVillageMemories()],
         ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
-        { note: "A day's move: stability moves toward its target as it does each morning. " +
+        { note: "A day's move: stability moves toward its target and power changes, as they do each morning. " +
           'Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
       ],
     };

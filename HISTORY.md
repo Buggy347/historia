@@ -936,3 +936,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Turned grass** (done)
 - With `spriteTurns` on grass (TILES), each tile's grass sprite is turned (0/90/180/270°) and maybe mirrored, picked from its position (always the same, nothing saved), so the ground doesn't look like one stamp repeated. The ground is drawn once into its own texture (`groundTexture` in map.js) and reused by every `drawMap`.
 - To test: start a game and look at the grass: no repeating grid; it looks the same after saving and loading. Remove `spriteTurns: true` to compare.
+
+**Political power (politics step 2)** (done)
+- A second village number (`POWER`, `POWER_CAUSES` in `data/politics.js`): each morning political power goes up by 2 / 1 / 0.5 (stable / uneasy / unrest), and down for crises left alone: villagers starving, freezing (no warmth left), wounds untended. It stays between 0 and 200. Shown top-left under stability and in the Politics panel (P), with every cause. Choice outcomes `{ power: 20 }` and `{ stability: -5 }`. Nothing spends it yet (policies and decisions come next). Save version 12 (old saves start at 0). Dev tools, Politics tab: Power -50, +50, Set 0, Set max.
+- To test: watch power rise each morning (Politics tab "A day's move" for a quick one); let villagers starve and see the per-day number drop; save and load; load an older save (power 0).

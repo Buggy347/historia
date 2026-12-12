@@ -87,6 +87,20 @@ const CHOICE_OUTCOMES = {
       }
     },
   },
+  // { power: 20 }: political power gained (or lost); see politics.js.
+  power: {
+    check: (amount) => typeof amount === 'number' ? [] : ['power must be a number'],
+    run(amount) {
+      this.addPower(amount);
+    },
+  },
+  // { stability: -5 }: stability gained (or lost) at once; see politics.js.
+  stability: {
+    check: (amount) => typeof amount === 'number' ? [] : ['stability must be a number'],
+    run(amount) {
+      this.addStability(amount);
+    },
+  },
 };
 
 Object.assign(ColonyScene.prototype, {

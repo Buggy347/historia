@@ -1,8 +1,8 @@
 // politics-window.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Politics panel (P, or Politics on the bottom bar): the village's
-//  stability, what it does, and every cause behind it, best first. The
-//  stability itself is the colony's (see politics.js). Later: political
-//  power, policies and decisions. Methods of the UI scene.
+//  stability, what it does, and every cause behind it, best first; then the
+//  political power and what changes it each day. Both are the colony's (see
+//  politics.js). Later: policies and decisions. Methods of the UI scene.
 
 // Where things go in the panel, in pixels.
 const POLITICS_PANEL = { width: 430, listTop: 72, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500 };
@@ -10,10 +10,12 @@ const POLITICS_PANEL = { width: 430, listTop: 72, rowHeight: 17, valueX: 44, tex
 Object.assign(UIScene.prototype, {
 
   // Make the panel: two lines about the stability, then one row per cause
-  // (as many rows as there could be causes, plus the average mood).
+  // (as many rows as there could be: the average mood and the stability
+  // causes, a gap, the power heading, the gain from stability and the
+  // power causes).
   makePoliticsPanel(barY) {
     const L = POLITICS_PANEL;
-    const rowCount = Object.keys(STABILITY_CAUSES).length + 1;
+    const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length + 4;
     const panel = this.makePanelFrame(barY, L.width, L.listTop + rowCount * L.rowHeight + 30, 'POLITICS');
     this.politicsPanel = panel;
     panel.nextRefresh = 0;
@@ -72,21 +74,31 @@ Object.assign(UIScene.prototype, {
     // The average mood first, then the causes, best first.
     const causes = colony.stabilityCauses().sort((a, b) => b.value - a.value);
     const lines = [{ value: Math.round(colony.averageMood()), text: 'Average mood of the villagers (see I)', mood: true }, ...causes];
+    // Then political power: a heading, and what changes it each day.
+    const perDay = Math.round(colony.powerPerDay() * 100) / 100;
+    lines.push({ blank: true }, { heading: 'Political power: ' + Math.floor(colony.power) + ' (' +
+      (perDay >= 0 ? '+' : '') + perDay + ' a day, at most ' + POWER.max + ')' }, ...colony.powerCauses());
     panel.rows.forEach((row, i) => {
       const line = lines[i];
-      if (!line) {
+      if (!line || line.blank) {
         row.value.setText('');
         row.text.setText('');
         return;
       }
+      if (line.heading) {
+        row.value.setText('');
+        row.text.setX(10).setText(line.heading).setColor('#ffffff').setFontStyle('bold');
+        return;
+      }
       row.value.setText(line.mood ? String(line.value) : (line.value > 0 ? '+' : '') + line.value)
         .setColor(line.mood ? '#ffffff' : line.value > 0 ? COLORS.good : COLORS.danger);
-      row.text.setText(line.text);
+      row.text.setX(L.textX).setText(line.text).setColor('#c7dcd0').setFontStyle('normal');
     });
     const shown = Math.min(lines.length, panel.rows.length);
     panel.note.setY(L.listTop + shown * L.rowHeight + 8)
-      .setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading.');
-    const height = L.listTop + shown * L.rowHeight + 30;
+      .setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading.\n' +
+        'Political power will pay for policies and decisions (coming later).');
+    const height = L.listTop + shown * L.rowHeight + 44;
     if (panel.area.height !== height) {
       this.setPanelHeight(panel, height);
     }

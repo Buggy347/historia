@@ -1,6 +1,7 @@
 // data/politics.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The village as a whole: its Stability (see politics.js). Later also
-//  political power, policies and decisions.
+//  The village as a whole: its Stability and political power (see
+//  politics.js). Later also
+//  policies and decisions.
 
 // Stability: how settled and content the village is, from 0 to 100. Each
 // day it moves toward its target: the villagers' average mood (see mood.js)
@@ -38,3 +39,20 @@ const STABILITY_CAUSES = {
 };
 // (How many days of food count as plenty, and as running out.)
 const STABILITY_FOOD = { plentyDays: 20, shortDays: 5 };
+
+// Political power: what the village's leaders can spend (later on policies
+// and decisions). Each morning it goes up by the gain for the stability
+// level, plus every cause in POWER_CAUSES that fits (see politics.js).
+const POWER = {
+  start: 0,         // a new village
+  max: 200,         // it never goes above this
+  gain: { stable: 2, uneasy: 1, unrest: 0.5 },   // earned each day at each level
+};
+
+// Crises the leaders let happen: they cost political power each day. The
+// same fields as STABILITY_CAUSES (text, value, check, most; no "lasts").
+const POWER_CAUSES = {
+  starving: { text: 'Villagers starving', value: -0.5, most: -2, check: 'powerStarvingCount' },
+  freezing: { text: 'Villagers freezing', value: -0.5, most: -2, check: 'powerFreezingCount' },
+  bleeding: { text: 'Wounds left untended', value: -0.25, most: -1, check: 'powerUntendedCount' },
+};

@@ -69,19 +69,22 @@ class UIScene extends Phaser.Scene {
     // The village's stability, below the temperature (see politics.js):
     // green when stable, red in unrest, with an arrow when it's rising or falling.
     const stabilityText = this.add.text(8, 138, '', { ...style, fontSize: '14px' });
+    // Political power, below it, with how much it changes each day.
+    const powerText = this.add.text(8, 164, '', { ...style, fontSize: '14px' });
     const showStability = (s) => {
       if (!s) return;
       const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
       const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
       stabilityText.setText('Stability: ' + s.value + ' (' + STABILITY.names[s.level] + ')' + arrow)
         .setColor(colors[s.level]);
+      powerText.setText('Political power: ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + '/day)');
     };
     showStability(this.registry.get('stability'));
     this.listen('stability', (parent, value) => showStability(value));
 
     // Effects going on, like a war nearby (see EFFECTS), below the
-    // stability, in orange: one line each, with the days left.
-    const effectsText = this.add.text(8, 164,this.registry.get('effects') || '',
+    // political power, in orange: one line each, with the days left.
+    const effectsText = this.add.text(8, 190,this.registry.get('effects') || '',
       { ...style, fontSize: '14px', color: '#fbb954' });
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     this.listen('effects', (parent, value) => {

@@ -92,6 +92,8 @@ const EFFECTS = {
 //                 { sick: 'flux', count: 1 }   villagers fall sick (a key of DISEASES)
 //                 { addVillager: { food: 20 } }   a stranger joins (food: how fed)
 //                 { learnTech: 'masonry', count: 1 }   grown-ups learn a tech
+//                 { power: 20 }   political power gained (or lost, with a minus)
+//                 { stability: -5 }   stability gained or lost at once
 //     needs:      optional, items the stockpile must hold for the button to
 //                 show: { wood: 20 } (one choice must have no needs)
 //     then:       optional, the text of a second banner after picking
