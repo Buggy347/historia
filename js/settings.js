@@ -43,7 +43,7 @@ const PLACES = {
   europe: {
     name: 'Europe',
     description: 'A village in France: green farmland, mild winters',
-    groundName: 'Grass', groundColors: [0x6aad4a, 0x62a542], leafColor: 0x336b2a,
+    groundName: 'Grass', groundColors: [0x547e64, 0x4e755d], leafColor: 0x165a4c,
     treeChance: 0.10, bushChance: 0.05, rockChance: 0.04,
     temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
     eras: {
@@ -101,7 +101,7 @@ const PLACES = {
   asia: {
     name: 'Asia',
     description: 'A village in northern China: loess fields, hot summers, cold dry winters',
-    groundName: 'Grass', groundColors: [0x8aa84a, 0x82a042], leafColor: 0x3f6b2a,
+    groundName: 'Grass', groundColors: [0x676633, 0x605f2f], leafColor: 0x165a4c,
     treeChance: 0.07, bushChance: 0.05, rockChance: 0.05,
     temperature: [14, 26, 14, -3],
     eras: {
@@ -160,7 +160,7 @@ const PLACES = {
   africa: {
     name: 'Africa',
     description: 'A village in the Sahel of West Africa: dry grassland, warm all year',
-    groundName: 'Dry grass', groundColors: [0xb5a84e, 0xad9f45], leafColor: 0x5d7a2a,
+    groundName: 'Dry grass', groundColors: [0xa2a947, 0x979d42], leafColor: 0x165a4c,
     treeChance: 0.04, bushChance: 0.04, rockChance: 0.04,
     temperature: [30, 28, 27, 24],
     eras: {
@@ -219,7 +219,7 @@ const PLACES = {
   northAmerica: {
     name: 'North America',
     description: 'A village in the eastern woodlands: deep forest, cold winters',
-    groundName: 'Grass', groundColors: [0x5e9a44, 0x56923c], leafColor: 0x2a5a26,
+    groundName: 'Grass', groundColors: [0x239063, 0x21865c], leafColor: 0x165a4c,
     treeChance: 0.16, bushChance: 0.06, rockChance: 0.03,
     temperature: [11, 23, 11, -4],
     eras: {
@@ -278,7 +278,7 @@ const PLACES = {
   southAmerica: {
     name: 'South America',
     description: 'A village in an Andean valley: rocky mountain grass, mild all year',
-    groundName: 'Mountain grass', groundColors: [0x8a9c5a, 0x829452], leafColor: 0x4a6b30,
+    groundName: 'Mountain grass', groundColors: [0x92a984, 0x889d7b], leafColor: 0x374e4a,
     treeChance: 0.05, bushChance: 0.05, rockChance: 0.12,
     temperature: [15, 16, 15, 10],
     eras: {
@@ -337,7 +337,7 @@ const PLACES = {
   oceania: {
     name: 'Oceania',
     description: 'A village on a Pacific island: thick green growth, warm all year',
-    groundName: 'Grass', groundColors: [0x5fb84a, 0x57b042], leafColor: 0x2a7a2a,
+    groundName: 'Grass', groundColors: [0x1ebc73, 0x1caf6b], leafColor: 0x165a4c,
     treeChance: 0.14, bushChance: 0.08, rockChance: 0.03,
     temperature: [25, 27, 25, 22],
     eras: {
@@ -635,7 +635,7 @@ const BED_REFUND = 5;           // wood you get back when a bed is taken down
 // Rooms (see rooms.js): an area closed in all round by walls and doors.
 const ROOM = {
   maxSize: 60,           // bigger than this many tiles = a walled yard, still outdoors
-  floorColor: 0xc8a06a,  // the light wooden floor drawn inside a room...
+  floorColor: 0xe6904e,  // the light wooden floor drawn inside a room...
   floorAlpha: 0.35,      // ...this see-through (0 = invisible, 1 = solid)
 };
 // Research tables: one tile each. An idle villager researches next to one
@@ -719,7 +719,7 @@ const NIGHT = {
   start: 0.7,        // night falls at this part of the day (0 = dawn, 1 = the next dawn)
   fade: 0.05,        // dusk and dawn: how long the light takes to change (part of a day)
   darkness: 0.5,     // how dark the night gets (0 = not at all, 1 = black)
-  color: 0x0b1033,   // the night's colour (a dark blue)
+  color: 0x323353,   // the night's colour (a dark blue)
 };
 // Rest goes from 100 (wide awake) to 0 (exhausted).
 const SLEEP = {
@@ -742,7 +742,7 @@ const COLD = {
   warmUpTime: 20000,     // ms to warm up from 0 to 100 somewhere comfortable
   seekAt: 40,            // below this warmth (and cold where they are), they go somewhere warm
   healthLossTime: 180000, // ms at 0 warmth to lose all health (dying of the cold)
-  coldColor: 0x9fd3ff,   // light blue outline on a cold villager
+  coldColor: 0x8fd3ff,   // light blue outline on a cold villager
 };
 
 // Mood (see mood.js): 0 (miserable) to 100 (very happy). It drifts toward
@@ -751,10 +751,10 @@ const MOOD = {
   base: 50,             // mood with nothing good or bad going on
   changeTime: 20000,    // ms for mood to drift all the way from 0 to 100
   checkTime: 1000,      // ms between working out the causes again
-  happyAt: 70,          // at or above: happy (works faster)
-  unhappyAt: 30,        // below: unhappy (works slower)
-  happyWork: 0.85,      // happy: jobs take this long (0.85 = 15% faster)
-  unhappyWork: 1.25,    // unhappy: jobs take this long (25% slower)
+  happyAt: 70,          // at or above: happy
+  unhappyAt: 30,        // below: unhappy (won't become a couple)
+  // (Work speed comes from the village's stability, which the average mood
+  // feeds: see STABILITY in data/politics.js.)
 };
 // Everything that makes a villager happier or sadder. Each entry:
 //   text:  shown in the info window ({name} = who it's about, for memories)
@@ -822,9 +822,9 @@ const WOUND = {
   tendTime: 3000,         // ms for a villager to tend a wound
   tendHeal: 10,           // health a tended villager gets back at once
   bandagedRecoverTime: 120000,  // ms to heal 0 to full while bandaged (HEALTH_RECOVER_TIME otherwise)
-  bleedColor: 0x9b1b30,   // outline of a bleeding villager
+  bleedColor: 0xae2334,   // outline of a bleeding villager
 };
-const HEALTH_COLOR = 0xe84393;      // pink, so the health bar doesn't look like the food bar
+const HEALTH_COLOR = 0xf04f78;      // pink, so the health bar doesn't look like the food bar
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
@@ -918,14 +918,14 @@ const JOBS = {
 //              "one" or "many" as the word.
 const ACTIONS = {
   chop: {
-    label: 'Chop trees', color: 0xf1c40f,
+    label: 'Chop trees', color: 0xf9c22b,
     tiles: {
       tree: { job: 'chop', hover: 'marked to chop' },
     },
     summary: [{ one: 'tree', many: 'trees' }],
   },
   harvest: {
-    label: 'Harvest berries', color: 0xe84393,
+    label: 'Harvest berries', color: 0xf04f78,
     tiles: {
       bush:      { job: 'harvest', hover: 'marked to harvest' },
       emptyBush: { hover: 'marked to harvest' },
@@ -933,7 +933,7 @@ const ACTIONS = {
     summary: [{ one: 'bush', many: 'bushes' }],
   },
   clear: {
-    label: 'Clear bushes', color: 0xe67e22,
+    label: 'Clear bushes', color: 0xf79617,
     tiles: {
       bush:      { job: 'uproot', hover: 'marked to clear' },
       emptyBush: { job: 'uproot', hover: 'marked to clear' },
@@ -941,14 +941,14 @@ const ACTIONS = {
     summary: [{ one: 'to clear', many: 'to clear' }],
   },
   plant: {
-    label: 'Plant tree', showStock: 'treeSeeds', color: 0x2ecc71, tech: 'forestry',
+    label: 'Plant tree', showStock: 'treeSeeds', color: 0x1ebc73, tech: 'forestry',
     tiles: {
       grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
     },
     summary: [{ one: 'to plant', many: 'to plant' }],
   },
   mine: {
-    label: 'Mine rocks', color: 0xbdc3c7,
+    label: 'Mine rocks', color: 0x9babb2,
     tiles: {
       rock:     { job: 'mine', hover: 'marked to mine' },
       ironRock: { job: 'mine', hover: 'marked to mine' },
@@ -1003,10 +1003,10 @@ const VILLAGER_TABLE_ROWS = 18;  // the same for the Villagers table (bottom bar
 // Each newcomer gets a color nobody else has (the first free one in this
 // list; enough for a full village): purple, orange, teal, pink, white,
 // brown, then more.
-const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6e63,
-  0xf4d03f, 0x5dade2, 0xa3e4d7, 0xc0392b, 0x7d3c98, 0x27ae60, 0xd35400, 0x85c1e9,
-  0xf5b7b1, 0x2e4053, 0xb7950b, 0x48c9b0, 0xaf7ac5, 0x6e2c00, 0xd5dbdb, 0x1f618d,
-  0xf8c471, 0x117864, 0xec7063, 0x95a5a6, 0x4a235a, 0xabebc6];
+const NEWCOMER_COLORS = [0x905ea9, 0xf79617, 0x0eaf9b, 0xf04f78, 0xffffff, 0x966c6c, 0xfbff86,
+  0x8fd3ff, 0x8ff8e2, 0xae2334, 0x6b3e75, 0x1ebc73, 0xfb6b1d, 0x4d65b4,
+  0xfca790, 0x484a77, 0xd5e04b, 0x30e1b9, 0xa884f3, 0x9e4539, 0xc7dcd0,
+  0x0b8a8f, 0xfbb954, 0x0b5e65, 0xf68181, 0x9babb2, 0xa24b6f, 0x91db69];
 
 // ----- COMBAT -----
 // The sides a fighter can be on (see combat.js). The village's own side comes
@@ -1016,7 +1016,7 @@ const NEWCOMER_COLORS = [0x9b59b6, 0xe67e22, 0x1abc9c, 0xff7eb6, 0xecf0f1, 0x8d6
 //   weapon: what they fight with (a key of WEAPONS)
 //   killer: how a death they cause is told: "Ada has died of {killer}."
 const SIDES = {
-  raiders: { name: 'Raider', color: 0x8e2b2b, weapon: 'club', killer: 'wounds from a raider' },
+  raiders: { name: 'Raider', color: 0x9e4539, weapon: 'club', killer: 'wounds from a raider' },
 };
 
 // Weapons. Every fighter has one. Villagers fight with fists until they take
@@ -1078,7 +1078,7 @@ const DISEASES = {
     days: [3, 6], damagePerDay: [10, 30],
     spreadRange: 2, spreadChance: 0.12,
     immuneAfter: true,
-    color: 0x9aa84a,
+    color: 0xa2a947,
   },
   // The bloody flux (dysentery): common everywhere, and worst where soldiers
   // and refugees pass. Milder than the plague: most get better (2 to 5 days
@@ -1088,7 +1088,7 @@ const DISEASES = {
     days: [2, 5], damagePerDay: [3, 12],
     spreadRange: 1, spreadChance: 0.08,
     immuneAfter: false,
-    color: 0x9c6b3c,
+    color: 0xab947a,
   },
   // St Anthony's fire (ergotism): poisoning from mouldy rye. It doesn't spread
   // (spreadChance 0). Slow and painful; the weak may die.
@@ -1097,7 +1097,7 @@ const DISEASES = {
     days: [3, 7], damagePerDay: [3, 9],
     spreadRange: 0, spreadChance: 0,
     immuneAfter: false,
-    color: 0xc0392b,
+    color: 0xb33831,
   },
   // Smallpox (la petite vérole): it spreads easily, and about one in five who
   // catch it die (4 to 7 days at 5 to 20 health a day). Those who live are
@@ -1107,7 +1107,7 @@ const DISEASES = {
     days: [4, 7], damagePerDay: [5, 20],
     spreadRange: 2, spreadChance: 0.1,
     immuneAfter: true,
-    color: 0xd98c8c,
+    color: 0xfca790,
   },
 };
 // How often (ms of game time) sick villagers may pass their disease on.
@@ -1134,9 +1134,9 @@ const VILLAGER_INFO = [
 // names here are for saves from before that (see guessSex).
 // sex: 'f' or 'm'; age: in years when the village is founded (see AGE).
 const VILLAGERS = [
-  { name: 'Ada',  color: 0xe74c3c, sex: 'f', age: 24 }, // red
-  { name: 'Bram', color: 0x3498db, sex: 'm', age: 27 }, // blue
-  { name: 'Cora', color: 0xf1c40f, sex: 'f', age: 31 }, // yellow
+  { name: 'Ada',  color: 0xea4f36, sex: 'f', age: 24 }, // red
+  { name: 'Bram', color: 0x4d9be6, sex: 'm', age: 27 }, // blue
+  { name: 'Cora', color: 0xf9c22b, sex: 'f', age: 31 }, // yellow
 ];
 
 

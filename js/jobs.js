@@ -256,10 +256,11 @@ Object.assign(ColonyScene.prototype, {
       targets: bar,
       scaleX: 1,
       // Starving and exhausted villagers work slower too.
-      // (And mood: happy villagers work faster, unhappy ones slower, see mood.js.)
+      // (And stability: in a stable village everyone works faster, in unrest
+      // slower, see politics.js.)
       // (A job can bring its own time, like writing a book: see RECORDS.)
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
-        (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.moodWorkFactor(villager),
+        (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor(),
       onComplete: () => this.finishJob(villager),
     });
   },
@@ -281,7 +282,7 @@ Object.assign(ColonyScene.prototype, {
         patient.bleeding = false;
         patient.bandaged = true;
         this.heal(patient, WOUND.tendHeal);
-        this.floatText(patient, 'bandaged', '#7bed9f');
+        this.floatText(patient, 'bandaged', '#91db69');
       }
     } else if (JOBS[job.type].learner) {
       // A lesson: the learner gets its points (see research.js).
@@ -363,7 +364,7 @@ Object.assign(ColonyScene.prototype, {
       const n = Array.isArray(amount) ? Phaser.Math.Between(amount[0], amount[1]) : amount;
       this.addCarried(villager, item, n);
       if (item !== 'stone') {
-        this.floatText(villager, '+' + n + ' ' + ITEMS[item].unit, '#dddddd');
+        this.floatText(villager, '+' + n + ' ' + ITEMS[item].unit, '#c7dcd0');
       }
     }
     this.clearGatherMark(job.x, job.y);

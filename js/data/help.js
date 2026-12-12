@@ -22,6 +22,7 @@ const CONTROLS = [
   ['I', 'Info window of the selected villager'],
   ['T', 'Research tree'],
   ['C', 'Chronicle (the village story)'],
+  ['P', "Politics (the village's stability)"],
   ['H', 'This help screen'],
   ['Esc', 'Leave a mode, close a window, or the menu'],
   ['`', 'Dev tools'],
@@ -35,7 +36,7 @@ const CONTROLS = [
 //   'draft'          a villager is drafted
 //   'raid'           raiders arrive
 //   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, farm,
-//                    villagers, research, chronicle)
+//                    villagers, research, chronicle, politics)
 // "after": only once that other hint has been shown (to chain them).
 // A new hint is one more entry here.
 const HINTS = [
@@ -59,6 +60,8 @@ const HINTS = [
     text: 'Every villager at a glance. Click a row to find them; press I for one villager\'s full info.' },
   { id: 'chronicle', on: 'panel:chronicle',
     text: 'The chronicle writes down everything that happens to your village, with its date.' },
+  { id: 'politics', on: 'panel:politics',
+    text: "Stability is the whole village's mood: the average mood plus food, safety, sickness and overwork. A stable village works faster." },
   { id: 'draft', on: 'draft',
     text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
   { id: 'raid', on: 'raid',

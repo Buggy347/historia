@@ -269,9 +269,9 @@ Object.assign(ColonyScene.prototype, {
     villager.learning[key] = (villager.learning[key] || 0) + points;
     if (villager.learning[key] >= need) {
       this.learn(villager, key);
-      this.floatText(villager, 'learned ' + TECHS[key].name, '#7bed9f');
+      this.floatText(villager, 'learned ' + TECHS[key].name, '#91db69');
     } else {
-      this.floatText(villager, TECHS[key].name + ' ' + villager.learning[key] + '/' + need, '#9fd3ff');
+      this.floatText(villager, TECHS[key].name + ' ' + villager.learning[key] + '/' + need, '#8fd3ff');
     }
   },
 
@@ -341,7 +341,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     this.addCarried(villager, job.item, 1);
-    this.floatText(villager, 'wrote ' + ITEMS[job.item].name, '#f1c40f');
+    this.floatText(villager, 'wrote ' + ITEMS[job.item].name, '#f9c22b');
   },
 
   // Work (see WORK): read a tech this villager doesn't know that fewer than

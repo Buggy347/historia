@@ -24,7 +24,7 @@ Object.assign(UIScene.prototype, {
     }
     const label = this.add.text(8, 0, text, {
       fontFamily: 'Arial', fontSize: '13px', color: color || ALERTS.danger,
-      backgroundColor: '#000000cc', padding: { x: 8, y: 4 },
+      backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
     }).setDepth(900).setInteractive({ useHandCursor: true });
     const alert = { text: text, label: label, target: target, point: this.alertPoint(target) };
     label.on('pointerdown', () => {

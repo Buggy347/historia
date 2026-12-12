@@ -12,7 +12,7 @@ Object.assign(UIScene.prototype, {
 
     // The bar itself: a dark strip across the bottom. (Interactive, so clicks
     // on it don't reach the map.)
-    this.add.rectangle(0, barY, VIEW_WIDTH, BOTTOM_BAR_HEIGHT, 0x111111, 0.9)
+    this.add.rectangle(0, barY, VIEW_WIDTH, BOTTOM_BAR_HEIGHT, 0x2e222f, 0.9)
       .setOrigin(0, 0)
       .setInteractive();
     this.uiAreas.push({ x: 0, y: barY, width: VIEW_WIDTH, height: BOTTOM_BAR_HEIGHT });
@@ -20,17 +20,17 @@ Object.assign(UIScene.prototype, {
     // The buttons, left to right.
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 14, y: 6 },
+      backgroundColor: '#625565', padding: { x: 10, y: 6 },   // (narrow enough for all of them and the food counter)
     };
     this.barButtons = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research'], ['chronicle', 'Chronicle']]) {
+    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research'], ['chronicle', 'Chronicle'], ['politics', 'Politics']]) {
       const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
         .setOrigin(0, 0.5)
         .setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => this.togglePanel(name));
       this.barButtons[name] = button;
-      x += button.width + 6;
+      x += button.width + 4;
     }
     this.makeFoodCounter(barY);
 
@@ -43,6 +43,7 @@ Object.assign(UIScene.prototype, {
       farm: this.makeFarmPanel(barY),
       research: this.makeResearchPanel(barY),   // the research tree (see research-window.js)
       chronicle: this.makeChroniclePanel(barY),   // the village's story (see chronicle-window.js)
+      politics: this.makePoliticsPanel(barY),     // stability (see politics-window.js)
     };
 
     // Build mode decides whether the Build panel is open, so the B key, Esc
@@ -123,12 +124,13 @@ Object.assign(UIScene.prototype, {
       this.panels[key].container.setVisible(open);
       this.panels[key].area.hidden = !open;   // closed panels don't block the map
       this.barButtons[key]
-        .setBackgroundColor(open ? '#f1c40f' : '#444444')
-        .setColor(open ? '#000000' : '#ffffff');
+        .setBackgroundColor(open ? '#f9c22b' : '#625565')
+        .setColor(open ? '#2e222f' : '#ffffff');
     }
     this.updateVillagersPanel();   // fill the table straight away (if it's open)
     this.refreshResearchPanel();   // and the research tree
     this.refreshChroniclePanel();  // and the chronicle
+    this.refreshPoliticsPanel(true);   // and politics
     // The tutorial hint (hints.js): a hint for this panel, and out of its way.
     if (opening) {
       this.showHint('panel:' + name);
@@ -142,14 +144,14 @@ Object.assign(UIScene.prototype, {
     const x = 8;
     const y = barY - height - 4;
     const container = this.add.container(x, y).setVisible(false);
-    const background = this.add.rectangle(0, 0, width, height, 0x000000, 0.8)
+    const background = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.8)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x666666)
+      .setStrokeStyle(1, 0x7f708a)
       .setInteractive();   // clicks on the panel don't fall through to the map
     container.add([
       background,
       this.add.text(10, 6, title, {
-        fontFamily: 'Arial', fontSize: '13px', color: '#f1c40f', fontStyle: 'bold',
+        fontFamily: 'Arial', fontSize: '13px', color: '#f9c22b', fontStyle: 'bold',
       }),
     ]);
     const area = { x: x, y: y, width: width, height: height, hidden: true };
@@ -173,7 +175,7 @@ Object.assign(UIScene.prototype, {
   // number of villagers (see makeVillagerRows).
   makeVillagersPanel(barY) {
     const panel = this.makePanelFrame(barY, 664, 70, 'VILLAGERS');
-    const head = { fontFamily: 'Arial', fontSize: '11px', color: '#999999' };
+    const head = { fontFamily: 'Arial', fontSize: '11px', color: '#9babb2' };
     this.villagerColumns = { name: 10, doing: 150, food: 285, health: 330, carrying: 385, find: 478, follow: 524, draft: 574 };
     const c = this.villagerColumns;
     // Column headings, on the line under the title.
@@ -205,7 +207,7 @@ Object.assign(UIScene.prototype, {
     const text = { fontFamily: 'Arial', fontSize: '12px', color: '#ffffff' };
     const smallButton = {
       fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
-      backgroundColor: '#444444', padding: { x: 6, y: 2 },
+      backgroundColor: '#625565', padding: { x: 6, y: 2 },
     };
     panel.rows = this.colony.villagers.map((villager, i) => {
       const y = 0;   // inside the row's container (layoutVillagerTable places it)
@@ -301,9 +303,9 @@ Object.assign(UIScene.prototype, {
       }
       row.carrying.setText(carried.length > 0 ? carried.join(', ') : '-');
       const followed = this.colony.following === v;
-      row.follow.setBackgroundColor(followed ? '#f1c40f' : '#444444')
-        .setColor(followed ? '#000000' : '#ffffff');
-      row.draft.setBackgroundColor(v.drafted ? '#c0392b' : '#444444');
+      row.follow.setBackgroundColor(followed ? '#f9c22b' : '#625565')
+        .setColor(followed ? '#2e222f' : '#ffffff');
+      row.draft.setBackgroundColor(v.drafted ? '#b33831' : '#625565');
     }
   },
 
@@ -314,7 +316,7 @@ Object.assign(UIScene.prototype, {
   makeChoiceButtons(panel, choices, onPick) {
     const style = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 10, y: 4 },
+      backgroundColor: '#625565', padding: { x: 10, y: 4 },
     };
     const buttons = {};
     let x = 10;
@@ -340,10 +342,10 @@ Object.assign(UIScene.prototype, {
   highlightChoice(buttons, picked, isLocked) {
     for (const [name, button] of Object.entries(buttons)) {
       if (isLocked && isLocked(name)) {
-        button.setBackgroundColor('#262626').setColor('#6f6f6f');
+        button.setBackgroundColor('#313638').setColor('#7f708a');
       } else {
-        button.setBackgroundColor(name === picked ? '#f1c40f' : '#444444')
-          .setColor(name === picked ? '#000000' : '#ffffff');
+        button.setBackgroundColor(name === picked ? '#f9c22b' : '#625565')
+          .setColor(name === picked ? '#2e222f' : '#ffffff');
       }
     }
   },
@@ -491,7 +493,7 @@ Object.assign(UIScene.prototype, {
     const top = 62 + rows * 30;
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 8, y: 2 },
+      backgroundColor: '#625565', padding: { x: 8, y: 2 },
     };
     Object.keys(RECIPES).forEach((key, i) => {
       const y = top + i * 26;
@@ -541,7 +543,7 @@ Object.assign(UIScene.prototype, {
     const infoY = 66 + rows * 30 - 6;
     this.setPanelHeight(panel, infoY + 52);   // up to three lines
     const infoText = this.add.text(10, infoY, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#dddddd', wordWrap: { width: 450 },
+      fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0', wordWrap: { width: 450 },
     });
     // The seed in stock on each crop's button stays up to date.
     for (const crop of this.colony.cropsHere()) {

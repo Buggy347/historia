@@ -10,9 +10,11 @@ class StartScene extends Phaser.Scene {
     super('Start');
   }
 
-  // Load the sound files (shared by all scenes; see sound.js).
+  // Load the sound files and sprites (shared by all scenes; see sound.js
+  // and sprites.js).
   preload() {
     loadSounds(this);
+    loadSprites(this);
   }
 
   create() {
@@ -29,7 +31,7 @@ class StartScene extends Phaser.Scene {
 
     // Title and subtitle.
     this.add.text(centerX, oy + 100, "Luke Huard's Historia", {
-      fontFamily: 'Georgia', fontSize: '56px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Georgia', fontSize: '56px', color: '#f9c22b', fontStyle: 'bold',
     }).setOrigin(0.5);
 
     // A row of buttons for the place, and the chosen place's description.
@@ -41,7 +43,7 @@ class StartScene extends Phaser.Scene {
       this.showChoices();
     });
     this.placeDescription = this.add.text(centerX, oy + 243, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
+      fontFamily: 'Arial', fontSize: '14px', color: '#9babb2', fontStyle: 'italic',
     }).setOrigin(0.5);
 
     // A row of buttons for the era (the label shows the starting year), and
@@ -54,7 +56,7 @@ class StartScene extends Phaser.Scene {
       this.showChoices();
     });
     this.eraDescription = this.add.text(centerX, oy + 358, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
+      fontFamily: 'Arial', fontSize: '14px', color: '#9babb2', fontStyle: 'italic',
     }).setOrigin(0.5);
 
     // The village's name: the player types it in (see makeNameBox).
@@ -63,8 +65,8 @@ class StartScene extends Phaser.Scene {
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
     const startButton = this.add.text(centerX, oy + 482, 'New game', {
-      fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
-      backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
+      fontFamily: 'Arial', fontSize: '26px', color: '#2e222f', fontStyle: 'bold',
+      backgroundColor: '#1ebc73', padding: { x: 30, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     startButton.on('pointerdown', () => this.startGame());
 
@@ -73,11 +75,11 @@ class StartScene extends Phaser.Scene {
     const canLoad = hasSave();
     const loadButton = this.add.text(centerX, oy + 528, 'Load saved game', {
       fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold',
-      color: canLoad ? '#ffffff' : '#777777',
-      backgroundColor: canLoad ? '#2c3e50' : '#222222', padding: { x: 16, y: 6 },
+      color: canLoad ? '#ffffff' : '#7f708a',
+      backgroundColor: canLoad ? '#323353' : '#313638', padding: { x: 16, y: 6 },
     }).setOrigin(0.5);
     const loadMessage = this.add.text(centerX, oy + 556, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ff6b6b',
+      fontFamily: 'Arial', fontSize: '13px', color: '#f68181',
     }).setOrigin(0.5);
     if (canLoad) {
       loadButton.setInteractive({ useHandCursor: true });
@@ -87,7 +89,7 @@ class StartScene extends Phaser.Scene {
     // Settings (volumes, UI size...), in the top right corner.
     const settingsButton = this.add.text(VIEW_WIDTH - 12, 12, 'Settings', {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 12, y: 6 },
+      backgroundColor: '#625565', padding: { x: 12, y: 6 },
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     settingsButton.on('pointerdown', () => this.openSettings());
 
@@ -113,7 +115,7 @@ class StartScene extends Phaser.Scene {
     this.add.text(centerX, y, 'Name your village', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    this.add.rectangle(centerX, y + 36, 300, 32, 0x222222).setStrokeStyle(2, 0xf1c40f);
+    this.add.rectangle(centerX, y + 36, 300, 32, 0x313638).setStrokeStyle(2, 0xf9c22b);
     this.nameText = this.add.text(centerX, y + 36, '', {
       fontFamily: 'Georgia', fontSize: '18px', color: '#ffffff',
     }).setOrigin(0.5);
@@ -145,7 +147,7 @@ class StartScene extends Phaser.Scene {
   showName(caretOn) {
     if (!this.nameText) return;
     if (this.villageName.length === 0) {
-      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor('#777777');
+      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor('#7f708a');
     } else {
       this.nameText.setText(this.villageName + (caretOn ? '|' : ' ')).setColor('#ffffff');
     }
@@ -160,10 +162,10 @@ class StartScene extends Phaser.Scene {
     const win = this.add.container(0, 0).setDepth(100);
     win.add([
       // Interactive, so clicks don't reach the buttons behind it.
-      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x000000, 0.6).setOrigin(0, 0).setInteractive(),
-      this.add.rectangle(centerX, top, SETTINGS_PAGE.width + 40, boxH, 0x1e1a14, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf1c40f),
+      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.6).setOrigin(0, 0).setInteractive(),
+      this.add.rectangle(centerX, top, SETTINGS_PAGE.width + 40, boxH, 0x2e222f, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf9c22b),
       this.add.text(centerX, top + 18, 'Settings', {
-        fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+        fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
       }).setOrigin(0.5, 0),
       makeSettingsPage(this, centerX, top + 66, () => win.destroy(), false),
     ]);
@@ -180,15 +182,15 @@ class StartScene extends Phaser.Scene {
     const close = () => win.destroy();
     const back = this.add.text(centerX, top + 70 + listH + 10, 'Back', {
       fontFamily: 'Arial', fontSize: '16px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 0, y: 6 }, fixedWidth: 160, align: 'center',
+      backgroundColor: '#625565', padding: { x: 0, y: 6 }, fixedWidth: 160, align: 'center',
     }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
     back.on('pointerdown', close);
     win.add([
       // Interactive, so clicks don't reach the buttons behind it.
-      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x000000, 0.6).setOrigin(0, 0).setInteractive(),
-      this.add.rectangle(centerX, top, 420, boxH, 0x1e1a14, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf1c40f),
+      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.6).setOrigin(0, 0).setInteractive(),
+      this.add.rectangle(centerX, top, 420, boxH, 0x2e222f, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf9c22b),
       this.add.text(centerX, top + 18, 'Load', {
-        fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+        fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
       }).setOrigin(0.5, 0),
       makeLoadList(this, centerX, top + 64, (key) => {
         const result = readSaveData(key);
@@ -208,7 +210,7 @@ class StartScene extends Phaser.Scene {
   makeButtonRow(options, y, onChoose) {
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',
-      backgroundColor: '#444444', padding: { x: 12, y: 6 },
+      backgroundColor: '#625565', padding: { x: 12, y: 6 },
     };
     // Make the buttons in a row first, then center the whole row
     // (the same trick as the speed buttons).
@@ -240,9 +242,9 @@ class StartScene extends Phaser.Scene {
     const paint = (buttons, chosenKey) => {
       for (const b of buttons) {
         if (b.key === chosenKey) {
-          b.button.setBackgroundColor('#f1c40f').setColor('#000000');
+          b.button.setBackgroundColor('#f9c22b').setColor('#2e222f');
         } else {
-          b.button.setBackgroundColor('#444444').setColor('#ffffff');
+          b.button.setBackgroundColor('#625565').setColor('#ffffff');
         }
       }
     };

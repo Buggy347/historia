@@ -186,6 +186,14 @@ Object.assign(ColonyScene.prototype, {
     this.findRooms();
     this.updateHomes();
 
+    // The picture is made in layers, bottom to top:
+    //  1. the ground: grass's sprite (see sprites.js) repeated over the
+    //     whole map, or, without one, the place's colours drawn below
+    //  2. (pen) room floors and tile pictures drawn in code
+    //  3. tile sprites (PNGs) for tiles that have one
+    //  4. (pen) marks, rock edges, crops, the stockpile...
+    const groundSprite = tileSprite(this, TILES.grass);
+    const spriteTiles = [];   // [texture key, px, py] for layer 3
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         // Turn tile position into pixel position.
@@ -195,9 +203,11 @@ Object.assign(ColonyScene.prototype, {
         // Ground under everything (grass or sand, depending on the place).
         // Two slightly different shades in a checkerboard so you can see
         // the individual tiles.
-        const colors = this.place.groundColors;
-        g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
-        g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        if (!groundSprite) {
+          const colors = this.place.groundColors;
+          g.fillStyle((x + y) % 2 === 0 ? colors[0] : colors[1]);
+          g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        }
 
         // Inside a room: a light wooden floor over the ground (see ROOM).
         if (this.roomOf(x, y)) {
@@ -205,13 +215,40 @@ Object.assign(ColonyScene.prototype, {
           g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
         }
 
-        // The tile's picture on top (see TILES): its own, or another tile's
-        // ("like"), and then anything "overlay"ed, like the red X.
-        const tile = TILES[this.map[y][x]];
+        // The tile's picture on top (see TILES): its sprite, or else its own
+        // shapes or another tile's ("like"). (Grass is the ground: done.)
+        const kind = this.map[y][x];
+        const tile = TILES[kind];
+        const sprite = kind !== 'grass' && tileSprite(this, tile);
         const art = tile.art || (tile.like && TILES[tile.like].art);
-        if (art) {
+        if (sprite) {
+          spriteTiles.push([sprite, px, py]);
+        } else if (art) {
           drawShapes(g, art, px, py, { leaf: this.place.leafColor });
         }
+      }
+    }
+    // Layers 1 to 3 into the picture; then the pen starts again for layer 4.
+    this.mapPicture.clear();
+    if (groundSprite) {
+      this.mapPicture.draw(this.groundTexture(groundSprite), 0, 0);
+    }
+    this.mapPicture.draw(g);
+    g.clear();
+    if (spriteTiles.length) {
+      this.mapPicture.beginDraw();
+      for (const [key, px, py] of spriteTiles) {
+        this.mapPicture.batchDrawFrame(key, undefined, px, py);
+      }
+      this.mapPicture.endDraw();
+    }
+
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const px = x * TILE_SIZE;
+        const py = y * TILE_SIZE;
+        const tile = TILES[this.map[y][x]];
+        // Anything "overlay"ed, like the red X.
         if (tile.overlay) {
           drawShapes(g, tile.overlay, px, py);
         }
@@ -219,7 +256,7 @@ Object.assign(ColonyScene.prototype, {
         // only on the sides where the neighbour isn't one of them.
         if (tile.joins) {
           const joined = (nx, ny) => { const t = this.tileInfo(nx, ny); return t && t.joins === tile.joins; };
-          g.lineStyle(2, 0x3f4747);
+          g.lineStyle(2, 0x3e3546);
           if (!joined(x, y - 1)) g.lineBetween(px, py + 1, px + TILE_SIZE, py + 1);   // top
           if (!joined(x, y + 1)) g.lineBetween(px, py + TILE_SIZE - 1, px + TILE_SIZE, py + TILE_SIZE - 1);   // bottom
           if (!joined(x - 1, y)) g.lineBetween(px + 1, py, px + 1, py + TILE_SIZE);   // left
@@ -245,8 +282,8 @@ Object.assign(ColonyScene.prototype, {
     // The stockpile: every stockpile tile see-through tan, with a brown
     // border only on the sides that don't touch another stockpile tile, so
     // each area looks like one big stockpile, whatever its shape.
-    g.fillStyle(0xd2b48c, 0.6);            // tan, 60% see-through
-    g.lineStyle(2, 0x8b6b3d);               // brown border, 2 pixels wide
+    g.fillStyle(0xab947a, 0.6);            // tan, 60% see-through
+    g.lineStyle(2, 0x966c6c);               // brown border, 2 pixels wide
     for (const t of this.stockpileTiles()) {
       const px = t.x * TILE_SIZE;
       const py = t.y * TILE_SIZE;
@@ -257,9 +294,37 @@ Object.assign(ColonyScene.prototype, {
       if (!this.isInStockpile(t.x + 1, t.y)) g.lineBetween(px + TILE_SIZE, py, px + TILE_SIZE, py + TILE_SIZE);   // right
     }
 
-    // Take the "photo": wipe the old picture and copy the new drawing onto it.
-    this.mapPicture.clear();
+    // Take the "photo": add the top layer to the picture.
     this.mapPicture.draw(g);
+  },
+
+  // The ground picture made from grass's sprite: the sprite on every tile,
+  // each turned and maybe mirrored (if grass has spriteTurns, see TILES) so
+  // the ground doesn't look like one stamp repeated. The turn comes from the
+  // tile's position, so it's the same every time (nothing to save). Made once
+  // and kept as a texture: the ground never changes, and drawMap runs often.
+  groundTexture(spriteKey) {
+    const key = 'ground:' + spriteKey;
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.addDynamicTexture(key, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE);
+      const turns = TILES.grass.spriteTurns;
+      const stamp = this.make.image({ key: spriteKey }, false).setOrigin(0.5);
+      texture.beginDraw();
+      for (let y = 0; y < MAP_HEIGHT; y++) {
+        for (let x = 0; x < MAP_WIDTH; x++) {
+          // A number from the position that looks random (0 to 7): the
+          // position is mixed up by multiplying with big odd numbers.
+          let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+          h = Math.imul(h ^ (h >>> 13), 1274126177);
+          const n = turns ? ((h ^ (h >>> 16)) >>> 0) & 7 : 0;
+          stamp.setAngle((n & 3) * 90).setFlipX(n >= 4);
+          texture.batchDraw(stamp, x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2);
+        }
+      }
+      texture.endDraw();
+      stamp.destroy();
+    }
+    return key;
   },
 
   // Is tile (x, y) inside the map and of this kind ('grass', 'tree', 'bush')?
@@ -541,7 +606,7 @@ Object.assign(ColonyScene.prototype, {
     while (this.stockNumbers.length < tiles.length) {
       this.stockNumbers.push(this.add.text(0, 0, '', {
         fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
-        stroke: '#000000', strokeThickness: 3,
+        stroke: '#2e222f', strokeThickness: 3,
       }).setOrigin(1, 1).setDepth(3));   // anchored at the tile's bottom-right corner
     }
     for (const number of this.stockNumbers) {

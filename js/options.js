@@ -35,11 +35,11 @@ const UI_SIZES = {
 const PALETTES = {
   normal: {
     label: 'Normal',
-    good: '#2ecc71', bad: '#e74c3c',            // +10 / -15 mood...
-    danger: '#ff6b6b', warning: '#ffa94d',      // alerts, warnings in text
-    foodFed: 0x2ecc71, foodHungry: 0xf1c40f, foodStarving: 0xe74c3c,
-    mark: 0xe74c3c,                             // "take down" and "can't place here" marks
-    knownEdge: 0x2ecc71, knownText: '#7bed9f',  // known techs
+    good: '#1ebc73', bad: '#ea4f36',            // +10 / -15 mood...
+    danger: '#f68181', warning: '#fbb954',      // alerts, warnings in text
+    foodFed: 0x1ebc73, foodHungry: 0xf9c22b, foodStarving: 0xea4f36,
+    mark: 0xea4f36,                             // "take down" and "can't place here" marks
+    knownEdge: 0x1ebc73, knownText: '#91db69',  // known techs
   },
   colorblind: {
     label: 'Colourblind',

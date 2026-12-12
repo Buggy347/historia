@@ -102,7 +102,7 @@ Object.assign(ColonyScene.prototype, {
       .setDepth(4);
     order.label = this.add.text(cx, cy, '', {
       fontFamily: 'Arial', fontSize: '10px', fontStyle: 'bold', color: '#ffffff',
-      stroke: '#000000', strokeThickness: 3,   // a dark edge so it's readable
+      stroke: '#2e222f', strokeThickness: 3,   // a dark edge so it's readable
     }).setOrigin(0.5).setDepth(4);
   },
 

@@ -16,7 +16,7 @@ new Phaser.Game({
   type: Phaser.AUTO,                   // let Phaser pick the best renderer
   width: VIEW_WIDTH,                   // the game's own size: 800 x 576 pixels
   height: VIEW_HEIGHT,
-  backgroundColor: '#000000',
+  backgroundColor: '#2e222f',
   // HTML5 Audio can load sound files from file:// (Web Audio can't).
   audio: { disableWebAudio: true },
   // Stretch to fill the browser window (keeping the shape), centered.

@@ -118,6 +118,8 @@ class ColonyScene extends Phaser.Scene {
     this.mapGraphics = this.make.graphics({}, false);   // false = not shown
     this.mapPicture = this.add.renderTexture(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE)
       .setOrigin(0, 0);         // position it by its top-left corner
+    // Sharp pixels when zoomed in (pixel art sprites), not blurred.
+    this.mapPicture.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.drawMap();              // paint it on screen
 
     // What's stored, drawn as stacks on the stockpile tiles (see
@@ -201,6 +203,7 @@ class ColonyScene extends Phaser.Scene {
     this.harvest = save ? save.harvest : 'normal';
     this.registry.set('harvest', this.harvest);
     this.showEffects();   // the effects going on, for the UI (see calendar.js)
+    this.makeStability(save);   // the village's stability (see politics.js)
 
     // What the village knows, and what it's researching (see research.js).
     this.makeResearch(save);
@@ -350,9 +353,9 @@ class ColonyScene extends Phaser.Scene {
       // without selecting them. A drafted one a thick yellow outline.
       // Otherwise the outline is dark gray.
       if (this.isStarving(villager)) {
-        villager.circle.setStrokeStyle(2, 0xff0000);
+        villager.circle.setStrokeStyle(2, 0xea4f36);
       } else if (villager.drafted) {
-        villager.circle.setStrokeStyle(3, 0xf1c40f);
+        villager.circle.setStrokeStyle(3, 0xf9c22b);
       } else if (villager.bleeding) {
         villager.circle.setStrokeStyle(3, WOUND.bleedColor);
       } else if (this.isSick(villager)) {
@@ -360,7 +363,7 @@ class ColonyScene extends Phaser.Scene {
       } else if (this.isCold(villager)) {
         villager.circle.setStrokeStyle(3, COLD.coldColor);
       } else {
-        villager.circle.setStrokeStyle(2, 0x222222);
+        villager.circle.setStrokeStyle(2, 0x313638);
       }
 
       // A small marker for each kind of item (see ITEM_DOTS) follows the

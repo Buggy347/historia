@@ -12,6 +12,12 @@
 //   art:       its picture, a list of shapes drawn from the tile's top-left
 //              corner (see drawShapes). like: use another tile's picture.
 //              overlay: more shapes drawn on top.
+//   sprite:    (optional) a picture from the sprites/ folder, by file name
+//              without ".png", drawn instead of art (see sprites.js). Grass's
+//              sprite is the ground under every tile. Run pack-sprites.bat
+//              after adding or changing a PNG. spriteTurns: (grass) each
+//              tile's ground is turned and mirrored at random, so it doesn't
+//              look repeated (only for pictures with no up or light direction).
 //   plan:      (a plan, "blueprint") the job that builds it, the wood a
 //              builder fetches, and the tile it becomes. (A door planned on a
 //              wall only costs the difference: the wall is already there.)
@@ -42,7 +48,7 @@
 //              [lowest, highest] (see finishMine in jobs.js)
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
-const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x5dade2, alpha: 0.35, outline: 0x85c1e9 };
+const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x4d9be6, alpha: 0.35, outline: 0x8fd3ff };
 // Marked to be taken down: a red X and a red edge on top (the colour comes
 // from the palette, COLORS.mark in options.js).
 const REMOVE_MARK = [
@@ -51,12 +57,12 @@ const REMOVE_MARK = [
   { shape: 'rect', x: 1, y: 1, w: TS - 2, h: TS - 2, get outline() { return COLORS.mark; }, width: 2 },
 ];
 const TILES = {
-  grass: { name: '{ground}', letter: 'g', walkable: true },
+  grass: { name: '{ground}', letter: 'g', walkable: true, sprite: 'grass', spriteTurns: true },
   // Trees: a brown trunk with a round top (its green depends on the place).
   tree: {
     name: 'Tree', letter: 't', walkable: false,
     art: [
-      { shape: 'rect', x: 13, y: 16, w: 6, h: 12, color: 0x6b4226 },
+      { shape: 'rect', x: 13, y: 16, w: 6, h: 12, color: 0x4c3e24 },
       { shape: 'circle', x: 16, y: 14, r: 11, color: 'leaf' },
     ],
   },
@@ -64,26 +70,26 @@ const TILES = {
   bush: {
     name: 'Berry bush', letter: 'b', walkable: false,
     art: [
-      { shape: 'circle', x: 16, y: 18, r: 9, color: 0x3d8b3d },
-      { shape: 'circle', x: 12, y: 16, r: 2, color: 0xc0392b },
-      { shape: 'circle', x: 19, y: 14, r: 2, color: 0xc0392b },
-      { shape: 'circle', x: 17, y: 21, r: 2, color: 0xc0392b },
+      { shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c },
+      { shape: 'circle', x: 12, y: 16, r: 2, color: 0xe83b3b },
+      { shape: 'circle', x: 19, y: 14, r: 2, color: 0xe83b3b },
+      { shape: 'circle', x: 17, y: 21, r: 2, color: 0xe83b3b },
     ],
   },
   // A harvested bush: the same bush, but no berries (yet).
   emptyBush: {
     name: 'Berry bush (regrowing)', winterName: 'Berry bush (waiting for spring)',
     letter: 'e', walkable: false,
-    art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x3d8b3d }],
+    art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c }],
   },
   // A young tree: a thin brown stem with two small green leaves.
   sapling: {
     name: 'Sapling (growing into a tree)', winterName: 'Sapling (waiting for spring)',
     letter: 's', walkable: true,
     art: [
-      { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6b4423 },
-      { shape: 'circle', x: 13, y: 13, r: 3, color: 0x27ae60 },
-      { shape: 'circle', x: 19, y: 12, r: 3, color: 0x27ae60 },
+      { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6e2727 },
+      { shape: 'circle', x: 13, y: 13, r: 3, color: 'leaf' },
+      { shape: 'circle', x: 19, y: 12, r: 3, color: 'leaf' },
     ],
   },
   // Rocks: solid grey blocks with a few cracks, in hills (see terrain.js).
@@ -91,12 +97,12 @@ const TILES = {
   rock: {
     name: 'Rock', letter: 'K', walkable: false, joins: 'rock', mined: { stone: STONE_PER_ROCK },
     art: [
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8e9a9b },
-      { shape: 'rect', x: 3, y: 3, w: 12, h: 9, color: 0x99a5a6 },          // lighter faces
-      { shape: 'rect', x: 17, y: 18, w: 11, h: 10, color: 0x99a5a6 },
-      { shape: 'line', x1: 6, y1: 20, x2: 12, y2: 26, color: 0x6c7778 },    // cracks
-      { shape: 'line', x1: 20, y1: 5, x2: 26, y2: 11, color: 0x6c7778 },
-      { shape: 'line', x1: 26, y1: 11, x2: 26, y2: 15, color: 0x6c7778 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
+      { shape: 'rect', x: 3, y: 3, w: 12, h: 9, color: 0xc7dcd0 },          // lighter faces
+      { shape: 'rect', x: 17, y: 18, w: 11, h: 10, color: 0xc7dcd0 },
+      { shape: 'line', x1: 6, y1: 20, x2: 12, y2: 26, color: 0x625565 },    // cracks
+      { shape: 'line', x1: 20, y1: 5, x2: 26, y2: 11, color: 0x625565 },
+      { shape: 'line', x1: 26, y1: 11, x2: 26, y2: 15, color: 0x625565 },
     ],
   },
   // Rock with iron ore in it: the same block with rusty lumps. Mined for
@@ -106,10 +112,10 @@ const TILES = {
     mined: { stone: 3, ironOre: [2, 4] },
     like: 'rock',
     overlay: [
-      { shape: 'circle', x: 9, y: 10, r: 3.5, color: 0x9c5a3c, outline: 0x3d1f14 },
-      { shape: 'circle', x: 21, y: 13, r: 3, color: 0x8a4b32, outline: 0x3d1f14 },
-      { shape: 'circle', x: 13, y: 22, r: 3, color: 0x8a4b32, outline: 0x3d1f14 },
-      { shape: 'circle', x: 24, y: 24, r: 2, color: 0x9c5a3c, outline: 0x3d1f14 },
+      { shape: 'circle', x: 9, y: 10, r: 3.5, color: 0xcd683d, outline: 0x2e222f },
+      { shape: 'circle', x: 21, y: 13, r: 3, color: 0x9e4539, outline: 0x2e222f },
+      { shape: 'circle', x: 13, y: 22, r: 3, color: 0x9e4539, outline: 0x2e222f },
+      { shape: 'circle', x: 24, y: 24, r: 2, color: 0xcd683d, outline: 0x2e222f },
     ],
   },
   // A plowed field: brown soil with darker furrows (crops are drawn on top,
@@ -117,11 +123,11 @@ const TILES = {
   field: {
     name: 'Plowed field', letter: 'f', walkable: true,
     art: [
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x7a5230 },
-      { shape: 'line', x1: 0, y1: 4,  x2: TS, y2: 4,  color: 0x5e3d22, width: 2 },
-      { shape: 'line', x1: 0, y1: 12, x2: TS, y2: 12, color: 0x5e3d22, width: 2 },
-      { shape: 'line', x1: 0, y1: 20, x2: TS, y2: 20, color: 0x5e3d22, width: 2 },
-      { shape: 'line', x1: 0, y1: 28, x2: TS, y2: 28, color: 0x5e3d22, width: 2 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9e4539 },
+      { shape: 'line', x1: 0, y1: 4,  x2: TS, y2: 4,  color: 0x6e2727, width: 2 },
+      { shape: 'line', x1: 0, y1: 12, x2: TS, y2: 12, color: 0x6e2727, width: 2 },
+      { shape: 'line', x1: 0, y1: 20, x2: TS, y2: 20, color: 0x6e2727, width: 2 },
+      { shape: 'line', x1: 0, y1: 28, x2: TS, y2: 28, color: 0x6e2727, width: 2 },
     ],
   },
 
@@ -136,11 +142,11 @@ const TILES = {
     health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     build: { label: 'Wall', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
     art: [
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8b5a2b },
-      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x5a3a1a },
-      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0x5a3a1a },
-      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0x5a3a1a },
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x5a3a1a },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0xcd683d },
+      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x6e2727 },
+      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0x6e2727 },
+      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0x6e2727 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x6e2727 },
     ],
   },
   wallRemove: {
@@ -154,7 +160,7 @@ const TILES = {
     name: 'Door plan (needs {cost} wood)', letter: 'o', walkable: true, cancelTo: 'grass',
     art: [
       PLAN_BOX,
-      { shape: 'rect', x: 8, y: 6, w: TS - 16, h: TS - 8, outline: 0x85c1e9 },
+      { shape: 'rect', x: 8, y: 6, w: TS - 16, h: TS - 8, outline: 0x8fd3ff },
     ],
     plan: { job: 'buildDoor', cost: DOOR_COST, becomes: 'door' },
   },
@@ -163,7 +169,7 @@ const TILES = {
     name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false,
     like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     overlay: [
-      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
+      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
     ],
     plan: { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
   },
@@ -172,11 +178,11 @@ const TILES = {
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
     build: { label: 'Door', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
     art: [
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x5a3a1a },
-      { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xb07a45 },
-      { shape: 'line', x1: 12, y1: 3, x2: 12, y2: TS, color: 0x7a5230 },
-      { shape: 'line', x1: 20, y1: 3, x2: 20, y2: TS, color: 0x7a5230 },
-      { shape: 'circle', x: TS - 9, y: TS / 2 + 2, r: 1.8, color: 0xf1c40f },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x6e2727 },
+      { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xe6904e },
+      { shape: 'line', x1: 12, y1: 3, x2: 12, y2: TS, color: 0x9e4539 },
+      { shape: 'line', x1: 20, y1: 3, x2: 20, y2: TS, color: 0x9e4539 },
+      { shape: 'circle', x: TS - 9, y: TS / 2 + 2, r: 1.8, color: 0xf9c22b },
     ],
   },
   doorRemove: {
@@ -191,8 +197,8 @@ const TILES = {
     name: 'Bed plan (needs {cost} wood)', letter: 'l', walkable: true, cancelTo: 'grass',
     art: [
       PLAN_BOX,
-      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,     outline: 0x85c1e9 },
-      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, outline: 0x85c1e9 },
+      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,     outline: 0x8fd3ff },
+      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, outline: 0x8fd3ff },
     ],
     plan: { job: 'buildBed', cost: BED_COST, becomes: 'bed' },
   },
@@ -200,9 +206,9 @@ const TILES = {
     name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove',
     build: { label: 'Bed', about: "One villager's own bed; its room becomes their home.", plan: 'bedBlueprint', tech: 'carpentry' },
     art: [
-      { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6b4423 },
-      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc0392b },
-      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,      color: 0xf5f5f5 },
+      { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },
+      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xe83b3b },
+      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,      color: 0xffffff },
     ],
   },
   bedRemove: {
@@ -217,7 +223,7 @@ const TILES = {
     name: 'Research table plan (needs {cost} wood)', letter: 'u', walkable: true, cancelTo: 'grass',
     art: [
       PLAN_BOX,
-      { shape: 'rect', x: 4, y: 7, w: TS - 8, h: 18, outline: 0x85c1e9 },
+      { shape: 'rect', x: 4, y: 7, w: TS - 8, h: 18, outline: 0x8fd3ff },
     ],
     plan: { job: 'buildResearchTable', cost: RESEARCH_TABLE_COST, becomes: 'researchTable' },
   },
@@ -225,15 +231,15 @@ const TILES = {
     name: 'Research table', letter: 'q', walkable: false, removeAs: 'researchTableRemove',
     build: { label: 'Research table', plan: 'researchTablePlan', about: 'Idle villagers research new techs here.' },
     art: [
-      { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4a2f15 },          // legs
-      { shape: 'rect', x: TS - 8, y: 24, w: 3, h: 5, color: 0x4a2f15 },
-      { shape: 'rect', x: 3, y: 7, w: TS - 6, h: 18, color: 0x8b5a2b, outline: 0x5a3a1a },   // the top
-      { shape: 'rect', x: 7, y: 10, w: 8, h: 11, color: 0xf5eedc, outline: 0x7a6a50 },       // the open book
-      { shape: 'rect', x: 15, y: 10, w: 8, h: 11, color: 0xf5eedc, outline: 0x7a6a50 },
-      { shape: 'line', x1: 9, y1: 13, x2: 13, y2: 13, color: 0x999999 },                     // lines of writing
-      { shape: 'line', x1: 9, y1: 16, x2: 13, y2: 16, color: 0x999999 },
-      { shape: 'line', x1: 17, y1: 13, x2: 21, y2: 13, color: 0x999999 },
-      { shape: 'circle', x: 26, y: 12, r: 2, color: 0xf1c40f },                              // the candle
+      { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4c3e24 },          // legs
+      { shape: 'rect', x: TS - 8, y: 24, w: 3, h: 5, color: 0x4c3e24 },
+      { shape: 'rect', x: 3, y: 7, w: TS - 6, h: 18, color: 0xcd683d, outline: 0x6e2727 },   // the top
+      { shape: 'rect', x: 7, y: 10, w: 8, h: 11, color: 0xc7dcd0, outline: 0x966c6c },       // the open book
+      { shape: 'rect', x: 15, y: 10, w: 8, h: 11, color: 0xc7dcd0, outline: 0x966c6c },
+      { shape: 'line', x1: 9, y1: 13, x2: 13, y2: 13, color: 0x7f708a },                     // lines of writing
+      { shape: 'line', x1: 9, y1: 16, x2: 13, y2: 16, color: 0x7f708a },
+      { shape: 'line', x1: 17, y1: 13, x2: 21, y2: 13, color: 0x7f708a },
+      { shape: 'circle', x: 26, y: 12, r: 2, color: 0xf9c22b },                              // the candle
     ],
   },
   researchTableRemove: {
@@ -246,20 +252,20 @@ const TILES = {
   // spears at it (see RECIPES).
   workbenchPlan: {
     name: 'Workbench plan (needs {cost} wood)', letter: 'P', walkable: true, cancelTo: 'grass',
-    art: [PLAN_BOX, { shape: 'rect', x: 3, y: 9, w: TS - 6, h: 14, outline: 0x85c1e9 }],
+    art: [PLAN_BOX, { shape: 'rect', x: 3, y: 9, w: TS - 6, h: 14, outline: 0x8fd3ff }],
     plan: { job: 'buildWorkbench', cost: WORKBENCH_COST, becomes: 'workbench' },
   },
   workbench: {
     name: 'Workbench (makes spears)', letter: 'B', walkable: false, removeAs: 'workbenchRemove',
     build: { label: 'Workbench', about: 'Villagers make spears here (stock target in Stockpile).', plan: 'workbenchPlan', tech: 'carpentry' },
     art: [
-      { shape: 'rect', x: 5, y: 22, w: 3, h: 7, color: 0x4a2f15 },          // legs
-      { shape: 'rect', x: TS - 8, y: 22, w: 3, h: 7, color: 0x4a2f15 },
-      { shape: 'rect', x: 2, y: 9, w: TS - 4, h: 14, color: 0xa0703c, outline: 0x5a3a1a },   // the top
-      { shape: 'rect', x: 6, y: 12, w: 12, h: 4, color: 0xbdc3c7, outline: 0x7f8c8d },       // the saw blade
-      { shape: 'rect', x: 18, y: 12, w: 4, h: 4, color: 0x6b4423 },                          // its handle
-      { shape: 'circle', x: 24, y: 19, r: 1.5, color: 0xe8c99a },                            // shavings
-      { shape: 'circle', x: 20, y: 20, r: 1.5, color: 0xe8c99a },
+      { shape: 'rect', x: 5, y: 22, w: 3, h: 7, color: 0x4c3e24 },          // legs
+      { shape: 'rect', x: TS - 8, y: 22, w: 3, h: 7, color: 0x4c3e24 },
+      { shape: 'rect', x: 2, y: 9, w: TS - 4, h: 14, color: 0xe6904e, outline: 0x6e2727 },   // the top
+      { shape: 'rect', x: 6, y: 12, w: 12, h: 4, color: 0xc7dcd0, outline: 0x9babb2 },       // the saw blade
+      { shape: 'rect', x: 18, y: 12, w: 4, h: 4, color: 0x6e2727 },                          // its handle
+      { shape: 'circle', x: 24, y: 19, r: 1.5, color: 0xfdcbb0 },                            // shavings
+      { shape: 'circle', x: 20, y: 20, r: 1.5, color: 0xfdcbb0 },
     ],
   },
   workbenchRemove: {
@@ -272,17 +278,17 @@ const TILES = {
   // drawn on top while it burns (see drawFires in warmth.js).
   hearthPlan: {
     name: 'Hearth plan (needs {cost} wood)', letter: 'z', walkable: true, cancelTo: 'grass',
-    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x85c1e9 }],
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x8fd3ff }],
     plan: { job: 'buildHearth', cost: HEARTH_COST, becomes: 'hearth' },
   },
   hearth: {
     name: 'Hearth', letter: 'H', walkable: false, removeAs: 'hearthRemove',
     build: { label: 'Hearth', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold.' },
     art: [
-      { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x7f8c8d, outline: 0x4d5656, width: 2 },   // the stones
-      { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3a3a3a },                         // ash
-      { shape: 'line', x1: 10, y1: 12, x2: 22, y2: 20, color: 0x6b4423, width: 3 },               // logs
-      { shape: 'line', x1: 22, y1: 12, x2: 10, y2: 20, color: 0x6b4423, width: 3 },
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x9babb2, outline: 0x625565, width: 2 },   // the stones
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3e3546 },                         // ash
+      { shape: 'line', x1: 10, y1: 12, x2: 22, y2: 20, color: 0x6e2727, width: 3 },               // logs
+      { shape: 'line', x1: 22, y1: 12, x2: 10, y2: 20, color: 0x6e2727, width: 3 },
     ],
   },
   hearthRemove: {
@@ -295,17 +301,17 @@ const TILES = {
   // Villagers stand next to it to grind grain into flour (see RECIPES).
   millPlan: {
     name: 'Mill plan (needs {cost} wood)', letter: 'i', walkable: true, cancelTo: 'grass',
-    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x85c1e9 }],
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 10, outline: 0x8fd3ff }],
     plan: { job: 'buildMill', cost: MILL_COST, becomes: 'mill' },
   },
   mill: {
     name: 'Mill (grinds grain into flour)', letter: 'j', walkable: false, removeAs: 'millRemove',
     build: { label: 'Mill', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling' },
     art: [
-      { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0x8b5a2b, outline: 0x5a3a1a },   // the frame
-      { shape: 'circle', x: TS / 2, y: TS / 2, r: 11, color: 0x9a9a9a, outline: 0x555555, width: 2 },   // the stone
-      { shape: 'circle', x: TS / 2, y: TS / 2, r: 3, color: 0x555555 },                         // the hole for the grain
-      { shape: 'line', x1: TS / 2 + 6, y1: TS / 2 - 6, x2: TS - 5, y2: 5, color: 0x6b4423, width: 3 },   // the handle
+      { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0xcd683d, outline: 0x6e2727 },   // the frame
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 11, color: 0x9babb2, outline: 0x3e3546, width: 2 },   // the stone
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 3, color: 0x3e3546 },                         // the hole for the grain
+      { shape: 'line', x1: TS / 2 + 6, y1: TS / 2 - 6, x2: TS - 5, y2: 5, color: 0x6e2727, width: 3 },   // the handle
     ],
   },
   millRemove: {
@@ -318,17 +324,17 @@ const TILES = {
   // bake bread in it, burning wood (see RECIPES).
   ovenPlan: {
     name: 'Oven plan (needs {cost} wood)', letter: 'a', walkable: true, cancelTo: 'grass',
-    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 11, outline: 0x85c1e9 }],
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 11, outline: 0x8fd3ff }],
     plan: { job: 'buildOven', cost: OVEN_COST, becomes: 'oven' },
   },
   oven: {
     name: 'Bread oven (bakes flour into bread)', letter: 'c', walkable: false, removeAs: 'ovenRemove',
     build: { label: 'Oven', about: 'Bakes flour into bread: more food and better mood.', plan: 'ovenPlan', tech: 'milling' },
     art: [
-      { shape: 'rect', x: 3, y: TS - 10, w: TS - 6, h: 7, color: 0x7f8c8d, outline: 0x4d5656 },   // the stone base
-      { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 12, color: 0xb5651d, outline: 0x6e3b10, width: 2 },   // the dome
-      { shape: 'rect', x: TS / 2 - 5, y: TS / 2 + 2, w: 10, h: 9, color: 0x2b1a0e },            // the mouth
-      { shape: 'circle', x: TS / 2, y: TS / 2 + 8, r: 3, color: 0xf39c12 },                     // the fire
+      { shape: 'rect', x: 3, y: TS - 10, w: TS - 6, h: 7, color: 0x9babb2, outline: 0x625565 },   // the stone base
+      { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 12, color: 0xcd683d, outline: 0x6e2727, width: 2 },   // the dome
+      { shape: 'rect', x: TS / 2 - 5, y: TS / 2 + 2, w: 10, h: 9, color: 0x2e222f },            // the mouth
+      { shape: 'circle', x: TS / 2, y: TS / 2 + 8, r: 3, color: 0xfb6b1d },                     // the fire
     ],
   },
   ovenRemove: {
@@ -343,7 +349,7 @@ const TILES = {
   // (left out = wood).
   stoneWallPlan: {
     name: 'Stone wall plan (needs {cost} stone)', letter: 'T', walkable: true, cancelTo: 'grass',
-    art: [PLAN_BOX, { shape: 'line', x1: 4, y1: TS / 2, x2: TS - 4, y2: TS / 2, color: 0x85c1e9 }],
+    art: [PLAN_BOX, { shape: 'line', x1: 4, y1: TS / 2, x2: TS - 4, y2: TS / 2, color: 0x8fd3ff }],
     plan: { job: 'buildStoneWall', cost: STONE_WALL_COST, item: 'stone', becomes: 'stoneWall' },
   },
   stoneWall: {
@@ -351,17 +357,17 @@ const TILES = {
     health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
     build: { label: 'Stone wall', about: 'Warmer and tougher than a wooden wall.', plan: 'stoneWallPlan', tech: 'masonry' },
     art: [
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x8e9a9b },
-      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xd5dbdb },
-      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0xd5dbdb },
-      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0xd5dbdb },
-      { shape: 'line', x1: 16, y1: 0,  x2: 16, y2: 8,  color: 0xd5dbdb },
-      { shape: 'line', x1: 8,  y1: 8,  x2: 8,  y2: 16, color: 0xd5dbdb },
-      { shape: 'line', x1: 24, y1: 8,  x2: 24, y2: 16, color: 0xd5dbdb },
-      { shape: 'line', x1: 16, y1: 16, x2: 16, y2: 24, color: 0xd5dbdb },
-      { shape: 'line', x1: 8,  y1: 24, x2: 8,  y2: TS, color: 0xd5dbdb },
-      { shape: 'line', x1: 24, y1: 24, x2: 24, y2: TS, color: 0xd5dbdb },
-      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x4d5656 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
+      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xc7dcd0 },
+      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0xc7dcd0 },
+      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0xc7dcd0 },
+      { shape: 'line', x1: 16, y1: 0,  x2: 16, y2: 8,  color: 0xc7dcd0 },
+      { shape: 'line', x1: 8,  y1: 8,  x2: 8,  y2: 16, color: 0xc7dcd0 },
+      { shape: 'line', x1: 24, y1: 8,  x2: 24, y2: 16, color: 0xc7dcd0 },
+      { shape: 'line', x1: 16, y1: 16, x2: 16, y2: 24, color: 0xc7dcd0 },
+      { shape: 'line', x1: 8,  y1: 24, x2: 8,  y2: TS, color: 0xc7dcd0 },
+      { shape: 'line', x1: 24, y1: 24, x2: 24, y2: TS, color: 0xc7dcd0 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x625565 },
     ],
   },
   stoneWallRemove: {
@@ -376,7 +382,7 @@ const TILES = {
     name: 'Stone wall, to become a door (needs {cost} wood)', letter: 'V', walkable: false,
     like: 'stoneWall', cancelTo: 'stoneWall', health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
     overlay: [
-      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x5dade2, alpha: 0.45, outline: 0x85c1e9, width: 2 },
+      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
     ],
     plan: { job: 'convertStoneDoor', cost: DOOR_COST, becomes: 'door', giveBack: { item: 'stone', amount: STONE_WALL_REFUND } },
   },

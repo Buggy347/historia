@@ -234,13 +234,13 @@ Object.assign(ColonyScene.prototype, {
       const [x, y] = key.split(',').map(Number);
       const stage = this.cropStage(field);
       if (this.isTile(x, y, 'field') && field.soil < 100) {
-        g.fillStyle(0xd8c890, (1 - field.soil / 100) * 0.5);   // tired, dusty soil
+        g.fillStyle(0xab947a, (1 - field.soil / 100) * 0.5);   // tired, dusty soil
         g.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
       }
       if (stage && this.isTile(x, y, 'field')) {
         drawShapes(g, CROPS[field.crop].art[stage], x * TILE_SIZE, y * TILE_SIZE);
       } else if (this.isTile(x, y, 'grass')) {
-        g.lineStyle(1, 0xe6c35c, 0.8);
+        g.lineStyle(1, 0xfbb954, 0.8);
         g.strokeRect(x * TILE_SIZE + 2, y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
       }
     }

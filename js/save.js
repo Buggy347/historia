@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -98,6 +98,17 @@ const SAVE_MIGRATIONS = {
     if (Array.isArray(save.map)) {
       save.map = save.map.map((line) => line.split('').map((letter) =>
         (letter === TILE_LETTERS.rock && Math.random() < 1 / 7 ? TILE_LETTERS.ironRock : letter)).join(''));
+    }
+  },
+  // 10 -> 11: the village's stability (see politics.js). An old village
+  // starts where its villagers' moods are, and with no village memories.
+  10: (save) => {
+    const moods = Array.isArray(save.villagers) ? save.villagers.map((v) => v.mood).filter((m) => typeof m === 'number') : [];
+    if (typeof save.stability !== 'number') {
+      save.stability = moods.length > 0 ? Math.round(moods.reduce((a, b) => a + b, 0) / moods.length) : STABILITY.start;
+    }
+    if (!Array.isArray(save.villageMemories)) {
+      save.villageMemories = [];
     }
   },
 };
@@ -408,6 +419,9 @@ Object.assign(ColonyScene.prototype, {
       eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
       effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
+      // The village's stability and its memories, like "raided" (see politics.js). Version 10 saves: none.
+      stability: this.stability,
+      villageMemories: this.villageMemories.map((m) => ({ key: m.key, until: m.until })),
       // Research (see research.js): the project, points per tech. (What's
       // known is with each villager, "knows". Version 2 saves had "known",
       // the whole village's: see SAVE_MIGRATIONS.)

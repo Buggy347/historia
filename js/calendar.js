@@ -39,6 +39,11 @@ Object.assign(ColonyScene.prototype, {
     // Effects that have run their time end (see EFFECTS).
     this.endEffects();
 
+    // The village's stability moves toward its target (see politics.js).
+    if (!this.gameOver) {
+      this.updateStability();
+    }
+
     // A new year may begin a new era (see ERAS).
     if (!this.gameOver) {
       this.checkNewEra();
@@ -379,6 +384,7 @@ Object.assign(ColonyScene.prototype, {
     this.alert('Raiders spotted', this.fighters[this.fighters.length - count]);
     // How it goes, for the banner at the end (see checkRaidOver).
     this.raid = { killed: 0, escaped: 0, stolen: {} };
+    this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     // Who: the event's, else an effect's (like the Great Companies), else the era's.
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
     const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';

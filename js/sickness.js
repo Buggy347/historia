@@ -24,7 +24,7 @@ Object.assign(ColonyScene.prototype, {
       timeLeft: days * DAY_LENGTH,   // ms of game time until it's over
       damagePerDay: Phaser.Math.Between(disease.damagePerDay[0], disease.damagePerDay[1]),
     };
-    this.floatText(villager, 'sick', '#c5d86d');
+    this.floatText(villager, 'sick', '#cddf6c');
     this.alert(villager.name + ' has caught ' + disease.cause, villager);
     // Sick villagers don't work: drop the work they were doing (but not a
     // player's order), and decide again right now.
@@ -57,7 +57,7 @@ Object.assign(ColonyScene.prototype, {
       if (disease.immuneAfter) {
         villager.immune.push(s.disease);
       }
-      this.floatText(villager, 'recovered', '#7bed9f');
+      this.floatText(villager, 'recovered', '#91db69');
       this.interrupt(villager);   // back to work
     }
   },

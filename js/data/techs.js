@@ -88,11 +88,11 @@ const RECORDS = {
     writeTime: 30000, readTime: 5000, readPoints: 1, stack: 5,
     // A closed book: a dark red cover, pale page edges, a spine.
     icon: [
-      { shape: 'rect', x: -7, y: -8, w: 14, h: 16, color: 0x8e2b2b, outline: 0x3d1010 },
-      { shape: 'rect', x: 4, y: -6, w: 2, h: 12, color: 0xf2e6c9 },
-      { shape: 'line', x1: -5, y1: -8, x2: -5, y2: 8, color: 0x3d1010, width: 2 },
+      { shape: 'rect', x: -7, y: -8, w: 14, h: 16, color: 0x9e4539, outline: 0x6e2727 },
+      { shape: 'rect', x: 4, y: -6, w: 2, h: 12, color: 0xc7dcd0 },
+      { shape: 'line', x1: -5, y1: -8, x2: -5, y2: 8, color: 0x6e2727, width: 2 },
     ],
-    dot: { shape: 'rect', size: 6, color: 0x8e2b2b, dx: 8, dy: 0 },
+    dot: { shape: 'rect', size: 6, color: 0x9e4539, dx: 8, dy: 0 },
   },
 };
 // How many copies of each tech villagers keep written down (see research.js).

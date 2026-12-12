@@ -1,0 +1,9 @@
+// data/sprite-files.js - part of Historia (see DESIGN.md).
+//  MADE BY tools/pack-sprites.js: don't edit by hand. It holds every PNG in
+//  the sprites/ folder, by file name without ".png" (see the "sprite" of a
+//  tile in TILES, and sprites.js).
+const SPRITE_FILES = {
+  "grass (unused)": 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGMIqUv5P5CYYVg6wNzPCy8fWXzgQwCX64Z0FFDFAbQKGXRzqRICk1a2gDGpclRzAMhXuCzCFpLIaqmWBkiJMmS1dEmEBKOAUDzRMnTA5QC1UzwpHqJaFCBbSoqHiHIAMT4iNxSJcgAti2uaRMGAOICcUKJpdUxsiJCcBpANxedrdDlcDiI5BMhNkLjKG4qjgNIcQtO6gBjHMZCimBZ48DbJhoUDSEoDtMbIjqF7i2jAQwBvi2hQhMBAds8A0YfUce61zr0AAAAASUVORK5CYII=',
+  "grass (unused2)": 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAOZJREFUWIXNljESgzAMBBNm6PlDWn6VD+VxPISeIukyHmNZuvOJ5DpmLLySTqD74/V8336oqXw41oV6CRt3Api3nXoJElfDTubJQDCjGhYCiGaKgJ4AMrKEAFgfsIJa8JcAaMuGpqAltGXmFFiZKEzZ0xfAyiTblDITtioVqZ4MoFWpSPVogBFvlLE0wIg3ylgX4LIpsC68fAoyLuxVUTIFXpt6SUkARqoWAsg0YmgpzTSiZClldawL5wGkJb2z87ZzAEilvLOpf8OI3IUkKtY/7kKSLfpnpPo2uADqVU2+FXsX1KrBPywoV4xFYLl5AAAAAElFTkSuQmCC',
+  "grass": 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAVVJREFUWIXVlzEOwjAMRT+oFerG1gPAyGG4A0fo0iOwVOJwHRh6AcRSsTCABAutQnAcOwlF/K1qnbx8O046Wx12D/xQcwCougIAcNssgwbh4oaxXZpN7cBts0Te9uPzXBK0z8oxOFbm5GKA+n4ig13SgH4AfGOVg4MiAOkqNRocFAFMrREg1RasuoIdy343AoRa/5Hv7QLNcSH+nnTALBqtM3nbo76f2MIjAUyy8/HiJJaKKzwSwFSzvnpbqC3KKYl7k7diW8HbMKZhmbHBADENS3UYpWjNnLxngaavU/FqAJ+1vu1FxXNQSc4C36pNKNvBJACagrQdFAF8sxDfAFwTaVYoPQNIgBSXEekZgNeCg1KgSQn3bd72foCqK5C3/dtAGqe4HQBfEe6zEs36KppU4gqVHvZKpslnaP1EX8liRabAvIy4rJVYLtmS//FvqJ2Ak53qJw39kaeqWKtHAAAAAElFTkSuQmCC',
+};

@@ -21,7 +21,7 @@ Object.assign(ColonyScene.prototype, {
     // The body: a circle in the side's color with a thick black outline, so
     // it doesn't look like a villager.
     const circle = this.add.circle(this.tileCenter(s.tileX), this.tileCenter(s.tileY), 10, side.color)
-      .setStrokeStyle(3, 0x000000)
+      .setStrokeStyle(3, 0x2e222f)
       .setDepth(5);
     // Eyes, drawn every frame by drawEyes (the same as villagers').
     const eyes = this.add.graphics().setDepth(5.5);
@@ -103,7 +103,7 @@ Object.assign(ColonyScene.prototype, {
       this.addStock(item, -1);
       villager.weapon = item;
       this.weaponsChanged();
-      this.floatText(villager, 'took ' + aName, '#dddddd');
+      this.floatText(villager, 'took ' + aName, '#c7dcd0');
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
       return true;
@@ -382,9 +382,9 @@ Object.assign(ColonyScene.prototype, {
       const left = x * TILE_SIZE + 3;
       const top = y * TILE_SIZE + TILE_SIZE - 6;
       const width = TILE_SIZE - 6;
-      g.fillStyle(0x000000, 0.7);
+      g.fillStyle(0x2e222f, 0.7);
       g.fillRect(left, top, width, 4);
-      g.fillStyle(0xe74c3c);
+      g.fillStyle(0xea4f36);
       g.fillRect(left, top, width * (1 - damage / tile.health), 4);
     }
   },
@@ -395,11 +395,11 @@ Object.assign(ColonyScene.prototype, {
     this.lunge(fighter, x, y);
     const spot = { circle: { x: this.tileCenter(x), y: this.tileCenter(y) } };
     if (Math.random() >= weapon.hitChance) {
-      this.floatText(spot, 'miss', '#dddddd');
+      this.floatText(spot, 'miss', '#c7dcd0');
       return;
     }
     const damage = Phaser.Math.Between(weapon.damage[0], weapon.damage[1]);
-    this.floatText(spot, '-' + damage, '#ffb347');
+    this.floatText(spot, '-' + damage, '#fbb954');
     this.damageTile(x, y, damage);
   },
 
@@ -481,7 +481,7 @@ Object.assign(ColonyScene.prototype, {
     this.lunge(fighter, enemy.tileX, enemy.tileY);
     // Does the swing land? (weapon.hitChance: 0.6 = 6 times out of 10.)
     if (Math.random() >= weapon.hitChance) {
-      this.floatText(enemy, 'miss', '#dddddd');
+      this.floatText(enemy, 'miss', '#c7dcd0');
       return;
     }
     // How hard: a random whole number in the weapon's damage range.
@@ -499,7 +499,7 @@ Object.assign(ColonyScene.prototype, {
   floatText(who, text, color) {
     const label = this.add.text(who.circle.x, who.circle.y - 14, text, {
       fontFamily: 'Arial', fontSize: '11px', fontStyle: 'bold', color: color,
-      stroke: '#000000', strokeThickness: 3,
+      stroke: '#2e222f', strokeThickness: 3,
     }).setOrigin(0.5).setDepth(12);
     this.tweens.add({
       targets: label,

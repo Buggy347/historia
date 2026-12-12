@@ -1,7 +1,8 @@
 // mood.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Mood (MOOD and MOOD_CAUSES in settings.js): what makes each villager
-//  happier or sadder, their memories (slept well, mourning...), and how mood
-//  changes their work speed. Methods of the colony scene.
+//  happier or sadder, and their memories (slept well, mourning...). The
+//  average mood feeds the village's stability (see politics.js), which sets
+//  how fast everyone works. Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
 
@@ -66,12 +67,6 @@ Object.assign(ColonyScene.prototype, {
     if (v.mood >= MOOD.happyAt) return 'happy';
     if (v.mood < MOOD.unhappyAt) return 'unhappy';
     return 'content';
-  },
-
-  // How long jobs take because of mood: shorter when happy, longer when unhappy.
-  moodWorkFactor(v) {
-    const level = this.moodLevel(v);
-    return level === 'happy' ? MOOD.happyWork : level === 'unhappy' ? MOOD.unhappyWork : 1;
   },
 
   // ----- THE CHECKS (see "check" in MOOD_CAUSES) -----

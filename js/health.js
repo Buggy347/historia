@@ -33,7 +33,7 @@ Object.assign(ColonyScene.prototype, {
     if (!villager.dead && !villager.bleeding && damage >= WOUND.minDamage && Math.random() < WOUND.bleedChance) {
       villager.bleeding = true;
       villager.bleedTime = 0;
-      this.floatText(villager, 'bleeding', '#c0392b');
+      this.floatText(villager, 'bleeding', '#b33831');
       this.alert(villager.name + ' is bleeding', villager);
     }
   },

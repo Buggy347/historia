@@ -43,7 +43,7 @@ class UIScene extends Phaser.Scene {
     // In winter the date is light blue, as a reminder that nothing grows.
     const showDate = (value) => {
       dateText.setText(value);
-      dateText.setColor(value.startsWith('Winter') ? '#9fd3ff' : '#ffffff');
+      dateText.setColor(value.startsWith('Winter') ? '#8fd3ff' : '#ffffff');
     };
     showDate(this.registry.get('date'));
     this.listen('date', (parent, value) => showDate(value));
@@ -66,10 +66,23 @@ class UIScene extends Phaser.Scene {
     // when it's cold. Updated every frame (setText only redraws on a change).
     this.temperatureText = this.add.text(8, 112, '', { ...style, fontSize: '14px' });
 
+    // The village's stability, below the temperature (see politics.js):
+    // green when stable, red in unrest, with an arrow when it's rising or falling.
+    const stabilityText = this.add.text(8, 138, '', { ...style, fontSize: '14px' });
+    const showStability = (s) => {
+      if (!s) return;
+      const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
+      const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
+      stabilityText.setText('Stability: ' + s.value + ' (' + STABILITY.names[s.level] + ')' + arrow)
+        .setColor(colors[s.level]);
+    };
+    showStability(this.registry.get('stability'));
+    this.listen('stability', (parent, value) => showStability(value));
+
     // Effects going on, like a war nearby (see EFFECTS), below the
-    // temperature, in orange: one line each, with the days left.
-    const effectsText = this.add.text(8, 138, this.registry.get('effects') || '',
-      { ...style, fontSize: '14px', color: '#ffa94d' });
+    // stability, in orange: one line each, with the days left.
+    const effectsText = this.add.text(8, 164,this.registry.get('effects') || '',
+      { ...style, fontSize: '14px', color: '#fbb954' });
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     this.listen('effects', (parent, value) => {
       effectsText.setText(value);
@@ -156,21 +169,21 @@ class UIScene extends Phaser.Scene {
     // A container groups things so they can be shown and hidden together.
     // Positions inside it are measured from its top-left corner.
     this.banner = this.add.container(x, y);
-    const box = this.add.rectangle(0, 0, width, height, 0x1e1a14, 0.95)
+    const box = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.95)
       .setOrigin(0, 0)
-      .setStrokeStyle(2, 0xf1c40f)
+      .setStrokeStyle(2, 0xf9c22b)
       .setInteractive();   // so clicks on the box don't fall through to the map
     this.bannerBox = box;
     this.bannerTitle = this.add.text(width / 2, 20, '', {
-      fontFamily: 'Georgia', fontSize: '24px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
     }).setOrigin(0.5, 0);
     this.bannerText = this.add.text(width / 2, 62, '', {
       fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', align: 'center',
       wordWrap: { width: width - 40 },   // wrap long lines inside the box
     }).setOrigin(0.5, 0);
     const okButton = this.add.text(width / 2, height - 22, 'OK', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#000000', fontStyle: 'bold',
-      backgroundColor: '#f1c40f', padding: { x: 24, y: 6 },
+      fontFamily: 'Arial', fontSize: '18px', color: '#2e222f', fontStyle: 'bold',
+      backgroundColor: '#f9c22b', padding: { x: 24, y: 6 },
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
     // OK: carry on at the speed from before the event.
     okButton.on('pointerdown', () => this.colony.setSpeed(this.colony.lastSpeed));
@@ -183,8 +196,8 @@ class UIScene extends Phaser.Scene {
     this.bannerChoices = [];
     this.bannerChoiceButtons = [0, 1].map((i) => {
       const button = this.add.text(width / 2 + (i === 0 ? -70 : 70), height - 22, '', {
-        fontFamily: 'Arial', fontSize: '16px', color: '#000000', fontStyle: 'bold',
-        backgroundColor: i === 0 ? '#2ecc71' : '#bdc3c7', padding: { x: 0, y: 7 },
+        fontFamily: 'Arial', fontSize: '16px', color: '#2e222f', fontStyle: 'bold',
+        backgroundColor: i === 0 ? '#1ebc73' : '#9babb2', padding: { x: 0, y: 7 },
         fixedWidth: 120, align: 'center',
       }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
       button.on('pointerdown', () => this.chooseBanner(i));
@@ -386,7 +399,7 @@ class UIScene extends Phaser.Scene {
     ];
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
-      backgroundColor: '#444444', padding: { x: 8, y: 4 },
+      backgroundColor: '#625565', padding: { x: 8, y: 4 },
     };
 
     // Make the buttons in a row first, then center the whole row.
@@ -416,7 +429,7 @@ class UIScene extends Phaser.Scene {
 
     // A big "PAUSED" sign just below the buttons, shown only while paused.
     this.pausedText = this.add.text(VIEW_WIDTH / 2, y + 34, 'PAUSED   (Space to resume)', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Arial', fontSize: '18px', color: '#f9c22b', fontStyle: 'bold',
       backgroundColor: '#000000aa', padding: { x: 10, y: 4 },
     }).setOrigin(0.5, 0);   // anchor at its top-center
 
@@ -429,9 +442,9 @@ class UIScene extends Phaser.Scene {
   showSpeed(speed) {
     for (const b of this.speedButtons) {
       if (b.speed === speed) {
-        b.button.setBackgroundColor('#f1c40f').setColor('#000000');   // yellow
+        b.button.setBackgroundColor('#f9c22b').setColor('#2e222f');   // yellow
       } else {
-        b.button.setBackgroundColor('#444444').setColor('#ffffff');   // gray
+        b.button.setBackgroundColor('#625565').setColor('#ffffff');   // gray
       }
     }
     this.pausedText.setVisible(speed === 0);
@@ -468,7 +481,7 @@ class UIScene extends Phaser.Scene {
 
     // Dark see-through background. Making it interactive means clicks on
     // the panel "land" here instead of falling through to the map.
-    this.panelContainer.add(this.add.rectangle(x, y, width, this.panel.height, 0x000000, 0.6)
+    this.panelContainer.add(this.add.rectangle(x, y, width, this.panel.height, 0x2e222f, 0.6)
       .setOrigin(0, 0)
       .setInteractive());
 
@@ -478,7 +491,7 @@ class UIScene extends Phaser.Scene {
     this.scrollText = null;
     if (scrolls) {
       this.scrollText = this.add.text(x + width / 2, y + shown * rowHeight + 5, '', {
-        fontFamily: 'Arial', fontSize: '11px', color: '#aaaaaa',
+        fontFamily: 'Arial', fontSize: '11px', color: '#9babb2',
       }).setOrigin(0.5, 0);
       this.panelContainer.add(this.scrollText);
     }
@@ -548,7 +561,7 @@ class UIScene extends Phaser.Scene {
     });
 
     // Color dot and name.
-    const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x222222);
+    const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x313638);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
     const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,   // (fixedWidth: a long name stops before the bars)
@@ -556,19 +569,19 @@ class UIScene extends Phaser.Scene {
 
     // What they're doing (filled in by update()). fixedWidth cuts off long text.
     const status = this.add.text(x + 28, y + 22, '',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#cccccc', fixedWidth: width - 60 });
+      { fontFamily: 'Arial', fontSize: '11px', color: '#c7dcd0', fixedWidth: width - 60 });
 
     // Two small bars, each with a small icon: food (an apple) on top, health
     // (a pink cross) below.
     const barX = x + width - 72;
     const icons = this.add.graphics();
-    icons.fillStyle(0xe74c3c, 1).fillCircle(barX - 8, y + 8, 3.5);       // apple
-    icons.fillStyle(0x2ecc71, 1).fillRect(barX - 7, y + 3, 3, 2);        // its leaf
+    icons.fillStyle(0xea4f36, 1).fillCircle(barX - 8, y + 8, 3.5);       // apple
+    icons.fillStyle(0x1ebc73, 1).fillRect(barX - 7, y + 3, 3, 2);        // its leaf
     icons.fillStyle(HEALTH_COLOR, 1);                                    // cross
     icons.fillRect(barX - 11, y + 18, 7, 3).fillRect(barX - 9, y + 16, 3, 7);
-    const foodBack = this.add.rectangle(barX, y + 8, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
-    const foodBar = this.add.rectangle(barX, y + 8, 44, 5, 0x2ecc71).setOrigin(0, 0.5);
-    const healthBack = this.add.rectangle(barX, y + 19, 44, 5, 0x000000, 0.8).setOrigin(0, 0.5);
+    const foodBack = this.add.rectangle(barX, y + 8, 44, 5, 0x2e222f, 0.8).setOrigin(0, 0.5);
+    const foodBar = this.add.rectangle(barX, y + 8, 44, 5, 0x1ebc73).setOrigin(0, 0.5);
+    const healthBack = this.add.rectangle(barX, y + 19, 44, 5, 0x2e222f, 0.8).setOrigin(0, 0.5);
     const healthBar = this.add.rectangle(barX, y + 19, 44, 5, HEALTH_COLOR).setOrigin(0, 0.5);
 
     // The hand button: drafts the villager (they stop working and fight; R
@@ -576,7 +589,7 @@ class UIScene extends Phaser.Scene {
     // is no separate Stop button any more.
     const bx = x + width - 24;
     const by = y + 4;
-    const handButton = this.add.rectangle(bx, by, 20, 20, 0x444444)
+    const handButton = this.add.rectangle(bx, by, 20, 20, 0x625565)
       .setOrigin(0, 0)
       .setInteractive({ useHandCursor: true });
     // The hand is drawn with shapes: four fingers, a palm and a thumb.
@@ -621,10 +634,11 @@ class UIScene extends Phaser.Scene {
     this.nightShade.setAlpha(this.colony.nightDarkness());
     const outdoors = this.colony.outdoorTemperature();
     this.temperatureText.setText('Outdoors: ' + outdoors + ' °C' + (this.colony.isNight() ? ' (night)' : ''))
-      .setColor(outdoors < COLD.comfortable ? '#9fd3ff' : '#ffffff');
+      .setColor(outdoors < COLD.comfortable ? '#8fd3ff' : '#ffffff');
     this.updateHoverInfo();
     this.updateTooltip();
     this.updateVillagersPanel();
+    this.refreshPoliticsPanel();   // (every half second while it's open)
     this.updateInfoWindow();
     for (const row of this.rows) {
       const v = row.villager;
@@ -637,7 +651,7 @@ class UIScene extends Phaser.Scene {
       const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
       row.status.setText(v.task + queued + (starving ? ' (starving)' : '') + (v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : ''));
       if (row.wasStarving !== starving) {
-        row.status.setColor(starving ? COLORS.danger : '#cccccc');
+        row.status.setColor(starving ? COLORS.danger : '#c7dcd0');
         row.wasStarving = starving;
       }
 
@@ -655,7 +669,7 @@ class UIScene extends Phaser.Scene {
 
       // The hand button turns red while the villager is drafted.
       if (row.wasDrafted !== v.drafted) {
-        row.handButton.setFillStyle(v.drafted ? 0xc0392b : 0x444444);
+        row.handButton.setFillStyle(v.drafted ? 0xb33831 : 0x625565);
         row.wasDrafted = v.drafted;
       }
     }

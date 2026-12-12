@@ -60,10 +60,10 @@ Object.assign(ColonyScene.prototype, {
     const cost = {};   // { wood: 30 } or { stone: 36 }
     for (const t of this.wallLineTiles()) {
       const plan = this.planAt(t.x, t.y);   // what would be planned here (null = blocked)
-      g.fillStyle(plan ? 0x5dade2 : COLORS.mark, plan ? 0.45 : 0.25);
+      g.fillStyle(plan ? 0x4d9be6 : COLORS.mark, plan ? 0.45 : 0.25);
       g.fillRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
       if (plan) {
-        g.lineStyle(1, 0x85c1e9);
+        g.lineStyle(1, 0x8fd3ff);
         g.strokeRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
         count++;
         const item = BUILD_PLANS[plan].item || 'wood';
@@ -238,7 +238,7 @@ Object.assign(ColonyScene.prototype, {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
     const kind = this.gatherBox.kind;
-    let color = kind === 'zone' ? 0xd2b48c : kind === 'field' ? 0xe6c35c : ACTIONS[this.actionChoice].color;
+    let color = kind === 'zone' ? 0xfdcbb0 : kind === 'field' ? 0xfbb954 : ACTIONS[this.actionChoice].color;
     if (this.gatherBox.unmark) {
       color = COLORS.mark;
     }

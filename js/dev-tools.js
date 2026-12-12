@@ -139,7 +139,7 @@ Object.assign(ColonyScene.prototype, {
     for (const villager of this.devTargets()) {
       villager.bleeding = true;
       villager.bleedTime = 0;
-      this.floatText(villager, 'bleeding', '#c0392b');
+      this.floatText(villager, 'bleeding', '#b33831');
     }
   },
 
@@ -493,12 +493,12 @@ Object.assign(UIScene.prototype, {
     this.devLive = [];
 
     this.devPanel = this.add.container(x, y);
-    const background = this.add.rectangle(0, 0, width, height, 0x000000, 0.8)
+    const background = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.8)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0xe67e22)   // orange edge: "this is a dev thing"
+      .setStrokeStyle(1, 0xf79617)   // orange edge: "this is a dev thing"
       .setInteractive();             // clicks on it don't fall through to the map
     const title = this.add.text(10, 7, 'DEV TOOLS   (` to close)', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#e67e22', fontStyle: 'bold',
+      fontFamily: 'Arial', fontSize: '14px', color: '#f79617', fontStyle: 'bold',
     });
     this.devPanel.add([background, title]);
 
@@ -511,7 +511,7 @@ Object.assign(UIScene.prototype, {
     names.forEach((name, i) => {
       const button = this.add.text(0, 0, name, {
         fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-        backgroundColor: '#333333', padding: { x: 8, y: 4 },
+        backgroundColor: '#3e3546', padding: { x: 8, y: 4 },
       }).setInteractive({ useHandCursor: true });
       if (tabX > 10 && tabX + button.width > width - 10) {
         tabX = 10;
@@ -532,7 +532,7 @@ Object.assign(UIScene.prototype, {
 
     // A status line at the bottom, on every tab.
     const status = this.add.text(10, height - 40, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#cccccc', lineSpacing: 2,
+      fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0', lineSpacing: 2,
     });
     this.devPanel.add(status);
     this.devLive.push({ text: status, fn: () => {
@@ -558,13 +558,13 @@ Object.assign(UIScene.prototype, {
     // Page buttons at the bottom right, for a tab with more than one page.
     const pageStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-      backgroundColor: '#444444', padding: { x: 7, y: 4 },
+      backgroundColor: '#625565', padding: { x: 7, y: 4 },
     };
     this.devPrev = this.add.text(width - 112, height - 36, '◀', pageStyle)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.showDevPage(this.devPageOf[this.devTab] - 1));
     this.devPageText = this.add.text(width - 62, height - 32, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#cccccc',
+      fontFamily: 'Arial', fontSize: '13px', color: '#c7dcd0',
     }).setOrigin(0.5, 0);
     this.devNext = this.add.text(width - 36, height - 36, '▶', pageStyle)
       .setInteractive({ useHandCursor: true })
@@ -649,7 +649,7 @@ Object.assign(UIScene.prototype, {
         labelWidth: 120,
         buttons: buttons,
         status: () => eventStatus(key),
-        statusColor: () => (colony.eventProblems[key] ? COLORS.danger : colony.eventBlocker(key) ? '#888888' : COLORS.good),
+        statusColor: () => (colony.eventProblems[key] ? COLORS.danger : colony.eventBlocker(key) ? '#7f708a' : COLORS.good),
       };
     };
 
@@ -666,7 +666,7 @@ Object.assign(UIScene.prototype, {
         const on = effectOn(key);
         return on ? 'on, ' + (on.until - colony.todayNumber()) + ' days' : 'off';
       },
-      statusColor: () => (effectOn(key) ? '#ffa94d' : '#888888'),
+      statusColor: () => (effectOn(key) ? '#fbb954' : '#7f708a'),
     });
 
     return {
@@ -901,6 +901,26 @@ Object.assign(UIScene.prototype, {
           '(or else the first adult). Learn all, Forget all and Starting are for every villager, and also drop ' +
           'the project and all progress. Starting = what a village founded in this era knows.' },
       ],
+
+      // The village's stability (see politics.js and STABILITY_CAUSES).
+      Politics: [
+        { label: 'Stability', text: () => Math.round(colony.stability) + ' (' + colony.stabilityLevel() +
+          '), heading for ' + colony.stabilityTarget() + ', mood ' + Math.round(colony.averageMood()) },
+        { label: 'Change', buttons: [
+          ['-10', () => colony.devSetStability(colony.stability - 10)],
+          ['+10', () => colony.devSetStability(colony.stability + 10)],
+          ['Set 10', () => colony.devSetStability(10)],
+          ['Set 90', () => colony.devSetStability(90)],
+          ["A day's move", () => colony.updateStability()],
+        ] },
+        { label: 'Memories', buttons: [
+          ...Object.keys(STABILITY_CAUSES).filter((key) => STABILITY_CAUSES[key].lasts)
+            .map((key) => [key, () => colony.devAddVillageMemory(key)]),
+          ['Clear', () => colony.devClearVillageMemories()],
+        ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
+        { note: "A day's move: stability moves toward its target as it does each morning. " +
+          'Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
+      ],
     };
   },
 
@@ -915,7 +935,7 @@ Object.assign(UIScene.prototype, {
     const bottom = this.devHeight - 46;     // above the status line
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-      backgroundColor: '#444444', padding: { x: 7, y: 4 },
+      backgroundColor: '#625565', padding: { x: 7, y: 4 },
     };
     const pages = [];
     let page = null;
@@ -961,14 +981,14 @@ Object.assign(UIScene.prototype, {
       }
       if (row.heading) {
         page.add(makeText(left + 10, rowY + 6, row.heading, {
-          fontFamily: 'Arial', fontSize: '13px', color: '#e67e22', fontStyle: 'bold',
+          fontFamily: 'Arial', fontSize: '13px', color: '#f79617', fontStyle: 'bold',
         }));
         rowY += lineHeight;
         continue;
       }
       if (row.note) {
         const note = makeText(left + 10, rowY + 2, row.note, {
-          fontFamily: 'Arial', fontSize: '11px', color: '#888888', fontStyle: 'italic',
+          fontFamily: 'Arial', fontSize: '11px', color: '#7f708a', fontStyle: 'italic',
           wordWrap: { width: columnWidth - 20 },
         });
         if (rowY > top && rowY + note.height + 2 > bottom) {
@@ -980,7 +1000,7 @@ Object.assign(UIScene.prototype, {
         continue;
       }
       page.add(makeText(left + 10, rowY + 4, row.label, {
-        fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa',
+        fontFamily: 'Arial', fontSize: '13px', color: '#9babb2',
       }));
       const firstX = left + (row.labelWidth || 80);
       if (row.text) {
@@ -1009,7 +1029,7 @@ Object.assign(UIScene.prototype, {
       if (row.status) {
         const statusX = buttonX + 2;
         page.add(makeText(statusX, rowY + 12, row.status, {
-          fontFamily: 'Arial', fontSize: '11px', color: '#888888',
+          fontFamily: 'Arial', fontSize: '11px', color: '#7f708a',
           wordWrap: { width: Math.max(40, left + columnWidth - 6 - statusX) },
         }, row.statusColor).setOrigin(0, 0.5));
       }
@@ -1022,7 +1042,7 @@ Object.assign(UIScene.prototype, {
   showDevTab(index) {
     this.devTab = index;
     this.devTabButtons.forEach((button, i) => {
-      button.setBackgroundColor(i === index ? '#e67e22' : '#333333');
+      button.setBackgroundColor(i === index ? '#f79617' : '#3e3546');
     });
     this.showDevPage(this.devPageOf[index]);
   },

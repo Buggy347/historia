@@ -42,19 +42,19 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
   const button = (x, y, text, width, action, onUp) => {
     const b = scene.add.text(x, y, text, {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 0, y: 6 }, fixedWidth: width, align: 'center',
+      backgroundColor: '#625565', padding: { x: 0, y: 6 }, fixedWidth: width, align: 'center',
     }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
     b.on(onUp ? 'pointerup' : 'pointerdown', action);
     page.add(b);
     return b;
   };
-  const pick = (b, on) => b.setBackgroundColor(on ? '#8a6d1a' : '#444444');
+  const pick = (b, on) => b.setBackgroundColor(on ? '#676633' : '#625565');
 
   // Volumes: - 60% +, in steps of 10%.
   const volumeRow = (y, text, key) => {
     label(y, text);
     const value = scene.add.text(right - 70, y + 6, '', {
-      fontFamily: 'Arial', fontSize: '15px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Arial', fontSize: '15px', color: '#f9c22b', fontStyle: 'bold',
       fixedWidth: 56, align: 'center',
     }).setOrigin(0.5, 0);
     page.add(value);
@@ -74,7 +74,7 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
   const sizeY = top + rowH * 2;
   label(sizeY, 'UI size');
   const note = scene.add.text(cx, sizeY + 34, '', {
-    fontFamily: 'Arial', fontSize: '12px', color: '#aaaaaa', align: 'center',
+    fontFamily: 'Arial', fontSize: '12px', color: '#9babb2', align: 'center',
   }).setOrigin(0.5, 0);
   page.add(note);
   const reload = button(right - 40, sizeY + 32, 'Reload', 80, () => location.reload()).setVisible(false);

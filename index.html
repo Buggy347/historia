@@ -7,7 +7,7 @@
     /* Dark background. The game fills the page; Phaser centers it itself. */
     body {
       margin: 0;
-      background: #1e1e1e;
+      background: #2e222f;
       width: 100vw;
       height: 100vh;
       overflow: hidden;
@@ -25,6 +25,8 @@
   <script src="js/options.js"></script>         <!-- the player's options: volume, UI size, colours (before settings.js) -->
   <script src="js/settings.js"></script>        <!-- numbers, places, eras, jobs, helpers -->
   <script src="js/sound.js"></script>          <!-- loading and playing sounds (SOUNDS) -->
+  <script src="js/data/sprite-files.js"></script> <!-- data: the PNGs in sprites/, packed by tools/pack-sprites.js -->
+  <script src="js/sprites.js"></script>        <!-- loading sprites, which tile uses which -->
   <script src="js/settings-menu.js"></script>  <!-- the Settings page (Esc menu, start screen) -->
   <script src="js/data/names.js"></script>      <!-- data: village names and surnames (adds them to PLACES) -->
   <script src="js/data/help.js"></script>       <!-- data: the controls list and tutorial hints -->
@@ -33,6 +35,7 @@
   <script src="js/data/items.js"></script>      <!-- data: items, drawing item pictures -->
   <script src="js/data/techs.js"></script>      <!-- data: tech tree, books (after items.js) -->
   <script src="js/data/recipes.js"></script>    <!-- data: what mills and ovens make (after items.js) -->
+  <script src="js/data/politics.js"></script>   <!-- data: stability (STABILITY, STABILITY_CAUSES) -->
   <script src="js/data/events.js"></script>    <!-- data: effects and events -->
   <script src="js/data/events-classical.js"></script>     <!-- data: history 58 BC - 476 AD (after events.js) -->
   <script src="js/data/events-middle-ages.js"></script>   <!-- data: history 1349-1453 (after events.js) -->
@@ -58,6 +61,7 @@
   <script src="js/sleep.js"></script>           <!-- night and sleep -->
   <script src="js/warmth.js"></script>          <!-- cold and warmth -->
   <script src="js/mood.js"></script>            <!-- mood: what makes villagers happy or sad -->
+  <script src="js/politics.js"></script>        <!-- the village: stability -->
   <script src="js/family.js"></script>          <!-- ages, old age (later couples and children) -->
   <script src="js/research.js"></script>        <!-- research and knowledge (TECHS) -->
   <script src="js/farming.js"></script>         <!-- fields and crops (CROPS) -->
@@ -76,6 +80,7 @@
   <script src="js/villager-info.js"></script>   <!-- the villager info window (I) -->
   <script src="js/research-window.js"></script> <!-- the research tree window (T) -->
   <script src="js/chronicle-window.js"></script> <!-- the chronicle panel (C) -->
+  <script src="js/politics-window.js"></script> <!-- the Politics panel (P) -->
   <script src="js/main.js"></script>            <!-- starts the game (keep this last) -->
 </body>
 </html>

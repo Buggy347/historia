@@ -239,7 +239,7 @@ Object.assign(ColonyScene.prototype, {
         const cy = v.bed.y * TILE_SIZE + TILE_SIZE - 8;
         g.fillStyle(v.color, 1);
         g.fillCircle(cx, cy, 4);
-        g.lineStyle(1, 0x222222);
+        g.lineStyle(1, 0x313638);
         g.strokeCircle(cx, cy, 4);
       }
     }

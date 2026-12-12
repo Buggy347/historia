@@ -18,8 +18,8 @@ function makeLoadList(scene, cx, top, onPick) {
       + (slot.ok ? '  ·  ' + formatSize(slot.size) : '');
     const b = scene.add.text(cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, {
       fontFamily: 'Arial', fontSize: '14px', align: 'center',
-      color: slot.ok ? '#ffffff' : '#777777',
-      backgroundColor: slot.ok ? '#444444' : '#2a2a2a',
+      color: slot.ok ? '#ffffff' : '#7f708a',
+      backgroundColor: slot.ok ? '#625565' : '#313638',
       padding: { x: 0, y: 6 }, fixedWidth: 360,
     }).setOrigin(0.5, 0);
     if (slot.ok) {
@@ -47,14 +47,14 @@ Object.assign(UIScene.prototype, {
 
     // A dark see-through layer over the whole screen. It's interactive, so
     // clicks land on it and never reach the buttons or the map behind it.
-    const shade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x000000, 0.55)
+    const shade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.55)
       .setOrigin(0, 0)
       .setInteractive();
-    const box = this.add.rectangle(x, y, width, height, 0x1e1a14, 0.97)
+    const box = this.add.rectangle(x, y, width, height, 0x2e222f, 0.97)
       .setOrigin(0, 0)
-      .setStrokeStyle(2, 0xf1c40f);
+      .setStrokeStyle(2, 0xf9c22b);
     this.menuTitle = this.add.text(VIEW_WIDTH / 2, y + 22, '', {
-      fontFamily: 'Georgia', fontSize: '26px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Georgia', fontSize: '26px', color: '#f9c22b', fontStyle: 'bold',
     }).setOrigin(0.5, 0);
     this.menu.add([shade, box, this.menuTitle]);
 
@@ -62,7 +62,7 @@ Object.assign(UIScene.prototype, {
     const button = (bx, by, label, action) => {
       const b = this.add.text(bx, by, label, {
         fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', fontStyle: 'bold',
-        backgroundColor: '#444444', padding: { x: 0, y: 7 },
+        backgroundColor: '#625565', padding: { x: 0, y: 7 },
         fixedWidth: 210, align: 'center',
       }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
       b.on('pointerdown', action);
@@ -84,7 +84,7 @@ Object.assign(UIScene.prototype, {
     // How much room the saves take (see updateSaveSize), and a warning
     // when the last Save failed.
     this.saveSizeLine = this.add.text(cx, y + 378, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#aaaaaa', align: 'center',
+      fontFamily: 'Arial', fontSize: '13px', color: '#9babb2', align: 'center',
     }).setOrigin(0.5, 0);
     main.add(this.saveSizeLine);
 
@@ -93,7 +93,7 @@ Object.assign(UIScene.prototype, {
     const keyX = x + 24;
     const actionX = x + 190;
     const rowH = CONTROLS_ROW;
-    const headStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#999999', fontStyle: 'bold' };
+    const headStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#9babb2', fontStyle: 'bold' };
     controls.add([
       this.add.text(keyX, y + 62, 'KEY', headStyle),
       this.add.text(actionX, y + 62, 'WHAT IT DOES', headStyle),
@@ -104,7 +104,7 @@ Object.assign(UIScene.prototype, {
         controls.add(this.add.rectangle(x + 12, ry - 2, width - 24, rowH, 0xffffff, 0.06).setOrigin(0, 0));
       }
       controls.add([
-        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '13px', color: '#f1c40f', fontStyle: 'bold' }),
+        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '13px', color: '#f9c22b', fontStyle: 'bold' }),
         this.add.text(actionX, ry + 2, what, { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' }),
       ]);
     });
@@ -174,7 +174,7 @@ Object.assign(UIScene.prototype, {
     const warn = this.saveFailed || savesNearlyFull();
     this.saveSizeLine.setText((this.saveFailed ? 'Could not save! The browser refused (its storage may be full).\nYour earlier save is still there.\n' : '')
       + saveSizeText() + (savesNearlyFull() ? ' (nearly full)' : ''));
-    this.saveSizeLine.setColor(warn ? COLORS.danger : '#aaaaaa');
+    this.saveSizeLine.setColor(warn ? COLORS.danger : '#9babb2');
   },
 
   // Open the menu and pause the game. We remember the speed it had, so

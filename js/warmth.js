@@ -103,9 +103,9 @@ Object.assign(ColonyScene.prototype, {
       const [x, y] = key.split(',').map(Number);
       const cx = this.tileCenter(x);
       const cy = this.tileCenter(y);
-      g.fillStyle(0xe67e22).fillCircle(cx, cy + 1, 7);
-      g.fillStyle(0xf1c40f).fillCircle(cx, cy - 1, 4);
-      g.fillStyle(0xfff3b0).fillCircle(cx, cy - 2, 2);
+      g.fillStyle(0xfb6b1d).fillCircle(cx, cy + 1, 7);
+      g.fillStyle(0xf9c22b).fillCircle(cx, cy - 1, 4);
+      g.fillStyle(0xfbff86).fillCircle(cx, cy - 2, 2);
     }
   },
 
@@ -157,7 +157,7 @@ Object.assign(ColonyScene.prototype, {
     this.addCarried(villager, 'wood', -n);
     const key = job.x + ',' + job.y;
     this.hearthFuel[key] = Math.min(HEARTH.maxWood, this.hearthWood(job.x, job.y) + n);
-    this.floatText(villager, '+' + n + ' wood on the fire', '#f39c12');
+    this.floatText(villager, '+' + n + ' wood on the fire', '#f79617');
   },
 
   // Is it too cold where this villager stands?

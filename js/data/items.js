@@ -27,9 +27,9 @@ function sheafIcon(stalk, ear) {
     { shape: 'line', x1: -5, y1: 8, x2: -2, y2: -3, color: stalk, width: 2 },
     { shape: 'line', x1: 0,  y1: 8, x2: 0,  y2: -4, color: stalk, width: 2 },
     { shape: 'line', x1: 5,  y1: 8, x2: 2,  y2: -3, color: stalk, width: 2 },
-    { shape: 'circle', x: -3, y: -5, r: 3, color: ear, outline: 0x6b5a2a },
-    { shape: 'circle', x: 3,  y: -5, r: 3, color: ear, outline: 0x6b5a2a },
-    { shape: 'circle', x: 0,  y: -7, r: 3, color: ear, outline: 0x6b5a2a },
+    { shape: 'circle', x: -3, y: -5, r: 3, color: ear, outline: 0x676633 },
+    { shape: 'circle', x: 3,  y: -5, r: 3, color: ear, outline: 0x676633 },
+    { shape: 'circle', x: 0,  y: -7, r: 3, color: ear, outline: 0x676633 },
   ];
 }
 function pileIcon(color, outline, r) {
@@ -47,123 +47,123 @@ const ITEMS = {
     name: 'Berries', unit: 'berries', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.1,
     // A little pile of berries: three red circles with dark outlines.
     icon: [
-      { shape: 'circle', x: -4, y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
-      { shape: 'circle', x: 4,  y: 3,  r: 4, color: 0xc0392b, outline: 0x5a1a12 },
-      { shape: 'circle', x: 0,  y: -3, r: 4, color: 0xc0392b, outline: 0x5a1a12 },
+      { shape: 'circle', x: -4, y: 3,  r: 4, color: 0xb33831, outline: 0x6e2727 },
+      { shape: 'circle', x: 4,  y: 3,  r: 4, color: 0xb33831, outline: 0x6e2727 },
+      { shape: 'circle', x: 0,  y: -3, r: 4, color: 0xb33831, outline: 0x6e2727 },
     ],
-    dot: { shape: 'circle', size: 4, color: 0xc0392b, dx: 8, dy: -8 },
+    dot: { shape: 'circle', size: 4, color: 0xb33831, dx: 8, dy: -8 },
   },
   // Bread (see RECIPES): a brown loaf with cuts on top. It goes stale fast,
   // so it's eaten first. Eating it is a happy memory ("memory", see MOOD_CAUSES).
   bread: {
     name: 'Bread', unit: 'bread', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.12, memory: 'ateBread',
     icon: [
-      { shape: 'circle', x: -4, y: 1, r: 6, color: 0xc68a3e, outline: 0x6b4423 },
-      { shape: 'circle', x: 4,  y: 1, r: 6, color: 0xc68a3e, outline: 0x6b4423 },
-      { shape: 'rect', x: -4, y: -5, w: 8, h: 12, color: 0xc68a3e },
-      { shape: 'line', x1: -5, y1: -2, x2: -2, y2: 3, color: 0x8a5a24, width: 2 },
-      { shape: 'line', x1: 1, y1: -2, x2: 4, y2: 3, color: 0x8a5a24, width: 2 },
+      { shape: 'circle', x: -4, y: 1, r: 6, color: 0xe6904e, outline: 0x4c3e24 },
+      { shape: 'circle', x: 4,  y: 1, r: 6, color: 0xe6904e, outline: 0x4c3e24 },
+      { shape: 'rect', x: -4, y: -5, w: 8, h: 12, color: 0xe6904e },
+      { shape: 'line', x1: -5, y1: -2, x2: -2, y2: 3, color: 0x676633, width: 2 },
+      { shape: 'line', x1: 1, y1: -2, x2: 4, y2: 3, color: 0x676633, width: 2 },
     ],
-    dot: cropDot(0xc68a3e) },
+    dot: cropDot(0xe6904e) },
   // Grains (see CROPS): a sheaf each, in its own colours. Dry grain keeps.
   // group: 'grain': the mill grinds any of them (see RECIPES).
   barley: { name: 'Barley', unit: 'barley', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0xb8902e, 0xe6c35c), dot: cropDot(0xe6c35c) },
+    icon: sheafIcon(0xfbb954, 0xfbb954), dot: cropDot(0xfbb954) },
   oats:   { name: 'Oats', unit: 'oats', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0xbfae6a, 0xe8dca0), dot: cropDot(0xe8dca0) },
+    icon: sheafIcon(0xa2a947, 0xb2ba90), dot: cropDot(0xb2ba90) },
   wheat:  { name: 'Wheat', unit: 'wheat', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0xc08a2e, 0xd9a441), dot: cropDot(0xd9a441) },
+    icon: sheafIcon(0xe6904e, 0xfbb954), dot: cropDot(0xfbb954) },
   rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0x8a7a50, 0x9c8a5e), dot: cropDot(0x9c8a5e) },
+    icon: sheafIcon(0x676633, 0xab947a), dot: cropDot(0xab947a) },
   // The staple grains of other continents (see PLACES): rice (Asia), sorghum
   // (Africa), maize (the Americas). The mill grinds them too.
   rice:    { name: 'Rice', unit: 'rice', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0xa8a060, 0xf0ead0), dot: cropDot(0xf0ead0) },
+    icon: sheafIcon(0xb2ba90, 0xc7dcd0), dot: cropDot(0xc7dcd0) },
   sorghum: { name: 'Sorghum', unit: 'sorghum', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    icon: sheafIcon(0x9a6a3a, 0xb5482e), dot: cropDot(0xb5482e) },
+    icon: sheafIcon(0x676633, 0xb33831), dot: cropDot(0xb33831) },
   maize:   { name: 'Maize', unit: 'maize', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: [
-      { shape: 'rect', x: -3, y: -8, w: 6, h: 16, color: 0xf2c230, outline: 0xa07a10 },
-      { shape: 'line', x1: -3, y1: 8, x2: -6, y2: -4, color: 0x6aa84f, width: 2 },
-      { shape: 'line', x1: 3, y1: 8, x2: 6, y2: -4, color: 0x6aa84f, width: 2 },
+      { shape: 'rect', x: -3, y: -8, w: 6, h: 16, color: 0xf9c22b, outline: 0xe6904e },
+      { shape: 'line', x1: -3, y1: 8, x2: -6, y2: -4, color: 0x91db69, width: 2 },
+      { shape: 'line', x1: 3, y1: 8, x2: 6, y2: -4, color: 0x91db69, width: 2 },
     ],
-    dot: cropDot(0xf2c230) },
+    dot: cropDot(0xf9c22b) },
   // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
   peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
-    icon: pileIcon(0x8bc34a, 0x3e5f1c, 3.5), dot: cropDot(0x8bc34a) },
+    icon: pileIcon(0x91db69, 0x676633, 3.5), dot: cropDot(0x91db69) },
   beans:   { name: 'Beans', unit: 'beans', stack: STACK_SIZE, from: 'start', food: true,
-    icon: pileIcon(0xa0522d, 0x4a2410, 3.5), dot: cropDot(0xa0522d) },
+    icon: pileIcon(0x9e4539, 0x4c3e24, 3.5), dot: cropDot(0x9e4539) },
   cabbage: { name: 'Cabbage', unit: 'cabbage', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.04,
     icon: [
-      { shape: 'circle', x: 0, y: 0, r: 8, color: 0x9ccc65, outline: 0x3e6b1f },
-      { shape: 'line', x1: 0, y1: -7, x2: 0, y2: 7, color: 0x3e6b1f },
-      { shape: 'line', x1: -5, y1: -4, x2: 0, y2: 2, color: 0x3e6b1f },
-      { shape: 'line', x1: 5, y1: -4, x2: 0, y2: 2, color: 0x3e6b1f },
+      { shape: 'circle', x: 0, y: 0, r: 8, color: 0x91db69, outline: 0x676633 },
+      { shape: 'line', x1: 0, y1: -7, x2: 0, y2: 7, color: 0x676633 },
+      { shape: 'line', x1: -5, y1: -4, x2: 0, y2: 2, color: 0x676633 },
+      { shape: 'line', x1: 5, y1: -4, x2: 0, y2: 2, color: 0x676633 },
     ],
-    dot: cropDot(0x9ccc65) },
+    dot: cropDot(0x91db69) },
   onions:  { name: 'Onions', unit: 'onions', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
-    icon: pileIcon(0xc9955b, 0x6b4423, 4.5), dot: cropDot(0xc9955b) },
+    icon: pileIcon(0xe6904e, 0x4c3e24, 4.5), dot: cropDot(0xe6904e) },
   turnips: { name: 'Turnips', unit: 'turnips', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
     icon: [
-      { shape: 'line', x1: -2, y1: -3, x2: -4, y2: -9, color: 0x5fa843, width: 2 },
-      { shape: 'line', x1: 2, y1: -3, x2: 4, y2: -9, color: 0x5fa843, width: 2 },
-      { shape: 'circle', x: 0, y: 2, r: 6, color: 0xf0e6f0, outline: 0x8e5a9e },
-      { shape: 'rect', x: -5, y: -3, w: 10, h: 3, color: 0x9b59b6 },
+      { shape: 'line', x1: -2, y1: -3, x2: -4, y2: -9, color: 0x91db69, width: 2 },
+      { shape: 'line', x1: 2, y1: -3, x2: 4, y2: -9, color: 0x91db69, width: 2 },
+      { shape: 'circle', x: 0, y: 2, r: 6, color: 0xffffff, outline: 0x905ea9 },
+      { shape: 'rect', x: -5, y: -3, w: 10, h: 3, color: 0x905ea9 },
     ],
-    dot: cropDot(0xf0e6f0) },
+    dot: cropDot(0xffffff) },
   // Taro (Oceania): a brown root, it keeps a while.
   taro:    { name: 'Taro', unit: 'taro', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
-    icon: pileIcon(0x8a6a4a, 0x4a3420, 5), dot: cropDot(0x8a6a4a) },
+    icon: pileIcon(0xab947a, 0x4c3e24, 5), dot: cropDot(0xab947a) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
     name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end',
     icon: [
-      { shape: 'rect', x: -6, y: -4, w: 12, h: 12, color: 0xf2ead8, outline: 0x8a7a5a },
-      { shape: 'rect', x: -3, y: -8, w: 6, h: 4, color: 0xf2ead8, outline: 0x8a7a5a },
-      { shape: 'line', x1: -4, y1: -4, x2: 4, y2: -4, color: 0x6b4423, width: 2 },
+      { shape: 'rect', x: -6, y: -4, w: 12, h: 12, color: 0xffffff, outline: 0xab947a },
+      { shape: 'rect', x: -3, y: -8, w: 6, h: 4, color: 0xffffff, outline: 0xab947a },
+      { shape: 'line', x1: -4, y1: -4, x2: 4, y2: -4, color: 0x4c3e24, width: 2 },
     ],
-    dot: { shape: 'rect', size: 5, color: 0xf2ead8, dx: 8, dy: 8 },
+    dot: { shape: 'rect', size: 5, color: 0xffffff, dx: 8, dy: 8 },
   },
   // Spears (see RECIPES): a long shaft with a dark, hardened point. "weapon":
   // a villager without one takes it and fights with it (a key of WEAPONS).
   spear: {
     name: 'Spear', unit: 'spears', stack: 5, from: 'end', weapon: 'spear',
     icon: [
-      { shape: 'line', x1: -8, y1: 8, x2: 6, y2: -6, color: 0x8b5a2b, width: 2 },
-      { shape: 'line', x1: 5, y1: -5, x2: 9, y2: -9, color: 0x3a2a1a, width: 3 },
+      { shape: 'line', x1: -8, y1: 8, x2: 6, y2: -6, color: 0x9e4539, width: 2 },
+      { shape: 'line', x1: 5, y1: -5, x2: 9, y2: -9, color: 0x4c3e24, width: 3 },
     ],
-    dot: { shape: 'rect', size: 3, color: 0x8b5a2b, dx: -8, dy: 8 },
+    dot: { shape: 'rect', size: 3, color: 0x9e4539, dx: -8, dy: 8 },
   },
   // Iron spears (Smithing, see RECIPES): the same shaft with a grey iron head.
   ironSpear: {
     name: 'Iron spear', unit: 'iron spears', stack: 5, from: 'end', weapon: 'ironSpear',
     icon: [
-      { shape: 'line', x1: -8, y1: 8, x2: 5, y2: -5, color: 0x8b5a2b, width: 2 },
-      { shape: 'line', x1: 4, y1: -4, x2: 9, y2: -9, color: 0xb0b8bc, width: 3 },
+      { shape: 'line', x1: -8, y1: 8, x2: 5, y2: -5, color: 0x9e4539, width: 2 },
+      { shape: 'line', x1: 4, y1: -4, x2: 9, y2: -9, color: 0x9babb2, width: 3 },
     ],
-    dot: { shape: 'rect', size: 3, color: 0xb0b8bc, dx: -8, dy: 2 },
+    dot: { shape: 'rect', size: 3, color: 0x9babb2, dx: -8, dy: 2 },
   },
   wood: {
     name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
     // Two brown logs, one on top of the other, with lighter cut ends.
     icon: [
-      { shape: 'rect',   x: -9, y: 1,    w: 16, h: 5, color: 0x8b5a2b },
-      { shape: 'circle', x: 7,  y: 3.5,  r: 2.5,      color: 0xd9a066 },
-      { shape: 'rect',   x: -9, y: -5,   w: 16, h: 5, color: 0x8b5a2b },
-      { shape: 'circle', x: 7,  y: -2.5, r: 2.5,      color: 0xd9a066 },
+      { shape: 'rect',   x: -9, y: 1,    w: 16, h: 5, color: 0x9e4539 },
+      { shape: 'circle', x: 7,  y: 3.5,  r: 2.5,      color: 0xe6904e },
+      { shape: 'rect',   x: -9, y: -5,   w: 16, h: 5, color: 0x9e4539 },
+      { shape: 'circle', x: 7,  y: -2.5, r: 2.5,      color: 0xe6904e },
     ],
-    dot: { shape: 'rect', size: 7, color: 0x8b5a2b, dx: -8, dy: -8 },
+    dot: { shape: 'rect', size: 7, color: 0x9e4539, dx: -8, dy: -8 },
   },
   // Stone, mined from rocks (Actions: Mine rocks): a pile of grey blocks.
   // Stone walls are built from it.
   stone: {
     name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end',
     icon: [
-      { shape: 'rect', x: -9, y: 1,  w: 8, h: 6, color: 0x95a5a6, outline: 0x4d5656 },
-      { shape: 'rect', x: 1,  y: 1,  w: 8, h: 6, color: 0x7f8c8d, outline: 0x4d5656 },
-      { shape: 'rect', x: -4, y: -6, w: 8, h: 6, color: 0xaab7b8, outline: 0x4d5656 },
+      { shape: 'rect', x: -9, y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'rect', x: 1,  y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'rect', x: -4, y: -6, w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
     ],
-    dot: { shape: 'rect', size: 6, color: 0x95a5a6, dx: 0, dy: 12 },
+    dot: { shape: 'rect', size: 6, color: 0x9babb2, dx: 0, dy: 12 },
   },
   // Iron ore: mined from the ore veins in hills (ironRock in TILES). Iron
   // spears are made from it, once the village knows Smithing.
@@ -171,21 +171,21 @@ const ITEMS = {
     name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
     // Rusty red-brown lumps.
     icon: [
-      { shape: 'circle', x: -4, y: 3, r: 5, color: 0x8a4b32, outline: 0x3d1f14 },
-      { shape: 'circle', x: 4, y: 2, r: 4, color: 0x6e3b28, outline: 0x3d1f14 },
-      { shape: 'circle', x: 0, y: -4, r: 4, color: 0x9c5a3c, outline: 0x3d1f14 },
+      { shape: 'circle', x: -4, y: 3, r: 5, color: 0x9e4539, outline: 0x4c3e24 },
+      { shape: 'circle', x: 4, y: 2, r: 4, color: 0x6e2727, outline: 0x4c3e24 },
+      { shape: 'circle', x: 0, y: -4, r: 4, color: 0x9e4539, outline: 0x4c3e24 },
     ],
-    dot: { shape: 'circle', size: 3, color: 0x8a4b32, dx: 8, dy: 12 },
+    dot: { shape: 'circle', size: 3, color: 0x9e4539, dx: 8, dy: 12 },
   },
   treeSeeds: {
     name: 'Tree seeds', unit: 'tree seeds', stack: STACK_SIZE, from: 'end',
     // A few small tan seeds.
     icon: [
-      { shape: 'circle', x: -4, y: 2,  r: 3, color: 0xd4a017, outline: 0x6b4f0a },
-      { shape: 'circle', x: 4,  y: 2,  r: 3, color: 0xd4a017, outline: 0x6b4f0a },
-      { shape: 'circle', x: 0,  y: -3, r: 3, color: 0xd4a017, outline: 0x6b4f0a },
+      { shape: 'circle', x: -4, y: 2,  r: 3, color: 0xf9c22b, outline: 0x676633 },
+      { shape: 'circle', x: 4,  y: 2,  r: 3, color: 0xf9c22b, outline: 0x676633 },
+      { shape: 'circle', x: 0,  y: -3, r: 3, color: 0xf9c22b, outline: 0x676633 },
     ],
-    dot: { shape: 'circle', size: 3, color: 0xd4a017, dx: 0, dy: -12 },
+    dot: { shape: 'circle', size: 3, color: 0xf9c22b, dx: 0, dy: -12 },
   },
 };
 // The order items are listed in (and who gets stockpile room first when

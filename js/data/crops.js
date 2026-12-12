@@ -20,12 +20,12 @@ function gridShapes(xs, ys, shapes) {
 }
 // What crops look like at each stage, made from a few colours, so a new crop
 // doesn't need a whole picture of its own. (Each gives plain shapes.)
-const SPROUT_ART = gridShapes([6, 15, 24], [7, 15, 23], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 4, color: 0x8fd16a }]);
+const SPROUT_ART = gridShapes([6, 15, 24], [7, 15, 23], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 4, color: 0x91db69 }]);
 // Grain: rows of stalks, ripe with ears of grain on top.
 function grainArt(stalk, ear) {
   return {
     sprout: SPROUT_ART,
-    growing: gridShapes([5, 12, 19, 26], [4, 18], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 11, color: 0x5fa843 }]),
+    growing: gridShapes([5, 12, 19, 26], [4, 18], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 11, color: 0x1ebc73 }]),
     ripe: gridShapes([5, 12, 19, 26], [6, 20], [
       { shape: 'rect', x: 0, y: 0, w: 2, h: 10, color: stalk },
       { shape: 'circle', x: 1, y: -1, r: 2.5, color: ear },
@@ -36,15 +36,15 @@ function grainArt(stalk, ear) {
 function headArt(color, outline) {
   return {
     sprout: SPROUT_ART,
-    growing: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 4, color: 0x5fa843 }]),
+    growing: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 4, color: 0x1ebc73 }]),
     ripe: gridShapes([9, 23], [9, 23], [{ shape: 'circle', x: 0, y: 0, r: 6.5, color: color, outline: outline }]),
   };
 }
 // Roots (onions, turnips): green tops, ripe with the root showing.
 function rootArt(color, outline) {
   const leaves = [
-    { shape: 'line', x1: 0, y1: 0, x2: -2, y2: -6, color: 0x5fa843, width: 2 },
-    { shape: 'line', x1: 0, y1: 0, x2: 2, y2: -6, color: 0x5fa843, width: 2 },
+    { shape: 'line', x1: 0, y1: 0, x2: -2, y2: -6, color: 0x1ebc73, width: 2 },
+    { shape: 'line', x1: 0, y1: 0, x2: 2, y2: -6, color: 0x1ebc73, width: 2 },
   ];
   return {
     sprout: SPROUT_ART,
@@ -54,7 +54,7 @@ function rootArt(color, outline) {
 }
 // Pods (peas, beans): green vines, ripe with pods hanging on them.
 function podArt(pod) {
-  const vine = { shape: 'rect', x: 0, y: 0, w: 2, h: 12, color: 0x4e8f36 };
+  const vine = { shape: 'rect', x: 0, y: 0, w: 2, h: 12, color: 0x239063 };
   return {
     sprout: SPROUT_ART,
     growing: gridShapes([6, 15, 24], [3, 17], [vine]),
@@ -89,42 +89,42 @@ function podArt(pod) {
 const CROPS = {
   // The spring grains: sown in spring, reaped in summer.
   barley: { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
-    art: grainArt(0xb8902e, 0xe6c35c) },
+    art: grainArt(0xe6904e, 0xfbb954) },
   // Oats stand a wet, cold year better than the other grains.
   oats:   { places: { europe: 1 }, startSeed: 10, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
-    art: grainArt(0xbfae6a, 0xe8dca0) },
+    art: grainArt(0xab947a, 0xfdcbb0) },
   // The winter grains: sown in autumn, they wait under the snow and are ripe
   // in early summer.
   wheat:  { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
-    art: grainArt(0xc08a2e, 0xd9a441) },
+    art: grainArt(0xf79617, 0xf9c22b) },
   // Rye gives less than wheat, but grows on poor soil and in bad years.
   rye:    { places: { europe: 1 }, startSeed: 10, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
-    art: grainArt(0x8a7a50, 0x9c8a5e) },
+    art: grainArt(0x676633, 0xa2a947) },
   // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
   peas:   { places: { europe: 1 }, startSeed: 10, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
-    art: podArt(0x8bc34a) },
+    art: podArt(0x91db69) },
   beans:  { places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 }, startSeed: 10, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
-    art: podArt(0x6b8e23) },
+    art: podArt(0x676633) },
   // The garden: cabbages and onions in the warm months; turnips are sown in
   // summer and can stay in the ground through the winter.
   cabbage: { places: { europe: 1, asia: 1 }, startSeed: 5, name: 'Cabbage', seed: 'cabbage', item: 'cabbage', sowSeasons: ['Spring', 'Summer'], growDays: 15, soil: -20, yield: 6,
-    art: headArt(0x9ccc65, 0x5a8a2e) },
+    art: headArt(0x91db69, 0x239063) },
   onions:  { places: { europe: 1, asia: 1, africa: 1 }, startSeed: 5, name: 'Onions', seed: 'onions', item: 'onions', sowSeasons: ['Spring'], growDays: 18, soil: -15, yield: 5,
-    art: rootArt(0xc9955b, 0x7a5230) },
+    art: rootArt(0xe6904e, 0x9e4539) },
   turnips: { places: { europe: 1, asia: 1 }, startSeed: 5, name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
-    art: rootArt(0xf0e6f0, 0x8e5a9e) },
+    art: rootArt(0xeaaded, 0x905ea9) },
   // The staples of the other continents. Rice: a summer grain of the wet fields.
   rice:    { places: { asia: 1 }, startSeed: 30, name: 'Rice', seed: 'rice', item: 'rice', sowSeasons: ['Spring'], growDays: 16, soil: -20, yield: 6,
-    art: grainArt(0xa8a060, 0xf0ead0) },
+    art: grainArt(0xb2ba90, 0xffffff) },
   // Sorghum stands a dry, bad year better than most grains.
   sorghum: { places: { africa: 1 }, startSeed: 30, name: 'Sorghum', seed: 'sorghum', item: 'sorghum', sowSeasons: ['Spring', 'Summer'], growDays: 14, soil: -15, yield: 5, badYear: 0.8,
-    art: grainArt(0x9a6a3a, 0xb5482e) },
+    art: grainArt(0xcd683d, 0xb33831) },
   // Maize: tall stalks, a big yield, hard on the soil (beans put it back).
   maize:   { places: { northAmerica: 1, southAmerica: 1 }, startSeed: 30, name: 'Maize', seed: 'maize', item: 'maize', sowSeasons: ['Spring'], growDays: 15, soil: -25, yield: 7,
-    art: grainArt(0x7a9a3a, 0xf2c230) },
+    art: grainArt(0x239063, 0xf9c22b) },
   // Taro: a root of the island gardens. It can stay in the ground through the winter.
   taro:    { places: { oceania: 1 }, startSeed: 40, name: 'Taro', seed: 'taro', item: 'taro', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 20, winterHardy: true, soil: -10, yield: 6,
-    art: headArt(0x4e8f36, 0x2e5f1c) },
+    art: headArt(0x239063, 0x165a4c) },
 };
 // Every place must have a crop to grow (or a village there could never farm).
 for (const [key, place] of Object.entries(PLACES)) {

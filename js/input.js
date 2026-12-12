@@ -74,16 +74,16 @@ Object.assign(ColonyScene.prototype, {
     // background, with a colored bar on top that gets shorter as they get
     // hungry. Origin (0, 0.5) means "measured from the left edge", so
     // shrinking the bar keeps it lined up on the left.
-    this.foodBarBack = this.add.rectangle(0, 0, 30, 5, 0x000000, 0.6)
+    this.foodBarBack = this.add.rectangle(0, 0, 30, 5, 0x2e222f, 0.6)
       .setOrigin(0, 0.5)
       .setDepth(10)
       .setVisible(false);
-    this.foodBar = this.add.rectangle(0, 0, 30, 5, 0x2ecc71)
+    this.foodBar = this.add.rectangle(0, 0, 30, 5, 0x1ebc73)
       .setOrigin(0, 0.5)
       .setDepth(11)
       .setVisible(false);
     // ...and their health bar just below that, in pink. Same idea.
-    this.healthBarBack = this.add.rectangle(0, 0, 30, 5, 0x000000, 0.6)
+    this.healthBarBack = this.add.rectangle(0, 0, 30, 5, 0x2e222f, 0.6)
       .setOrigin(0, 0.5)
       .setDepth(10)
       .setVisible(false);
@@ -186,6 +186,14 @@ Object.assign(ColonyScene.prototype, {
 
     // H opens (or closes) the help screen: all the controls (CONTROLS).
     this.input.keyboard.addKey('H').on('down', () => this.scene.get('UI').toggleHelp());
+
+    // P opens (or closes) the Politics panel (see politics-window.js).
+    this.input.keyboard.addKey('P').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (!ui.menuOpen) {
+        ui.togglePanel('politics');
+      }
+    });
 
     // C opens (or closes) the chronicle (see chronicle-window.js).
     this.input.keyboard.addKey('C').on('down', () => {
@@ -313,7 +321,7 @@ Object.assign(ColonyScene.prototype, {
     this.wallLineGraphics = this.add.graphics().setDepth(4.5);
     this.wallLineLabel = this.add.text(0, 0, '', {   // "6 walls · 30 wood"
       fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
-      stroke: '#000000', strokeThickness: 3,
+      stroke: '#2e222f', strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(8).setVisible(false);
   },
 });

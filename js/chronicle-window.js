@@ -22,8 +22,8 @@ Object.assign(UIScene.prototype, {
     });
     panel.container.add(panel.summary);
 
-    const dateStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#999999' };
-    const textStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#dddddd' };
+    const dateStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#9babb2' };
+    const textStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0' };
     panel.rows = [];
     for (let i = 0; i < CHRONICLE.rows; i++) {
       const y = L.listTop + i * L.rowHeight;
@@ -37,7 +37,7 @@ Object.assign(UIScene.prototype, {
     // Copy: the whole chronicle as plain text (see chronicleText).
     const copy = this.add.text(L.width - 10, 5, 'Copy', {
       fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 10, y: 3 },
+      backgroundColor: '#625565', padding: { x: 10, y: 3 },
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     copy.on('pointerdown', () => this.copyChronicle());
     panel.container.add(copy);

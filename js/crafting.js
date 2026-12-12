@@ -215,6 +215,6 @@ Object.assign(ColonyScene.prototype, {
       this.addCarried(villager, item, -Math.min(n, this.carriedOf(villager, item)));
     }
     this.addCarried(villager, key, RECIPES[key].makes);
-    this.floatText(villager, '+' + RECIPES[key].makes + ' ' + ITEMS[key].unit, '#f5deb3');
+    this.floatText(villager, '+' + RECIPES[key].makes + ' ' + ITEMS[key].unit, '#fdcbb0');
   },
 });

@@ -167,7 +167,7 @@ Object.assign(ColonyScene.prototype, {
     {
       // The villager's body: a colored circle with a dark outline.
       const circle = this.add.circle(this.tileCenter(x), this.tileCenter(y), 10, info.color)
-        .setStrokeStyle(2, 0x222222)
+        .setStrokeStyle(2, 0x313638)
         .setDepth(5);
 
       // A ring in the villager's color, shown on the tile they've been sent to.
@@ -179,7 +179,7 @@ Object.assign(ColonyScene.prototype, {
       // A small bar shown above a tree or bush while this villager works on it.
       // Its origin is its LEFT edge, so when we stretch it (scaleX from
       // 0 to 1) it grows from left to right, like a loading bar.
-      const workBar = this.add.rectangle(0, 0, 24, 4, 0xf5deb3)
+      const workBar = this.add.rectangle(0, 0, 24, 4, 0xfdcbb0)
         .setOrigin(0, 0.5)
         .setDepth(6)
         .setVisible(false);
@@ -192,7 +192,7 @@ Object.assign(ColonyScene.prototype, {
         const marker = dot.shape === 'rect'
           ? this.add.rectangle(0, 0, dot.size, dot.size, dot.color)
           : this.add.circle(0, 0, dot.size, dot.color);
-        carryDots[key] = marker.setStrokeStyle(1, 0x222222).setDepth(6).setVisible(false);
+        carryDots[key] = marker.setStrokeStyle(1, 0x313638).setDepth(6).setVisible(false);
       }
 
       // Two little eyes, drawn on top of the body every frame, looking the
@@ -478,7 +478,7 @@ Object.assign(ColonyScene.prototype, {
     g.clear();
     if (villager.sleeping) {
       // Asleep: closed eyes, two short dark lines.
-      g.lineStyle(1.5, 0x111111);
+      g.lineStyle(1.5, 0x2e222f);
       for (const side of [-1, 1]) {
         const ex = cx + side * sideX;
         const ey = cy + side * sideY;
@@ -491,7 +491,7 @@ Object.assign(ColonyScene.prototype, {
       const ey = cy + side * sideY;
       g.fillStyle(0xffffff);
       g.fillCircle(ex, ey, 2.6 * s);                             // the white of the eye
-      g.fillStyle(0x111111);
+      g.fillStyle(0x2e222f);
       g.fillCircle(ex + f.dx * 1.1 * s, ey + f.dy * 1.1 * s, 1.4 * s);   // the pupil, looking ahead
     }
   },

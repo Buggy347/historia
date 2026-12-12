@@ -14,19 +14,19 @@ Object.assign(UIScene.prototype, {
     this.infoWindow = this.add.container(0, 0).setVisible(false).setDepth(50);
 
     // Dark background. Interactive, so clicks on it don't reach the map.
-    this.infoBackground = this.add.rectangle(0, 0, width, 100, 0x000000, 0.85)
+    this.infoBackground = this.add.rectangle(0, 0, width, 100, 0x2e222f, 0.85)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x666666)
+      .setStrokeStyle(1, 0x7f708a)
       .setInteractive();
     // The villager's colour dot and name at the top.
-    this.infoDot = this.add.circle(16, 16, 7, 0xffffff).setStrokeStyle(1, 0x222222);
+    this.infoDot = this.add.circle(16, 16, 7, 0xffffff).setStrokeStyle(1, 0x313638);
     this.infoName = this.add.text(30, 7, '', {
       fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', fontStyle: 'bold',
     });
     // X closes it.
     const close = this.add.text(width - 8, 6, 'X', {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#444444', padding: { x: 5, y: 1 },
+      backgroundColor: '#625565', padding: { x: 5, y: 1 },
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     close.on('pointerdown', () => this.closeInfo());
     this.infoWindow.add([this.infoBackground, this.infoDot, this.infoName, close]);
@@ -34,10 +34,10 @@ Object.assign(UIScene.prototype, {
     // One title and one block of text for each section in VILLAGER_INFO.
     this.infoSections = VILLAGER_INFO.map((section) => {
       const title = this.add.text(10, 0, section.title, {
-        fontFamily: 'Arial', fontSize: '12px', color: '#f1c40f', fontStyle: 'bold',
+        fontFamily: 'Arial', fontSize: '12px', color: '#f9c22b', fontStyle: 'bold',
       });
       const body = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#dddddd',
+        fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0',
         wordWrap: { width: width - 20 },
       });
       // Lines that start with + or - go in these, in green and red.
@@ -213,7 +213,7 @@ Object.assign(UIScene.prototype, {
   // Mood and everything behind it (see mood.js), best first.
   infoMood(v) {
     const level = this.colony.moodLevel(v);
-    const effect = { happy: ' (happy: works faster)', content: ' (content)', unhappy: ' (unhappy: works slower)' };
+    const effect = { happy: ' (happy)', content: ' (content)', unhappy: ' (unhappy)' };
     const lines = ['Mood: ' + Math.round(v.mood) + '%' + effect[level]];
     const causes = this.colony.moodCauses(v).sort((a, b) => b.value - a.value);
     for (const c of causes) {

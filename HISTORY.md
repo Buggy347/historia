@@ -911,3 +911,28 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Old saves (version 10): their scattered rocks stay, and about 1 in 7 become iron ore rock. Clean-up: making the map moved to `terrain.js` and pathfinding to `pathfinding.js` (map.js was past 800 lines).
 - Dev tools: World → "Add a hill" (replaces "Add rocks").
 - To test: start new games (Europe, then the Andes) and look at the hills and ore. Mark a hill with Actions → Mine rocks: villagers mine it from the outside in, and ore tiles give iron ore. Load an older save.
+
+**Stability (politics step 1)** (done)
+- The village has one Stability number (0–100). It is the villagers' average mood plus causes that touch everyone: food for weeks (+5) or running out (−10), raiders in the village (−10), raided not long ago (−8 for 10 days), sickness (−3 per sick villager, at most −15), villagers worn out (−2 each, at most −10). The table is `STABILITY_CAUSES` in `data/politics.js`; a new cause is one line.
+- Each morning it moves up to 5 toward its target. Stable (70+): everyone works 15% faster; unrest (below 30): 25% slower. This replaces mood's own work-speed effect (mood still decides couples and children).
+- Shown top-left ("Stability: 62 (stable) ↑") and in the new Politics panel (P, or Politics on the bottom bar) with every cause. The bottom-bar buttons are a little narrower so all nine fit.
+- Saved (save version 11: an old village starts at its villagers' average mood).
+- Dev tools: Politics tab (change or set stability, a day's move, add a village memory).
+- To test: press P and look at the causes; start a raid (dev tools) and watch "Raiders" and "Raided" appear; make villagers sick; Set 10 and see work slow down; save and load, and load an older save.
+
+**Resurrect 64 palette for the map** (done)
+- Tiles, crops, hearth flames, stockpile, room floors and each place's ground now use the Resurrect 64 palette, so the code-drawn map matches PNG sprites made with it. Saplings take their place's leaf colour. UI, villagers and items keep their old colours for now.
+- To test: start a game on each continent and look at the ground, trees, bushes, hills, fields with crops, and built walls, doors, beds, tables, hearths, mills and ovens.
+
+**Resurrect 64 for the interface, villagers and items** (done)
+- Every other colour (panels, buttons, text, villagers, newcomers, items, raiders, dev tools, the page background) now uses Resurrect 64: each one moved to its nearest palette colour, with dark greys picked by hand so panels, buttons and hover states still differ, and 28 different newcomer colours. The colourblind palette is unchanged.
+- To test: open every panel and menu (bottom bar, pause menu, settings, research, chronicle, politics, villager info, dev tools, start screen) and check text is readable and buttons show when they're on; let newcomers join; look at items in the stockpile.
+
+**PNG sprites for tiles** (done)
+- A tile in `TILES` can have `sprite: 'name'`: the PNG `sprites/name.png` (32 × 32) is drawn instead of its code-drawn shapes; without one, or if it's missing, the shapes are drawn as before. Grass's sprite is the ground under every tile (it replaces the place's ground colours). A test grass sprite (Resurrect 64 greens) is included.
+- PNGs are packed into `js/data/sprite-files.js` by `pack-sprites.bat` (or `node tools/pack-sprites.js`), because a page opened by double-click can't load PNG files as textures. Loading: `sprites.js`. The map picture now uses sharp (nearest) pixels when zoomed.
+- To test: start a game and see the speckled grass everywhere; zoom in (sharp pixels); edit `sprites/grass.png` in Aseprite, double-click `pack-sprites.bat`, reload. Delete or rename the PNG and pack again: the old ground colours come back.
+
+**Turned grass** (done)
+- With `spriteTurns` on grass (TILES), each tile's grass sprite is turned (0/90/180/270°) and maybe mirrored, picked from its position (always the same, nothing saved), so the ground doesn't look like one stamp repeated. The ground is drawn once into its own texture (`groundTexture` in map.js) and reused by every `drawMap`.
+- To test: start a game and look at the grass: no repeating grid; it looks the same after saving and loading. Remove `spriteTurns: true` to compare.

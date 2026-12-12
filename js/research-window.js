@@ -9,10 +9,10 @@ const TREE = { left: 22, top: 40, boxWidth: 170, boxHeight: 58, colGap: 190, row
 
 // The colors of a box for each state of its tech (see techState in research.js).
 const TECH_COLORS = {
-  known:     { fill: 0x1e4d2b, get edge() { return COLORS.knownEdge; }, name: '#ffffff', get status() { return COLORS.knownText; } },
-  current:   { fill: 0x4a3b0c, edge: 0xf1c40f, name: '#ffffff', status: '#f1c40f' },
-  available: { fill: 0x22313f, edge: 0x5dade2, name: '#ffffff', status: '#d6eaf8' },
-  locked:    { fill: 0x1a1a1a, edge: 0x555555, name: '#888888', status: '#888888' },
+  known:     { fill: 0x165a4c, get edge() { return COLORS.knownEdge; }, name: '#ffffff', get status() { return COLORS.knownText; } },
+  current:   { fill: 0x4c3e24, edge: 0xf9c22b, name: '#ffffff', status: '#f9c22b' },
+  available: { fill: 0x323353, edge: 0x4d9be6, name: '#ffffff', status: '#ffffff' },
+  locked:    { fill: 0x2e222f, edge: 0x625565, name: '#7f708a', status: '#7f708a' },
 };
 
 Object.assign(UIScene.prototype, {
@@ -43,7 +43,7 @@ Object.assign(UIScene.prototype, {
     // a needed tech, across just above the row of the tech that needs it, and
     // down into that box.
     const lines = this.add.graphics();
-    lines.lineStyle(2, 0x777777);
+    lines.lineStyle(2, 0x7f708a);
     for (const key of keys) {
       const to = boxAt(key);
       const toX = to.x + TREE.boxWidth / 2;
@@ -68,7 +68,7 @@ Object.assign(UIScene.prototype, {
     // colors and words are filled in by refreshResearchPanel.
     panel.boxes = keys.map((key) => {
       const at = boxAt(key);
-      const background = this.add.rectangle(at.x, at.y, TREE.boxWidth, TREE.boxHeight, 0x000000)
+      const background = this.add.rectangle(at.x, at.y, TREE.boxWidth, TREE.boxHeight, 0x2e222f)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });
       const name = this.add.text(at.x + 8, at.y + 6, TECHS[key].name, {
@@ -78,8 +78,8 @@ Object.assign(UIScene.prototype, {
         fontFamily: 'Arial', fontSize: '11px', fixedWidth: TREE.boxWidth - 16,
       });
       const barTop = at.y + TREE.boxHeight - 11;
-      const barBack = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0x000000, 0.5).setOrigin(0, 0);
-      const bar = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0xf1c40f).setOrigin(0, 0);
+      const barBack = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0x2e222f, 0.5).setOrigin(0, 0);
+      const bar = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0xf9c22b).setOrigin(0, 0);
       background.on('pointerdown', (pointer) => {
         if (pointer.leftButtonDown()) {
           this.clickTech(key);
@@ -92,12 +92,12 @@ Object.assign(UIScene.prototype, {
     });
 
     // The strip at the bottom: about the tech under the mouse.
-    panel.container.add(this.add.rectangle(10, height - 118, width - 20, 1, 0x555555).setOrigin(0, 0));
+    panel.container.add(this.add.rectangle(10, height - 118, width - 20, 1, 0x625565).setOrigin(0, 0));
     panel.detailTitle = this.add.text(12, height - 108, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#f1c40f', fontStyle: 'bold',
+      fontFamily: 'Arial', fontSize: '14px', color: '#f9c22b', fontStyle: 'bold',
     });
     panel.detailText = this.add.text(12, height - 84, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#dddddd', lineSpacing: 3,
+      fontFamily: 'Arial', fontSize: '13px', color: '#c7dcd0', lineSpacing: 3,
       wordWrap: { width: width - 24 },
     });
     panel.container.add([panel.detailTitle, panel.detailText]);
@@ -152,7 +152,7 @@ Object.assign(UIScene.prototype, {
     panel.header.setText(project + '   ·   ' + (tables > 0
       ? 'Research tables: ' + tables
       : 'No research table: build one (B)'));
-    panel.header.setColor(tables > 0 ? '#ffffff' : '#ff9f43');
+    panel.header.setColor(tables > 0 ? '#ffffff' : '#f79617');
   },
 
   // A tech box was clicked: research it, or say why not.
