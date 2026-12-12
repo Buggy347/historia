@@ -896,3 +896,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - **Smithing:** mining a rock may also give 1–2 iron ore (`MINE_FINDS` in settings.js). The workbench makes **iron spears** (2 wood + 1 iron ore; stronger than wooden spears), with their own stock target. Villagers with a wooden spear swap it for an iron one when one is in stock.
 - Dev tools: Fighters → "Iron spear for all".
 - To test: dev Research → Learn all, then Village → Sickness → plague: the sick go to bed and stay there. Mine some rocks (Middle Ages village): iron ore appears; with a workbench, iron spears get made and villagers swap. Load an older save.
+
+**Children are fast** (done)
+- Children fleeing from enemies run at `AGE.childStepTime` (180 ms a tile, settings.js), never slowed by hunger or tiredness. Faster than any adult (250 ms on an order) and any raider (350 ms), so a fleeing child can't be caught. Wandering and walking stay at the normal speed.
+- To test: dev tools → have a child (or wait for one), start a raid: the child runs off faster than the raiders and stays unhurt.

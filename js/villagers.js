@@ -545,13 +545,19 @@ Object.assign(ColonyScene.prototype, {
       duration = WANDER_STEP_TIME;
     }
 
-    // Starving villagers walk slower: each step takes longer.
-    if (this.isStarving(villager)) {
-      duration *= STARVING_SLOWDOWN;
-    }
-    // Exhausted ones too (see sleep.js).
-    if (this.isExhausted(villager)) {
-      duration *= SLEEP.exhaustedSlowdown;
+    if (this.isChild(villager) && villager.task === 'Fleeing') {
+      // Children running from enemies are quick on their feet: faster than
+      // any adult or raider, so raiders can't catch them (see AGE.childStepTime).
+      duration = AGE.childStepTime;
+    } else {
+      // Starving villagers walk slower: each step takes longer.
+      if (this.isStarving(villager)) {
+        duration *= STARVING_SLOWDOWN;
+      }
+      // Exhausted ones too (see sleep.js).
+      if (this.isExhausted(villager)) {
+        duration *= SLEEP.exhaustedSlowdown;
+      }
     }
 
     // Turn to face the way they're stepping.

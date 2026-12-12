@@ -514,8 +514,13 @@ const CHRONICLE = {
 //   oldAt:            from this age, they may die of old age
 //   oldDeathPerYear:  the chance of dying of old age in a year, at oldAt...
 //   oldDeathRise:     ...plus this much for each year older (rolled every day)
+//   childStepTime:    ms per tile for a child fleeing from enemies (never
+//                     slowed by hunger or tiredness): faster than any adult
+//                     (ORDER_STEP_TIME) and any raider (COMBAT.stepTime), so
+//                     raiders can't catch them
 const AGE = {
   adult: 14,
+  childStepTime: 180,
   startMin: 18, startMax: 40,
   oldAt: 60,
   oldDeathPerYear: 0.05,
