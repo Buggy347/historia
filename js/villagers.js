@@ -15,11 +15,15 @@ Object.assign(ColonyScene.prototype, {
       return saved.map((s) => this.makeVillager(s));
     }
     const eraKey = ERAS[this.registry.get('era')] ? this.registry.get('era') : DEFAULT_ERA;
-    const names = eraData(this.placeKey, eraKey).names;
+    const era = eraData(this.placeKey, eraKey);
+    const names = era.names;
     const used = { f: 0, m: 0 };
-    return VILLAGERS.map((info) => {
+    // Each a different surname: they are strangers, not family.
+    const surnames = Phaser.Utils.Array.Shuffle([...(era.surnames || [])]);
+    return VILLAGERS.map((info, i) => {
       const list = names[info.sex === 'f' ? 'female' : 'male'];
       const name = list[used[info.sex]++ % list.length];
+      const surname = surnames.length > 0 ? surnames[i % surnames.length] : '';
       // Keep picking random tiles near the middle of the map (within 5 tiles
       // of the center) until we land on grass. The camera starts there too.
       const midX = Math.floor(MAP_WIDTH / 2);
@@ -32,7 +36,7 @@ Object.assign(ColonyScene.prototype, {
 
       return this.makeVillager({
         id: this.nextVillagerId++,   // a number that's theirs for good
-        name: name, color: info.color, tileX: x, tileY: y,
+        firstName: name, surname: surname, color: info.color, tileX: x, tileY: y,
         sex: info.sex, born: this.birthDateForAge(info.age),   // see family.js
         // Everyone starts a bit differently full (60 to 100), so they don't
         // all get hungry together.
@@ -61,7 +65,9 @@ Object.assign(ColonyScene.prototype, {
   offerNewcomer(story) {
     const usedColors = this.villagers.map((v) => v.color);
     const sex = Math.random() < 0.5 ? 'f' : 'm';
-    const name = this.freeName(sex);
+    const firstName = this.freeName(sex);
+    const surname = this.randomSurname();
+    const name = fullName(firstName, surname, this.placeKey);
     const color = NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0];
     const age = Phaser.Math.Between(AGE.startMin, AGE.startMax);
     const s = story || {
@@ -75,7 +81,7 @@ Object.assign(ColonyScene.prototype, {
       .replaceAll('{him}', f ? 'her' : 'him').replaceAll('{his}', f ? 'her' : 'his');
     this.showEvent(fill(s.title), fill(s.text), false, [
       { label: 'Welcome', action: () => {
-        const villager = this.addNewcomer(name, color, sex, age);
+        const villager = this.addNewcomer(firstName, color, sex, age, false, surname);
         if (villager && s.food !== undefined) {
           villager.food = s.food;
         }
@@ -96,8 +102,9 @@ Object.assign(ColonyScene.prototype, {
   // The newcomer was welcomed: they appear at the edge of the map and walk
   // to the stockpile. Returns the new villager (or null if the village is
   // full, or there's no way in from any edge). ignoreCap: the dev tools may
-  // go past MAX_VILLAGERS, to test big villages.
-  addNewcomer(name, color, sex, age, ignoreCap) {
+  // go past MAX_VILLAGERS, to test big villages. "name" is the first name;
+  // surname: their family name (a random one of this era if left out).
+  addNewcomer(name, color, sex, age, ignoreCap, surname) {
     if (this.villagers.length >= MAX_VILLAGERS && !ignoreCap) {
       return null;
     }
@@ -112,13 +119,14 @@ Object.assign(ColonyScene.prototype, {
     // Make them just like any other villager (the same function the first
     // three and loaded villagers use), and give them a row in the panel.
     const villager = this.makeVillager({
-      id: this.nextVillagerId++, name: name, color: color,
+      id: this.nextVillagerId++, firstName: name,
+      surname: surname !== undefined ? surname : this.randomSurname(), color: color,
       tileX: start.x, tileY: start.y, food: 80, health: 100,
       sex: sex, born: age != null ? this.birthDateForAge(age) : null,
       knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
     });
     this.villagers.push(villager);
-    this.addChronicle(name + ' joins the village', '');   // (also counts the peak, see chronicle.js)
+    this.addChronicle(villager.name + ' joins the village', '');   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
     this.updateKnown();    // they may bring knowledge the village had lost
@@ -136,8 +144,13 @@ Object.assign(ColonyScene.prototype, {
 
   // Make one villager from plain data "s" (a new one, or one from a save):
   // their shapes on the map, and the object with everything about them.
+  // Names: s.firstName and s.surname (older saves only have s.name: that
+  // becomes the first name, with no surname). villager.name is the full
+  // name (see fullName in data/names.js), used everywhere it's shown.
   makeVillager(s) {
-    const info = { name: s.name, color: s.color };
+    const firstName = s.firstName || s.name;
+    const surname = s.surname || '';
+    const info = { name: fullName(firstName, surname, this.placeKey), color: s.color };
     const x = s.tileX;
     const y = s.tileY;
     {
@@ -180,12 +193,14 @@ Object.assign(ColonyScene.prototype, {
       // empty: "s.path || []" means "the saved path, or else an empty one".)
       const villager = {
         id: s.id,          // their own number, used to point at them in a save
-        name: info.name,
+        name: info.name,       // the full name
+        firstName: firstName,
+        surname: surname,      // the family name ('' if none)
         color: info.color,
         // 'f' or 'm', and their birth date { year, season, day } (see
         // family.js). Older saves have neither: guessed from the name, and a
         // random grown-up age.
-        sex: s.sex || this.guessSex(s.name),
+        sex: s.sex || this.guessSex(firstName),
         born: s.born ? { ...s.born } : this.birthDateForAge(Phaser.Math.Between(AGE.startMin, AGE.startMax)),
         partnerId: s.partnerId != null ? s.partnerId : null,   // their partner's id (see family.js)
         pregnant: s.pregnant ? { ...s.pregnant } : null,       // { fatherId, daysLeft } while expecting

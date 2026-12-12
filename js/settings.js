@@ -967,6 +967,7 @@ function foodColor(food) {
 // Newcomers: on the first day of spring, summer and autumn, a traveler asks
 // to join if the stockpile holds at least this much food per villager.
 const NEWCOMER_FOOD_PER_VILLAGER = 10;
+const VILLAGE_NAME_LENGTH = 24;   // the longest village name you can type on the start screen
 const MAX_VILLAGERS = 30;   // the village never grows bigger than this (newcomers and births)
 const VILLAGER_LIST_ROWS = 12;   // rows shown at once in the villager list (right); more scroll
 const VILLAGER_TABLE_ROWS = 18;  // the same for the Villagers table (bottom bar)

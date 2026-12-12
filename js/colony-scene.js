@@ -55,6 +55,11 @@ class ColonyScene extends Phaser.Scene {
     // like. (If there's no choice, for example while testing, use the default.)
     this.placeKey = PLACES[this.registry.get('place')] ? this.registry.get('place') : DEFAULT_PLACE;
     this.place = PLACES[this.placeKey];
+    // The village's name (typed on the start screen; saved). In the registry
+    // too, so the UI can show it.
+    this.villageName = (save ? save.villageName : this.registry.get('villageName'))
+      || randomVillageName(this.placeKey, this.registry.get('era') || DEFAULT_ERA);
+    this.registry.set('villageName', this.villageName);
 
     // The stockpile: the tiles where the village keeps its food and wood, as
     // a set like { '39,29': true, ... } (tile x,y). The player can add and
@@ -255,11 +260,11 @@ class ColonyScene extends Phaser.Scene {
     // banner as soon as it's ready). OK carries on at the saved speed.
     if (save) {
       if (this.gameOver) {
-        this.pendingEvent = { title: 'Your village is gone',
+        this.pendingEvent = { title: this.villageName + ' is gone',
           text: 'Nobody is left in this saved game. Reload the page to start again.', final: true };
       } else {
         this.pendingEvent = { title: 'Game loaded',
-          text: 'Your village, ' + this.dateText() + '.'
+          text: this.villageName + ', ' + this.dateText() + '.'
             + (save.upgradedFrom ? '\n\nThis save was made by an older version of the game (v'
               + save.upgradedFrom + ') and has been upgraded.' : '')
             + '\n\nClick OK to carry on.' };

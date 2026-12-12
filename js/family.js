@@ -97,7 +97,7 @@ Object.assign(ColonyScene.prototype, {
   // era in this place (see PLACES) that no living villager has yet. If all are taken: a name
   // with a number, like "Jehan 2".
   freeName(sex) {
-    const used = this.villagers.map((v) => v.name);
+    const used = this.villagers.map((v) => v.firstName);
     const names = this.eraNow().names[sex === 'f' ? 'female' : 'male'];
     const free = names.find((n) => !used.includes(n));
     if (free) {
@@ -109,6 +109,12 @@ Object.assign(ColonyScene.prototype, {
       number += 1;
     }
     return base + ' ' + number;
+  },
+
+  // A random surname from this year's era in this place ('' if it has none).
+  randomSurname() {
+    const list = this.eraNow().surnames || [];
+    return list.length > 0 ? Phaser.Utils.Array.GetRandom(list) : '';
   },
 
   // ----- GROWING UP AND OLD AGE -----
@@ -277,13 +283,15 @@ Object.assign(ColonyScene.prototype, {
     mother.pregnant = null;
     const parents = father ? [mother, father] : [mother];
     const sex = Math.random() < 0.5 ? 'f' : 'm';
-    const name = this.freeName(sex);
+    // The child takes the father's surname (the mother's with no father).
     const child = this.makeVillager({
-      id: this.nextVillagerId++, name: name, color: this.childColor(mother, father),
+      id: this.nextVillagerId++, firstName: this.freeName(sex),
+      surname: (father || mother).surname, color: this.childColor(mother, father),
       tileX: mother.tileX, tileY: mother.tileY, food: 100, health: 100,
       sex: sex, born: dateFromNumber(this.todayNumber()),
       parentIds: parents.map((p) => p.id), parentNames: parents.map((p) => p.name),
     });
+    const name = child.name;
     this.villagers.push(child);
     this.chronicleStats.births++;   // (the banner below adds the entry, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();

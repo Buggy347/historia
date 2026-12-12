@@ -159,8 +159,8 @@ Object.assign(ColonyScene.prototype, {
     }
     if (this.villagers.length === 0) {
       this.gameOver = true;
-      this.showEvent('Your village is gone',
-        message + '\n\nNobody is left. The story of your village:\n' + this.chronicleSummary().join('\n')
+      this.showEvent(this.villageName + ' is gone',
+        message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
         + '\n\nPress C to read the chronicle. Reload the page to start again.', true);
     } else {
       this.showEvent(villager.name + ' has died', message);

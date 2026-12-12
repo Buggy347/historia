@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -81,6 +81,15 @@ const SAVE_MIGRATIONS = {
   // land, eras and history.
   7: (save) => {
     save.place = 'europe';
+  },
+  // 8 -> 9: the village has a name (picked on the start screen) and
+  // villagers have surnames. Older villages get a name that fits their place
+  // and founding era; their villagers keep their one name (no surname, see
+  // makeVillager).
+  8: (save) => {
+    if (!save.villageName) {
+      save.villageName = randomVillageName(save.place || DEFAULT_PLACE, save.era || DEFAULT_ERA);
+    }
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -310,6 +319,7 @@ Object.assign(ColonyScene.prototype, {
       version: SAVE_VERSION,
       place: this.registry.get('place') || DEFAULT_PLACE,
       era: this.registry.get('era') || DEFAULT_ERA,
+      villageName: this.villageName,   // (older saves: one is made up, see SAVE_MIGRATIONS)
       // The map as 60 lines of 80 letters (see TILE_LETTERS).
       map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),
       regrowing: this.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })),
@@ -338,6 +348,7 @@ Object.assign(ColonyScene.prototype, {
       // Only the living (the dead are already off the list), in panel order.
       villagers: this.villagers.map((v) => ({
         id: v.id, name: v.name, color: v.color,
+        firstName: v.firstName, surname: v.surname,   // (older saves: only name)
         sex: v.sex, born: { ...v.born },   // see family.js (older saves: none)
         partnerId: v.partnerId,            // their partner, by id (older saves: single)
         pregnant: v.pregnant ? { ...v.pregnant } : null,   // (older saves: none)

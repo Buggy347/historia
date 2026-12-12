@@ -24,7 +24,7 @@ Object.assign(ColonyScene.prototype, {
     };
     if (!save) {
       const names = this.villagers.map((v) => v.name);
-      this.addChronicle('The village is founded',
+      this.addChronicle(this.villageName + ' is founded',
         'Founded in ' + formatYear(this.calendar.year) + ' (' + this.eraNow().name + ') by '
         + names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] + '.');
     } else if (this.chronicle.length === 0) {
@@ -72,7 +72,7 @@ Object.assign(ColonyScene.prototype, {
     const s = this.chronicleStats;
     const years = this.calendar.year - s.foundedYear;
     return [
-      'Founded ' + formatYear(s.foundedYear) + ' · ' + years + (years === 1 ? ' year' : ' years')
+      this.villageName + ' · founded ' + formatYear(s.foundedYear) + ' · ' + years + (years === 1 ? ' year' : ' years')
         + ' survived · now ' + this.dateText() + ' (' + this.eraNow().name + ')',
       'Villagers: ' + this.villagers.length + ' now, ' + s.peakPopulation + ' at the most · '
         + s.births + (s.births === 1 ? ' birth' : ' births') + ' · ' + s.deaths + (s.deaths === 1 ? ' death' : ' deaths')
@@ -82,7 +82,7 @@ Object.assign(ColonyScene.prototype, {
 
   // The whole chronicle as plain text (the Copy button).
   chronicleText() {
-    return ['Chronicle of the village', ...this.chronicleSummary(), '']
+    return ['Chronicle of ' + this.villageName, ...this.chronicleSummary(), '']
       .concat(this.chronicle.map((e) => e.date + ' - ' + e.title + (e.text ? ': ' + e.text : '')))
       .join('\n');
   },

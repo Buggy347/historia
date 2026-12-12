@@ -33,52 +33,50 @@ class StartScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // A row of buttons for the place, and the chosen place's description.
-    this.add.text(centerX, oy + 200, 'Place', {
+    this.add.text(centerX, oy + 170, 'Place', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    this.placeButtons = this.makeButtonRow(PLACES, oy + 235, (key) => {
+    this.placeButtons = this.makeButtonRow(PLACES, oy + 203, (key) => {
       this.chosenPlace = key;
       this.showChoices();
     });
-    this.placeDescription = this.add.text(centerX, oy + 280, '', {
+    this.placeDescription = this.add.text(centerX, oy + 243, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
     }).setOrigin(0.5);
 
     // A row of buttons for the era (the label shows the starting year), and
     // the chosen era's description.
-    this.add.text(centerX, oy + 320, 'Era', {
+    this.add.text(centerX, oy + 278, 'Era', {
       fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0.5);
-    this.eraButtons = this.makeButtonRow(ERAS, oy + 365, (key) => {
+    this.eraButtons = this.makeButtonRow(ERAS, oy + 318, (key) => {
       this.chosenEra = key;
       this.showChoices();
     });
-    this.eraDescription = this.add.text(centerX, oy + 410, '', {
+    this.eraDescription = this.add.text(centerX, oy + 358, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#aaaaaa', fontStyle: 'italic',
     }).setOrigin(0.5);
 
+    // The village's name: the player types it in (see makeNameBox).
+    this.makeNameBox(centerX, oy + 395);
+
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
-    const startButton = this.add.text(centerX, oy + 470, 'New game', {
+    const startButton = this.add.text(centerX, oy + 482, 'New game', {
       fontFamily: 'Arial', fontSize: '26px', color: '#000000', fontStyle: 'bold',
       backgroundColor: '#2ecc71', padding: { x: 30, y: 10 },
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    startButton.on('pointerdown', () => {
-      this.registry.set('place', this.chosenPlace);
-      this.registry.set('era', this.chosenEra);
-      // scene.start closes this scene and starts the colony.
-      this.scene.start('Colony');
-    });
+    startButton.on('pointerdown', () => this.startGame());
 
     // Load saved game: start the colony from the save instead. Greyed out
     // when there's no save yet.
     const canLoad = hasSave();
-    const loadButton = this.add.text(centerX, oy + 520, 'Load saved game', {
+    const loadButton = this.add.text(centerX, oy + 528, 'Load saved game', {
       fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold',
       color: canLoad ? '#ffffff' : '#777777',
       backgroundColor: canLoad ? '#2c3e50' : '#222222', padding: { x: 16, y: 6 },
     }).setOrigin(0.5);
-    const loadMessage = this.add.text(centerX, oy + 552, '', {
+    const loadMessage = this.add.text(centerX, oy + 556, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ff6b6b',
     }).setOrigin(0.5);
     if (canLoad) {
@@ -94,6 +92,63 @@ class StartScene extends Phaser.Scene {
     settingsButton.on('pointerdown', () => this.openSettings());
 
     this.showChoices();
+  }
+
+  // Start a new game: save the choices in the registry and switch to the
+  // colony. (An empty name box: the suggestion is used.)
+  startGame() {
+    this.registry.set('place', this.chosenPlace);
+    this.registry.set('era', this.chosenEra);
+    this.registry.set('villageName', this.villageName.trim() || this.suggestedName);
+    // scene.start closes this scene and starts the colony.
+    this.scene.start('Colony');
+  }
+
+  // The "Name your village" box: the player types the name (letters, digits,
+  // spaces, ' - and .; Backspace; up to VILLAGE_NAME_LENGTH). While it's empty
+  // it shows a grey suggestion that fits the place and era (see showChoices).
+  // Enter starts the game.
+  makeNameBox(centerX, y) {
+    this.villageName = '';
+    this.add.text(centerX, y, 'Name your village', {
+      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
+    }).setOrigin(0.5);
+    this.add.rectangle(centerX, y + 36, 300, 32, 0x222222).setStrokeStyle(2, 0xf1c40f);
+    this.nameText = this.add.text(centerX, y + 36, '', {
+      fontFamily: 'Georgia', fontSize: '18px', color: '#ffffff',
+    }).setOrigin(0.5);
+    let caretOn = true;
+    this.time.addEvent({ delay: 500, loop: true, callback: () => {
+      caretOn = !caretOn;
+      this.showName(caretOn);
+    } });
+    this.input.keyboard.on('keydown', (event) => {
+      if (event.key === 'Enter') {
+        this.startGame();
+        return;
+      }
+      if (event.key === 'Backspace') {
+        this.villageName = this.villageName.slice(0, -1);
+      } else if (event.key.length === 1 && /[\p{L}\p{N} '\-.]/u.test(event.key)
+        && this.villageName.length < VILLAGE_NAME_LENGTH) {
+        this.villageName += event.key;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      caretOn = true;
+      this.showName(true);
+    });
+  }
+
+  // Show the typed name with a caret, or the grey suggestion when empty.
+  showName(caretOn) {
+    if (!this.nameText) return;
+    if (this.villageName.length === 0) {
+      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor('#777777');
+    } else {
+      this.nameText.setText(this.villageName + (caretOn ? '|' : ' ')).setColor('#ffffff');
+    }
   }
 
   // The Settings window: a dark layer and a box with the settings page
@@ -196,6 +251,9 @@ class StartScene extends Phaser.Scene {
     this.placeDescription.setText(PLACES[this.chosenPlace].description);
     // What the era is like in the chosen place (see PLACES eras).
     this.eraDescription.setText(eraData(this.chosenPlace, this.chosenEra).description);
+    // A new suggested village name for this place and era (see makeNameBox).
+    this.suggestedName = randomVillageName(this.chosenPlace, this.chosenEra);
+    this.showName(true);
   }
 }
 

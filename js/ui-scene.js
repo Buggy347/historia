@@ -27,12 +27,12 @@ class UIScene extends Phaser.Scene {
     this.nightShade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, NIGHT.color)
       .setOrigin(0, 0).setAlpha(0).setDepth(-100);
 
-    // Where and when the village is, top-left: the place, and the era of
-    // this year (it follows the calendar, see eraNow in calendar.js).
+    // Where and when the village is, top-left: its name, the place, and the
+    // era of this year (it follows the calendar, see eraNow in calendar.js).
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
     const colony = this.scene.get('Colony');
     const placeText = this.add.text(8, 8, '', { ...style, fontSize: '14px' });
-    const showPlace = () => placeText.setText(place.name + ' · ' + colony.eraNow().name);
+    const showPlace = () => placeText.setText(colony.villageName + ' · ' + place.name + ' · ' + colony.eraNow().name);
     showPlace();
     this.listen('date', showPlace);
 
@@ -551,8 +551,8 @@ class UIScene extends Phaser.Scene {
     const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x222222);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
-    const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,
-      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold' });
+    const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,   // (fixedWidth: a long name stops before the bars)
+      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold', fixedWidth: width - 28 - 86 });
 
     // What they're doing (filled in by update()). fixedWidth cuts off long text.
     const status = this.add.text(x + 28, y + 22, '',

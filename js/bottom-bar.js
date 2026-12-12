@@ -174,7 +174,7 @@ Object.assign(UIScene.prototype, {
   makeVillagersPanel(barY) {
     const panel = this.makePanelFrame(barY, 664, 70, 'VILLAGERS');
     const head = { fontFamily: 'Arial', fontSize: '11px', color: '#999999' };
-    this.villagerColumns = { name: 10, doing: 88, food: 268, health: 318, carrying: 378, find: 478, follow: 524, draft: 574 };
+    this.villagerColumns = { name: 10, doing: 150, food: 285, health: 330, carrying: 385, find: 478, follow: 524, draft: 574 };
     const c = this.villagerColumns;
     // Column headings, on the line under the title.
     panel.container.add([
@@ -219,12 +219,12 @@ Object.assign(UIScene.prototype, {
       });
       const dot = this.add.circle(c.name + 6, y + 9, 5, villager.color);
       const name = this.add.text(c.name + 16, y + 2, (i + 1) + ' ' + villager.name,
-        { ...text, fontStyle: 'bold' });
+        { ...text, fontStyle: 'bold', fixedWidth: c.doing - c.name - 20 });
       // fixedWidth cuts off text that's too long for its column.
-      const doing = this.add.text(c.doing, y + 2, '', { ...text, fixedWidth: 172 });
+      const doing = this.add.text(c.doing, y + 2, '', { ...text, fixedWidth: c.food - c.doing - 8 });
       const food = this.add.text(c.food, y + 2, '', text);
       const health = this.add.text(c.health, y + 2, '', text);
-      const carrying = this.add.text(c.carrying, y + 2, '', { ...text, fixedWidth: 96 });
+      const carrying = this.add.text(c.carrying, y + 2, '', { ...text, fixedWidth: c.find - c.carrying - 6 });
       const find = this.add.text(c.find, y, 'Find', smallButton)
         .setInteractive({ useHandCursor: true });
       find.on('pointerdown', () => {
