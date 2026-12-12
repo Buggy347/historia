@@ -393,10 +393,25 @@ Object.assign(ColonyScene.prototype, {
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
     if (this.isInStockpile(tileX, tileY)) {
-      // (Only what's there; "under a roof" for a tile in a room: food keeps longer.)
-      const held = ITEM_ORDER.filter((item) => this.stock[item] > 0);
-      return 'Stockpile (' + (held.length ? held.map((item) => ITEMS[item].name + ': ' + this.stock[item]).join(', ') : 'empty') + ')' +
-        (this.roomOf(tileX, tileY) ? ' (under a roof: food keeps longer)' : '') + this.roomText(tileX, tileY);
+      // Only the stack on this tile (the whole list got too long): how much is
+      // here and in all, and for food whether it spoils and how much is seed.
+      const stack = this.stackAt(tileX, tileY);
+      if (!stack) {
+        return 'Stockpile (empty)' + this.roomText(tileX, tileY);
+      }
+      const item = ITEMS[stack.type];
+      let notes = '';
+      if (item.spoils) {
+        notes += this.roomOf(tileX, tileY) ? ' (spoils; slower under a roof)' : ' (spoils)';
+      } else if (item.food) {
+        notes += ' (keeps)';
+      }
+      const seed = Math.min(this.seedNeeds()[stack.type] || 0, this.stock[stack.type]);
+      if (seed > 0) {
+        notes += ' (' + seed + ' kept as seed)';
+      }
+      return item.name + ': ' + stack.amount + ' (' + this.stock[stack.type] + ' total in stock)' +
+        notes + this.roomText(tileX, tileY);
     }
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood (or stone...) a plan needs.
@@ -550,6 +565,14 @@ Object.assign(ColonyScene.prototype, {
     const stacks = this.stockpileStacks(this.stock, tiles.length);
     const i = stacks.findIndex((s) => s !== null && s.type === item);
     return i < 0 ? null : { x: tiles[i].x, y: tiles[i].y };
+  },
+
+  // The stack drawn on stockpile tile (x, y): { type, amount }, or null if
+  // the tile is empty (or not stockpile).
+  stackAt(x, y) {
+    const tiles = this.stockpileTiles();
+    const i = tiles.findIndex((t) => t.x === x && t.y === y);
+    return i < 0 ? null : this.stockpileStacks(this.stock, tiles.length)[i];
   },
 
   drawStockpile() {

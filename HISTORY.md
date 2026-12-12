@@ -900,3 +900,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Children are fast** (done)
 - Children fleeing from enemies run at `AGE.childStepTime` (180 ms a tile, settings.js), never slowed by hunger or tiredness. Faster than any adult (250 ms on an order) and any raider (350 ms), so a fleeing child can't be caught. Wandering and walking stay at the normal speed.
 - To test: dev tools → have a child (or wait for one), start a raid: the child runs off faster than the raiders and stays unhurt.
+
+**Stockpile hover shows one stack** (done)
+- Hovering a stockpile tile no longer lists everything in stock. It describes only the stack on that tile: "Berries: 10 (35 total in stock)", whether that food spoils (slower under a roof) or keeps, and how much is kept back as seed. An empty tile says "Stockpile (empty)".
+- To test: hover different stacks in the stockpile; hover an empty stockpile tile.
