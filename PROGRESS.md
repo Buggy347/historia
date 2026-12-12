@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 11 December 2026, after rocky hills with iron ore. Everything is committed and pushed.*
+*Last updated: 12 December 2026, after Stability, the Resurrect 64 palette and PNG sprites. Everything is committed and pushed.*
 
 ## What this project is
 
@@ -13,7 +13,7 @@
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
 - **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5.
-- **Size:** 55 script files in `js/` and `js/data/`, about 16,100 lines, with lots of beginner-friendly comments.
+- **Size:** 60 script files in `js/` and `js/data/`, about 16,500 lines, with lots of beginner-friendly comments.
 
 ## How the user works
 
@@ -45,8 +45,11 @@ Since the last update (7 Dec, after the file splits):
 - **Fleeing children run fast:** in `takeStep` (villagers.js), a child whose task is 'Fleeing' steps at `AGE.childStepTime` (180 ms, no hunger or tiredness slowdown), faster than adults on orders (250) and raiders (`COMBAT.stepTime` 350), so raiders can't catch them. Wandering and walking stay normal (the user chose this). No save change.
 - **Stockpile hover shows one stack:** the whole-stock list on stockpile tiles got too long, so `describeSpot` (map.js) now describes only the stack on the hovered tile, via `stackAt(x, y)`: "Berries: 10 (35 total in stock)", then "(spoils)" / "(spoils; slower under a roof)" / "(keeps)" for food and "(N kept as seed)" from `seedNeeds()`; an empty tile says "Stockpile (empty)". Wording chosen by the user. The bottom-bar food tooltip is unchanged. No save change.
 - **Rocky hills with iron ore** (new `terrain.js`): rocks are full grey squares; tiles with the same `joins` (TILES) melt into one shape, with a dark edge only where the hill ends (drawn in `drawMap`). `makeMap` places hills with `addHills(map, target, canPlace)`: `hillShape` is a stretched, turned oval with a wobbly edge (`HILLS` in settings.js), none within `HILLS.clearAround` of the stockpile; `reachableTiles` floods from the stockpile before and after each hill, and ground it closes in becomes rock, or the hill is taken back if that ground can't be rock. `addVeins` grows ore veins inside a hill (`HILLS.veins`, one entry per ore). What a rock gives is its `mined` in TILES (`finishMine`, jobs.js); `MINE_FINDS` is gone. `ironRock` (letter `I`) gives 3 stone and 2–4 iron ore, always visible and mined without Smithing (the user chose this; Smithing lost its `does` line). `JOBS` `also` can be a list. `raiseHills` (old saves from before rocks, dev World → "Add a hill") adds hills to a live map. `rockChance` raised (Andes 0.12). Save version 10: about 1 in 7 old rocks become ore. Pathfinding moved unchanged to `pathfinding.js` (map.js was past 800 lines).
+- **Stability** (politics step 1; new `politics.js`, `data/politics.js`, `politics-window.js`): one village number (0–100) = average mood + village causes (`STABILITY_CAUSES`: food, raiders, raided, sickness, overwork), moving up to 5 a day toward its target; it sets work speed (`stabilityWorkFactor`), replacing mood's own effect. Top-left readout and Politics panel (P). Save version 11. Dev tools Politics tab. Steps 2–8 (political power, policies, decisions, leaving, strike, uprising, burials) are in DESIGN.md.
+- **Art palette: Resurrect 64** (the user tried Endesga 32 first, then switched): every colour in the code is on it (nearest colour, with a hand-picked dark-grey ramp for panels, buttons and hover, and 28 distinct `NEWCOMER_COLORS`), except the colourblind palette (Okabe–Ito, kept on purpose) and each place's second ground shade (7% darker, for the checkerboard). Old saves keep their villagers' old colours.
+- **PNG sprites** (new `sprites.js`, `tools/pack-sprites.js`, `pack-sprites.bat`, `sprites/`): a tile can have `sprite: 'name'` (`sprites/name.png`, 32 × 32) drawn instead of its shapes; missing sprites fall back to the shapes. Grass's sprite (a test sprite for now) is the ground under every tile, turned and mirrored per tile (`spriteTurns`, a position hash in `groundTexture`). The user draws sprites in Aseprite.
 
-**Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far.
+**Next:** the user's choice (DESIGN.md, "Next step"): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
 
 ## Technical notes (not written down elsewhere)
 
@@ -60,7 +63,8 @@ Since the last update (7 Dec, after the file splits):
 - **Place:** the colony has `this.placeKey` and `this.place` (from `PLACES`); `this.eraNow()` gives the merged era data of this year in this place. Anything place-specific goes through `placeSeverity` / `placeValue` (settings.js).
 - **Time:** `setSpeed()` sets `time.timeScale` and `tweens.timeScale` (0 = paused). Needs and the calendar use `delta * this.speed`. `nextDay()` runs `checkEvents()` and the daily checks (crops, ages, couples, births, spoiling, autosave).
 - **Movement:** villagers walk with one tween per tile (`takeStep`, ease 'Linear'); fighters with `stepTo` (combat.js). Both check `movement.js` first (blocked, wall in the way). `DIRECTIONS` (4-way) still means "next to" (work sides, flee); `STEPS` (8-way) is for walking. Raiders breaking walls search with straight steps only (`findPathToAny(..., straight)`).
-- **The map:** `map[y][x]` holds a `TILES` key. It's drawn once into a RenderTexture (`drawMap()`), and redrawn only when tiles change; `findRooms()` runs inside it. A new map is made in terrain.js (`makeMap`, hills); rock tiles are the ones with `mined` (`isRockKind`).
+- **The map:** `map[y][x]` holds a `TILES` key. It's drawn once into a RenderTexture (`drawMap()`), and redrawn only when tiles change; `findRooms()` runs inside it. A new map is made in terrain.js (`makeMap`, hills); rock tiles are the ones with `mined` (`isRockKind`). Layers in `drawMap`: ground (grass sprite, else place colours) → pen (floors, code art) → tile sprites (`batchDrawFrame`) → pen again (overlays, rock edges, crops, marks, stockpile). The map picture uses NEAREST filtering.
+- **Sprites from file://:** browsers won't upload PNGs from disk into WebGL textures on a double-clicked page, so the PNGs are packed as base64 data URIs into `js/data/sprite-files.js` (`SPRITE_FILES`; generated, don't edit) and loaded with `load.image` in the start screen's preload (`loadSprites`, texture keys `sprite:<name>`). The turned ground is a DynamicTexture `ground:<key>`, made once per page load (textures are global, so it survives scene restarts).
 - **Save and load** (save.js):
   - `writeSaveText`, `readSaveText` and `hasSave` are the only code touching `localStorage` (so they can become real files in an .exe). Slots: `SAVE_SLOTS` (manual + `AUTOSAVE.slots`).
   - `makeSaveData()` builds a plain-data snapshot; the map is saved as letters (`TILE_LETTERS`, from each `TILES` entry's `letter`).
