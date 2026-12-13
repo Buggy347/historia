@@ -91,6 +91,60 @@ Object.assign(ColonyScene.prototype, {
       : Math.max(target, this.stability - step);
     this.updatePower();
     this.showStability();
+    this.checkLeaving();
+  },
+
+  // ----- LEAVING (see LEAVING in data/politics.js) -----
+
+  // Once a day (from updateStability): in deep unrest, maybe the unhappiest
+  // grown-up leaves with their family.
+  checkLeaving() {
+    if (this.gameOver || this.stability >= LEAVING.below || Math.random() >= LEAVING.chancePerDay) {
+      return;
+    }
+    const leaver = this.unhappiestLeaver();
+    if (leaver) {
+      this.leaveVillage(leaver);
+    }
+  },
+
+  // The grown-up most likely to leave: the unhappiest one with a mood below
+  // LEAVING.moodBelow, whose family isn't the whole village. Or null.
+  unhappiestLeaver() {
+    const unhappy = this.villagers.filter((v) => !v.dead && !this.isChild(v) && v.mood < LEAVING.moodBelow)
+      .sort((a, b) => a.mood - b.mood);
+    return unhappy.find((v) => this.familyOf(v).length < this.villagers.length) || null;
+  },
+
+  // A villager and those who'd go with them: their partner, and the children
+  // of either.
+  familyOf(villager) {
+    const grownUps = [villager, ...this.villagers.filter((v) => v.id === villager.partnerId)];
+    const ids = grownUps.map((v) => v.id);
+    const children = this.villagers.filter((v) => this.isChild(v) && (v.parentIds || []).some((id) => ids.includes(id)));
+    return [...grownUps, ...children];
+  },
+
+  // A villager gives up on the village and leaves for good, with their
+  // family. What they carry (and their spears) goes with them.
+  leaveVillage(villager) {
+    const family = this.familyOf(villager);
+    const lost = [];
+    for (const v of family) {
+      v.left = true;
+      for (const key of this.removeVillager(v)) {
+        if (!lost.includes(key)) lost.push(key);
+      }
+    }
+    this.chronicleStats.left += family.length;
+    const others = family.slice(1).map((v) => v.name);
+    const withText = others.length > 0
+      ? ', taking ' + others.slice(0, -1).join(', ') + (others.length > 1 ? ' and ' : '') + others[others.length - 1] + ' with them'
+      : '';
+    this.showEvent(villager.name + ' has left',
+      'Unhappy with how things are in ' + this.villageName + ', ' + villager.name + ' has packed up and gone' + withText +
+      '. They won\'t come back.\n\nWhile stability stays below ' + LEAVING.below + ', more may follow.' +
+      this.knowledgeLostText(lost));
   },
 
   // ----- POLITICAL POWER -----
@@ -288,6 +342,15 @@ Object.assign(ColonyScene.prototype, {
   devResetDecisions() {
     this.decisionReady = {};
     this.showStability();
+  },
+  // The unhappiest grown-up leaves now (whatever the stability and mood),
+  // if anyone could without emptying the village.
+  devSomeoneLeaves() {
+    const candidates = this.villagers.filter((v) => !this.isChild(v)).sort((a, b) => a.mood - b.mood);
+    const leaver = candidates.find((v) => this.familyOf(v).length < this.villagers.length);
+    if (leaver) {
+      this.leaveVillage(leaver);
+    }
   },
   devAddVillageMemory(key) {
     this.addVillageMemory(key);

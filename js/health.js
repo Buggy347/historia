@@ -88,14 +88,48 @@ Object.assign(ColonyScene.prototype, {
       && t.job.patientId === villager.id) || null;
   },
 
-  // A villager dies: stop everything they were doing, remove them from the
-  // map and the panel, and tell the player. What they carried is lost.
+  // A villager dies: they're taken out of the village (removeVillager),
+  // everyone mourns, and the player is told. What they carried is lost.
   killVillager(villager, cause) {
     if (villager.dead) {
       return;
     }
-    villager.dead = true;
     this.chronicleStats.deaths++;   // for the chronicle's summary
+    const lost = this.removeVillager(villager);
+
+    // Everyone mourns them (see mood.js); their partner takes it hardest,
+    // and is single again (see family.js).
+    for (const other of this.villagers) {
+      if (other.partnerId === villager.id) {
+        this.addMemory(other, 'lostPartner', villager.name);
+        other.partnerId = null;
+      } else {
+        this.addMemory(other, 'mourning', villager.name);
+      }
+    }
+
+    // The news. If that was the last villager, the game is over.
+    let message = villager.name + ' has died of ' + cause + '.';
+    if (this.villagers.length > 0) {
+      message += this.knowledgeLostText(lost);
+    }
+    if (this.villagers.length === 0) {
+      this.gameOver = true;
+      this.showEvent(this.villageName + ' is gone',
+        message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
+        + '\n\nPress C to read the chronicle. Reload the page to start again.', true);
+    } else {
+      this.showEvent(villager.name + ' has died', message);
+    }
+  },
+
+  // Take a villager out of the village, for good (they died, or left: see
+  // leaveVillage in politics.js): stop everything they were doing, remove
+  // them from the map and the panel. They count as "dead" from now on, so
+  // nothing still pointing at them uses them. Returns the techs the village
+  // no longer knows (see research.js).
+  removeVillager(villager) {
+    villager.dead = true;
 
     // Stop whatever they were doing (walking, working, resting, orders,
     // building), so no timer or animation tries to move them later.
@@ -129,42 +163,29 @@ Object.assign(ColonyScene.prototype, {
     if (villager.weapon) {
       this.weaponsChanged();   // their spear is lost with them
     }
-    // Everyone mourns them (see mood.js); their partner takes it hardest,
-    // and is single again (see family.js).
-    for (const other of this.villagers) {
-      if (other.partnerId === villager.id) {
-        this.addMemory(other, 'lostPartner', villager.name);
-        other.partnerId = null;
-      } else {
-        this.addMemory(other, 'mourning', villager.name);
-      }
-    }
     this.drawMap();   // their bed is free now: no owner dot, someone else may take it
 
     // What only they knew is lost (see research.js).
     const lost = this.updateKnown();
     this.researchChanged();
+    return lost;
+  },
 
-    // The news. If that was the last villager, the game is over.
-    let message = villager.name + ' has died of ' + cause + '.';
-    if (lost.length > 0 && this.villagers.length > 0) {
-      message += '\n\nKnowledge lost: ' + lost.map((key) => TECHS[key].name).join(', ')
-        + '. Nobody left in the village knows ' + (lost.length === 1 ? 'it' : 'them') + '.';
-      // Written down? Then it can be read back (see RECORDS).
-      const kept = lost.filter((key) => this.recordCopies(key) > 0);
-      if (kept.length > 0) {
-        message += '\n\nWritten down: ' + kept.map((key) => TECHS[key].name).join(', ')
-          + '. Someone who can read can learn ' + (kept.length === 1 ? 'it' : 'them') + ' again from the stockpile.';
-      }
+  // For a banner: the knowledge the village lost (a list of TECHS keys), and
+  // which of it is written down. '' if none.
+  knowledgeLostText(lost) {
+    if (lost.length === 0) {
+      return '';
     }
-    if (this.villagers.length === 0) {
-      this.gameOver = true;
-      this.showEvent(this.villageName + ' is gone',
-        message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
-        + '\n\nPress C to read the chronicle. Reload the page to start again.', true);
-    } else {
-      this.showEvent(villager.name + ' has died', message);
+    let text = '\n\nKnowledge lost: ' + lost.map((key) => TECHS[key].name).join(', ')
+      + '. Nobody left in the village knows ' + (lost.length === 1 ? 'it' : 'them') + '.';
+    // Written down? Then it can be read back (see RECORDS).
+    const kept = lost.filter((key) => this.recordCopies(key) > 0);
+    if (kept.length > 0) {
+      text += '\n\nWritten down: ' + kept.map((key) => TECHS[key].name).join(', ')
+        + '. Someone who can read can learn ' + (kept.length === 1 ? 'it' : 'them') + ' again from the stockpile.';
     }
+    return text;
   },
 
   // Is this villager starving? That's when their food has run out (0).

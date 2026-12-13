@@ -114,3 +114,12 @@ const DECISIONS = {
     cost: 40, cooldown: 90, when: 'decisionRoomForVillager', outcomes: [{ addVillager: { food: 60 } }],
   },
 };
+
+// Leaving: when stability is very low, the unhappiest grown-up may give up
+// on the village and leave for good, with their partner and their children
+// (see checkLeaving in politics.js). Checked once a day.
+const LEAVING = {
+  below: 20,           // stability below this: someone may leave
+  chancePerDay: 0.3,   // the chance each day that someone does
+  moodBelow: 35,       // only someone this unhappy (their mood) leaves
+};

@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 14;
+const SAVE_VERSION = 15;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -127,6 +127,13 @@ const SAVE_MIGRATIONS = {
   13: (save) => {
     if (!save.decisionReady || typeof save.decisionReady !== 'object') {
       save.decisionReady = {};
+    }
+  },
+  // 14 -> 15: villagers who left (see leaveVillage), counted in the
+  // chronicle's summary. An old village: nobody has left.
+  14: (save) => {
+    if (save.chronicleStats && typeof save.chronicleStats.left !== 'number') {
+      save.chronicleStats.left = 0;
     }
   },
 };

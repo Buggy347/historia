@@ -126,7 +126,8 @@ Object.assign(UIScene.prototype, {
     const effects = {
       stable: 'Stable: everyone works ' + percent(STABILITY.work.stable) + ' faster.',
       uneasy: 'Uneasy: work goes at its usual speed.',
-      unrest: 'Unrest: everyone works ' + percent(STABILITY.work.unrest) + ' slower.',
+      unrest: 'Unrest: everyone works ' + percent(STABILITY.work.unrest) + ' slower.' +
+        (value < LEAVING.below ? ' The unhappiest may leave the village!' : ''),
     };
     panel.effect.setText(effects[level]);
 
