@@ -16,6 +16,7 @@ const MAP_HEIGHT = 60;     // how many tiles down
 const VIEW_WIDTH = UI_SIZES[options.uiSize].width;
 const VIEW_HEIGHT = UI_SIZES[options.uiSize].height;
 const BOTTOM_BAR_HEIGHT = 34;   // the bar along the bottom of the screen (Villagers, Build)
+const TOP_BAR_HEIGHT = 32;      // the bar along the top (Menu, speed, date, stability, food)
 
 const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
@@ -712,7 +713,7 @@ const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
 const HUNGRY_AT = 30;         // below this food level, villagers go and eat
 const EAT_TIME = 2000;        // ms it takes to eat a meal at the stockpile
 const FOOD_PER_MEAL = 5;      // stored food one meal uses up
-const FOOD_LOW_DAYS = 3;      // the food counter (bottom bar) turns red below this many days
+const FOOD_LOW_DAYS = 3;      // the food counter (top bar) turns red below this many days
 
 // Night and sleep (see sleep.js). A day starts at dawn; night is its last part.
 const NIGHT = {
@@ -808,7 +809,7 @@ const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minute
 const ALERTS = {
   max: 5,              // at most this many at once (the oldest goes)
   time: 8000,          // ms (real time) each one stays before fading
-  top: 260,            // where the stack starts on screen (px from the top)
+  top: 176,            // where the stack starts on screen (px from the top; lower if effects lines reach it)
   // Their colours come from the palette (COLORS in options.js).
   get danger() { return COLORS.danger; },    // red: someone's life is at risk
   get warning() { return COLORS.warning; },  // orange: something to look at

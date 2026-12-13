@@ -60,13 +60,15 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // The camera can't move past the edges of the map. At the bottom it may go
-  // a little further, so the last row of the map can scroll up above the
-  // bottom bar instead of hiding behind it. (The bar is BOTTOM_BAR_HEIGHT
-  // pixels on screen; zoomed out, that covers more of the map, hence "/ zoom".)
+  // The camera can't move past the edges of the map. At the top and bottom it
+  // may go a little further, so the first and last rows of the map can scroll
+  // clear of the top and bottom bars instead of hiding behind them. (The bars
+  // are TOP_BAR_HEIGHT and BOTTOM_BAR_HEIGHT pixels on screen; zoomed out,
+  // that covers more of the map, hence "/ zoom".)
   updateCameraBounds() {
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + BOTTOM_BAR_HEIGHT / cam.zoom);
+    const top = TOP_BAR_HEIGHT / cam.zoom;
+    cam.setBounds(0, -top, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + top + BOTTOM_BAR_HEIGHT / cam.zoom);
   },
 
   // Smoothly slide the camera over to a villager (used by the panel).

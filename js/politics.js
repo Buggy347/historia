@@ -316,7 +316,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Tell the UI the stability: { value, level, trend, power, perDay }
-  // (trend: 1 rising, -1 falling, 0 steady), shown top-left and in the
+  // (trend: 1 rising, -1 falling, 0 steady), shown in the top bar and in the
   // Politics panel.
   showStability() {
     const target = this.stabilityTarget();

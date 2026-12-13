@@ -960,3 +960,7 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 **Clean-up pass after politics** (done)
 - Checked how power, policies, decisions, leaving and strikes work with the older systems. Fixed: during a strike villagers still tend wounds, refuel hearths and take spears (`duringStrike` in `WORK`), and queued work orders are refused too (`startOrder`); the Politics panel is 760 wide (it went past the screen at the Normal UI size), with policy and decision texts wrapping and stacked; outdated texts (panel note, the P control, the Politics hint, file comments).
 - To test: start a strike (dev tools) and make someone bleed: a striker tends them; Shift-queue a chop: refused. Open Politics (P) at the Normal UI size: the whole panel shows.
+
+**Top bar** (done)
+- A bar along the top (`top-bar.js`, `TOP_BAR_HEIGHT` in settings.js): on the left Menu, the speed buttons and the date; on the right Stability, Power and Food (~days left, red when low; moved from the bottom bar). Hover them for details; click Stability or Power for the Politics panel. The other cards on the left (place and era, harvest, research, temperature, effects, alerts) and the villager list now start below the bar; the camera can scroll the top map row clear of it.
+- To test: check the bar's buttons and tooltips, click Stability (Politics opens), scroll to the top edge of the map (the first row shows), and try the Small and Smaller UI sizes.

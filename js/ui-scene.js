@@ -27,29 +27,21 @@ class UIScene extends Phaser.Scene {
     this.nightShade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, NIGHT.color)
       .setOrigin(0, 0).setAlpha(0).setDepth(-100);
 
-    // Where and when the village is, top-left: its name, the place, and the
+    // The cards on the left, one under the other, below the top bar (the
+    // date, stability, power and food are in the top bar, see top-bar.js).
+    const lineY = (i) => TOP_BAR_HEIGHT + 8 + i * 26;
+
+    // Where and when the village is: its name, the place, and the
     // era of this year (it follows the calendar, see eraNow in calendar.js).
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
     const colony = this.scene.get('Colony');
-    const placeText = this.add.text(8, 8, '', { ...style, fontSize: '14px' });
+    const placeText = this.add.text(8, lineY(0), '', { ...style, fontSize: '14px' });
     const showPlace = () => placeText.setText(colony.villageName + ' · ' + place.name + ' · ' + colony.eraNow().name);
     showPlace();
     this.listen('date', showPlace);
 
-    // The calendar date, just below. The colony writes a new 'date' in the
-    // registry each new day, and we show it.
-    const dateText = this.add.text(8, 34, this.registry.get('date'),
-      { ...style, fontSize: '14px' });
-    // In winter the date is light blue, as a reminder that nothing grows.
-    const showDate = (value) => {
-      dateText.setText(value);
-      dateText.setColor(value.startsWith('Winter') ? '#8fd3ff' : '#ffffff');
-    };
-    showDate(this.registry.get('date'));
-    this.listen('date', (parent, value) => showDate(value));
-
-    // This year's harvest, below the date: green when good, red when bad.
-    const harvestText = this.add.text(8, 60, '', { ...style, fontSize: '14px' });
+    // This year's harvest, below the place: green when good, red when bad.
+    const harvestText = this.add.text(8, lineY(1), '', { ...style, fontSize: '14px' });
     const showHarvest = (value) => {
       const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
       const colors = { good: COLORS.good, normal: '#ffffff', bad: COLORS.danger };
@@ -59,32 +51,16 @@ class UIScene extends Phaser.Scene {
     this.listen('harvest', (parent, value) => showHarvest(value));
 
     // What the village is researching, below the harvest (see research.js).
-    const researchText = this.add.text(8, 86, this.registry.get('research'), { ...style, fontSize: '14px' });
+    const researchText = this.add.text(8, lineY(2), this.registry.get('research'), { ...style, fontSize: '14px' });
     this.listen('research', (parent, value) => researchText.setText(value));
 
     // How warm it is outdoors, below the research (see warmth.js). Light blue
     // when it's cold. Updated every frame (setText only redraws on a change).
-    this.temperatureText = this.add.text(8, 112, '', { ...style, fontSize: '14px' });
-
-    // The village's stability, below the temperature (see politics.js):
-    // green when stable, red in unrest, with an arrow when it's rising or falling.
-    const stabilityText = this.add.text(8, 138, '', { ...style, fontSize: '14px' });
-    // Political power, below it, with how much it changes each day.
-    const powerText = this.add.text(8, 164, '', { ...style, fontSize: '14px' });
-    const showStability = (s) => {
-      if (!s) return;
-      const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
-      const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
-      stabilityText.setText('Stability: ' + s.value + ' (' + STABILITY.names[s.level] + ')' + arrow)
-        .setColor(colors[s.level]);
-      powerText.setText('Political power: ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + '/day)');
-    };
-    showStability(this.registry.get('stability'));
-    this.listen('stability', (parent, value) => showStability(value));
+    this.temperatureText = this.add.text(8, lineY(3), '', { ...style, fontSize: '14px' });
 
     // Effects going on, like a war nearby (see EFFECTS), below the
-    // political power, in orange: one line each, with the days left.
-    const effectsText = this.add.text(8, 190,this.registry.get('effects') || '',
+    // temperature, in orange: one line each, with the days left.
+    const effectsText = this.add.text(8, lineY(4), this.registry.get('effects') || '',
       { ...style, fontSize: '14px', color: '#fbb954' });
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     this.listen('effects', (parent, value) => {
@@ -113,7 +89,7 @@ class UIScene extends Phaser.Scene {
       }
     });
     this.makeInfoWindow();  // the villager info window (I), see villager-info.js
-    this.makeSpeedControls();
+    this.makeTopBar();      // Menu, speed, date, stability, power, food (see top-bar.js)
     this.makeHoverInfo();
     this.makeTooltip();
     this.makeBanner();
@@ -389,69 +365,7 @@ class UIScene extends Phaser.Scene {
     this.hoverText.setVisible(false);   // no map label under it
   }
 
-  // ----- SPEED CONTROLS (top-center) ----------------------------------
-  // Five buttons: Pause, 1x, 2x, 3x, 10x. The current one is yellow.
-  // (10x is for letting years go by: villagers grow up and grow old.)
-  makeSpeedControls() {
-    const choices = [
-      { label: 'Pause', speed: 0 },
-      { label: '1×', speed: 1 },
-      { label: '2×', speed: 2 },
-      { label: '3×', speed: 3 },
-      { label: '10×', speed: 10 },
-    ];
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
-      backgroundColor: '#625565', padding: { x: 8, y: 4 },
-    };
-
-    // Make the buttons in a row first, then center the whole row.
-    let x = 0;
-    const y = 8;
-    this.speedButtons = choices.map((choice) => {
-      const button = this.add.text(x, y, choice.label, buttonStyle)
-        .setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.colony.setSpeed(choice.speed));
-      x += button.width + 4;   // the next button goes to the right of this one
-      return { button: button, speed: choice.speed };
-    });
-    const rowWidth = x - 4;
-    const startX = VIEW_WIDTH / 2 - rowWidth / 2;   // centered on screen
-    for (const b of this.speedButtons) {
-      b.button.x += startX;
-    }
-    this.uiAreas.push({ x: startX, y: y, width: rowWidth, height: this.speedButtons[0].button.height });
-
-    // The Menu button (the same as pressing Esc), just left of the speed
-    // buttons. Save, Load, Controls and Quit are in the menu.
-    const menuButton = this.add.text(startX - 16, y, '≡ Menu', buttonStyle)
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true });
-    menuButton.on('pointerdown', () => this.openMenu());
-    this.uiAreas.push({ x: startX - 16 - menuButton.width, y: y, width: menuButton.width, height: menuButton.height });
-
-    // A big "PAUSED" sign just below the buttons, shown only while paused.
-    this.pausedText = this.add.text(VIEW_WIDTH / 2, y + 34, 'PAUSED   (Space to resume)', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#f9c22b', fontStyle: 'bold',
-      backgroundColor: '#000000aa', padding: { x: 10, y: 4 },
-    }).setOrigin(0.5, 0);   // anchor at its top-center
-
-    // Whenever the colony changes the speed, update the buttons and sign.
-    this.listen('speed', (parent, value) => this.showSpeed(value));
-    this.showSpeed(this.registry.get('speed'));
-  }
-
-  // Highlight the button for the current speed, and show/hide "PAUSED".
-  showSpeed(speed) {
-    for (const b of this.speedButtons) {
-      if (b.speed === speed) {
-        b.button.setBackgroundColor('#f9c22b').setColor('#2e222f');   // yellow
-      } else {
-        b.button.setBackgroundColor('#625565').setColor('#ffffff');   // gray
-      }
-    }
-    this.pausedText.setVisible(speed === 0);
-  }
+  // (The Menu and speed buttons are in the top bar, see top-bar.js.)
 
   // ----- VILLAGER PANEL (top-right) -----------------------------------
   // One row per villager: color dot, name, what they're doing, food bar,
@@ -468,7 +382,7 @@ class UIScene extends Phaser.Scene {
     this.rowHeight = rowHeight;
     const width = 200;
     const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
-    const y = 8;                        // 8 pixels from the top
+    const y = TOP_BAR_HEIGHT + 8;       // just below the top bar
     const shown = Math.min(villagers.length, VILLAGER_LIST_ROWS);
     const scrolls = villagers.length > VILLAGER_LIST_ROWS;
     const footer = scrolls ? 18 : 0;    // room for the "1-12 of 20" line
@@ -613,7 +527,7 @@ class UIScene extends Phaser.Scene {
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or
-  // the speed buttons)? The map uses this to ignore clicks on the UI.
+  // the top and bottom bars)? The map uses this to ignore clicks on the UI.
   isOverUI(x, y) {
     if (!this.uiAreas) {
       return false;   // the UI hasn't been made yet

@@ -480,7 +480,7 @@ Object.assign(UIScene.prototype, {
   // the tab gets another page (◀ ▶ at the bottom right).
   makeDevPanel() {
     const x = 8;
-    const y = 88;                 // just under the date and harvest (it covers the lines below)
+    const y = TOP_BAR_HEIGHT + 56;   // just under the place and harvest cards (it covers the lines below)
     // As wide as fits left of the villager list, so each tab has two columns.
     const width = VIEW_WIDTH - 200 - 8 - x - 8;
     const height = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - y - 6;

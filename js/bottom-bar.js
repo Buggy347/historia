@@ -20,7 +20,7 @@ Object.assign(UIScene.prototype, {
     // The buttons, left to right.
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 10, y: 6 },   // (narrow enough for all of them and the food counter)
+      backgroundColor: '#625565', padding: { x: 10, y: 6 },   // (narrow enough for all of them in 800 wide)
     };
     this.barButtons = {};
     let x = 8;
@@ -32,7 +32,7 @@ Object.assign(UIScene.prototype, {
       this.barButtons[name] = button;
       x += button.width + 4;
     }
-    this.makeFoodCounter(barY);
+    // (The food counter is in the top bar, see top-bar.js.)
 
     // The panels, sitting just above the bar (hidden until opened).
     this.panels = {
@@ -420,52 +420,6 @@ Object.assign(UIScene.prototype, {
     if (tile.health) {
       lines.push('Strength: ' + tile.health + ' (against raiders)');
     }
-    return lines.join('\n');
-  },
-
-  // ----- FOOD COUNTER (right end of the bar) -----
-  // The food in the stockpile and about how many days it lasts. Hover it
-  // for the details (see foodPerDay in eating.js).
-  makeFoodCounter(barY) {
-    const text = this.add.text(VIEW_WIDTH - 10, barY + BOTTOM_BAR_HEIGHT / 2, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-    }).setOrigin(1, 0.5);
-    const show = () => {
-      const days = this.colony.foodDaysLeft();
-      const daysText = days === Infinity ? '' : '  (~' + Math.floor(days) + ' days)';
-      text.setText('Food: ' + this.colony.foodInStock() + daysText)
-        .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : '#ffffff');
-    };
-    show();
-    for (const item of FOOD_ITEMS) {
-      this.listen(stockKey(item), show);
-    }
-    this.listen('date', show);   // (villagers come and go)
-    this.addTooltip(text, () => this.foodTooltip());
-  },
-
-  foodTooltip() {
-    const colony = this.colony;
-    const lines = ['Food in the stockpile:'];
-    for (const item of FOOD_ITEMS) {
-      if (colony.stock[item] > 0) {
-        lines.push('  ' + ITEMS[item].name + ': ' + colony.stock[item]);
-      }
-    }
-    if (lines.length === 1) {
-      lines.push('  none');
-    }
-    const needs = colony.seedNeeds();
-    const seed = Object.keys(needs).reduce((sum, item) => sum + Math.min(needs[item], colony.stock[item] || 0), 0);
-    if (seed > 0) {
-      lines.push('Kept back as seed: ' + seed);
-    }
-    lines.push('');
-    const perDay = colony.foodPerDay();
-    lines.push('Eaten per day: about ' + perDay.toFixed(1) + '  (' + colony.villagers.length + ' villagers)');
-    const days = colony.foodDaysLeft();
-    lines.push(days === Infinity ? 'No one to feed' : 'Lasts about ' + Math.floor(days) + ' days');
-    lines.push('(Not counting spoiling.)');
     return lines.join('\n');
   },
 

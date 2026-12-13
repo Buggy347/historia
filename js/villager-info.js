@@ -124,7 +124,7 @@ Object.assign(UIScene.prototype, {
     let top = this.panel.y + this.panel.height + 8;
     if (top + height > VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8) {
       x = this.panel.x - this.infoArea.width - 8;
-      top = 40;   // under the speed buttons
+      top = TOP_BAR_HEIGHT + 8;   // under the top bar
     }
     this.infoWindow.setPosition(x, top);
     this.infoBackground.setSize(this.infoArea.width, height);

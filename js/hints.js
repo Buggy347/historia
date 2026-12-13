@@ -8,8 +8,8 @@
 // width: of the box in the corner. When a tall panel (Research, Chronicle)
 // leaves no room above it, the box goes to the top instead, wider (so it
 // takes fewer lines): wideWidth fits between the status lines on the left
-// and the villager list; topY is just under the speed buttons.
-const HINT_BOX = { width: 300, wideWidth: 380, margin: 8, topY: 36 };
+// and the villager list; topY is just under the top bar.
+const HINT_BOX = { width: 300, wideWidth: 380, margin: 8, topY: TOP_BAR_HEIGHT + 6 };
 
 Object.assign(UIScene.prototype, {
 
