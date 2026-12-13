@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 12 December 2026, after burials and graves (politics step 8) and a fix for hover labels going off screen. Everything is committed and pushed, except two files the user changed before that session: `REVIEW.md` is deleted in the working folder and `UPDATE.md` is new (neither committed; ask the user).*
+*Last updated: 12 December 2026, after burials and graves (politics step 8) and a fix for hover labels going off screen. Everything is committed and pushed (including the removal of `REVIEW.md` and the new `UPDATE.md`).*
 
 ## What this project is
 
@@ -12,7 +12,8 @@
   - **DESIGN.md:** the idea, a summary of what's built, the code layout (every file), the plans (High priority, Next step, Later ideas), the decision log and the rules. Read it first.
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
-- **REVIEW.md:** a full code review (risks, duplications, save safety, how place-specific the game is), with fix IDs like S1, C1, H5. (Deleted from the working folder by the user but still in git; the fix IDs below refer to it.)
+  - **UPDATE.md:** a short, plain-language update for the user: what changed since the game summary, bugs fixed, known problems, what to playtest, open questions.
+- **REVIEW.md** (removed on 12 Dec 2026; its fixes are done): a full code review with fix IDs like S1, C1, H5, which some notes below still mention. To read it: `git show 518ef2f:REVIEW.md`.
 - **Size:** 62 script files in `js/` and `js/data/`, about 18,000 lines, with lots of beginner-friendly comments.
 
 ## How the user works
