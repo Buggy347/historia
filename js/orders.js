@@ -14,6 +14,10 @@ Object.assign(ColonyScene.prototype, {
     if (order.type === 'move') {
       return this.orderMove(villager, order.x, order.y);
     }
+    // On strike: no work orders, queued ones neither (see politics.js).
+    if (this.onStrike(villager)) {
+      return false;
+    }
     // A job: the tree or bush must still be there (a queued one might have
     // been used up by someone else in the meantime).
     if (!this.canDoOrder(order)) {

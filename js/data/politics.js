@@ -1,6 +1,7 @@
 // data/politics.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The village as a whole: its Stability and political power (see
-//  politics.js), its policies and decisions.
+//  The village as a whole (see politics.js): its stability, political
+//  power, policies and decisions, and what happens in deep unrest (leaving,
+//  strikes).
 
 // Stability: how settled and content the village is, from 0 to 100. Each
 // day it moves toward its target: the villagers' average mood (see mood.js)

@@ -1,9 +1,13 @@
 // politics.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The village as a whole: its Stability (STABILITY and STABILITY_CAUSES in
-//  data/politics.js), and its political power (POWER, POWER_CAUSES), earned
-//  each day from stability and lost to crises left alone. Built from the villagers' average mood plus causes
-//  that touch everyone (food, safety, sickness, overwork), it changes how
-//  fast all villagers work. Methods of the colony scene.
+//  The village as a whole (the tables are in data/politics.js):
+//  - Stability (STABILITY, STABILITY_CAUSES): the villagers' average mood
+//    plus causes that touch everyone (food, safety, sickness, overwork); it
+//    changes how fast all villagers work.
+//  - Political power (POWER, POWER_CAUSES): earned each day from stability,
+//    lost to crises left alone.
+//  - Policies (POLICIES) and decisions (DECISIONS), paid for with power.
+//  - In deep unrest: leaving (LEAVING) and strikes (STRIKE).
+//  Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
 

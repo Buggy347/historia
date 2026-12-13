@@ -31,7 +31,9 @@ Object.assign(ColonyScene.prototype, {
   // Look for work, in the order of the WORK table. Returns true if this
   // villager took some on (the first finder that has something wins).
   findWork(villager) {
-    return WORK.some((work) => this[work.find](villager));
+    // (On strike: only what's marked duringStrike, see politics.js.)
+    const striking = this.onStrike(villager);
+    return WORK.some((work) => (work.duringStrike || !striking) && this[work.find](villager));
   },
 
   // Bring everything carried to the stockpile: drop it off if we're standing

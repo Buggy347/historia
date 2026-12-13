@@ -22,7 +22,7 @@ const CONTROLS = [
   ['I', 'Info window of the selected villager'],
   ['T', 'Research tree'],
   ['C', 'Chronicle (the village story)'],
-  ['P', "Politics (the village's stability)"],
+  ['P', "Politics (stability, political power, policies and decisions)"],
   ['H', 'This help screen'],
   ['Esc', 'Leave a mode, close a window, or the menu'],
   ['`', 'Dev tools'],
@@ -61,7 +61,8 @@ const HINTS = [
   { id: 'chronicle', on: 'panel:chronicle',
     text: 'The chronicle writes down everything that happens to your village, with its date.' },
   { id: 'politics', on: 'panel:politics',
-    text: "Stability is the whole village's mood: the average mood plus food, safety, sickness and overwork. A stable village works faster." },
+    text: "Stability is the whole village's mood: the average mood plus food, safety, sickness and overwork. A stable village works faster. " +
+      'Stability earns political power, which pays for policies and decisions (on the right).' },
   { id: 'draft', on: 'draft',
     text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
   { id: 'raid', on: 'raid',

@@ -964,12 +964,14 @@ const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 // showing in the game later) and "find", the name of the colony method that
 // looks for that work and returns true if the villager took it on. Adding a
 // kind of work is adding an entry here, and the method (see villagers.js).
+// (duringStrike: still done during a strike, see politics.js: looking
+// after people, not work for the village.)
 const WORK = [
-  { name: 'Tend',      find: 'findTendWork' },         // someone is bleeding
+  { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
-  { name: 'Fires',     find: 'findRefuelWork' },        // a hearth is low on wood (see warmth.js)
-  { name: 'Arm',       find: 'findArmWork' },           // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
+  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth is low on wood (see warmth.js)
+  { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
