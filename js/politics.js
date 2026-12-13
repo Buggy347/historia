@@ -17,6 +17,8 @@ Object.assign(ColonyScene.prototype, {
         .map((m) => ({ key: m.key, until: m.until }))
       : [];
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
+    // The policies in force (keys of POLICIES). One no longer in the table is dropped.
+    this.policies = save && Array.isArray(save.policies) ? save.policies.filter((key) => POLICIES[key]) : [];
     this.showStability();
   },
 
@@ -33,6 +35,9 @@ Object.assign(ColonyScene.prototype, {
   // the list: see stabilityTarget.)
   stabilityCauses() {
     const list = this.causesThatFit(STABILITY_CAUSES);
+    for (const key of this.policies) {
+      list.push({ text: 'Policy: ' + POLICIES[key].name, value: POLICIES[key].stability });
+    }
     for (const memory of this.villageMemories) {
       const cause = STABILITY_CAUSES[memory.key];
       list.push({ text: cause.text, value: cause.value });
@@ -60,7 +65,7 @@ Object.assign(ColonyScene.prototype, {
     return list;
   },
 
-  // Where stability is heading: the average mood plus all the causes, 0 to 100.
+  // Where stability is heading: the average mood plus all the causes (policies too), 0 to 100.
   stabilityTarget() {
     const total = this.stabilityCauses().reduce((sum, c) => sum + c.value, this.averageMood());
     return Phaser.Math.Clamp(Math.round(total), 0, 100);
@@ -87,7 +92,8 @@ Object.assign(ColonyScene.prototype, {
   powerCauses() {
     const level = this.stabilityLevel();
     return [{ text: 'From stability (' + STABILITY.names[level] + ')', value: POWER.gain[level] },
-      ...this.causesThatFit(POWER_CAUSES)];
+      ...this.causesThatFit(POWER_CAUSES),
+      ...this.policies.map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -POLICIES[key].upkeep }))];
   },
 
   // How much political power changes in a day.
@@ -120,10 +126,49 @@ Object.assign(ColonyScene.prototype, {
     return 'uneasy';
   },
 
-  // How long jobs take because of stability (see startJob in jobs.js):
-  // shorter when the village is stable, longer in unrest.
+  // How long jobs take because of stability and policies (see startJob in
+  // jobs.js): shorter when the village is stable, longer in unrest.
   stabilityWorkFactor() {
-    return STABILITY.work[this.stabilityLevel()];
+    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work');
+  },
+
+  // ----- POLICIES (see POLICIES in data/politics.js) -----
+
+  // One kind of modifier ('work', 'meal', 'tiring') from every policy in
+  // force, multiplied together (1 = no change).
+  policyFactor(kind) {
+    return (this.policies || []).reduce((f, key) => f * (POLICIES[key].modifiers[kind] || 1), 1);
+  },
+
+  hasPolicy(key) {
+    return this.policies.includes(key);
+  },
+
+  // Can the village enact this policy now? (Enough political power.)
+  canEnactPolicy(key) {
+    return !this.hasPolicy(key) && this.power >= POLICIES[key].cost;
+  },
+
+  // Enact a policy: pay its cost; it's in force from now on.
+  enactPolicy(key) {
+    if (!this.canEnactPolicy(key)) {
+      return false;
+    }
+    this.power -= POLICIES[key].cost;
+    this.policies.push(key);
+    this.addChronicle('Policy enacted: ' + POLICIES[key].name, POLICIES[key].text);
+    this.showStability();
+    return true;
+  },
+
+  // Repeal a policy (free; what it cost is not given back).
+  repealPolicy(key) {
+    if (!this.hasPolicy(key)) {
+      return;
+    }
+    this.policies = this.policies.filter((k) => k !== key);
+    this.addChronicle('Policy repealed: ' + POLICIES[key].name, '');
+    this.showStability();
   },
 
   // A village memory: something that happened and weighs on everyone for a
@@ -163,6 +208,11 @@ Object.assign(ColonyScene.prototype, {
   },
   devSetPower(value) {
     this.power = Phaser.Math.Clamp(value, 0, POWER.max);
+    this.showStability();
+  },
+  // A policy on or off, free (no power paid, no chronicle entry).
+  devTogglePolicy(key) {
+    this.policies = this.hasPolicy(key) ? this.policies.filter((k) => k !== key) : [...this.policies, key];
     this.showStability();
   },
   devAddVillageMemory(key) {

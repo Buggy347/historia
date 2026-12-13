@@ -2,20 +2,23 @@
 //  The Politics panel (P, or Politics on the bottom bar): the village's
 //  stability, what it does, and every cause behind it, best first; then the
 //  political power and what changes it each day. Both are the colony's (see
-//  politics.js). Later: policies and decisions. Methods of the UI scene.
+//  politics.js). On the right, the policies (POLICIES): enact or repeal.
+//  Later: decisions. Methods of the UI scene.
 
 // Where things go in the panel, in pixels.
-const POLITICS_PANEL = { width: 430, listTop: 72, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500 };
+const POLITICS_PANEL = { width: 800, listTop: 72, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500,
+  policyX: 440, policyTop: 48, policyHeight: 58 };
 
 Object.assign(UIScene.prototype, {
 
   // Make the panel: two lines about the stability, then one row per cause
   // (as many rows as there could be: the average mood and the stability
   // causes, a gap, the power heading, the gain from stability and the
-  // power causes).
+  // power causes; each policy adds a row to both lists).
   makePoliticsPanel(barY) {
     const L = POLITICS_PANEL;
-    const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length + 4;
+    const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length +
+      Object.keys(POLICIES).length * 2 + 4;
     const panel = this.makePanelFrame(barY, L.width, L.listTop + rowCount * L.rowHeight + 30, 'POLITICS');
     this.politicsPanel = panel;
     panel.nextRefresh = 0;
@@ -37,6 +40,35 @@ Object.assign(UIScene.prototype, {
     }
     panel.note = this.add.text(10, 0, '', { fontFamily: 'Arial', fontSize: '11px', color: '#9babb2' });
     panel.container.add(panel.note);
+
+    // On the right: the policies, one block each (name and button, what it
+    // does, what it costs).
+    panel.container.add(this.add.text(L.policyX, 26, 'Policies', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
+    }));
+    panel.policies = Object.entries(POLICIES).map(([key, policy], i) => {
+      const y = L.policyTop + i * L.policyHeight;
+      const block = {
+        key: key,
+        name: this.add.text(L.policyX, y, policy.name, { ...valueStyle, fontSize: '13px' }),
+        text: this.add.text(L.policyX, y + 18, policy.text, textStyle),
+        costs: this.add.text(L.policyX, y + 34, '', { ...textStyle, color: '#9babb2' }),
+        button: this.add.text(L.width - 10, y, '', {
+          fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
+          backgroundColor: '#625565', padding: { x: 8, y: 2 },
+        }).setOrigin(1, 0).setInteractive({ useHandCursor: true }),
+      };
+      block.button.on('pointerdown', () => {
+        const colony = this.colony;
+        if (colony.hasPolicy(key)) {
+          colony.repealPolicy(key);
+        } else if (!colony.enactPolicy(key)) {
+          this.showNote('Not enough political power');
+        }
+      });
+      panel.container.add([block.name, block.text, block.costs, block.button]);
+      return block;
+    });
 
     this.listen('stability', () => this.refreshPoliticsPanel(true));
     return panel;
@@ -98,7 +130,19 @@ Object.assign(UIScene.prototype, {
     panel.note.setY(L.listTop + shown * L.rowHeight + 8)
       .setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading.\n' +
         'Political power will pay for policies and decisions (coming later).');
-    const height = L.listTop + shown * L.rowHeight + 44;
+    // The policies: in force (green) or not, and the button.
+    for (const block of panel.policies) {
+      const policy = POLICIES[block.key];
+      const on = colony.hasPolicy(block.key);
+      block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : '#ffffff');
+      block.costs.setText((on ? '' : 'Costs ' + policy.cost + ' power, then ') + policy.upkeep + ' power a day. Stability ' +
+        (policy.stability > 0 ? '+' : '') + policy.stability + '.');
+      block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')')
+        .setBackgroundColor(on || colony.canEnactPolicy(block.key) ? '#625565' : '#3e3546')
+        .setColor(on || colony.canEnactPolicy(block.key) ? '#ffffff' : '#7f708a');
+    }
+    const policiesBottom = L.policyTop + panel.policies.length * L.policyHeight + 10;
+    const height = Math.max(L.listTop + shown * L.rowHeight + 44, policiesBottom);
     if (panel.area.height !== height) {
       this.setPanelHeight(panel, height);
     }

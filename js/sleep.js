@@ -40,7 +40,8 @@ Object.assign(ColonyScene.prototype, {
       const time = villager.sleeping === 'bed' ? SLEEP.bedTime : SLEEP.groundTime;
       villager.rest = Math.min(100, villager.rest + (ms / time) * 100);
     } else {
-      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100);
+      // (Long workdays tire them faster: see POLICIES.)
+      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100 * this.policyFactor('tiring'));
     }
   },
 

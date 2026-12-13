@@ -1,7 +1,7 @@
 // data/politics.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The village as a whole: its Stability and political power (see
-//  politics.js). Later also
-//  policies and decisions.
+//  politics.js), and its policies.
+//  Later also decisions.
 
 // Stability: how settled and content the village is, from 0 to 100. Each
 // day it moves toward its target: the villagers' average mood (see mood.js)
@@ -55,4 +55,34 @@ const POWER_CAUSES = {
   starving: { text: 'Villagers starving', value: -0.5, most: -2, check: 'powerStarvingCount' },
   freezing: { text: 'Villagers freezing', value: -0.5, most: -2, check: 'powerFreezingCount' },
   bleeding: { text: 'Wounds left untended', value: -0.25, most: -1, check: 'powerUntendedCount' },
+};
+
+// Policies: standing rules the village lives by (the Politics panel, P).
+// Enacting one costs political power once; while it's on it costs "upkeep"
+// power each day and changes stability. Repealing is free (the cost is
+// lost). Each entry:
+//   name, text: shown in the panel
+//   cost:       political power to enact it
+//   upkeep:     political power it costs each day while it's on
+//   stability:  how much it adds to (or takes from) stability's target
+//   modifiers:  what it changes, as factors (1 = no change; several
+//               policies multiply), see policyFactor in politics.js:
+//                 work:   how long jobs take (0.9 = 10% faster)
+//                 meal:   how much stored food a meal uses
+//                 tiring: how fast villagers tire while awake
+// A new policy is one more entry here (a new kind of modifier also needs
+// the line of code that uses it).
+const POLICIES = {
+  rationing: {
+    name: 'Rationing', text: 'Smaller meals: each meal uses 40% less stored food.',
+    cost: 20, upkeep: 0.25, stability: -8, modifiers: { meal: 0.6 },
+  },
+  longWorkdays: {
+    name: 'Long workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
+    cost: 25, upkeep: 0.25, stability: -6, modifiers: { work: 0.85, tiring: 1.3 },
+  },
+  dayOfRest: {
+    name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
+    cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
+  },
 };

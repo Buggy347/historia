@@ -257,7 +257,7 @@ Object.assign(ColonyScene.prototype, {
       scaleX: 1,
       // Starving and exhausted villagers work slower too.
       // (And stability: in a stable village everyone works faster, in unrest
-      // slower, see politics.js.)
+      // slower; and policies, see politics.js.)
       // (A job can bring its own time, like writing a book: see RECORDS.)
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor(),

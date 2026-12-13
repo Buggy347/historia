@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 12;
+const SAVE_VERSION = 13;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -115,6 +115,12 @@ const SAVE_MIGRATIONS = {
   11: (save) => {
     if (typeof save.power !== 'number') {
       save.power = POWER.start;
+    }
+  },
+  // 12 -> 13: policies (see POLICIES). An old village has none in force.
+  12: (save) => {
+    if (!Array.isArray(save.policies)) {
+      save.policies = [];
     }
   },
 };
@@ -430,6 +436,8 @@ Object.assign(ColonyScene.prototype, {
       villageMemories: this.villageMemories.map((m) => ({ key: m.key, until: m.until })),
       // Political power (see politics.js). Version 11 saves: none.
       power: this.power,
+      // The policies in force: keys of POLICIES. Version 12 saves: none.
+      policies: [...this.policies],
       // Research (see research.js): the project, points per tech. (What's
       // known is with each villager, "knows". Version 2 saves had "known",
       // the whole village's: see SAVE_MIGRATIONS.)

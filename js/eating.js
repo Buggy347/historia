@@ -81,7 +81,7 @@ Object.assign(ColonyScene.prototype, {
   // them back up to 100. (An estimate: spoiling is not counted.)
   foodPerDay() {
     const mealsEach = (DAY_LENGTH / HUNGER_DRAIN_TIME) * 100 / (100 - HUNGRY_AT);
-    return this.villagers.length * mealsEach * FOOD_PER_MEAL;
+    return this.villagers.length * mealsEach * this.mealSize();
   },
 
   // About how many days the food in the stockpile lasts (Infinity: no one eats).
@@ -97,7 +97,13 @@ Object.assign(ColonyScene.prototype, {
     return FOOD_ITEMS.reduce((sum, item) => sum + Math.max(0, this.stock[item] - (needs[item] || 0)), 0);
   },
 
-  // Use up one meal (FOOD_PER_MEAL) from the stockpile, one bite at a time.
+  // How much stored food one meal uses: FOOD_PER_MEAL, less under Rationing
+  // (see POLICIES). At least 1.
+  mealSize() {
+    return Math.max(1, Math.round(FOOD_PER_MEAL * this.policyFactor('meal')));
+  },
+
+  // Use up one meal (mealSize) from the stockpile, one bite at a time.
   // Not the seed kept back for the fields (only when nothing else is left);
   // of the rest, what spoils fastest first (see "spoils" in ITEMS), then
   // whatever there's most of. Returns the kinds of food eaten: ['bread', 'peas'].
@@ -106,7 +112,7 @@ Object.assign(ColonyScene.prototype, {
     const spare = (item) => this.stock[item] - (needs[item] || 0);
     const spoils = (item) => ITEMS[item].spoils || 0;
     const eaten = [];
-    for (let bite = 0; bite < FOOD_PER_MEAL; bite++) {
+    for (let bite = 0; bite < this.mealSize(); bite++) {
       const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0);
       if (food.length === 0) {
         break;
