@@ -206,8 +206,9 @@ Object.assign(ColonyScene.prototype, {
   // How strong the event is in this village's place (see placeSeverity):
   // 1 = as written, 0 = it doesn't happen here. It scales the chance, the
   // number who fall sick, the dues, the raiders and the days of an effect.
+  // (No event, like a decision's outcomes: 1.)
   eventSeverity(key) {
-    return placeSeverity(EVENTS[key], this.placeKey);
+    return EVENTS[key] ? placeSeverity(EVENTS[key], this.placeKey) : 1;
   },
 
   // An event's effect days, times its severity here.

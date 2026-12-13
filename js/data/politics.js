@@ -1,7 +1,6 @@
 // data/politics.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The village as a whole: its Stability and political power (see
-//  politics.js), and its policies.
-//  Later also decisions.
+//  politics.js), its policies and decisions.
 
 // Stability: how settled and content the village is, from 0 to 100. Each
 // day it moves toward its target: the villagers' average mood (see mood.js)
@@ -84,5 +83,34 @@ const POLICIES = {
   dayOfRest: {
     name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
     cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
+  },
+};
+
+// Decisions: one-off acts the leaders can take (the Politics panel, P).
+// Each costs political power, then can't be taken again for a while. Each
+// entry:
+//   name, text: shown in the panel
+//   cost:       political power it costs
+//   cooldown:   days before it can be taken again
+//   outcomes:   what happens, a list like a choice event's (see
+//               CHOICE_OUTCOMES in choices.js: items, a share taken, a
+//               memory, an effect, a villager joins, power, stability...)
+//   needs:      optional, items the stockpile must hold: { wood: 20 }
+//   when:       optional, the name of a colony method (in politics.js) that
+//               says whether it can be taken now (true / false)
+// A new decision is one more entry here. Broken entries are listed in the
+// console and never shown (see checkDecisionTable).
+const DECISIONS = {
+  holdFeast: {
+    name: 'Hold a feast', text: 'A tenth of the food is shared out; everyone is in good spirits.',
+    cost: 25, cooldown: 60, outcomes: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'a feast' }],
+  },
+  appealForCalm: {
+    name: 'Appeal for calm', text: 'The leaders speak to the village: stability +10 at once.',
+    cost: 30, cooldown: 30, outcomes: [{ stability: 10 }],
+  },
+  callForSettlers: {
+    name: 'Call for settlers', text: 'Word is sent out, and a newcomer arrives to join the village.',
+    cost: 40, cooldown: 90, when: 'decisionRoomForVillager', outcomes: [{ addVillager: { food: 60 } }],
   },
 };

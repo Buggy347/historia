@@ -116,15 +116,39 @@ Object.assign(ColonyScene.prototype, {
       label: c.label,
       action: () => {
         this.addChronicle(e.title + ': ' + c.label, '');
-        for (const outcome of c.outcomes) {
-          const kind = Object.keys(outcome).find((k) => CHOICE_OUTCOMES[k]);
-          CHOICE_OUTCOMES[kind].run.call(this, outcome[kind], outcome, key);
-        }
+        this.runOutcomes(c.outcomes, key);
         if (c.then) {
           this.showEvent(e.title, c.then);
         }
       },
     })));
+  },
+
+  // Make a list of outcomes happen (see CHOICE_OUTCOMES). key: the event's
+  // key, for its severity (none for a decision: as written).
+  runOutcomes(outcomes, key) {
+    for (const outcome of outcomes) {
+      const kind = Object.keys(outcome).find((k) => CHOICE_OUTCOMES[k]);
+      CHOICE_OUTCOMES[kind].run.call(this, outcome[kind], outcome, key);
+    }
+  },
+
+  // What's wrong with a list of outcomes (for checkChoiceEvent and
+  // checkDecisionTable): a list of short texts, empty if it's fine.
+  checkOutcomes(outcomes) {
+    if (!Array.isArray(outcomes)) {
+      return ['outcomes must be a list'];
+    }
+    const wrong = [];
+    for (const outcome of outcomes) {
+      const kinds = Object.keys(outcome).filter((k) => CHOICE_OUTCOMES[k]);
+      if (kinds.length !== 1) {
+        wrong.push('an outcome must be one of ' + Object.keys(CHOICE_OUTCOMES).join(', '));
+      } else {
+        wrong.push(...CHOICE_OUTCOMES[kinds[0]].check(outcome[kinds[0]], outcome));
+      }
+    }
+    return wrong;
   },
 
   // Does the stockpile hold what a choice needs ({ wood: 20 })?
@@ -147,18 +171,7 @@ Object.assign(ColonyScene.prototype, {
       for (const item of Object.keys(c.needs || {})) {
         if (!ITEMS[item]) wrong.push('no item ' + item);
       }
-      if (!Array.isArray(c.outcomes)) {
-        wrong.push((c.label || 'a choice') + ': outcomes must be a list');
-        continue;
-      }
-      for (const outcome of c.outcomes) {
-        const kinds = Object.keys(outcome).filter((k) => CHOICE_OUTCOMES[k]);
-        if (kinds.length !== 1) {
-          wrong.push('an outcome must be one of ' + Object.keys(CHOICE_OUTCOMES).join(', '));
-        } else {
-          wrong.push(...CHOICE_OUTCOMES[kinds[0]].check(outcome[kinds[0]], outcome));
-        }
-      }
+      wrong.push(...this.checkOutcomes(c.outcomes).map((w) => (c.label || 'a choice') + ': ' + w));
     }
     return wrong;
   },

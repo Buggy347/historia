@@ -2,12 +2,12 @@
 //  The Politics panel (P, or Politics on the bottom bar): the village's
 //  stability, what it does, and every cause behind it, best first; then the
 //  political power and what changes it each day. Both are the colony's (see
-//  politics.js). On the right, the policies (POLICIES): enact or repeal.
-//  Later: decisions. Methods of the UI scene.
+//  politics.js). On the right, the policies (POLICIES): enact or repeal;
+//  and below them the decisions (DECISIONS): take one. Methods of the UI scene.
 
 // Where things go in the panel, in pixels.
 const POLITICS_PANEL = { width: 800, listTop: 72, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500,
-  policyX: 440, policyTop: 48, policyHeight: 58 };
+  policyX: 440, policyTop: 48, policyHeight: 58, decisionHeight: 40 };
 
 Object.assign(UIScene.prototype, {
 
@@ -69,6 +69,33 @@ Object.assign(UIScene.prototype, {
       panel.container.add([block.name, block.text, block.costs, block.button]);
       return block;
     });
+
+    // Below the policies: the decisions, one block each (name and button,
+    // what it does).
+    const decisionsTop = L.policyTop + panel.policies.length * L.policyHeight + 6;
+    panel.container.add(this.add.text(L.policyX, decisionsTop, 'Decisions', {
+      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
+    }));
+    panel.decisions = this.colony.decisionKeys().map((key, i) => {
+      const y = decisionsTop + 22 + i * L.decisionHeight;
+      const decision = DECISIONS[key];
+      const block = {
+        key: key,
+        name: this.add.text(L.policyX, y, decision.name, { ...valueStyle, fontSize: '13px' }),
+        text: this.add.text(L.policyX, y + 18, decision.text, textStyle),
+        button: this.add.text(L.width - 10, y, '', {
+          fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
+          backgroundColor: '#625565', padding: { x: 8, y: 2 },
+        }).setOrigin(1, 0).setInteractive({ useHandCursor: true }),
+      };
+      block.button.on('pointerdown', () => {
+        const why = this.colony.takeDecision(key);
+        this.showNote(why || DECISIONS[key].name + ': done');
+      });
+      panel.container.add([block.name, block.text, block.button]);
+      return block;
+    });
+    panel.decisionsBottom = decisionsTop + 22 + panel.decisions.length * L.decisionHeight + 6;
 
     this.listen('stability', () => this.refreshPoliticsPanel(true));
     return panel;
@@ -141,8 +168,15 @@ Object.assign(UIScene.prototype, {
         .setBackgroundColor(on || colony.canEnactPolicy(block.key) ? '#625565' : '#3e3546')
         .setColor(on || colony.canEnactPolicy(block.key) ? '#ffffff' : '#7f708a');
     }
-    const policiesBottom = L.policyTop + panel.policies.length * L.policyHeight + 10;
-    const height = Math.max(L.listTop + shown * L.rowHeight + 44, policiesBottom);
+    // The decisions: the cost, or why not now (greyed).
+    for (const block of panel.decisions) {
+      const why = colony.whyNotDecision(block.key);
+      const days = colony.decisionDaysLeft(block.key);
+      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')')
+        .setBackgroundColor(why ? '#3e3546' : '#625565')
+        .setColor(why ? '#7f708a' : '#ffffff');
+    }
+    const height = Math.max(L.listTop + shown * L.rowHeight + 44, panel.decisionsBottom);
     if (panel.area.height !== height) {
       this.setPanelHeight(panel, height);
     }

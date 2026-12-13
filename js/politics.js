@@ -19,6 +19,14 @@ Object.assign(ColonyScene.prototype, {
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
     // The policies in force (keys of POLICIES). One no longer in the table is dropped.
     this.policies = save && Array.isArray(save.policies) ? save.policies.filter((key) => POLICIES[key]) : [];
+    // Decisions: the day each can be taken again ({ holdFeast: a day number }).
+    this.decisionReady = {};
+    for (const [key, day] of Object.entries((save && save.decisionReady) || {})) {
+      if (DECISIONS[key] && typeof day === 'number') {
+        this.decisionReady[key] = day;
+      }
+    }
+    this.decisionProblems = this.checkDecisionTable();
     this.showStability();
   },
 
@@ -190,6 +198,67 @@ Object.assign(ColonyScene.prototype, {
       power: Math.floor(this.power), perDay: Math.round(this.powerPerDay() * 100) / 100 });
   },
 
+  // ----- DECISIONS (see DECISIONS in data/politics.js) -----
+
+  // Check the DECISIONS table once (like checkEventTable): a broken entry is
+  // listed in the console and never shown. Returns { key: 'what is wrong' }.
+  checkDecisionTable() {
+    const problems = {};
+    for (const [key, d] of Object.entries(DECISIONS)) {
+      const wrong = this.checkOutcomes(d.outcomes);
+      if (typeof d.cost !== 'number' || typeof d.cooldown !== 'number') wrong.push('cost and cooldown must be numbers');
+      if (d.when !== undefined && typeof this[d.when] !== 'function') wrong.push('no method ' + d.when);
+      for (const item of Object.keys(d.needs || {})) {
+        if (!ITEMS[item]) wrong.push('no item ' + item);
+      }
+      if (wrong.length > 0) {
+        problems[key] = wrong.join('; ');
+        console.warn('Decision ' + key + ' is broken: ' + problems[key]);
+      }
+    }
+    return problems;
+  },
+
+  // The decisions that can be shown (not broken), in table order.
+  decisionKeys() {
+    return Object.keys(DECISIONS).filter((key) => !this.decisionProblems[key]);
+  },
+
+  // Days until a decision can be taken again (0 = now).
+  decisionDaysLeft(key) {
+    return Math.max(0, (this.decisionReady[key] || 0) - this.todayNumber());
+  },
+
+  // Why this decision can't be taken now, or '' if it can.
+  whyNotDecision(key) {
+    const d = DECISIONS[key];
+    const days = this.decisionDaysLeft(key);
+    if (days > 0) return 'Again in ' + days + (days === 1 ? ' day' : ' days');
+    if (this.power < d.cost) return 'Not enough political power';
+    if (!this.canAffordChoice(d)) return 'Not enough in the stockpile';
+    if (d.when && !this[d.when]()) return 'Not possible now';
+    return '';
+  },
+
+  // Take a decision: pay its cost, its outcomes happen, and it waits its
+  // cooldown. Returns '' if it was taken, otherwise why not.
+  takeDecision(key) {
+    const why = this.whyNotDecision(key);
+    if (why) {
+      return why;
+    }
+    const d = DECISIONS[key];
+    this.power -= d.cost;
+    this.decisionReady[key] = this.todayNumber() + d.cooldown;
+    this.addChronicle('Decision: ' + d.name, d.text);
+    this.runOutcomes(d.outcomes);
+    this.showStability();
+    return '';
+  },
+
+  // (see "when" in DECISIONS)
+  decisionRoomForVillager() { return this.villagers.length < MAX_VILLAGERS; },
+
   // ----- THE CHECKS (see "check" in STABILITY_CAUSES) -----
   stabilityFoodPlenty()  { return this.villagers.length > 0 && this.foodDaysLeft() >= STABILITY_FOOD.plentyDays; },
   stabilityFoodShort()   { return this.villagers.length > 0 && this.foodDaysLeft() < STABILITY_FOOD.shortDays; },
@@ -213,6 +282,11 @@ Object.assign(ColonyScene.prototype, {
   // A policy on or off, free (no power paid, no chronicle entry).
   devTogglePolicy(key) {
     this.policies = this.hasPolicy(key) ? this.policies.filter((k) => k !== key) : [...this.policies, key];
+    this.showStability();
+  },
+  // Every decision ready again (no cooldowns).
+  devResetDecisions() {
+    this.decisionReady = {};
     this.showStability();
   },
   devAddVillageMemory(key) {
