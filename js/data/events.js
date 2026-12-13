@@ -41,6 +41,11 @@ const EFFECTS = {
     text: 'While the army is near, its foragers make raids four times as likely, and the flux follows armies.',
     endNote: 'The army has moved on.',
   },
+  // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).
+  strike: {
+    name: 'Strike',
+    endNote: 'The strike is over: the villagers go back to work.',
+  },
   defiedTheKing: {
     name: 'Defied the king\'s men', chance: { raid: 2 },
     endNote: 'The king\'s men seem to have forgotten the village.',

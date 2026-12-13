@@ -388,13 +388,14 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isSick(villager)) {
       // Sick: no work. Deliver, eat and rest (see sickness.js).
       this.sickAction(villager);
-    } else if (villager.buildTarget) {
+    } else if (villager.buildTarget && !this.onStrike(villager)) {
       // 4. Busy building a wall: carry on with the next part of that.
+      // (4 to 4c and 7: not while on strike, see politics.js.)
       this.continueBuild(villager);
-    } else if (villager.plantTarget) {
+    } else if (villager.plantTarget && !this.onStrike(villager)) {
       // 4b. Busy planting: carry on (fetch a seed, then plant it).
       this.continuePlant(villager);
-    } else if (villager.craftTarget) {
+    } else if (villager.craftTarget && !this.onStrike(villager)) {
       // 4c. Busy grinding or baking: carry on (fetch what it needs, then
       // work at the mill or oven, see crafting.js).
       this.continueCraft(villager);
@@ -409,8 +410,8 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.wantsSleep(villager)) {
       // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
       this.goSleep(villager);
-    } else if (!this.isChild(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
-               this.findWork(villager)) {
+    } else if (!this.isChild(villager) && !this.onStrike(villager) && !this.tenderOf(villager) &&
+               !this.teacherOf(villager) && this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
       // the villager is on the way to it. (Children don't work, see family.js.
       // Someone with a tender or a teacher coming waits for them instead.)
@@ -498,7 +499,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Pause for a random 0.5 to 2 seconds, then take a step.
   waitThenStep(villager) {
-    villager.task = 'Wandering';   // resting between wander steps
+    villager.task = this.onStrike(villager) ? 'On strike' : 'Wandering';   // resting between wander steps
     const waitTime = Phaser.Math.Between(500, 2000);
     // We keep the timer so giveOrder() can cancel the pause.
     villager.waitTimer = this.time.delayedCall(waitTime, () => {

@@ -144,9 +144,11 @@ Object.assign(ColonyScene.prototype, {
     }
     // Drafted villagers and children don't work: they can only be sent to
     // walk somewhere.
-    const workers = type === 'move' ? group : group.filter((v) => !v.drafted && !this.isChild(v));
+    // During a strike, grown-ups refuse work orders too (see politics.js).
+    const workers = type === 'move' ? group : group.filter((v) => !v.drafted && !this.isChild(v) && !this.onStrike(v));
     if (workers.length < group.length) {
       ui.showNote(group.some((v) => this.isChild(v)) ? 'Children don\'t work: they can only be sent to walk'
+        : group.some((v) => this.onStrike(v)) ? 'On strike: they won\'t work until it\'s over'
         : 'Drafted villagers can only move or attack');
     }
     // Where each one goes: for a move, spread over nearby free tiles.

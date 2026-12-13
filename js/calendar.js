@@ -312,6 +312,23 @@ Object.assign(ColonyScene.prototype, {
     this.showEffects();
   },
 
+  // Is this effect going on?
+  hasEffect(key) {
+    return this.effects.some((e) => e.key === key);
+  },
+
+  // End an effect now (with its note), before its time is up.
+  endEffect(key) {
+    if (!this.hasEffect(key)) {
+      return;
+    }
+    this.effects = this.effects.filter((e) => e.key !== key);
+    if (EFFECTS[key].endNote) {
+      this.scene.get('UI').showNote(EFFECTS[key].endNote);
+    }
+    this.showEffects();
+  },
+
   // How many times more likely the effects going on make an event (1 = no change).
   effectChance(eventKey) {
     let times = 1;

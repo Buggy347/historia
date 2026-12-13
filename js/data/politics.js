@@ -54,6 +54,7 @@ const POWER_CAUSES = {
   starving: { text: 'Villagers starving', value: -0.5, most: -2, check: 'powerStarvingCount' },
   freezing: { text: 'Villagers freezing', value: -0.5, most: -2, check: 'powerFreezingCount' },
   bleeding: { text: 'Wounds left untended', value: -0.25, most: -1, check: 'powerUntendedCount' },
+  strike:   { text: 'Villagers on strike', value: -1, check: 'isStrike' },
 };
 
 // Policies: standing rules the village lives by (the Politics panel, P).
@@ -122,4 +123,23 @@ const LEAVING = {
   below: 20,           // stability below this: someone may leave
   chancePerDay: 0.3,   // the chance each day that someone does
   moodBelow: 35,       // only someone this unhappy (their mood) leaves
+};
+
+// Strike: in unrest the villagers may stop working until something is done
+// (see checkStrike in politics.js). A banner gives their demands and three
+// answers. The strike itself is an effect (EFFECTS.strike in
+// data/events.js), so it shows top-left with the days left and is saved.
+// While it lasts, grown-ups do no work of their own and refuse work orders
+// (they still eat, sleep, keep warm, tend wounds and fight when drafted).
+const STRIKE = {
+  below: 30,            // stability below this: a strike may start
+  chancePerDay: 0.1,    // the chance each day that one does
+  days: 5,              // how long it lasts if the village waits it out
+  // Give in: every policy that lowers stability is repealed, and these
+  // outcomes happen (see CHOICE_OUTCOMES).
+  giveIn: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'the end of the strike' }, { stability: 10 }],
+  giveInText: 'share out a tenth of the food',
+  // Break it: costs political power, and the village resents it.
+  breakPower: 40,
+  breakOutcomes: [{ stability: -10 }],
 };

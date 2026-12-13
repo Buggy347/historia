@@ -92,6 +92,75 @@ Object.assign(ColonyScene.prototype, {
     this.updatePower();
     this.showStability();
     this.checkLeaving();
+    this.checkStrike();
+  },
+
+  // ----- STRIKE (see STRIKE in data/politics.js) -----
+
+  // Is the village on strike? (An effect: see EFFECTS.strike.)
+  isStrike() {
+    return this.hasEffect('strike');
+  },
+
+  // Is this villager on strike? Every grown-up is, during a strike.
+  onStrike(villager) {
+    return this.isStrike() && !this.isChild(villager);
+  },
+
+  // Once a day (from updateStability): in unrest, maybe a strike starts.
+  checkStrike() {
+    if (this.gameOver || this.isStrike() || this.stability >= STRIKE.below || Math.random() >= STRIKE.chancePerDay) {
+      return;
+    }
+    this.startStrike();
+  },
+
+  // The policies a strike wants gone: those that lower stability.
+  strikePolicies() {
+    return this.policies.filter((key) => POLICIES[key].stability < 0);
+  },
+
+  // A strike starts: a banner with the demands and three answers. Waiting
+  // it out: it ends by itself after STRIKE.days days.
+  startStrike() {
+    this.addEffect('strike', STRIKE.days);
+    const repeal = this.strikePolicies().map((key) => POLICIES[key].name);
+    const demands = [...(repeal.length > 0 ? ['repeal ' + repeal.join(' and ')] : []), STRIKE.giveInText];
+    const title = 'The villagers are on strike';
+    const choices = [
+      { label: 'Give in', action: () => this.giveInToStrike() },
+      ...(this.power >= STRIKE.breakPower
+        ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
+      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '') },
+    ];
+    this.showEvent(title,
+      'Fed up with how things are in ' + this.villageName + ', the villagers have put down their tools. ' +
+      'They won\'t work, and won\'t take work orders, until something is done.\n\n' +
+      'Their demands: ' + demands.join('; ') + '.\n\n' +
+      'Give in: their demands are met and stability rises by ' + STRIKE.giveIn.find((o) => o.stability).stability + '. ' +
+      'Break the strike: it costs political power and stability falls. ' +
+      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, choices);
+  },
+
+  // Give in to the strike: the harsh policies go, the outcomes happen, and
+  // everyone goes back to work.
+  giveInToStrike() {
+    this.addChronicle('The villagers are on strike: Give in', '');
+    for (const key of this.strikePolicies()) {
+      this.repealPolicy(key);
+    }
+    this.runOutcomes(STRIKE.giveIn);
+    this.endEffect('strike');
+    this.showStability();
+  },
+
+  // Break the strike: it costs political power, and stability falls.
+  breakStrike() {
+    this.addChronicle('The villagers are on strike: Break the strike', '');
+    this.power = Math.max(0, this.power - STRIKE.breakPower);
+    this.runOutcomes(STRIKE.breakOutcomes);
+    this.endEffect('strike');
+    this.showStability();
   },
 
   // ----- LEAVING (see LEAVING in data/politics.js) -----
@@ -351,6 +420,15 @@ Object.assign(ColonyScene.prototype, {
     if (leaver) {
       this.leaveVillage(leaver);
     }
+  },
+  // A strike starts now (with its banner), or the one going on ends.
+  devToggleStrike() {
+    if (this.isStrike()) {
+      this.endEffect('strike');
+    } else {
+      this.startStrike();
+    }
+    this.showStability();
   },
   devAddVillageMemory(key) {
     this.addVillageMemory(key);
