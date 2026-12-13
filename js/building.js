@@ -136,5 +136,6 @@ Object.assign(ColonyScene.prototype, {
     villager.buildTarget = null;
     villager.plantTarget = null;
     villager.craftTarget = null;   // (what they fetched for it goes back to the stockpile)
+    this.dropBody(villager);       // a burial: the body they carry is put down (see burial.js)
   },
 });

@@ -20,6 +20,7 @@ Object.assign(ColonyScene.prototype, {
       births: s.births || 0,
       deaths: s.deaths || 0,
       left: s.left || 0,   // villagers who left for good (see leaveVillage)
+      buried: s.buried || 0,   // villagers laid to rest (see buryBody in burial.js)
       eventsWeathered: s.eventsWeathered || 0,
       firstBuilt: { ...(s.firstBuilt || {}) },
     };
@@ -77,6 +78,7 @@ Object.assign(ColonyScene.prototype, {
         + ' survived · now ' + this.dateText() + ' (' + this.eraNow().name + ')',
       'Villagers: ' + this.villagers.length + ' now, ' + s.peakPopulation + ' at the most · '
         + s.births + (s.births === 1 ? ' birth' : ' births') + ' · ' + s.deaths + (s.deaths === 1 ? ' death' : ' deaths')
+        + (s.buried > 0 ? ' · ' + s.buried + ' laid to rest' : '')
         + (s.left > 0 ? ' · ' + s.left + ' left' : '') + ' · ' + s.eventsWeathered + ' events weathered',
     ];
   },

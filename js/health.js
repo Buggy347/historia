@@ -96,6 +96,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.chronicleStats.deaths++;   // for the chronicle's summary
     const lost = this.removeVillager(villager);
+    this.addBody(villager, cause);   // their body stays where they fell (see burial.js)
 
     // Everyone mourns them (see mood.js); their partner takes it hardest,
     // and is single again (see family.js).
@@ -111,7 +112,7 @@ Object.assign(ColonyScene.prototype, {
     // The news. If that was the last villager, the game is over.
     let message = villager.name + ' has died of ' + cause + '.';
     if (this.villagers.length > 0) {
-      message += this.knowledgeLostText(lost);
+      message += this.knowledgeLostText(lost) + this.burialNote();
     }
     if (this.villagers.length === 0) {
       this.gameOver = true;

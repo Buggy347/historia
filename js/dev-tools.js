@@ -291,6 +291,41 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // ----- DEV TOOLS: BURIALS (see burial.js) -----
+
+  // A 4 x 3 graveyard around the middle of the screen (only open ground is added).
+  devGraveyardHere() {
+    const view = this.cameras.main.worldView;
+    const x = Math.floor(view.centerX / TILE_SIZE);
+    const y = Math.floor(view.centerY / TILE_SIZE);
+    const before = Object.keys(this.graveyard).length;
+    this.setGraveyardArea(Math.max(0, x - 2), Math.max(0, y - 1),
+      Math.min(MAP_WIDTH - 1, x + 1), Math.min(MAP_HEIGHT - 1, y + 1), true);
+    const added = Object.keys(this.graveyard).length - before;
+    return added > 0 ? 'Added ' + added + ' graveyard plots' : 'No open ground there';
+  },
+
+  // Every body has lain unburied for BURIAL.rotDays more days (mood and sickness count it).
+  devRotBodies() {
+    for (const body of this.bodies) {
+      body.diedDay -= BURIAL.rotDays;
+    }
+  },
+
+  // Lay every body (not one being carried) to rest at once, on free plots.
+  devBuryAll() {
+    let buried = 0;
+    for (const body of this.bodies.filter((b) => b.carrierId === null)) {
+      const plot = this.freePlots()[0];
+      if (!plot) {
+        break;
+      }
+      this.buryBody(body, plot.x, plot.y, this.burialStyleNow());
+      buried++;
+    }
+    return buried > 0 ? 'Laid ' + buried + ' to rest' : 'No body, or no free graveyard plot';
+  },
+
   // ----- DEV TOOLS: NATURE -----
 
   // Raise one more hill on open ground (maybe with an ore vein, see HILLS).
@@ -872,6 +907,18 @@ Object.assign(UIScene.prototype, {
           ' iron spears held (' + colony.villagers.length + ' villagers)' },
         { note: 'Spawned raiders come without a banner. Hurt all three times kills them. ' +
           'A real raid, with its banner: Events > raid > Run.' },
+        { heading: 'Burials' },
+        { label: 'Bodies', buttons: [
+          ['Graveyard at screen centre', withNote(() => colony.devGraveyardHere())],
+          ['Rot bodies', () => colony.devRotBodies()],
+          ['Spread now', () => colony.checkBodies(true)],
+          ['Bury all now', withNote(() => colony.devBuryAll())],
+        ], status: () => colony.bodies.length + ' bodies (' + colony.bodies.filter((b) => b.side).length + ' raiders), '
+          + Object.keys(colony.graves).length + ' graves, ' + colony.freePlots().length + ' free plots, style: '
+          + colony.burialStyleNow() },
+        { note: 'A body: Village > Health "0 (dies)", or kill raiders (Hurt all three times). Rot bodies: as if they had lain ' +
+          BURIAL.rotDays + ' days longer (mood, sickness). Spread now: each body may make someone close by sick, without the chance roll. ' +
+          'The style follows the era (Time > Era).' },
       ],
 
       Research: [

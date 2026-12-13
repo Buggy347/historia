@@ -11,12 +11,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The plan that would be placed at (x, y) with the current Build choice,
-  // or null if it can't go there. On open ground, not in the stockpile or a
-  // field, it's the building's plan. Some buildings can also go on another
+  // or null if it can't go there. On open ground, not in the stockpile, a
+  // field or the graveyard, it's the building's plan. Some buildings can also go on another
   // tile (a door on a finished wall, which becomes a door): see "build" in TILES.
   planAt(x, y) {
     const build = TILES[this.buildChoice].build;
-    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y) && !this.fieldAt(x, y)) {
+    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y) && !this.fieldAt(x, y) && !this.isInGraveyard(x, y)) {
       return build.plan;
     }
     return (build.onTile && build.onTile[this.map[y][x]]) || null;
@@ -294,6 +294,9 @@ Object.assign(ColonyScene.prototype, {
       if (!this.isInStockpile(t.x + 1, t.y)) g.lineBetween(px + TILE_SIZE, py, px + TILE_SIZE, py + TILE_SIZE);   // right
     }
 
+    // The graveyard, drawn the same way in grey-purple (see burial.js).
+    this.drawGraveyard(g);
+
     // Take the "photo": add the top layer to the picture.
     this.mapPicture.draw(g);
   },
@@ -349,7 +352,7 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key] && !this.fields[key]) {
+        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key] && !this.fields[key] && !this.isInGraveyard(x, y)) {
           this.stockpileZone[key] = true;
           changed = true;
         } else if (!add && this.stockpileZone[key]) {
@@ -410,9 +413,13 @@ Object.assign(ColonyScene.prototype, {
         (f.fleeing ? ', running away' : '') + (loot ? ', carrying ' + loot : '') + ')';
     }
 
-    // Otherwise, the tile.
+    // Otherwise, the tile: first a body lying on it (see burial.js).
     const tileX = Math.floor(worldX / TILE_SIZE);
     const tileY = Math.floor(worldY / TILE_SIZE);
+    const body = this.bodyAt(tileX, tileY);
+    if (body) {
+      return this.bodyText(body);
+    }
     if (this.isInStockpile(tileX, tileY)) {
       // Only the stack on this tile (the whole list got too long): how much is
       // here and in all, and for food whether it spoils and how much is seed.
@@ -458,7 +465,8 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) + this.hearthText(tileX, tileY) + this.roomText(tileX, tileY);
+    return name + marked + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
+      this.hearthText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.

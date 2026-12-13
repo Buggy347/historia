@@ -99,4 +99,7 @@ Object.assign(ColonyScene.prototype, {
   moodFreezing(v)    { return v.warmth <= 0; },
   moodSick(v)        { return this.isSick(v); },
   moodHurt(v)        { return v.bleeding || v.health < 50; },
+  // A villager's body (or a raider's) left lying for a day or more (see burial.js).
+  moodUnburied(v)        { return this.unburiedFor(false); },
+  moodUnburiedRaiders(v) { return this.unburiedFor(true); },
 });

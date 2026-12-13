@@ -35,6 +35,9 @@ Object.assign(ColonyScene.prototype, {
     if (!this.gameOver) {
       this.checkBirths();   // children on the way, and being born
     }
+    if (!this.gameOver) {
+      this.checkBodies();   // unburied bodies may spread sickness (see burial.js)
+    }
 
     // Effects that have run their time end (see EFFECTS).
     this.endEffects();

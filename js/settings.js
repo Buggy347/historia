@@ -34,8 +34,9 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //   rockChance: how much of it is rock, gathered into hills (see HILLS)
 //   temperature: how warm it is outdoors by day in each season, in °C
 //   eras: what each era is like there (see ERAS): when it begins
-//         (fromYear), its description, who raids and the names of its
-//         people. Anything left out comes from ERAS.
+//         (fromYear), its description, who raids, the names of its
+//         people and how it buries its dead (burial). Anything left out
+//         comes from ERAS.
 // name, description: shown on the start screen (and the name top-left).
 // The keys must stay (saves remember their place by key). Saves from
 // before continents (place 'france') load as Europe (see SAVE_MIGRATIONS).
@@ -62,6 +63,7 @@ const PLACES = {
         fromYear: -600,
         description: 'Roman Gaul, in the long peace of the Empire',
         raiders: 'Brigands',
+        burial: 'pyre',   // Romans and Gauls mostly burned their dead
         names: {
           female: ['Julia', 'Claudia', 'Secundina', 'Marcella', 'Lucilla', 'Prima', 'Severa', 'Vera'],
           male: ['Marcus', 'Lucius', 'Gaius', 'Sextus', 'Titus', 'Secundus', 'Togirix', 'Cintus'],
@@ -72,6 +74,7 @@ const PLACES = {
         fromYear: 476,
         description: 'The kingdom of France, in the years of the war with England',
         raiders: 'Bandits and routiers',
+        burial: 'churchyard',
         names: {
           female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
           male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
@@ -81,6 +84,7 @@ const PLACES = {
         fromYear: 1500,
         description: 'The France of Henri IV, at peace after the Wars of Religion',
         raiders: 'Deserters and brigands',
+        burial: 'churchyard',
         names: {
           female: ['Marguerite', 'Catherine', 'Anne', 'Françoise', 'Madeleine', 'Louise', 'Marie', 'Jacqueline'],
           male: ['Jean', 'François', 'Nicolas', 'Antoine', 'Jacques', 'Louis', 'Étienne', 'Pierre'],
@@ -91,6 +95,7 @@ const PLACES = {
         fromYear: 1789,
         description: 'The French countryside as the railways arrive',
         raiders: 'Brigands',
+        burial: 'churchyard',
         names: {
           female: ['Joséphine', 'Eugénie', 'Rosalie', 'Victorine', 'Céline', 'Augustine', 'Mathilde', 'Marie'],
           male: ['Joseph', 'Auguste', 'Victor', 'Eugène', 'Émile', 'Léon', 'Jules', 'Henri'],
@@ -404,13 +409,15 @@ const PLACES = {
 //   name:      shown on the start screen (and the name top-left)
 //   startYear: the year a new village of this era is founded
 //   raidSize:  times the number of raiders in a raid (see RAID)
+//   burial:    how the dead are laid to rest (a key of BURIAL_STYLES); a
+//              place can have its own (see PLACES eras)
 // The key 'medieval' must stay: saves remember their founding era by key.
 const ERAS = {
-  prehistory:  { name: 'Prehistory', startYear: -2000, raidSize: 0.7 },
-  classical:   { name: 'Classical', startYear: 100, raidSize: 0.8 },
-  medieval:    { name: 'Middle Ages', startYear: 1345, raidSize: 1 },
-  earlyModern: { name: 'Early Modern', startYear: 1600, raidSize: 1 },
-  modern:      { name: 'Modern', startYear: 1850, raidSize: 0.6 },
+  prehistory:  { name: 'Prehistory', startYear: -2000, raidSize: 0.7, burial: 'mound' },
+  classical:   { name: 'Classical', startYear: 100, raidSize: 0.8, burial: 'mound' },
+  medieval:    { name: 'Middle Ages', startYear: 1345, raidSize: 1, burial: 'grave' },
+  earlyModern: { name: 'Early Modern', startYear: 1600, raidSize: 1, burial: 'grave' },
+  modern:      { name: 'Modern', startYear: 1850, raidSize: 0.6, burial: 'grave' },
 };
 
 // An era in a place: ERAS with the place's own (see PLACES eras), as one
@@ -780,6 +787,8 @@ const MOOD_CAUSES = {
   freezing:      { text: 'Freezing',                     value: -12, check: 'moodFreezing' },
   sick:          { text: 'Sick',                         value: -8,  check: 'moodSick' },
   hurt:          { text: 'Hurt',                         value: -5,  check: 'moodHurt' },
+  unburied:      { text: 'The dead lie unburied',        value: -6,  check: 'moodUnburied' },
+  unburiedRaiders: { text: "Raiders' bodies left to rot", value: -3, check: 'moodUnburiedRaiders' },
   sleptInBed:    { text: 'Slept in their own bed',       value: 4,   lasts: DAY_LENGTH },
   sleptOnGround: { text: 'Slept on the ground',          value: -6,  lasts: DAY_LENGTH },
   mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH },
@@ -826,6 +835,35 @@ const WOUND = {
   bleedColor: 0xae2334,   // outline of a bleeding villager
 };
 const HEALTH_COLOR = 0xf04f78;      // pink, so the health bar doesn't look like the food bar
+
+// ----- BURIAL ----- (see burial.js)
+// Whoever dies (a villager or a raider) leaves a body where they fell. An
+// idle villager carries it to a free plot in the graveyard (drawn in the
+// Stockpile panel) and lays it to rest there, in the way of the era.
+const BURIAL = {
+  time: 6000,             // ms to dig the grave (or burn the pyre)
+  moodAfterDays: 1,       // a body unburied this many days saddens everyone (see MOOD_CAUSES)
+  rotDays: 2,             // ...and from this many days it may spread sickness
+  sicknessChance: 0.2,    // the chance each day, per body, that someone close by falls sick...
+  sicknessRange: 8,       // ...within this many tiles of it
+  rotDisease: 'flux',     // ...with this (a key of DISEASES). Someone who died with a
+                          // sickness that spreads passes on that one, from the first day.
+  graveyardColor: 0x7f708a,   // the graveyard zone on the map (and its box)
+};
+// The ways of laying the dead to rest. Which one a village uses comes from
+// the era (ERAS "burial", or the place's own, see PLACES eras). Each entry:
+//   name:  what a grave of this kind is called (its tile's name is in TILES)
+//   tile:  the tile the grave becomes (a key of TILES)
+//   laid:  the chronicle's words: "Jehan was {laid}"
+//   needs: (optional) what the burier fetches from the stockpile first
+// A new style is one more entry here, and its tile.
+const BURIAL_STYLES = {
+  mound:      { name: 'Burial mound', tile: 'graveMound', laid: 'buried under a mound' },
+  pyre:       { name: 'Pyre', tile: 'graveUrn', laid: 'burned on a pyre', needs: { wood: 5 } },
+  grave:      { name: 'Grave', tile: 'graveMarker', laid: 'buried' },
+  churchyard: { name: 'Churchyard grave', tile: 'graveCross', laid: 'buried in the churchyard' },
+};
+const DEFAULT_BURIAL = 'grave';   // for an era with no (or an unknown) burial
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".
@@ -896,6 +934,9 @@ const JOBS = {
   plow: { tile: 'grass', check: 'canPlow', done: 'finishPlow', duration: PLOW_TIME, going: 'Going to plow', doing: 'Plowing' },
   sow:  { tile: 'field', check: 'canSow', done: 'finishSow', duration: SOW_TIME, going: 'Going to sow', doing: 'Sowing' },
   reap: { tile: 'field', check: 'canReap', done: 'finishReap', duration: REAP_TIME, going: 'Going to reap', doing: 'Reaping' },
+  // Laying the dead to rest on a graveyard plot (see burial.js).
+  bury: { tile: 'grass', check: 'canBury', done: 'finishBury', sameMap: true, duration: BURIAL.time,
+          going: 'Carrying the dead', doing: 'Laying to rest' },
 };
 
 // ----- ACTIONS -----
@@ -969,6 +1010,7 @@ const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 // after people, not work for the village.)
 const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
+  { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
   { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
   { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth is low on wood (see warmth.js)

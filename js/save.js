@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 15;
+const SAVE_VERSION = 16;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -134,6 +134,17 @@ const SAVE_MIGRATIONS = {
   14: (save) => {
     if (save.chronicleStats && typeof save.chronicleStats.left !== 'number') {
       save.chronicleStats.left = 0;
+    }
+  },
+  // 15 -> 16: bodies, graves and the graveyard (see burial.js). An old
+  // village has none (its dead from before were never left lying).
+  15: (save) => {
+    if (!Array.isArray(save.bodies)) save.bodies = [];
+    if (!Array.isArray(save.graves)) save.graves = [];
+    if (!Array.isArray(save.graveyard)) save.graveyard = [];
+    if (typeof save.nextBodyId !== 'number') save.nextBodyId = 1;
+    if (save.chronicleStats && typeof save.chronicleStats.buried !== 'number') {
+      save.chronicleStats.buried = 0;
     }
   },
 };
@@ -308,6 +319,12 @@ function cleanSave(save) {
       v.craftTarget = null;
       v.path = [];
     }
+    if (v.buryTarget && !BURIAL_STYLES[v.buryTarget.style]) {
+      drop(who + 'burial style ' + v.buryTarget.style);   // (the body is put down, see moveCarriedBodies)
+      v.buryTarget = null;
+      v.job = null;
+      v.path = [];
+    }
     if (v.carried) {
       v.carried = renamed(v.carried);
       for (const key of Object.keys(v.carried)) {
@@ -421,6 +438,9 @@ Object.assign(ColonyScene.prototype, {
         craftTarget: v.craftTarget ? { x: v.craftTarget.x, y: v.craftTarget.y, recipe: v.craftTarget.recipe,
           fuel: v.craftTarget.fuel, n: v.craftTarget.n,
           took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
+        // A burial (see burial.js): the body (an id), the plot and the style. Version 15 saves: none.
+        buryTarget: v.buryTarget ? { bodyId: v.buryTarget.bodyId, x: v.buryTarget.x, y: v.buryTarget.y,
+          style: v.buryTarget.style } : null,
         queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
         bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
         held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
@@ -471,6 +491,25 @@ Object.assign(ColonyScene.prototype, {
       camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
       // The stockpile tiles: [{ x: 39, y: 29 }, ...] (older saves: the 3 x 3 square).
       stockpile: this.stockpileTiles().map((t) => ({ x: t.x, y: t.y })),
+      // Burials (see burial.js). Version 15 saves: none.
+      // Bodies waiting to be laid to rest (a carried one at its carrier's tile,
+      // with the carrier's id): [{ id, name, side, color, x, y, diedDay, ... }].
+      bodies: this.bodies.map((b) => ({
+        id: b.id, name: b.name, side: b.side, color: b.color, x: b.x, y: b.y,
+        diedDay: b.diedDay, diedText: b.diedText, cause: b.cause, disease: b.disease,
+        bornYear: b.bornYear, carrierId: b.carrierId,
+      })),
+      nextBodyId: this.nextBodyId,
+      // Who lies in each grave: [{ x, y, name, bornYear, died, cause, style, raider }].
+      graves: Object.keys(this.graves).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y, ...this.graves[key] };
+      }),
+      // The graveyard zone's tiles: [{ x, y }].
+      graveyard: Object.keys(this.graveyard).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y };
+      }),
       // Trees and bushes marked in the Actions panel, by tile:
       // [{ x: 12, y: 30, kind: 'gather' }, { x: 14, y: 30, kind: 'clear' }, ...].
       gatherMarks: Object.keys(this.gatherMarks).map((key) => {

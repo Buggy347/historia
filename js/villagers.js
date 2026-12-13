@@ -253,6 +253,9 @@ Object.assign(ColonyScene.prototype, {
         // The mill or oven they're grinding or baking at: { x, y, recipe, took }
         // (see crafting.js), or null.
         craftTarget: s.craftTarget ? { ...s.craftTarget, took: s.craftTarget.took ? { ...s.craftTarget.took } : null } : null,
+        // The body they're laying to rest: { bodyId, x, y, style } (the plot
+        // and the burial style, see burial.js), or null. Older saves: none.
+        buryTarget: s.buryTarget ? { ...s.buryTarget } : null,
         eyes: eyes,          // their two eyes
         // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
         // dy: -1 } is up... New villagers (and older saves) face down.
@@ -400,6 +403,10 @@ Object.assign(ColonyScene.prototype, {
       // 4c. Busy grinding or baking: carry on (fetch what it needs, then
       // work at the mill or oven, see crafting.js).
       this.continueCraft(villager);
+    } else if (villager.buryTarget) {
+      // 4d. Laying someone to rest: fetch what it needs, then the body, then
+      // to the graveyard (see burial.js). Also during a strike.
+      this.continueBury(villager);
     } else if (this.isCarrying(villager)) {
       // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);

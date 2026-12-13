@@ -28,7 +28,7 @@ Object.assign(ColonyScene.prototype, {
         const field = this.fields[key];
         if (crop) {
           const open = this.isTile(x, y, 'grass') || this.isTile(x, y, 'field');
-          if (!field && open && !this.isInStockpile(x, y)) {
+          if (!field && open && !this.isInStockpile(x, y) && !this.isInGraveyard(x, y)) {
             this.fields[key] = { crop: crop, sown: false, growth: 0, soil: ROTATION.start, last: null };
             changed = true;
           } else if (field && field.crop !== crop && field.next !== crop) {

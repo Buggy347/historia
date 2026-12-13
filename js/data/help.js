@@ -16,7 +16,7 @@ const CONTROLS = [
   ['Space', 'Pause / carry on'],
   ['B', 'Build mode (walls, doors, workplaces)'],
   ['G', 'Actions (chop, harvest, clear, mine)'],
-  ['Z', 'Stockpile areas'],
+  ['Z', 'Stockpile areas and the graveyard'],
   ['F', 'Farm fields'],
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],
@@ -35,6 +35,7 @@ const CONTROLS = [
 //   'order'          a villager is given a right-click order
 //   'draft'          a villager is drafted
 //   'raid'           raiders arrive
+//   'body'           someone dies and leaves a body (see burial.js)
 //   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, farm,
 //                    villagers, research, chronicle, politics)
 // "after": only once that other hint has been shown (to chain them).
@@ -51,7 +52,7 @@ const HINTS = [
   { id: 'build', on: 'panel:build',
     text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag removes plans.' },
   { id: 'zone', on: 'panel:zone',
-    text: 'Drag a box to add stockpile area. Under a roof, food keeps longer.' },
+    text: 'Drag a box to add stockpile area. Under a roof, food keeps longer. Draw graveyard: where the dead are laid to rest.' },
   { id: 'farm', on: 'panel:farm',
     text: 'Pick a crop, then drag a box to make a field. Each crop is sown only in some seasons: hover a crop to see when.' },
   { id: 'research', on: 'panel:research',
@@ -67,4 +68,7 @@ const HINTS = [
     text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
   { id: 'raid', on: 'raid',
     text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders.' },
+  { id: 'body', on: 'body',
+    text: 'Someone has died. Draw a graveyard in the Stockpile panel (Z): idle villagers carry the dead there and bury them. ' +
+      'Unburied bodies sadden the village and spread sickness.' },
 ];

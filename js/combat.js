@@ -692,6 +692,7 @@ Object.assign(ColonyScene.prototype, {
     fighter.dead = true;
     this.removeFighterShapes(fighter);
     this.fighters.splice(this.fighters.indexOf(fighter), 1);
+    this.addBody(fighter, cause);   // their body stays where they fell (see burial.js)
     // Anything they stole goes back to the stockpile.
     const loot = this.lootText(fighter);
     for (const item of Object.keys(fighter.loot)) {

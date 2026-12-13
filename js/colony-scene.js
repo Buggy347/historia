@@ -99,6 +99,10 @@ class ColonyScene extends Phaser.Scene {
     }
     this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Farm panel shows it
 
+    // The graveyard, the graves and the bodies waiting for burial (see
+    // burial.js). Older saves have none.
+    this.setupBurials(save);
+
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
     this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
@@ -143,6 +147,7 @@ class ColonyScene extends Phaser.Scene {
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
     this.setupChronicle(save);   // the village's story and its numbers (see chronicle.js)
+    this.graveyardChanged();     // the graveyard's plots, for the Stockpile panel (see burial.js)
     this.refreshHomes();   // their beds (and the owner dots on them), see rooms.js
     // Fighters on other sides, like raiders (see combat.js). None in a new game.
     // Damaged walls and doors (see damageTile in combat.js): by "x,y".
@@ -386,6 +391,8 @@ class ColonyScene extends Phaser.Scene {
     for (const fighter of this.fighters) {
       this.drawEyes(fighter);
     }
+    // Bodies being carried to the graveyard follow their carriers (see burial.js).
+    this.moveCarriedBodies();
     // Busy villagers with an enemy close: cut the job short so they flee.
     this.checkThreats();
 

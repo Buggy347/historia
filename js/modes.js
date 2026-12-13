@@ -110,10 +110,16 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
   },
 
-  // Pick what a left-drag does in stockpile mode: 'add' or 'remove'.
+  // Pick what a left-drag does in stockpile mode: 'add' or 'remove' (the
+  // stockpile), 'graveyard' or 'removeGraveyard' (see burial.js).
   setZoneChoice(choice) {
     this.zoneChoice = choice;
     this.registry.set('zoneChoice', choice);   // the Stockpile panel highlights it
+  },
+
+  // Is the Stockpile panel drawing the graveyard (not the stockpile)?
+  isGraveyardChoice() {
+    return this.zoneChoice === 'graveyard' || this.zoneChoice === 'removeGraveyard';
   },
 
   // Pick what the Actions panel marks: a key of ACTIONS (not one that needs
@@ -209,8 +215,11 @@ Object.assign(ColonyScene.prototype, {
       endX: tile.x, endY: tile.y,       // where the mouse is now
       // Right button: always unmark/remove. In stockpile mode the left
       // button removes too if the Stockpile panel has "Remove" picked.
-      unmark: pointer.rightButtonDown() || (kind === 'zone' && this.zoneChoice === 'remove') ||
+      unmark: pointer.rightButtonDown() ||
+        (kind === 'zone' && (this.zoneChoice === 'remove' || this.zoneChoice === 'removeGraveyard')) ||
         (kind === 'field' && this.farmChoice === 'remove'),
+      // (Stockpile mode: the stockpile, or the graveyard.)
+      graveyard: kind === 'zone' && this.isGraveyardChoice(),
     };
     this.drawGatherBox();
   },
@@ -238,7 +247,8 @@ Object.assign(ColonyScene.prototype, {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
     const kind = this.gatherBox.kind;
-    let color = kind === 'zone' ? 0xfdcbb0 : kind === 'field' ? 0xfbb954 : ACTIONS[this.actionChoice].color;
+    let color = this.gatherBox.graveyard ? BURIAL.graveyardColor : kind === 'zone' ? 0xfdcbb0
+      : kind === 'field' ? 0xfbb954 : ACTIONS[this.actionChoice].color;
     if (this.gatherBox.unmark) {
       color = COLORS.mark;
     }
@@ -259,11 +269,14 @@ Object.assign(ColonyScene.prototype, {
     const area = this.gatherBoxArea();
     const mark = !this.gatherBox.unmark;
     const kind = this.gatherBox.kind;
+    const graveyard = this.gatherBox.graveyard;
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
     playSound(this, 'place');
     if (kind === 'field') {
       this.setFieldArea(area.left, area.top, area.right, area.bottom, mark ? this.farmChoice : null);
+    } else if (graveyard) {
+      this.setGraveyardArea(area.left, area.top, area.right, area.bottom, mark);
     } else if (kind === 'zone') {
       const allDone = this.setStockpileArea(area.left, area.top, area.right, area.bottom, mark);
       if (!allDone) {

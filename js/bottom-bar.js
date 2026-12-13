@@ -424,19 +424,23 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- STOCKPILE PANEL -----
-  // Open = stockpile mode: drag boxes to add or remove stockpile tiles.
-  // Shows how big the stockpile is.
+  // Open = stockpile mode: drag boxes to add or remove stockpile tiles, or
+  // graveyard tiles (see burial.js). Shows how big both are.
   makeZonePanel(barY) {
     const panel = this.makePanelFrame(barY, 470, 66, 'STOCKPILE');
     const sizeText = this.add.text(460, 6, '', {
       fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
     }).setOrigin(1, 0);
-    const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles');
+    const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles  ·  Graveyard: '
+      + (this.registry.get('graveyardInfo') || 'none'));
     showSize();
     this.listen('stockpileSize', showSize);
-    // Draw or remove: what a left-drag does (a right-drag always removes).
+    this.listen('graveyardInfo', showSize);
+    // Draw or remove: what a left-drag does (a right-drag always removes the
+    // stockpile, or the graveyard when a graveyard button is picked).
     const { buttons: choices, rows } = this.makeChoiceButtons(panel,
-      [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' }],
+      [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' },
+       { name: 'graveyard', text: 'Draw graveyard' }, { name: 'removeGraveyard', text: 'Remove graveyard' }],
       (name) => this.colony.setZoneChoice(name));
     const showChoice = () => this.highlightChoice(choices, this.registry.get('zoneChoice'));
     showChoice();

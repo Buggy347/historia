@@ -275,9 +275,11 @@ class UIScene extends Phaser.Scene {
   // A small label next to the mouse saying what's under it ("Tree",
   // "Ada: Chopping"...), and a thin white outline around that tile.
   makeHoverInfo() {
+    // (A long label wraps onto more lines instead of running off the screen.)
     this.hoverText = this.add.text(0, 0, '', {
       fontFamily: 'Arial', fontSize: '12px', color: '#ffffff',
       backgroundColor: '#000000cc', padding: { x: 5, y: 3 },
+      wordWrap: { width: 380, useAdvancedWrap: true },
     }).setVisible(false);
 
     // The outline lives in the COLONY scene, because it sits on the map and
@@ -320,6 +322,7 @@ class UIScene extends Phaser.Scene {
 
   // Put a label just below-right of the mouse. Near the right or bottom edge
   // of the window it flips to the other side, so it never goes off screen.
+  // (A label too wide for either side is pushed back inside the window.)
   placeNearPointer(label, pointer) {
     let x = pointer.x + 14;
     let y = pointer.y + 16;
@@ -329,6 +332,8 @@ class UIScene extends Phaser.Scene {
     if (y + label.height > VIEW_HEIGHT) {
       y = pointer.y - 8 - label.height;
     }
+    x = Phaser.Math.Clamp(x, 0, Math.max(0, VIEW_WIDTH - label.width));
+    y = Phaser.Math.Clamp(y, 0, Math.max(0, VIEW_HEIGHT - label.height));
     label.setPosition(x, y).setVisible(true);
   }
 

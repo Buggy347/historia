@@ -386,6 +386,46 @@ const TILES = {
     ],
     plan: { job: 'convertStoneDoor', cost: DOOR_COST, becomes: 'door', giveBack: { item: 'stone', amount: STONE_WALL_REFUND } },
   },
+
+  // Graves (see BURIAL_STYLES and burial.js): one per burial style. Made by
+  // laying someone to rest on a graveyard plot; the hover adds who lies there.
+  // (They can't be taken down yet.)
+  // A low, grassy mound of earth (Prehistory).
+  graveMound: {
+    name: 'Burial mound', letter: 'M', walkable: true,
+    art: [
+      { shape: 'circle', x: 16, y: 18, r: 11, color: 0x676633, outline: 0x4c3e24 },
+      { shape: 'circle', x: 13, y: 15, r: 5, color: 0x92a984 },
+      { shape: 'circle', x: 18, y: 20, r: 3, color: 0x547e64 },
+    ],
+  },
+  // The ashes of a pyre, gathered in a clay urn on a stone (Classical Europe).
+  graveUrn: {
+    name: 'Urn of ashes from a pyre', letter: 'Y', walkable: true,
+    art: [
+      { shape: 'circle', x: 16, y: 18, r: 11, color: 0x3e3546, alpha: 0.5 },            // the burned ground
+      { shape: 'rect', x: 9, y: 22, w: 14, h: 5, color: 0x9babb2, outline: 0x625565 },  // the stone
+      { shape: 'circle', x: 16, y: 16, r: 6, color: 0xcd683d, outline: 0x6e2727 },      // the urn
+      { shape: 'rect', x: 13, y: 8, w: 6, h: 4, color: 0xcd683d, outline: 0x6e2727 },   // its neck
+    ],
+  },
+  // A plain grave: a heap of earth and a wooden post.
+  graveMarker: {
+    name: 'Grave', letter: 'G', walkable: true,
+    art: [
+      { shape: 'rect', x: 8, y: 12, w: 16, h: 17, color: 0x966c6c, outline: 0x4c3e24 },
+      { shape: 'rect', x: 14, y: 3, w: 4, h: 12, color: 0x6e2727, outline: 0x4c3e24 },
+    ],
+  },
+  // A churchyard grave: a heap of earth under a wooden cross.
+  graveCross: {
+    name: 'Churchyard grave', letter: 'C', walkable: true,
+    art: [
+      { shape: 'rect', x: 8, y: 12, w: 16, h: 17, color: 0x966c6c, outline: 0x4c3e24 },
+      { shape: 'rect', x: 14, y: 2, w: 4, h: 15, color: 0x6e2727, outline: 0x4c3e24 },
+      { shape: 'rect', x: 9, y: 6, w: 14, h: 4, color: 0x6e2727, outline: 0x4c3e24 },
+    ],
+  },
 };
 
 // The kinds of plan villagers build, and of thing marked to be taken down, by
