@@ -517,7 +517,7 @@ Object.assign(UIScene.prototype, {
     const x = 8;
     const y = TOP_BAR_HEIGHT + 56;   // just under the place and harvest cards (it covers the lines below)
     // As wide as fits left of the villager list, so each tab has two columns.
-    const width = VIEW_WIDTH - 200 - 8 - x - 8;
+    const width = VIEW_WIDTH - VILLAGER_LIST_WIDTH - 8 - x - 8;
     const height = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - y - 6;
     this.devWidth = width;
     this.devHeight = height;
@@ -880,6 +880,10 @@ Object.assign(UIScene.prototype, {
           ['Ripen crops', () => colony.devRipenCrops()],
           ['Add a hill', withNote(() => colony.devAddHill())],
         ] },
+        // Rock deep inside hills is hidden (see isUnexplored in map.js).
+        { label: 'Inside hills', buttons: [
+          ['Show / hide', () => { colony.devShowHills = !colony.devShowHills; colony.drawMap(); }],
+        ], status: () => (colony.devShowHills ? 'shown (dev)' : 'hidden until mined close') },
         { label: 'Hints', buttons: [
           ['Show all again', () => { resetHints(); this.showHint('start'); }],
           ['Hide', () => this.closeHint()],

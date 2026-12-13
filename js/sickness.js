@@ -26,9 +26,17 @@ Object.assign(ColonyScene.prototype, {
     };
     this.floatText(villager, 'sick', '#cddf6c');
     this.alert(villager.name + ' has caught ' + disease.cause, villager);
+    // Drafted: they leave the fight to rest. (On purpose, the player may draft
+    // them again: then they fight while sick, see toggleDraft and nextAction.)
+    if (villager.drafted) {
+      villager.drafted = false;
+      villager.attackTargetId = null;
+      this.dropEverything(villager);
+      this.alert(villager.name + ' is too sick to fight', villager, ALERTS.warning);
+    }
     // Sick villagers don't work: drop the work they were doing (but not a
     // player's order), and decide again right now.
-    if (!villager.hasOrder && !villager.drafted) {
+    if (!villager.hasOrder) {
       this.dropEverything(villager);
       villager.plantTarget = null;
       villager.craftTarget = null;
@@ -150,10 +158,7 @@ Object.assign(ColonyScene.prototype, {
     // A choice to throw away what causes it (see EVENTS.ergotism): "throwAway"
     // is an item, with the labels of the two buttons.
     if (event.throwAway && this.stock[event.throwAway] > 0) {
-      this.showEvent(event.title, event.text, false, [
-        { label: event.throwLabel, action: () => this.setStock(event.throwAway, 0) },
-        { label: event.keepLabel, action: () => {} },
-      ]);
+      this.showEvent(event.title, event.text, false, { kind: 'throwAway', key: key });   // (see ASKS)
     } else {
       this.showEvent(event.title, event.text);
     }

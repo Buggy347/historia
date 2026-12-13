@@ -400,6 +400,9 @@ Object.assign(UIScene.prototype, {
     if (build.about) {
       lines.push(build.about);
     }
+    if (TILES[build.plan].turns === 'player') {
+      lines.push('Q / E: turn it before placing.');
+    }
     lines.push('');
     lines.push('Cost: ' + plan.cost + ' ' + ITEMS[item].unit + '   (you have ' + this.colony.stock[item] + ')');
     if (build.tech) {

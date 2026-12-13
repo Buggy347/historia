@@ -1,11 +1,35 @@
 // research-window.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The research tree (T, or Research on the bottom bar): one box per tech in
-//  TECHS, joined by lines to the techs it needs, like a focus tree. Click a
-//  blue box to research it. A panel of the bottom bar. Methods of the UI scene.
+//  The research tree (T, or Research on the bottom bar): one tab per era that
+//  has techs (see "era" in TECHS), and in it one box per tech, joined by lines
+//  to the techs it needs, like a focus tree. Click a blue box to research it.
+//  A tree bigger than the window scrolls with the mouse wheel (Shift: sideways).
+//  A panel of the bottom bar. Methods of the UI scene.
 
-// Where the boxes go, in pixels inside the panel. (The tree must fit in the
-// panel for now: a bigger tree will need scrolling.)
-const TREE = { left: 22, top: 40, boxWidth: 170, boxHeight: 58, colGap: 190, rowGap: 92 };
+// The panel's layout, in pixels: the tabs' row (tabsY), the tree's window
+// (from areaTop down to areaBottom pixels above the panel's bottom), and the
+// boxes in it: the first one "pad" in from the corner, then colGap and rowGap
+// apart. scrollStep: how far one turn of the mouse wheel scrolls.
+const TREE = { tabsY: 28, areaTop: 58, areaBottom: 122, pad: 12, boxWidth: 170, boxHeight: 58,
+  colGap: 190, rowGap: 92, scrollStep: 46 };
+
+// The year a tech arrived in a place: its fromYear (when it was first made),
+// or else its knownFrom there (see placeValue). null: no year there.
+function techYear(key, place) {
+  const tech = TECHS[key];
+  const year = tech.fromYear !== undefined ? placeValue(tech.fromYear, place) : placeValue(tech.knownFrom, place);
+  return typeof year === 'number' ? year : null;
+}
+
+// The era tab a tech is in, in a place: the era of the year it arrived there
+// (so Smithing is Prehistory in Gaul, but Early Modern in North America,
+// where iron came with the Europeans). With no year: its "era", or the first.
+function techEra(key, place) {
+  const year = techYear(key, place);
+  if (year !== null) {
+    return eraOfYear(place, year);
+  }
+  return ERAS[TECHS[key].era] ? TECHS[key].era : Object.keys(ERAS)[0];
+}
 
 // The colors of a box for each state of its tech (see techState in research.js).
 const TECH_COLORS = {
@@ -32,64 +56,85 @@ Object.assign(UIScene.prototype, {
     }).setOrigin(1, 0);
     panel.container.add(panel.header);
 
-    // All the techs, and where each one's box goes.
-    const keys = Object.keys(TECHS);
-    const boxAt = (key) => ({
-      x: TREE.left + TECHS[key].col * TREE.colGap,
-      y: TREE.top + TECHS[key].row * TREE.rowGap,
-    });
-
-    // The lines first, so the boxes cover their ends. Each one goes down from
-    // a needed tech, across just above the row of the tech that needs it, and
-    // down into that box.
-    const lines = this.add.graphics();
-    lines.lineStyle(2, 0x7f708a);
-    for (const key of keys) {
-      const to = boxAt(key);
-      const toX = to.x + TREE.boxWidth / 2;
-      const midY = to.y - (TREE.rowGap - TREE.boxHeight) / 2;
-      for (const need of TECHS[key].needs || []) {
-        if (!keys.includes(need)) {
-          continue;
-        }
-        const from = boxAt(need);
-        const fromX = from.x + TREE.boxWidth / 2;
-        lines.beginPath();
-        lines.moveTo(fromX, from.y + TREE.boxHeight);
-        lines.lineTo(fromX, midY);
-        lines.lineTo(toX, midY);
-        lines.lineTo(toX, to.y);
-        lines.strokePath();
-      }
+    // (A tech with no year here and no good "era" goes in the first tab: say so.)
+    const place = colony.placeKey;
+    for (const key of Object.keys(TECHS).filter((k) => techYear(k, place) === null && !ERAS[TECHS[k].era])) {
+      console.warn('TECHS.' + key + ': no year in ' + place + ', and era "' + TECHS[key].era + '" is not a key of ERAS');
     }
-    panel.container.add(lines);
 
-    // One box per tech: its name, how it stands, and a progress bar. The
-    // colors and words are filled in by refreshResearchPanel.
-    panel.boxes = keys.map((key) => {
-      const at = boxAt(key);
-      const background = this.add.rectangle(at.x, at.y, TREE.boxWidth, TREE.boxHeight, 0x2e222f)
+    // The tree's window (in pixels inside the panel), where the boxes show.
+    panel.treeArea = { x: 10, y: TREE.areaTop, width: width - 20, height: height - TREE.areaBottom - 4 - TREE.areaTop };
+    panel.scrollX = 0;
+    panel.scrollY = 0;
+
+    // The tree: its lines and boxes in their own container, cut to the
+    // window by a mask, so it can scroll. (Phaser only masks a container
+    // that isn't inside another one, so it isn't in the panel's container:
+    // it's shown and hidden with the panel, see refreshResearchPanel.)
+    panel.tree = this.add.container(0, 0).setVisible(false);
+    const maskShape = this.make.graphics({}, false);
+    maskShape.fillStyle(0xffffff).fillRect(panel.area.x + panel.treeArea.x, panel.area.y + panel.treeArea.y,
+      panel.treeArea.width, panel.treeArea.height);
+    panel.tree.setMask(maskShape.createGeometryMask());
+
+    // The lines (drawn for the tab showing, see showResearchTab), under the boxes.
+    panel.lines = this.add.graphics();
+    panel.tree.add(panel.lines);
+
+    // One box per tech (only the open tab's show, where layoutResearchTab
+    // puts them): its name, how it stands, and a progress bar, in a small
+    // container of its own. The colors and words are filled in by
+    // refreshResearchPanel. (A box scrolled out of the window can't be
+    // clicked or pointed at: masks don't stop the mouse, see inResearchWindow.)
+    panel.boxes = Object.keys(TECHS).map((key) => {
+      const background = this.add.rectangle(0, 0, TREE.boxWidth, TREE.boxHeight, 0x2e222f)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });
-      const name = this.add.text(at.x + 8, at.y + 6, TECHS[key].name, {
+      const name = this.add.text(8, 6, TECHS[key].name, {
         fontFamily: 'Arial', fontSize: '13px', fontStyle: 'bold',
       });
-      const status = this.add.text(at.x + 8, at.y + 25, '', {
+      const status = this.add.text(8, 25, '', {
         fontFamily: 'Arial', fontSize: '11px', fixedWidth: TREE.boxWidth - 16,
       });
-      const barTop = at.y + TREE.boxHeight - 11;
-      const barBack = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0x2e222f, 0.5).setOrigin(0, 0);
-      const bar = this.add.rectangle(at.x + 8, barTop, TREE.boxWidth - 16, 5, 0xf9c22b).setOrigin(0, 0);
+      const barTop = TREE.boxHeight - 11;
+      const barBack = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0x2e222f, 0.5).setOrigin(0, 0);
+      const bar = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0xf9c22b).setOrigin(0, 0);
       background.on('pointerdown', (pointer) => {
-        if (pointer.leftButtonDown()) {
+        if (pointer.leftButtonDown() && this.inResearchWindow(pointer.x, pointer.y)) {
           this.clickTech(key);
         }
       });
-      background.on('pointerover', () => this.showTechDetails(key));
+      background.on('pointermove', (pointer) => {
+        this.showTechDetails(this.inResearchWindow(pointer.x, pointer.y) ? key : null);
+      });
       background.on('pointerout', () => this.showTechDetails(null));
-      panel.container.add([background, name, status, barBack, bar]);
-      return { key, background, name, status, barBack, bar };
+      const container = this.add.container(0, 0, [background, name, status, barBack, bar]);
+      panel.tree.add(container);
+      return { key, era: techEra(key, place), container, background, name, status, barBack, bar };
     });
+    panel.layout = {};   // where each box of the open tab is: { key: { col, row } }
+
+    // The tabs: one per era that has techs, in the order of ERAS, with how
+    // many of its techs the village knows ("Classical 2/2"). In their own
+    // container above the tree, so a box scrolled under them can't catch
+    // their clicks. A note on the right when the tab is bigger than the window.
+    panel.tabs = this.add.container(panel.area.x, panel.area.y).setVisible(false);
+    panel.tabButtons = {};
+    for (const era of Object.keys(ERAS).filter((e) => panel.boxes.some((b) => b.era === e))) {
+      const button = this.add.text(0, TREE.tabsY, '', {
+        fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
+        backgroundColor: '#625565', padding: { x: 10, y: 4 },
+      }).setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.showResearchTab(era));
+      panel.tabButtons[era] = button;
+      panel.tabs.add(button);
+    }
+    panel.scrollNote = this.add.text(width - 10, TREE.tabsY + 4, 'Mouse wheel: scroll (Shift: sideways)', {
+      fontFamily: 'Arial', fontSize: '11px', color: '#9babb2',
+    }).setOrigin(1, 0);
+    panel.tabs.add(panel.scrollNote);
+    panel.tab = null;
+    panel.wasOpen = false;
 
     // The strip at the bottom: about the tech under the mouse.
     panel.container.add(this.add.rectangle(10, height - 118, width - 20, 1, 0x625565).setOrigin(0, 0));
@@ -111,12 +156,25 @@ Object.assign(UIScene.prototype, {
     return panel;
   },
 
-  // Fill in every box (only while the panel is open).
+  // Fill in every box (only while the panel is open). The tree and tabs
+  // show and hide with the panel; opening it shows the tab of this era.
   refreshResearchPanel() {
     const panel = this.researchPanel;
-    if (!panel || !panel.container.visible) {
+    if (!panel) {
       return;
     }
+    const open = panel.container.visible;
+    panel.tree.setVisible(open);
+    panel.tabs.setVisible(open);
+    if (!open) {
+      panel.wasOpen = false;
+      return;
+    }
+    if (!panel.wasOpen) {
+      panel.wasOpen = true;
+      this.showResearchTab(this.defaultResearchTab());
+    }
+    this.refreshResearchTabs();
     const colony = this.colony;
     for (const box of panel.boxes) {
       const tech = TECHS[box.key];
@@ -155,6 +213,163 @@ Object.assign(UIScene.prototype, {
     panel.header.setColor(tables > 0 ? '#ffffff' : '#f79617');
   },
 
+  // Where a tech's box goes in the open tab's tree, in pixels (see layoutResearchTab).
+  techBoxAt(key) {
+    const spot = this.researchPanel.layout[key] || { col: 0, row: 0 };
+    return { x: TREE.pad + spot.col * TREE.colGap, y: TREE.pad + spot.row * TREE.rowGap };
+  },
+
+  // Lay out one tab's boxes by themselves: { key: { col, row } }. A tech goes
+  // one row below the techs it needs in this tab (row 0 if none), under the
+  // first of them if that spot is free, else in the next free column. Along
+  // a row they go left to right by the year they arrived (see techYear).
+  layoutResearchTab(era) {
+    const place = this.colony.placeKey;
+    const keys = this.researchPanel.boxes.filter((box) => box.era === era).map((box) => box.key);
+    const inTab = (key) => keys.includes(key);
+    const rows = {};
+    const rowOf = (key, seen) => {
+      if (rows[key] === undefined) {
+        const needs = seen.includes(key) ? [] : (TECHS[key].needs || []).filter(inTab);   // (a loop: on top)
+        rows[key] = needs.length > 0 ? 1 + Math.max(...needs.map((need) => rowOf(need, [...seen, key]))) : 0;
+      }
+      return rows[key];
+    };
+    keys.forEach((key) => rowOf(key, []));
+    const year = (key) => (techYear(key, place) === null ? Infinity : techYear(key, place));
+    const order = [...keys].sort((a, b) => (year(a) - year(b)) || (keys.indexOf(a) - keys.indexOf(b)));
+    const layout = {};
+    const taken = {};
+    const lastRow = Math.max(0, ...keys.map((key) => rows[key]));
+    for (let row = 0; row <= lastRow; row++) {
+      for (const key of order.filter((k) => rows[k] === row)) {
+        const need = (TECHS[key].needs || []).find((n) => layout[n]);
+        let col = need ? layout[need].col : 0;
+        while (taken[col + ',' + row]) {
+          col++;
+        }
+        taken[col + ',' + row] = true;
+        layout[key] = { col: col, row: row };
+      }
+    }
+    return layout;
+  },
+
+  // The tab to open: the era of this year, or the latest one before it that
+  // has techs (or the first tab).
+  defaultResearchTab() {
+    const tabs = Object.keys(this.researchPanel.tabButtons);
+    const order = Object.keys(ERAS);
+    const now = order.indexOf(eraOfYear(this.colony.placeKey, this.colony.calendar.year));
+    let best = tabs[0] || null;
+    for (const era of tabs) {
+      if (order.indexOf(era) <= now) {
+        best = era;
+      }
+    }
+    return best;
+  },
+
+  // Show one era's tab: its boxes and the lines between them (a tech needed
+  // from another tab has no line: its details name it), scrolled to the top.
+  showResearchTab(era) {
+    const panel = this.researchPanel;
+    panel.tab = era;
+    panel.scrollX = 0;
+    panel.scrollY = 0;
+    const boxes = panel.boxes.filter((box) => box.era === era);
+    panel.layout = this.layoutResearchTab(era);
+    for (const box of panel.boxes) {
+      const at = this.techBoxAt(box.key);
+      box.container.setVisible(box.era === era).setPosition(at.x, at.y);
+    }
+    // Each line goes down from a needed tech, across just above the row of
+    // the tech that needs it, and down into that box.
+    const g = panel.lines;
+    g.clear();
+    g.lineStyle(2, 0x7f708a);
+    for (const box of boxes) {
+      const to = this.techBoxAt(box.key);
+      const toX = to.x + TREE.boxWidth / 2;
+      const midY = to.y - (TREE.rowGap - TREE.boxHeight) / 2;
+      for (const need of TECHS[box.key].needs || []) {
+        if (!panel.layout[need]) {
+          continue;   // (in another tab)
+        }
+        const from = this.techBoxAt(need);
+        const fromX = from.x + TREE.boxWidth / 2;
+        g.beginPath();
+        g.moveTo(fromX, from.y + TREE.boxHeight);
+        g.lineTo(fromX, midY);
+        g.lineTo(toX, midY);
+        g.lineTo(toX, to.y);
+        g.strokePath();
+      }
+    }
+    // How big this tab's tree is, for scrolling.
+    const at = boxes.map((box) => this.techBoxAt(box.key));
+    panel.treeWidth = Math.max(0, ...at.map((p) => p.x)) + TREE.boxWidth + TREE.pad;
+    panel.treeHeight = Math.max(0, ...at.map((p) => p.y)) + TREE.boxHeight + TREE.pad;
+    this.placeResearchTree();
+    this.refreshResearchTabs();
+    this.showTechDetails(null);
+  },
+
+  // The tabs' words ("Classical 2/2": known of all), the open one yellow,
+  // side by side; and the scroll note when the tab is bigger than the window.
+  refreshResearchTabs() {
+    const panel = this.researchPanel;
+    let x = 10;
+    for (const [era, button] of Object.entries(panel.tabButtons)) {
+      const keys = panel.boxes.filter((box) => box.era === era).map((box) => box.key);
+      const known = keys.filter((key) => this.colony.techState(key) === 'known').length;
+      button.setText(eraData(this.colony.placeKey, era).name + '  ' + known + '/' + keys.length).setX(x);
+      x += button.width + 6;
+    }
+    this.highlightChoice(panel.tabButtons, panel.tab);
+    const a = panel.treeArea;
+    panel.scrollNote.setVisible(panel.treeWidth > a.width || panel.treeHeight > a.height);
+  },
+
+  // Scroll the tree by whole steps (dx sideways, dy up and down), never past
+  // its edges, and put it in place.
+  scrollResearchTree(dx, dy) {
+    const panel = this.researchPanel;
+    panel.scrollX += dx * TREE.scrollStep;
+    panel.scrollY += dy * TREE.scrollStep;
+    this.placeResearchTree();
+  },
+
+  // Put the tree where its scroll says. Boxes outside the window can't be
+  // clicked (the mask hides them, but doesn't stop the mouse).
+  placeResearchTree() {
+    const panel = this.researchPanel;
+    const a = panel.treeArea;
+    panel.scrollX = Phaser.Math.Clamp(panel.scrollX, 0, Math.max(0, panel.treeWidth - a.width));
+    panel.scrollY = Phaser.Math.Clamp(panel.scrollY, 0, Math.max(0, panel.treeHeight - a.height));
+    panel.tree.setPosition(panel.area.x + a.x - panel.scrollX, panel.area.y + a.y - panel.scrollY);
+    for (const box of panel.boxes) {
+      const at = this.techBoxAt(box.key);
+      const left = at.x - panel.scrollX;
+      const top = at.y - panel.scrollY;
+      box.background.input.enabled = left < a.width && left + TREE.boxWidth > 0 &&
+        top < a.height && top + TREE.boxHeight > 0;
+    }
+  },
+
+  // Is the screen position (x, y) in the tree's window?
+  inResearchWindow(x, y) {
+    const panel = this.researchPanel;
+    const left = panel.area.x + panel.treeArea.x;
+    const top = panel.area.y + panel.treeArea.y;
+    return x >= left && x <= left + panel.treeArea.width && y >= top && y <= top + panel.treeArea.height;
+  },
+
+  // ...and is the research panel open there? (The mouse wheel scrolls the tree.)
+  isOverResearchTree(x, y) {
+    return this.openPanel === 'research' && !!this.researchPanel && this.inResearchWindow(x, y);
+  },
+
   // A tech box was clicked: research it, or say why not.
   clickTech(key) {
     const state = this.colony.techState(key);
@@ -177,7 +392,7 @@ Object.assign(UIScene.prototype, {
         'Green: someone in your village knows it (lost if they all die).   Blue: you can research it (click to start).   Grey: not yet.\n' +
         'Villagers with nothing else to do research at a research table (Build panel, B). ' +
         'More tables, more researchers at once.\n' +
-        'Point at a box to read about it. T or Esc closes the tree.');
+        'Point at a box to read about it. The tabs above are the eras. T or Esc closes the tree.');
       return;
     }
     const tech = TECHS[key];
@@ -194,7 +409,11 @@ Object.assign(UIScene.prototype, {
     }
     const locks = [];
     if (tech.needs && tech.needs.length > 0) {
-      locks.push('needs ' + tech.needs.map((need) => TECHS[need].name).join(' and '));
+      // (One from another era's tab says which tab: there's no line to it.)
+      const place = this.colony.placeKey;
+      locks.push('needs ' + tech.needs.map((need) => TECHS[need].name +
+        (techEra(need, place) !== techEra(key, place) ? ' (' + eraData(place, techEra(need, place)).name + ' tab)' : ''))
+        .join(' and '));
     }
     if (tech.fromYear !== undefined) {
       locks.push('from ' + formatYear(tech.fromYear));

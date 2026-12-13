@@ -534,6 +534,11 @@ Object.assign(ColonyScene.prototype, {
       villager.held = false;          // drafted replaces "stopped"
       this.dropEverything(villager);
       this.hint('draft');
+      // Falling sick undrafts a villager (see makeSick); drafting them again
+      // is the player's choice: they fight while sick.
+      if (this.isSick(villager)) {
+        this.scene.get('UI').showNote(villager.name + ' is sick, but will fight');
+      }
     }
     this.interrupt(villager);         // react now, not after the current rest or job
   },

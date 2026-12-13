@@ -257,27 +257,8 @@ Object.assign(ColonyScene.prototype, {
     if (e.refuseText) {
       text += '\n' + e.refuseText;
     }
-    this.showEvent(e.title, text, false, [
-      { label: e.pay, action: () => {
-        for (const item of items) {
-          this.addStock(item, -amounts[item]);
-        }
-      } },
-      { label: e.refuse, action: () => {
-        if (e.refuseMemory) {
-          for (const v of this.villagers) {
-            this.addMemory(v, e.refuseMemory);
-          }
-        }
-        if (e.refuseEffect) {
-          this.addEffect(e.refuseEffect, this.severityDays(key, e.refuseEffectDays));
-        }
-        if (e.refuseRaid && !this.raid && !this.gameOver) {
-          // they come to take it anyway (more of them where it's stronger)
-          this.startRaid({ ...e.refuseRaid, size: (e.refuseRaid.size || 1) * this.eventSeverity(key) });
-        }
-      } },
-    ]);
+    // Pay or refuse: the buttons are ASKS.dues (choices.js).
+    this.showEvent(e.title, text, false, { kind: 'dues', key: key, amounts: amounts });
   },
 
   // How much of each item dues take: take is { group: share }, where a group
@@ -474,13 +455,14 @@ Object.assign(ColonyScene.prototype, {
   // picks a speed).
   // If "final" is true (everyone has died), there's no OK button: the game
   // stays paused for good.
-  // "choices" (optional): buttons to pick from instead of OK, like
-  // [{ label: 'Welcome', action: () => ... }, { label: 'Turn away', action: () => ... }].
+  // "ask" (optional): a question, with buttons to pick from instead of OK.
+  // It's plain data, like { kind: 'newcomer', ... }, and ASKS[kind] (see
+  // choices.js) makes its buttons, so a saved game can ask it again.
   // Every banner also goes into the chronicle (see chronicle.js).
-  showEvent(title, text, final, choices) {
+  showEvent(title, text, final, ask) {
     this.addChronicle(title, text);
     this.setSpeed(0);
-    this.scene.get('UI').showBanner(title, text, final, choices);
+    this.scene.get('UI').showBanner({ title: title, text: text, final: !!final, ask: ask || null });
   },
 
   // Is it winter right now? (Then berries don't grow back.)

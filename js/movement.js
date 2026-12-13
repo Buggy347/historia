@@ -207,10 +207,18 @@ Object.assign(ColonyScene.prototype, {
         for (const t of v.path) {
           g.lineTo(this.tileCenter(t.x), this.tileCenter(t.y));
         }
-        g.strokePath();
         const last = v.path[v.path.length - 1];
         endX = this.tileCenter(last.x);
         endY = this.tileCenter(last.y);
+        // A job order (chop, harvest...) ends next to its tree or bush: go
+        // on to the thing itself, like the lines to queued orders do.
+        const target = v.hasOrder ? v.orderTarget : null;
+        if (target && (target.x !== last.x || target.y !== last.y)) {
+          endX = this.tileCenter(target.x);
+          endY = this.tileCenter(target.y);
+          g.lineTo(endX, endY);
+        }
+        g.strokePath();
       }
       // On to each queued order, in turn.
       if (v.queue.length > 0) {

@@ -15,6 +15,7 @@ const CONTROLS = [
   ['1 - 9', 'Find a villager (in build mode: pick what to build)'],
   ['Space', 'Pause / carry on'],
   ['B', 'Build mode (walls, doors, workplaces)'],
+  ['Q / E', 'In build mode: turn a bed before placing it'],
   ['G', 'Actions (chop, harvest, clear, mine)'],
   ['Z', 'Stockpile areas and the graveyard'],
   ['F', 'Farm fields'],

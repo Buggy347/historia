@@ -15,6 +15,48 @@ Object.assign(ColonyScene.prototype, {
     if (!on && this.wallLine) {
       this.cancelWallLine();   // leaving build mode in the middle of a drag
     }
+    this.drawBuildGhost(this.input.activePointer);   // (or take it away)
+  },
+
+  // Q (step -1) or E (+1): turn what build mode places by a quarter turn.
+  // Only for buildings the player turns (a bed: turns 'player' in TILES).
+  turnBuild(step) {
+    if (!this.buildMode || this.scene.get('UI').menuOpen) {
+      return;
+    }
+    if (!this.buildTurns()) {
+      this.scene.get('UI').showNote(TILES[this.buildChoice].build.label + ' can\'t be turned');
+      return;
+    }
+    this.buildTurn = (this.buildTurn + step + 4) % 4;
+    if (this.wallLine) {
+      this.drawWallLine();
+    } else {
+      this.drawBuildGhost(this.input.activePointer);
+    }
+  },
+
+  // Does the current Build choice turn by the player (Q / E)?
+  buildTurns() {
+    return TILES[TILES[this.buildChoice].build.plan].turns === 'player';
+  },
+
+  // In build mode, with nothing being dragged: for a building the player
+  // turns, its plan drawn under the mouse the way it will be placed.
+  drawBuildGhost(pointer) {
+    const g = this.wallLineGraphics;
+    if (this.wallLine || !g) {
+      return;   // the line's preview is showing (see drawWallLine), or not made yet
+    }
+    g.clear();
+    if (!this.buildMode || !this.buildTurns() || !pointer ||
+        this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+      return;
+    }
+    const t = this.tileUnderPointer(pointer);
+    const plan = TILES[this.buildChoice].build.plan;
+    g.setAlpha(this.canPlaceBlueprint(t.x, t.y) ? 0.8 : 0.35);
+    drawShapes(g, turnShapes(TILES[plan].art, this.buildTurn), t.x * TILE_SIZE, t.y * TILE_SIZE);
   },
 
   // The mouse button went down: start a line on that tile.
@@ -56,6 +98,7 @@ Object.assign(ColonyScene.prototype, {
   drawWallLine() {
     const g = this.wallLineGraphics;
     g.clear();
+    g.setAlpha(1);
     let count = 0;
     const cost = {};   // { wood: 30 } or { stone: 36 }
     for (const t of this.wallLineTiles()) {
@@ -65,6 +108,10 @@ Object.assign(ColonyScene.prototype, {
       if (plan) {
         g.lineStyle(1, 0x8fd3ff);
         g.strokeRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        if (TILES[plan].turns === 'player') {
+          // A bed: its outline the way it will face (Q / E turn it).
+          drawShapes(g, turnShapes(TILES[plan].art, this.buildTurn), t.x * TILE_SIZE, t.y * TILE_SIZE);
+        }
         count++;
         const item = BUILD_PLANS[plan].item || 'wood';
         cost[item] = (cost[item] || 0) + BUILD_PLANS[plan].cost;   // a door on a wall costs less
@@ -96,6 +143,7 @@ Object.assign(ColonyScene.prototype, {
     this.wallLine = null;
     this.wallLineGraphics.clear();
     this.wallLineLabel.setVisible(false);
+    this.drawBuildGhost(this.input.activePointer);
   },
 
   // Pick what build mode places: a key of BUILDABLE, like 'wall' or 'door'.
@@ -108,6 +156,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.buildChoice = choice;
     this.registry.set('buildChoice', choice);   // the Build panel highlights it
+    this.drawBuildGhost(this.input.activePointer);
   },
 
   // Pick what a left-drag does in stockpile mode: 'add' or 'remove' (the

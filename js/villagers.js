@@ -84,21 +84,18 @@ Object.assign(ColonyScene.prototype, {
 
   // A traveler asks to join: a banner with "Welcome" and "Turn away" (see
   // EVENTS.newcomer for its texts and buttons).
-  // "story" (optional, for example a refugee, see offerRefugee): its own
-  // { title, text, food, welcome, turnAway }. In the title and text, {name},
-  // {age}, {She}, {she}, {him} and {his} are filled in. food: how fed they
-  // arrive (0 to 100).
-  offerNewcomer(story) {
+  // "storyKey" (optional, for example a refugee, see offerRefugee): the key of
+  // an event with its own { title, text, food, welcome, turnAway }. In the
+  // title and text, {name}, {age}, {She}, {she}, {him} and {his} are filled
+  // in. food: how fed they arrive (0 to 100). (The buttons: ASKS.newcomer.)
+  offerNewcomer(storyKey) {
     const p = this.makeStranger();
-    const usual = EVENTS.newcomer;
-    const s = story || usual;
+    const s = (storyKey && EVENTS[storyKey]) || EVENTS.newcomer;
     const f = p.sex === 'f';
     const values = { name: p.name, age: p.age, She: f ? 'She' : 'He', she: f ? 'she' : 'he',
       him: f ? 'her' : 'him', his: f ? 'her' : 'his' };
-    this.showEvent(fillIn(s.title, values), fillIn(s.text, values), false, [
-      { label: s.welcome || usual.welcome, action: () => this.addStranger(p, s.food) },
-      { label: s.turnAway || usual.turnAway, action: () => {} },   // they go on their way
-    ]);
+    this.showEvent(fillIn(s.title, values), fillIn(s.text, values), false,
+      { kind: 'newcomer', story: storyKey || null, stranger: p });
   },
 
   // The refugees event (see EVENTS.refugees): someone fleeing the war asks
@@ -106,7 +103,7 @@ Object.assign(ColonyScene.prototype, {
   // is full.
   offerRefugee(key) {
     if (!this.gameOver && this.villagers.length < MAX_VILLAGERS) {
-      this.offerNewcomer(EVENTS[key]);
+      this.offerNewcomer(key);
     }
   },
 
@@ -365,6 +362,8 @@ Object.assign(ColonyScene.prototype, {
       // 3. More orders queued up: the next one has started. Get going.
       this.nextAction(villager);
     } else if (villager.drafted) {
+      // (Before "sick", on purpose: falling sick undrafts a villager, so a
+      // sick one is only drafted if the player drafted them again.)
       // Drafted: no work. Fight nearby enemies, or stand ready (see
       // combat.js). With no enemies on the map at all, they eat when hungry,
       // warm up when cold and sleep when tired (and stay drafted), so nobody

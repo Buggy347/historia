@@ -208,6 +208,10 @@ Object.assign(ColonyScene.prototype, {
         this.setBuildMode(!this.buildMode);
       }
     });
+    // Q and E turn what build mode places (a bed: see "turns" in TILES),
+    // a quarter turn left or right.
+    this.input.keyboard.addKey('Q').on('down', () => this.turnBuild(-1));
+    this.input.keyboard.addKey('E').on('down', () => this.turnBuild(1));
 
     // ----- GATHER MODE -----
     // G turns gather mode on and off (mark trees and bushes for villagers).
@@ -286,6 +290,9 @@ Object.assign(ColonyScene.prototype, {
       if (this.wallLine) {
         this.updateWallLine(pointer);   // the line of walls follows the mouse
         return;
+      }
+      if (this.buildMode) {
+        this.drawBuildGhost(pointer);   // a bed under the mouse, turned (see modes.js)
       }
       if (!pointer.isDown || this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
         return;

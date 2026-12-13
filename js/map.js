@@ -48,6 +48,14 @@ Object.assign(ColonyScene.prototype, {
       if (plan) {
         this.map[t.y][t.x] = plan;
         changed = true;
+        // A bed (turns: 'player'): remember which way it was turned (Q / E).
+        if (TILES[plan].turns === 'player') {
+          if (this.buildTurn) {
+            this.tileTurns[t.x + ',' + t.y] = this.buildTurn;
+          } else {
+            delete this.tileTurns[t.x + ',' + t.y];
+          }
+        }
       }
     }
     if (changed) {
@@ -217,10 +225,18 @@ Object.assign(ColonyScene.prototype, {
 
         // The tile's picture on top (see TILES): its sprite, or else its own
         // shapes or another tile's ("like"). (Grass is the ground: done.)
+        // Rock deep in a hill: the unexplored look instead (see isUnexplored).
+        // Doors and beds may be turned (see tileTurn; a sprite isn't, yet).
         const kind = this.map[y][x];
         const tile = TILES[kind];
-        const sprite = kind !== 'grass' && tileSprite(this, tile);
-        const art = tile.art || (tile.like && TILES[tile.like].art);
+        const unexplored = this.isUnexplored(x, y);
+        const sprite = kind !== 'grass' && !unexplored && tileSprite(this, tile);
+        let art = tile.art || (tile.like && TILES[tile.like].art);
+        if (unexplored) {
+          art = UNEXPLORED_ROCK.art;
+        } else if (art && (tile.art ? tile.turns : tile.like && TILES[tile.like].turns)) {
+          art = turnShapes(art, this.tileTurn(x, y));
+        }
         if (sprite) {
           spriteTiles.push([sprite, px, py]);
         } else if (art) {
@@ -248,9 +264,10 @@ Object.assign(ColonyScene.prototype, {
         const px = x * TILE_SIZE;
         const py = y * TILE_SIZE;
         const tile = TILES[this.map[y][x]];
-        // Anything "overlay"ed, like the red X.
-        if (tile.overlay) {
-          drawShapes(g, tile.overlay, px, py);
+        // Anything "overlay"ed, like the red X (turned with the tile if it
+        // turns; not on unexplored rock: its ore stays hidden).
+        if (tile.overlay && !this.isUnexplored(x, y)) {
+          drawShapes(g, tile.turns ? turnShapes(tile.overlay, this.tileTurn(x, y)) : tile.overlay, px, py);
         }
         // Tiles that join (rocks in a hill) melt into one shape: a dark edge
         // only on the sides where the neighbour isn't one of them.
@@ -444,7 +461,9 @@ Object.assign(ColonyScene.prototype, {
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood (or stone...) a plan needs.
     const tile = this.tileInfo(tileX, tileY);
-    const name = (this.isWinter() && tile.winterName ? tile.winterName : tile.name)
+    // (Rock deep in a hill gives nothing away, not even ore: see isUnexplored.)
+    const name = (this.isUnexplored(tileX, tileY) ? UNEXPLORED_ROCK.name
+      : this.isWinter() && tile.winterName ? tile.winterName : tile.name)
       .replace('{ground}', this.place.groundName)
       .replace('{cost}', tile.plan ? tile.plan.cost : '');
     // Marked in gather mode? Say so.
@@ -472,6 +491,48 @@ Object.assign(ColonyScene.prototype, {
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.
   tileInfo(x, y) {
     return this.map[y] ? TILES[this.map[y][x]] : undefined;
+  },
+
+  // Is (x, y) rock deep inside a hill, that nobody has mined close to yet?
+  // That's a "hidesInside" tile with rock of its kind on all 8 sides (off the
+  // map counts as rock). It's worked out from the map, so mining next to it
+  // shows it at once, and nothing needs saving. (The dev tools can show all.)
+  isUnexplored(x, y) {
+    const tile = this.tileInfo(x, y);
+    if (!tile || !tile.hidesInside || this.devShowHills) {
+      return false;
+    }
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const n = this.map[y + dy] ? this.map[y + dy][x + dx] : undefined;
+        if (n !== undefined && TILES[n].joins !== tile.joins) {
+          return false;
+        }
+      }
+    }
+    return true;
+  },
+
+  // How many quarter turns (0 to 3, clockwise) the picture at (x, y) is
+  // turned (see "turns" in TILES): a door turns to the walls next to it
+  // (walls, or plans of them, above or below and none left or right: a wall
+  // going up and down), a bed the way the player placed it (tileTurns).
+  tileTurn(x, y) {
+    const tile = this.tileInfo(x, y);
+    const turns = tile && (tile.turns || (tile.like && TILES[tile.like].turns));
+    if (turns === 'player') {
+      return this.tileTurns[x + ',' + y] || 0;
+    }
+    if (turns === 'walls') {
+      const wall = (nx, ny) => {
+        const t = this.tileInfo(nx, ny);
+        return !!t && (t.encloses || (!!t.plan && !!TILES[t.plan.becomes].encloses));
+      };
+      const upDown = wall(x, y - 1) || wall(x, y + 1);
+      const sides = wall(x - 1, y) || wall(x + 1, y);
+      return upDown && !sides ? 1 : 0;
+    }
+    return 0;
   },
 
   // Can a villager stand on this tile? That's the "walkable" of its TILES

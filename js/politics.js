@@ -131,19 +131,14 @@ Object.assign(ColonyScene.prototype, {
     const repeal = this.strikePolicies().map((key) => POLICIES[key].name);
     const demands = [...(repeal.length > 0 ? ['repeal ' + repeal.join(' and ')] : []), STRIKE.giveInText];
     const title = 'The villagers are on strike';
-    const choices = [
-      { label: 'Give in', action: () => this.giveInToStrike() },
-      ...(this.power >= STRIKE.breakPower
-        ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
-      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '') },
-    ];
+    // (The three buttons: ASKS.strike in choices.js.)
     this.showEvent(title,
       'Fed up with how things are in ' + this.villageName + ', the villagers have put down their tools. ' +
       'They won\'t work, and won\'t take work orders, until something is done.\n\n' +
       'Their demands: ' + demands.join('; ') + '.\n\n' +
       'Give in: their demands are met and stability rises by ' + STRIKE.giveIn.find((o) => o.stability).stability + '. ' +
       'Break the strike: it costs political power and stability falls. ' +
-      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, choices);
+      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, { kind: 'strike' });
   },
 
   // Give in to the strike: the harsh policies go, the outcomes happen, and

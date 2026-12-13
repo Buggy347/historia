@@ -9,8 +9,12 @@
 // here. Plain data only, so it can come from a mod file.
 //   name, text: shown in the tree
 //   cost:       research points it takes
-//   col, row:   where its box sits in the tree (row 0 at the top)
-//   needs:      techs that must be known first (lines join them in the tree)
+//   (Its tab in the tree is the era of the year it arrived in the village's
+//   place: its fromYear, or else its knownFrom there. The boxes are laid out
+//   by themselves: each under the techs it needs, left to right by year.)
+//   era:        (only for a tech with no year there) its tab, a key of ERAS
+//   needs:      techs that must be known first (lines join them in the tree;
+//               one in another era's tab is named in its details instead)
 //   fromYear:   it can't be researched before this year
 //   knownFrom:  a village founded in or after this year already knows it:
 //               one year for everywhere, or a year per place
@@ -23,44 +27,45 @@
 // "build" in TILES, or on an entry of ACTIONS or RECIPES.
 const TECHS = {
   carpentry: {
-    name: 'Carpentry', col: 0, row: 0, cost: 20, knownFrom: -3000,
+    name: 'Carpentry', cost: 20, knownFrom: -3000,
     text: 'Sawing and joining planks into things that open, shut and hold weight.',
   },
   smithing: {
-    name: 'Smithing', col: 1, row: 0, cost: 20, knownFrom: { europe: -800, asia: -600, africa: -500, northAmerica: 1650, southAmerica: 1550, oceania: 1800 },   // iron: Gaul, China, the Niger; elsewhere it came with the Europeans
+    name: 'Smithing', cost: 20, knownFrom: { europe: -800, asia: -600, africa: -500, northAmerica: 1650, southAmerica: 1550, oceania: 1800 },   // iron: Gaul, China, the Niger; elsewhere it came with the Europeans
     text: 'Working iron at the forge.',
   },
   writing: {
-    name: 'Writing', col: 2, row: 0, cost: 20, knownFrom: { europe: -600, asia: -1200, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 },   // Massalia; Shang China; Arabic script along the Niger; the rest with the Europeans
+    name: 'Writing', cost: 20, knownFrom: { europe: -600, asia: -1200, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 },   // Massalia; Shang China; Arabic script along the Niger; the rest with the Europeans
     text: 'Keeping words and numbers on parchment.', later: 'scrolls that keep knowledge safe',
   },
   forestry: {
-    name: 'Woodland care', col: 3, row: 0, cost: 15, knownFrom: -3000,
+    name: 'Woodland care', cost: 15, knownFrom: -3000,
     text: 'Gathering seeds and planting new trees where old ones were felled.',
   },
   milling: {
-    name: 'Milling and baking', col: 3, row: 2, cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
+    name: 'Milling and baking', cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
     text: 'Grinding grain into flour between stones, and baking it into bread in an oven.',
   },
   masonry: {
-    name: 'Masonry', col: 0, row: 1, cost: 30, needs: ['carpentry'],
+    name: 'Masonry', era: 'classical',   // (mortared stone came to Gaul with the Romans; no date, see era)
+    cost: 30, needs: ['carpentry'],
     text: 'Cutting stone and laying it with mortar: walls that keep the cold out.',
   },
   plateArmour: {
-    name: 'Plate armour', col: 1, row: 1, cost: 30, needs: ['smithing'], fromYear: 1330,
+    name: 'Plate armour', cost: 30, needs: ['smithing'], fromYear: 1330,
     text: 'Plates of iron shaped to the body, over mail.', later: 'armour for fighters',
   },
   printing: {
-    name: 'Printing press', col: 2, row: 1, cost: 60, needs: ['writing'], fromYear: 1450,
+    name: 'Printing press', cost: 60, needs: ['writing'], fromYear: 1450,
     text: 'Movable type: many copies of a book, quickly and cheaply.', later: 'books',
   },
   quarantine: {
-    name: 'Quarantine', col: 3, row: 1, cost: 30, needs: ['writing'], fromYear: 1377,
+    name: 'Quarantine', cost: 30, needs: ['writing'], fromYear: 1377,
     text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
     does: 'The sick keep to their beds, and sickness no longer passes through walls',
   },
   handCannon: {
-    name: 'Hand cannon', col: 1, row: 2, cost: 40, needs: ['plateArmour'], fromYear: 1380,
+    name: 'Hand cannon', cost: 40, needs: ['plateArmour'], fromYear: 1380,
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
   },
 };

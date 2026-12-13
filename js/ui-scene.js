@@ -60,11 +60,13 @@ class UIScene extends Phaser.Scene {
 
     // Effects going on, like a war nearby (see EFFECTS), below the
     // temperature, in orange: one line each, with the days left.
+    // (Hidden when there are none: an empty text would still show its dark box.)
     const effectsText = this.add.text(8, lineY(4), this.registry.get('effects') || '',
       { ...style, fontSize: '14px', color: '#fbb954' });
+    effectsText.setVisible(effectsText.text !== '');
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     this.listen('effects', (parent, value) => {
-      effectsText.setText(value);
+      effectsText.setText(value).setVisible(!!value);
       this.layoutAlerts();
     });
     this.makeAlerts();
@@ -86,6 +88,10 @@ class UIScene extends Phaser.Scene {
         this.scrollVillagerTable(Math.sign(deltaY));
       } else if (this.isOverChronicle(pointer.x, pointer.y)) {
         this.scrollChronicle(Math.sign(deltaY));
+      } else if (this.isOverResearchTree(pointer.x, pointer.y)) {
+        // The research tree (research-window.js): Shift + wheel scrolls sideways.
+        const sideways = pointer.event && pointer.event.shiftKey;
+        this.scrollResearchTree(Math.sign(sideways ? deltaY : deltaX), sideways ? 0 : Math.sign(deltaY));
       }
     });
     this.makeInfoWindow();  // the villager info window (I), see villager-info.js
@@ -111,9 +117,18 @@ class UIScene extends Phaser.Scene {
     // A banner the colony asked for before this UI existed ("Game loaded").
     const pending = this.colony.pendingEvent;
     if (pending) {
-      this.showBanner(pending.title, pending.text, pending.final);
+      this.showBanner({ title: pending.title, text: pending.text, final: pending.final, unsaved: true });
       this.colony.pendingEvent = null;
     }
+    // ...then the banners of a loaded game that were showing or waiting when
+    // it was saved, questions too (see bannersToSave). Not written in the
+    // chronicle again: they're already in it.
+    for (const b of this.colony.savedBanners || []) {
+      if (!this.colony.gameOver && b && typeof b.title === 'string' && typeof b.text === 'string') {
+        this.showBanner({ title: b.title, text: b.text, final: false, ask: b.ask || null });
+      }
+    }
+    this.colony.savedBanners = [];
   }
 
   // Listen for a change in the registry, and stop listening when this scene
@@ -169,23 +184,17 @@ class UIScene extends Phaser.Scene {
     this.bannerOk = okButton;
     this.banner.add([box, this.bannerTitle, this.bannerText, okButton]);
 
-    // Some events ask a question instead ("Welcome" or "Turn away"): then
-    // these two buttons show instead of OK. Clicking one does what it says,
-    // then the game carries on, like OK.
+    // Some events ask a question instead ("Welcome" or "Turn away"): then one
+    // button per answer shows instead of OK (made as needed, see bannerButton).
+    // Clicking one does what it says, then the game carries on, like OK.
     this.bannerChoices = [];
-    this.bannerChoiceButtons = [0, 1].map((i) => {
-      const button = this.add.text(width / 2 + (i === 0 ? -70 : 70), height - 22, '', {
-        fontFamily: 'Arial', fontSize: '16px', color: '#2e222f', fontStyle: 'bold',
-        backgroundColor: i === 0 ? '#1ebc73' : '#9babb2', padding: { x: 0, y: 7 },
-        fixedWidth: 120, align: 'center',
-      }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.chooseBanner(i));
-      this.banner.add(button);
-      return button;
-    });
+    this.bannerChoiceButtons = [];
 
-    // Banners that are waiting their turn (when two events happen at once).
+    // Banners that are waiting their turn (when two events happen at once),
+    // and the one showing: plain data { title, text, final, ask, unsaved },
+    // so they can be saved (see bannersToSave).
     this.bannerQueue = [];
+    this.bannerNow = null;
     this.banner.setVisible(false);
 
     // While the banner is showing, clicks on it are ignored by the map.
@@ -201,50 +210,90 @@ class UIScene extends Phaser.Scene {
     });
   }
 
-  // Show a banner. "final" = the game is over: no OK button. "choices" (if
-  // given) is a list of two buttons, like [{ label: 'Welcome', action: ... },
-  // { label: 'Turn away', action: ... }], shown instead of OK. While a choice
-  // is open, the game can't be unpaused (see colony.setSpeed): the player has
-  // to pick one. If another banner is already showing, this one waits its
-  // turn (except the final one, which shows straight away).
-  showBanner(title, text, final, choices) {
-    if (this.banner.visible && !final) {
-      this.bannerQueue.push({ title: title, text: text, final: final, choices: choices });
+  // Show a banner: { title, text, final, ask, unsaved }. "final" = the game is
+  // over: no OK button. "ask" (if given) is a question (see ASKS in
+  // choices.js): its buttons show instead of OK. While a question is open,
+  // the game can't be unpaused (see colony.setSpeed): the player has to pick
+  // one. "unsaved": not kept in a save ("Game loaded"). If another banner is
+  // already showing, this one waits its turn (except the final one, which
+  // shows straight away).
+  showBanner(banner) {
+    if (this.banner.visible && !banner.final) {
+      this.bannerQueue.push(banner);
       return;
     }
-    if (final) {
+    if (banner.final) {
       this.bannerQueue = [];   // nothing else matters once the village is gone
     }
-    this.bannerTitle.setText(title);
-    this.bannerText.setText(text);
-    this.bannerChoices = choices || [];
+    this.bannerNow = banner;
+    this.bannerTitle.setText(banner.title);
+    this.bannerText.setText(banner.text);
+    this.bannerChoices = this.colony.askChoices(banner.ask);
     const asking = this.bannerChoices.length > 0;
     this.colony.choicePending = asking;
-    this.bannerOk.setVisible(!final && !asking);
-    this.bannerChoiceButtons.forEach((button, i) => {
-      button.setVisible(asking && i < this.bannerChoices.length);
-      if (asking && i < this.bannerChoices.length) {
-        button.setText(this.bannerChoices[i].label);
-      }
-    });
+    this.bannerOk.setVisible(!banner.final && !asking);
+    this.bannerChoiceButtons.forEach((button) => button.setVisible(false));
+    this.bannerChoices.forEach((choice, i) => this.bannerButton(i, choice.label).setVisible(true));
     this.fitBanner();
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
   }
 
+  // The banner's answer button number i (made the first time), with this
+  // label: as wide as its label, 120 pixels at least. The first is green.
+  bannerButton(i, label) {
+    if (!this.bannerChoiceButtons[i]) {
+      const button = this.add.text(0, 0, '', {
+        fontFamily: 'Arial', fontSize: '16px', color: '#2e222f', fontStyle: 'bold',
+        backgroundColor: i === 0 ? '#1ebc73' : '#9babb2', padding: { x: 14, y: 7 },
+      }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
+      button.on('pointerdown', () => this.chooseBanner(i));
+      this.banner.add(button);
+      this.bannerChoiceButtons[i] = button;
+    }
+    const button = this.bannerChoiceButtons[i];
+    button.setPadding(14, 7).setText(label);
+    if (button.width < 120) {
+      button.setPadding((120 - (button.width - 28)) / 2, 7);   // (centred in 120)
+    }
+    return button;
+  }
+
   // Make the banner tall enough for its text (220 at least), still in the
-  // middle of the screen, with the buttons at its bottom.
+  // middle of the screen, with the buttons at its bottom: in a row if they
+  // fit side by side, else one under the other.
   fitBanner() {
     const width = this.bannerBox.width;
-    const height = Math.max(220, Math.ceil(62 + this.bannerText.height + 60));
+    const buttons = this.bannerChoiceButtons.filter((b) => b.visible);
+    const gap = 12;
+    const rowWidth = buttons.reduce((sum, b) => sum + b.width, 0) + gap * Math.max(0, buttons.length - 1);
+    const stacked = rowWidth > width - 40;
+    const buttonHeight = buttons.length > 0 ? buttons[0].height : 0;
+    const extra = stacked ? (buttons.length - 1) * (buttonHeight + 8) : 0;
+    const height = Math.max(220, Math.ceil(62 + this.bannerText.height + 60 + extra));
     this.bannerBox.setSize(width, height);
     this.bannerOk.y = height - 22;
-    for (const button of this.bannerChoiceButtons) {
-      button.y = height - 22;
-    }
+    let x = width / 2 - rowWidth / 2;
+    buttons.forEach((button, i) => {
+      if (stacked) {
+        button.setPosition(width / 2, height - 22 - (buttons.length - 1 - i) * (buttonHeight + 8));
+      } else {
+        button.setPosition(x + button.width / 2, height - 22);
+        x += button.width + gap;
+      }
+    });
     this.banner.y = VIEW_HEIGHT / 2 - height / 2;
     this.bannerArea.y = this.banner.y;
     this.bannerArea.height = height;
+  }
+
+  // The banners to keep in a save (see makeSaveData): the one showing, then
+  // the ones waiting, as plain data. Not "unsaved" ones, nor the final one.
+  bannersToSave() {
+    const list = this.banner && this.banner.visible && this.bannerNow
+      ? [this.bannerNow, ...this.bannerQueue] : [...(this.bannerQueue || [])];
+    return list.filter((b) => !b.unsaved && !b.final)
+      .map((b) => ({ title: b.title, text: b.text, ask: b.ask || null }));
   }
 
   // A choice button was clicked: do what it says, then carry on (like OK).
@@ -264,9 +313,9 @@ class UIScene extends Phaser.Scene {
   hideBanner() {
     this.banner.setVisible(false);
     this.bannerArea.hidden = true;
+    this.bannerNow = null;
     if (this.bannerQueue.length > 0) {
-      const next = this.bannerQueue.shift();
-      this.showBanner(next.title, next.text, next.final, next.choices);
+      this.showBanner(this.bannerQueue.shift());
       this.colony.setSpeed(0);
     }
   }
@@ -385,7 +434,7 @@ class UIScene extends Phaser.Scene {
 
     const rowHeight = 40;
     this.rowHeight = rowHeight;
-    const width = 200;
+    const width = VILLAGER_LIST_WIDTH;
     const x = VIEW_WIDTH - width - 8;   // 8 pixels from the right edge
     const y = TOP_BAR_HEIGHT + 8;       // just below the top bar
     const shown = Math.min(villagers.length, VILLAGER_LIST_ROWS);
@@ -457,7 +506,8 @@ class UIScene extends Phaser.Scene {
 
   // Does the mouse wheel scroll a list here (instead of zooming the map)?
   wheelScrollsHere(x, y) {
-    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y) || this.isOverChronicle(x, y);
+    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y) || this.isOverChronicle(x, y) ||
+      this.isOverResearchTree(x, y);
   }
 
   // Throw the panel away and make it again (after someone has died, so the
@@ -486,8 +536,9 @@ class UIScene extends Phaser.Scene {
     const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x313638);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
-    const name = this.add.text(x + 28, y + 3, (index + 1) + ' ' + villager.name,   // (fixedWidth: a long name stops before the bars)
-      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold', fixedWidth: width - 28 - 86 });
+    const name = this.add.text(x + 28, y + 3, '',
+      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold' });
+    this.fitText(name, (index + 1) + ' ' + villager.name, width - 28 - 86);   // (a very long name stops before the bars)
 
     // What they're doing (filled in by update()). fixedWidth cuts off long text.
     const status = this.add.text(x + 28, y + 22, '',
@@ -529,6 +580,16 @@ class UIScene extends Phaser.Scene {
     this.panelContainer.add(container);
 
     return { villager, container, background, status, foodBar, healthBar, handButton };
+  }
+
+  // Put "text" in a label, cut short with "…" if it's wider than maxWidth.
+  fitText(label, text, maxWidth) {
+    label.setText(text);
+    while (label.width > maxWidth && text.length > 1) {
+      text = text.slice(0, -1);
+      label.setText(text.trimEnd() + '…');
+    }
+    return label;
   }
 
   // Is the screen position (x, y) on top of any UI (the villager panel or

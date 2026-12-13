@@ -1044,6 +1044,7 @@ const NEWCOMER_FOOD_PER_VILLAGER = 10;
 const VILLAGE_NAME_LENGTH = 24;   // the longest village name you can type on the start screen
 const MAX_VILLAGERS = 30;   // the village never grows bigger than this (newcomers and births)
 const VILLAGER_LIST_ROWS = 12;   // rows shown at once in the villager list (right); more scroll
+const VILLAGER_LIST_WIDTH = 260; // how wide the villager list is, in pixels (room for full names)
 const VILLAGER_TABLE_ROWS = 18;  // the same for the Villagers table (bottom bar)
 // Each newcomer gets a color nobody else has (the first free one in this
 // list; enough for a full village): purple, orange, teal, pink, white,

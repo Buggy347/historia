@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 16;
+const SAVE_VERSION = 17;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -146,6 +146,13 @@ const SAVE_MIGRATIONS = {
     if (save.chronicleStats && typeof save.chronicleStats.buried !== 'number') {
       save.chronicleStats.buried = 0;
     }
+  },
+  // 16 -> 17: beds can be turned (tileTurns, see tileTurn in map.js), and
+  // banners on screen are saved (banners, see bannersToSave). An old save:
+  // every bed the usual way, and no banners waiting.
+  16: (save) => {
+    if (!Array.isArray(save.tileTurns)) save.tileTurns = [];
+    if (!Array.isArray(save.banners)) save.banners = [];
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -516,6 +523,18 @@ Object.assign(ColonyScene.prototype, {
         const [x, y] = key.split(',').map(Number);
         return { x: x, y: y, kind: this.gatherMarks[key] };
       }),
+      // Beds turned by the player: [{ x, y, turns }] (only tiles that still
+      // turn that way, see tileTurn in map.js). Version 16 saves: none.
+      tileTurns: Object.keys(this.tileTurns).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y, turns: this.tileTurns[key] };
+      }).filter((t) => {
+        const tile = this.tileInfo(t.x, t.y);
+        return t.turns && tile && (tile.turns || (tile.like && TILES[tile.like].turns)) === 'player';
+      }),
+      // Banners showing or waiting (questions too), as plain data:
+      // [{ title, text, final, ask }] (see bannersToSave). Version 16 saves: none.
+      banners: this.scene.get('UI').bannersToSave(),
     };
   },
 

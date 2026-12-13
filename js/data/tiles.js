@@ -46,6 +46,12 @@
 //              drawn only where the neighbour isn't one of them (rocks in a hill)
 //   mined:     (rocks) what mining it gives: { item: how many }, a number or
 //              [lowest, highest] (see finishMine in jobs.js)
+//   hidesInside: (rocks) deep inside a hill (rock all round, see isUnexplored
+//              in map.js) it shows as UNEXPLORED_ROCK until mining comes close
+//   turns:     its picture can be turned (see tileTurn in map.js): 'walls' =
+//              it turns by itself to the walls next to it (doors), 'player' =
+//              the player turns it with Q / E before placing it (beds). Its own
+//              art and overlay are turned; art from "like" only if that tile turns.
 const TS = TILE_SIZE;
 // Picture of a plan: a see-through light blue square with an edge.
 const PLAN_BOX = { shape: 'rect', x: 2, y: 2, w: TS - 4, h: TS - 4, color: 0x4d9be6, alpha: 0.35, outline: 0x8fd3ff };
@@ -95,7 +101,7 @@ const TILES = {
   // Rocks: solid grey blocks with a few cracks, in hills (see terrain.js).
   // Mined for stone (Actions: Mine rocks), then gone.
   rock: {
-    name: 'Rock', letter: 'K', walkable: false, joins: 'rock', mined: { stone: STONE_PER_ROCK },
+    name: 'Rock', letter: 'K', walkable: false, joins: 'rock', hidesInside: true, mined: { stone: STONE_PER_ROCK },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
       { shape: 'rect', x: 3, y: 3, w: 12, h: 9, color: 0xc7dcd0 },          // lighter faces
@@ -108,7 +114,7 @@ const TILES = {
   // Rock with iron ore in it: the same block with rusty lumps. Mined for
   // stone and iron ore (iron spears need Smithing to forge it).
   ironRock: {
-    name: 'Rock with iron ore', letter: 'I', walkable: false, joins: 'rock',
+    name: 'Rock with iron ore', letter: 'I', walkable: false, joins: 'rock', hidesInside: true,
     mined: { stone: 3, ironOre: [2, 4] },
     like: 'rock',
     overlay: [
@@ -157,7 +163,7 @@ const TILES = {
 
   // Doors: a dark frame around light planks, and a knob.
   doorBlueprint: {
-    name: 'Door plan (needs {cost} wood)', letter: 'o', walkable: true, cancelTo: 'grass',
+    name: 'Door plan (needs {cost} wood)', letter: 'o', walkable: true, cancelTo: 'grass', turns: 'walls',
     art: [
       PLAN_BOX,
       { shape: 'rect', x: 8, y: 6, w: TS - 16, h: TS - 8, outline: 0x8fd3ff },
@@ -166,7 +172,7 @@ const TILES = {
   },
   // A wall that will become a door: a light blue door shape on it.
   wallDoorPlan: {
-    name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false,
+    name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false, turns: 'walls',
     like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     overlay: [
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
@@ -174,7 +180,7 @@ const TILES = {
     plan: { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
   },
   door: {
-    name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove',
+    name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove', turns: 'walls',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
     build: { label: 'Door', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
     art: [
@@ -194,7 +200,7 @@ const TILES = {
 
   // Beds: a wooden frame, a red blanket and a white pillow.
   bedBlueprint: {
-    name: 'Bed plan (needs {cost} wood)', letter: 'l', walkable: true, cancelTo: 'grass',
+    name: 'Bed plan (needs {cost} wood)', letter: 'l', walkable: true, cancelTo: 'grass', turns: 'player',
     art: [
       PLAN_BOX,
       { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,     outline: 0x8fd3ff },
@@ -203,7 +209,7 @@ const TILES = {
     plan: { job: 'buildBed', cost: BED_COST, becomes: 'bed' },
   },
   bed: {
-    name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove',
+    name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove', turns: 'player',
     build: { label: 'Bed', about: "One villager's own bed; its room becomes their home.", plan: 'bedBlueprint', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },
@@ -379,7 +385,7 @@ const TILES = {
   // A stone wall that will become a (wooden) door: the door costs all its
   // wood, and the builder gets some stone back from the wall (giveBack).
   stoneWallDoorPlan: {
-    name: 'Stone wall, to become a door (needs {cost} wood)', letter: 'V', walkable: false,
+    name: 'Stone wall, to become a door (needs {cost} wood)', letter: 'V', walkable: false, turns: 'walls',
     like: 'stoneWall', cancelTo: 'stoneWall', health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
     overlay: [
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
@@ -426,6 +432,18 @@ const TILES = {
       { shape: 'rect', x: 9, y: 6, w: 14, h: 4, color: 0x6e2727, outline: 0x4c3e24 },
     ],
   },
+};
+
+// How rock deep inside a hill looks before anyone has mined close to it
+// ("hidesInside" in TILES, see isUnexplored in map.js): dark, plain rock that
+// gives nothing away (no ore). name: its hover text.
+const UNEXPLORED_ROCK = {
+  name: 'Unexplored rock',
+  art: [
+    { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x3e3546 },
+    { shape: 'rect', x: 4, y: 5, w: 10, h: 7, color: 0x313638 },
+    { shape: 'rect', x: 18, y: 19, w: 9, h: 8, color: 0x313638 },
+  ],
 };
 
 // The kinds of plan villagers build, and of thing marked to be taken down, by

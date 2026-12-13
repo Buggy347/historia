@@ -38,6 +38,16 @@ class ColonyScene extends Phaser.Scene {
     for (const m of (save && save.gatherMarks) || []) {
       this.gatherMarks[m.x + ',' + m.y] = ACTIONS[m.kind] ? m.kind : 'gather';
     }
+    // Which way beds (and other tiles the player turns) were placed: quarter
+    // turns by tile, { '12,30': 1 } (see tileTurn in map.js). Version 16 saves: none.
+    this.tileTurns = {};
+    for (const t of (save && save.tileTurns) || []) {
+      this.tileTurns[t.x + ',' + t.y] = t.turns;
+    }
+    this.buildTurn = 0;   // the turn build mode places with (Q / E)
+    // Banners that were showing or waiting when the game was saved (questions
+    // too): the UI shows them again after "Game loaded" (see bannersToSave).
+    this.savedBanners = (save && save.banners) || [];
 
     // Registry listeners and keyboard keys outlive a scene restart, so
     // remove them when this scene shuts down (see listen()).

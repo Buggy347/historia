@@ -33,7 +33,7 @@ Object.assign(UIScene.prototype, {
     ];
     const buttonStyle = {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
-      backgroundColor: '#625565', padding: { x: 8, y: 4 },
+      backgroundColor: '#625565', padding: { x: 6, y: 4 },
     };
     const y = TOP_BAR_HEIGHT / 2;
 
@@ -44,7 +44,7 @@ Object.assign(UIScene.prototype, {
     menuButton.on('pointerdown', () => this.openMenu());
 
     // The speed buttons in a row, to the right of the Menu button.
-    let x = 8 + menuButton.width + 12;
+    let x = 8 + menuButton.width + 8;
     this.speedButtons = choices.map((choice) => {
       const button = this.add.text(x, y, choice.label, buttonStyle)
         .setOrigin(0, 0.5)
@@ -54,10 +54,11 @@ Object.assign(UIScene.prototype, {
       return { button: button, speed: choice.speed };
     });
 
-    // A big "PAUSED" sign just below the bar, shown only while paused.
-    this.pausedText = this.add.text(VIEW_WIDTH / 2, TOP_BAR_HEIGHT + 6, 'PAUSED   (Space to resume)', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#f9c22b', fontStyle: 'bold',
-      backgroundColor: '#000000aa', padding: { x: 10, y: 4 },
+    // A "PAUSED" sign just below the bar, shown only while paused. (Short, so
+    // it fits between the cards on the left and the villager list.)
+    this.pausedText = this.add.text(VIEW_WIDTH / 2, TOP_BAR_HEIGHT + 6, 'PAUSED  (Space)', {
+      fontFamily: 'Arial', fontSize: '15px', color: '#f9c22b', fontStyle: 'bold',
+      backgroundColor: '#000000aa', padding: { x: 8, y: 3 },
     }).setOrigin(0.5, 0);   // anchor at its top-center
 
     // Whenever the colony changes the speed, update the buttons and sign.
@@ -80,17 +81,21 @@ Object.assign(UIScene.prototype, {
 
   // ----- DATE (left, after the speed buttons) -----
   // The colony writes a new 'date' in the registry each new day, and we show
-  // it. In winter it's light blue, as a reminder that nothing grows.
+  // it, short ("Autumn 10, 1345 AD"; hover it for the long one and the era).
+  // In winter it's light blue, as a reminder that nothing grows.
   makeDateText(x) {
     const dateText = this.add.text(x, TOP_BAR_HEIGHT / 2, '', {
       fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
+    this.topBarDate = dateText;   // the texts on the right keep clear of it
     const showDate = (value) => {
-      dateText.setText(value);
+      dateText.setText(value.replace(', Day ', ' '));
       dateText.setColor(value.startsWith('Winter') ? '#8fd3ff' : '#ffffff');
+      this.layoutTopBarRight();
     };
     showDate(this.registry.get('date'));
     this.listen('date', (parent, value) => showDate(value));
+    this.addTooltip(dateText, () => this.registry.get('date') + '\n' + this.colony.eraNow().name);
   },
 
   // ----- STABILITY, POWER AND FOOD (right) -----
@@ -112,8 +117,11 @@ Object.assign(UIScene.prototype, {
       if (!s) return;
       const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
       const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
-      stabilityText.setText('Stability: ' + s.value + arrow).setColor(colors[s.level]);
-      powerText.setText('Power: ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + ')');
+      stabilityText.setText('Stability ' + s.value + arrow).setColor(colors[s.level]);
+      // (Short, without the change a day, if the bar is too full: see layoutTopBarRight.)
+      this.powerTexts = { full: 'Power ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + ')',
+        short: 'Power ' + s.power };
+      powerText.setText(this.powerTexts.full);
       this.layoutTopBarRight();
     };
     showStability(this.registry.get('stability'));
@@ -139,7 +147,7 @@ Object.assign(UIScene.prototype, {
     // eating.js); red when it's running low. Hover it for the details.
     const showFood = () => {
       const days = this.colony.foodDaysLeft();
-      foodText.setText(days === Infinity ? 'Food: ' + this.colony.foodInStock() : 'Food: ~' + Math.floor(days) + ' days')
+      foodText.setText(days === Infinity ? 'Food ' + this.colony.foodInStock() : 'Food ~' + Math.floor(days) + ' days')
         .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : '#ffffff');
       this.layoutTopBarRight();
     };
@@ -152,16 +160,29 @@ Object.assign(UIScene.prototype, {
   },
 
   // Place the texts on the right, from the right edge leftwards (their
-  // widths change with the numbers).
+  // widths change with the numbers). If they would run into the date, the
+  // power drops its change a day (it's in its tooltip).
   layoutTopBarRight() {
     if (!this.topBarRight) {
       return;
     }
-    let x = VIEW_WIDTH - 10;
-    for (let i = this.topBarRight.length - 1; i >= 0; i--) {
-      const text = this.topBarRight[i];
-      text.setX(x);
-      x -= text.width + 18;
+    const place = () => {
+      let x = VIEW_WIDTH - 10;
+      for (let i = this.topBarRight.length - 1; i >= 0; i--) {
+        const text = this.topBarRight[i];
+        text.setX(x);
+        x -= text.width + 14;
+      }
+      return x + 14;   // the left edge of the first one
+    };
+    const power = this.topBarRight[1];
+    if (this.powerTexts) {
+      power.setText(this.powerTexts.full);
+    }
+    const dateEnd = this.topBarDate ? this.topBarDate.x + this.topBarDate.width + 12 : 0;
+    if (place() < dateEnd && this.powerTexts) {
+      power.setText(this.powerTexts.short);
+      place();
     }
   },
 

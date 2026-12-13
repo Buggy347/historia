@@ -245,6 +245,48 @@ function drawShapes(g, shapes, ox, oy, names) {
   }
 }
 
+// The same shapes turned clockwise by "turns" quarter turns (0 to 3) around
+// the middle of a tile (for doors and beds, see "turns" in TILES). Made once
+// per list and turn, then kept. (Colours are kept as they are, getters too.)
+const TURNED_SHAPES = new Map();
+function turnShapes(shapes, turns) {
+  turns = ((turns || 0) % 4 + 4) % 4;
+  if (turns === 0) {
+    return shapes;
+  }
+  if (!TURNED_SHAPES.has(shapes)) {
+    TURNED_SHAPES.set(shapes, []);
+  }
+  const cache = TURNED_SHAPES.get(shapes);
+  if (!cache[turns]) {
+    cache[turns] = shapes.map((s) => {
+      let t = s;
+      for (let i = 0; i < turns; i++) {
+        t = turnShapeOnce(t);
+      }
+      return t;
+    });
+  }
+  return cache[turns];
+}
+
+// One quarter turn clockwise: the point (x, y) goes to (TILE_SIZE - y, x).
+// A copy that reads the same colours (getters stay live, like COLORS.mark).
+function turnShapeOnce(s) {
+  const t = Object.create(s);   // looks up colour, width... on the original
+  const S = TILE_SIZE;
+  if (s.shape === 'line') {
+    t.x1 = S - s.y1; t.y1 = s.x1;
+    t.x2 = S - s.y2; t.y2 = s.x2;
+  } else if (s.shape === 'rect') {
+    t.x = S - (s.y + s.h); t.y = s.x;
+    t.w = s.h; t.h = s.w;
+  } else if (s.shape === 'circle') {
+    t.x = S - s.y; t.y = s.x;
+  }
+  return t;
+}
+
 // Draw one item (a stack in the stockpile, or a counter icon) centered at
 // (cx, cy), with the Graphics pen "g". type is a key of ITEMS.
 // Both the stockpile and the counters use this, so they always look the same.

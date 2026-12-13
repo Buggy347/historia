@@ -970,3 +970,32 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - A body left lying for a day lowers everyone's mood ("The dead lie unburied" −6; raiders −3). From day 2 (from day 1 for someone who died with a spreading sickness) a body may make someone within 8 tiles sick (`BURIAL`). With no free plot, the death banner, an alert and the hover say so. The new hint is 'body'. Save version 16.
 - Dev tools, World tab, Burials: Graveyard at screen centre, Rot bodies, Spread now, Bury all now.
 - To test: kill a villager (Village > Health "0 (dies)"), draw a graveyard and watch someone carry and bury them; try Classical (Time > Era) for the pyre and its wood; kill raiders; leave a body to see the mood and the sickness; save and load with a body being carried.
+
+**Bug fixes: playtest round** (done)
+- Villager list (top right): wider (`VILLAGER_LIST_WIDTH`, 260), so full names fit; a very long one is cut with "…".
+- No more blank box top-left: the effects line hides when no effect is on.
+- One order's path line now reaches the tree or bush itself, like queued orders' lines.
+- Top bar: no overlap at Normal size. Shorter date ("Autumn 10, 1345 AD"; hover it for the full date and the era), narrower speed buttons, "Stability 55", "Power 120 (+1.5)", "Food ~12 days"; if it's still too full, the power drops its "(+1.5)". The PAUSED sign is shorter.
+- To test: Normal UI size on day 10 or later with stability 10+: nothing overlaps; give one chop order: the line reaches the tree.
+
+**Doors turn to walls, beds turn with Q / E** (done)
+- `turns` in `TILES`: a door (and its plans) turns by itself to fit a wall running up and down; a bed (and its plan) is turned by the player with Q / E in build mode before placing it. The bed shows under the mouse the way it will face, and the owner dot turns with it. Turns are saved per tile (`tileTurns`, save version 17). (A turning tile with a sprite PNG isn't turned yet: none has one.)
+- To test: build a door in a wall going up and down (it turns); pick Bed, press Q / E (the outline turns), place it, save and load (it keeps its turn).
+
+**The inside of hills is hidden** (done)
+- Rock with rock on all 8 sides (`hidesInside` in `TILES`) shows as dark "Unexplored rock" (`UNEXPLORED_ROCK`): no ore shows, and the hover says nothing more. Mining next to it reveals it at once. Worked out from the map, nothing saved.
+- Dev tools, World tab: Inside hills, Show / hide.
+- To test: look at a big hill (dark inside); mine into it (Actions, Mine rocks): the rock beside each mined tile shows, with its ore.
+
+**Questions survive a save; banners with 3 answers** (done)
+- Banners that are showing or waiting are saved (`banners`, save version 17), questions too: each question is plain data (an "ask", `ASKS` in choices.js: choice events, dues, newcomers and refugees, throwing away bad food, the strike), and loading shows them again after "Game loaded".
+- Banners show as many answer buttons as needed (in a row, or one under the other): the strike's "Wait it out" was missing when "Break the strike" could be afforded.
+- To test: when a newcomer asks to join, Save (Esc), then Load: the question comes back after "Game loaded". Start a strike with 40+ power (dev tools): three buttons.
+
+**Sick villagers leave the fight** (done)
+- A drafted villager who falls sick is undrafted ("... is too sick to fight") and goes to rest. Drafting them again is allowed (a note says they'll fight sick).
+- To test: draft someone, make them sick (dev tools, Village > Sickness): undrafted with an alert; draft them again: they stay drafted.
+
+**Research tree: era tabs and scrolling** (done)
+- Each tech goes in the tab of the era when it arrived in the village's place, from its own dates (`fromYear`, else `knownFrom` there; `era` only for a tech with no date: Masonry, Classical). Europe: Prehistory: Milling and baking, Carpentry, Woodland care, Smithing; Classical: Writing, Masonry; Middle Ages: Plate armour, Hand cannon, Quarantine, Printing press. In North America, Smithing and Writing are Early Modern (they came with the Europeans). The boxes lay themselves out (each under the techs it needs, left to right by year), so `col`/`row` are gone. The tree has one tab per era with techs ("Classical 2/2": known of all) and opens on this year's era. A need in another tab is named in the details ("Needs Smithing (Classical tab)"). A tab bigger than the window scrolls with the mouse wheel (Shift: sideways).
+- To test: open Research (T): Middle Ages tab in 1345; click the other tabs (Smithing is in Prehistory); point at Plate armour (needs Smithing, Prehistory tab); start a game in North America: Smithing and Writing are in Early Modern.

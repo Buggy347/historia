@@ -235,8 +235,14 @@ Object.assign(ColonyScene.prototype, {
   drawBedOwners(g) {
     for (const v of this.villagers || []) {
       if (v.bed) {
-        const cx = v.bed.x * TILE_SIZE + TILE_SIZE - 8;
-        const cy = v.bed.y * TILE_SIZE + TILE_SIZE - 8;
+        // On the blanket's corner, turned with the bed (see tileTurn in map.js).
+        let dx = TILE_SIZE - 8;
+        let dy = TILE_SIZE - 8;
+        for (let i = 0; i < this.tileTurn(v.bed.x, v.bed.y); i++) {
+          [dx, dy] = [TILE_SIZE - dy, dx];   // a quarter turn clockwise
+        }
+        const cx = v.bed.x * TILE_SIZE + dx;
+        const cy = v.bed.y * TILE_SIZE + dy;
         g.fillStyle(v.color, 1);
         g.fillCircle(cx, cy, 4);
         g.lineStyle(1, 0x313638);

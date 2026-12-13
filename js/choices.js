@@ -103,25 +103,107 @@ const CHOICE_OUTCOMES = {
   },
 };
 
-Object.assign(ColonyScene.prototype, {
-
-  // A choice event (see EVENTS, run: 'showChoice'): a banner with one button
-  // per choice the village can afford ("needs"). The picked one's outcomes
-  // happen, the chronicle notes the choice, and "then" (if any) follows as
-  // a second banner.
-  showChoice(key) {
-    const e = EVENTS[key];
-    const choices = e.choices.filter((c) => this.canAffordChoice(c));
-    this.showEvent(e.title, e.text, false, choices.map((c) => ({
+// Banners that ask a question (buttons instead of OK). Each is described by
+// plain data, an "ask" like { kind: 'dues', key: 'tithe', amounts: {...} },
+// so a saved game can show the question again (see bannersToSave in
+// ui-scene.js). ASKS[kind](ask) makes its buttons, [{ label, action }], when
+// the banner shows (called with the colony scene as "this"). A new kind of
+// question = a new entry here. (An ask that no longer fits, like an event
+// that's gone, gives no buttons: the banner shows OK.)
+const ASKS = {
+  // A choice event (run: 'showChoice'): one button per choice the village can
+  // afford. { kind: 'choice', key }
+  choice(ask) {
+    const e = EVENTS[ask.key];
+    if (!e || !Array.isArray(e.choices)) return [];
+    return e.choices.filter((c) => this.canAffordChoice(c)).map((c) => ({
       label: c.label,
       action: () => {
         this.addChronicle(e.title + ': ' + c.label, '');
-        this.runOutcomes(c.outcomes, key);
+        this.runOutcomes(c.outcomes, ask.key);
         if (c.then) {
           this.showEvent(e.title, c.then);
         }
       },
-    })));
+    }));
+  },
+  // Dues (run: 'demandDues', calendar.js): pay what they want, or refuse.
+  // { kind: 'dues', key, amounts: { wheat: 4 } }
+  dues(ask) {
+    const e = EVENTS[ask.key];
+    if (!e) return [];
+    const key = ask.key;
+    return [
+      { label: e.pay, action: () => {
+        for (const [item, amount] of Object.entries(ask.amounts || {})) {
+          this.addStock(item, -Math.min(amount, this.stock[item] || 0));
+        }
+      } },
+      { label: e.refuse, action: () => {
+        if (e.refuseMemory) {
+          for (const v of this.villagers) {
+            this.addMemory(v, e.refuseMemory);
+          }
+        }
+        if (e.refuseEffect) {
+          this.addEffect(e.refuseEffect, this.severityDays(key, e.refuseEffectDays));
+        }
+        if (e.refuseRaid && !this.raid && !this.gameOver) {
+          // they come to take it anyway (more of them where it's stronger)
+          this.startRaid({ ...e.refuseRaid, size: (e.refuseRaid.size || 1) * this.eventSeverity(key) });
+        }
+      } },
+    ];
+  },
+  // A stranger asks to join (offerNewcomer, villagers.js). story: the key of
+  // its own event (a refugee) or null; stranger: who (see makeStranger).
+  // { kind: 'newcomer', story, stranger }
+  newcomer(ask) {
+    if (!ask.stranger) return [];
+    const usual = EVENTS.newcomer;
+    const s = (ask.story && EVENTS[ask.story]) || usual;
+    return [
+      { label: s.welcome || usual.welcome, action: () => this.addStranger(ask.stranger, s.food) },
+      { label: s.turnAway || usual.turnAway, action: () => {} },   // they go on their way
+    ];
+  },
+  // An outbreak caused by something in the stockpile (startOutbreak,
+  // sickness.js): throw it away or keep it. { kind: 'throwAway', key }
+  throwAway(ask) {
+    const e = EVENTS[ask.key];
+    if (!e || !e.throwAway) return [];
+    return [
+      { label: e.throwLabel, action: () => this.setStock(e.throwAway, 0) },
+      { label: e.keepLabel, action: () => {} },
+    ];
+  },
+  // A strike (startStrike, politics.js): give in, break it (if there's the
+  // power for it) or wait it out. { kind: 'strike' }
+  strike() {
+    const title = 'The villagers are on strike';
+    return [
+      { label: 'Give in', action: () => this.giveInToStrike() },
+      ...(this.power >= STRIKE.breakPower
+        ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
+      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '') },
+    ];
+  },
+};
+
+Object.assign(ColonyScene.prototype, {
+
+  // The buttons of a question banner (see ASKS): [] if it has none.
+  askChoices(ask) {
+    return ask && ASKS[ask.kind] ? ASKS[ask.kind].call(this, ask) : [];
+  },
+
+  // A choice event (see EVENTS, run: 'showChoice'): a banner with one button
+  // per choice the village can afford ("needs", see ASKS.choice). The picked
+  // one's outcomes happen, the chronicle notes the choice, and "then" (if
+  // any) follows as a second banner.
+  showChoice(key) {
+    const e = EVENTS[key];
+    this.showEvent(e.title, e.text, false, { kind: 'choice', key: key });
   },
 
   // Make a list of outcomes happen (see CHOICE_OUTCOMES). key: the event's
