@@ -44,16 +44,20 @@ Object.assign(UIScene.prototype, {
   // Make the research panel: the lines, one box per tech, and a strip at the
   // bottom that tells about the tech under the mouse.
   makeResearchPanel(barY) {
-    const width = VIEW_WIDTH - 16;
-    const height = 440;
+    const width = panelArea().full;    // over the villager list
+    const height = panelArea().tall;   // (taller at the bigger UI sizes)
     const panel = this.makePanelFrame(barY, width, height, 'RESEARCH');
     this.researchPanel = panel;
+    // Open a tab by its era key (used by screenshot mode, shots.js).
+    panel.showTab = (era) => {
+      if (panel.tabButtons[era]) {
+        this.showResearchTab(era);
+      }
+    };
     const colony = this.colony;
 
     // Top right: what's being researched.
-    panel.header = this.add.text(width - 10, 6, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-    }).setOrigin(1, 0);
+    panel.header = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
     panel.container.add(panel.header);
 
     // (A tech with no year here and no good "era" goes in the first tab: say so.)
@@ -71,7 +75,7 @@ Object.assign(UIScene.prototype, {
     // window by a mask, so it can scroll. (Phaser only masks a container
     // that isn't inside another one, so it isn't in the panel's container:
     // it's shown and hidden with the panel, see refreshResearchPanel.)
-    panel.tree = this.add.container(0, 0).setVisible(false);
+    panel.tree = this.add.container(0, 0).setVisible(false).setDepth(THEME.depth.panel);
     const maskShape = this.make.graphics({}, false);
     maskShape.fillStyle(0xffffff).fillRect(panel.area.x + panel.treeArea.x, panel.area.y + panel.treeArea.y,
       panel.treeArea.width, panel.treeArea.height);
@@ -90,12 +94,8 @@ Object.assign(UIScene.prototype, {
       const background = this.add.rectangle(0, 0, TREE.boxWidth, TREE.boxHeight, 0x2e222f)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });
-      const name = this.add.text(8, 6, TECHS[key].name, {
-        fontFamily: 'Arial', fontSize: '13px', fontStyle: 'bold',
-      });
-      const status = this.add.text(8, 25, '', {
-        fontFamily: 'Arial', fontSize: '11px', fixedWidth: TREE.boxWidth - 16,
-      });
+      const name = uiText(this, 8, 6, TECHS[key].name, 'body', { fontStyle: 'bold' });
+      const status = uiText(this, 8, 25, '', 'tiny', { fixedWidth: TREE.boxWidth - 16 });
       const barTop = TREE.boxHeight - 11;
       const barBack = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0x2e222f, 0.5).setOrigin(0, 0);
       const bar = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0xf9c22b).setOrigin(0, 0);
@@ -118,32 +118,24 @@ Object.assign(UIScene.prototype, {
     // many of its techs the village knows ("Classical 2/2"). In their own
     // container above the tree, so a box scrolled under them can't catch
     // their clicks. A note on the right when the tab is bigger than the window.
-    panel.tabs = this.add.container(panel.area.x, panel.area.y).setVisible(false);
+    panel.tabs = this.add.container(panel.area.x, panel.area.y).setVisible(false).setDepth(THEME.depth.panel);
     panel.tabButtons = {};
     for (const era of Object.keys(ERAS).filter((e) => panel.boxes.some((b) => b.era === e))) {
-      const button = this.add.text(0, TREE.tabsY, '', {
-        fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-        backgroundColor: '#625565', padding: { x: 10, y: 4 },
-      }).setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.showResearchTab(era));
+      const button = uiButton(this, 0, TREE.tabsY, '', () => this.showResearchTab(era));
       panel.tabButtons[era] = button;
       panel.tabs.add(button);
     }
-    panel.scrollNote = this.add.text(width - 10, TREE.tabsY + 4, 'Mouse wheel: scroll (Shift: sideways)', {
-      fontFamily: 'Arial', fontSize: '11px', color: '#9babb2',
-    }).setOrigin(1, 0);
+    panel.scrollNote = uiText(this, width - 10, TREE.tabsY + 4, 'Mouse wheel: scroll (Shift: sideways)', 'tiny')
+      .setOrigin(1, 0);
     panel.tabs.add(panel.scrollNote);
     panel.tab = null;
     panel.wasOpen = false;
 
     // The strip at the bottom: about the tech under the mouse.
-    panel.container.add(this.add.rectangle(10, height - 118, width - 20, 1, 0x625565).setOrigin(0, 0));
-    panel.detailTitle = this.add.text(12, height - 108, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#f9c22b', fontStyle: 'bold',
-    });
-    panel.detailText = this.add.text(12, height - 84, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#c7dcd0', lineSpacing: 3,
-      wordWrap: { width: width - 24 },
+    panel.container.add(this.add.rectangle(10, height - 118, width - 20, 1, colorNumber(THEME.paint.normal.bg)).setOrigin(0, 0));
+    panel.detailTitle = uiText(this, 12, height - 108, '', 'big', { color: THEME.color.title, fontStyle: 'bold' });
+    panel.detailText = uiText(this, 12, height - 84, '', 'body', {
+      color: THEME.color.soft, lineSpacing: 3, wordWrap: { width: width - 24 },
     });
     panel.container.add([panel.detailTitle, panel.detailText]);
     this.showTechDetails(null);
@@ -153,6 +145,11 @@ Object.assign(UIScene.prototype, {
     for (const key of ['research', 'known', 'date']) {
       this.listen(key, () => this.refreshResearchPanel());
     }
+    // The mouse wheel over the tree scrolls it (Shift + wheel: sideways).
+    this.addWheelTarget((x, y) => this.isOverResearchTree(x, y), (dx, dy, pointer) => {
+      const sideways = pointer.event && pointer.event.shiftKey;
+      this.scrollResearchTree(sideways ? dy : dx, sideways ? 0 : dy);
+    }, 10);
     return panel;
   },
 
@@ -210,7 +207,7 @@ Object.assign(UIScene.prototype, {
     panel.header.setText(project + '   ·   ' + (tables > 0
       ? 'Research tables: ' + tables
       : 'No research table: build one (B)'));
-    panel.header.setColor(tables > 0 ? '#ffffff' : '#f79617');
+    panel.header.setColor(tables > 0 ? THEME.color.text : COLORS.warning);
   },
 
   // Where a tech's box goes in the open tab's tree, in pixels (see layoutResearchTab).
@@ -362,7 +359,7 @@ Object.assign(UIScene.prototype, {
     const panel = this.researchPanel;
     const left = panel.area.x + panel.treeArea.x;
     const top = panel.area.y + panel.treeArea.y;
-    return x >= left && x <= left + panel.treeArea.width && y >= top && y <= top + panel.treeArea.height;
+    return rectContains({ x: left, y: top, width: panel.treeArea.width, height: panel.treeArea.height }, x, y);
   },
 
   // ...and is the research panel open there? (The mouse wheel scrolls the tree.)

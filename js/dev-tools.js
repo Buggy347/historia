@@ -527,19 +527,20 @@ Object.assign(UIScene.prototype, {
     // Texts that change, with the function that gives their text (and colour).
     this.devLive = [];
 
-    this.devPanel = this.add.container(x, y);
-    const background = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.8)
+    this.devPanel = this.add.container(x, y).setDepth(THEME.depth.dev);
+    const background = this.add.rectangle(0, 0, width, height, THEME.color.panel, THEME.panelAlpha)
       .setOrigin(0, 0)
       .setStrokeStyle(1, 0xf79617)   // orange edge: "this is a dev thing"
       .setInteractive();             // clicks on it don't fall through to the map
     const title = this.add.text(10, 7, 'DEV TOOLS   (` to close)', {
       fontFamily: 'Arial', fontSize: '14px', color: '#f79617', fontStyle: 'bold',
     });
-    this.devPanel.add([background, title]);
+    this.devPanel.add([background, title, uiCloseButton(this, width - 5, 5, () => this.toggleDevPanel())]);
 
     // The tab buttons along the top (on a second line if they don't fit).
     const tabs = this.devTabs();
     const names = Object.keys(tabs);
+    this.devTabNames = names;
     this.devTabButtons = [];
     let tabX = 10;
     let tabY = 32;
@@ -625,14 +626,17 @@ Object.assign(UIScene.prototype, {
     } });
 
     // The ` key opens and closes the panel.
-    this.input.keyboard.addKey('BACKTICK').on('down', () => {
-      const open = !this.devPanel.visible;
-      if (open) {
-        this.devTargetToday();
-      }
-      this.devPanel.setVisible(open);
-      this.devArea.hidden = !open;
-    });
+    this.input.keyboard.addKey('BACKTICK').on('down', () => this.toggleDevPanel());
+  },
+
+  // Open the dev panel, or close it if it's open.
+  toggleDevPanel() {
+    const open = !this.devPanel.visible;
+    if (open) {
+      this.devTargetToday();
+    }
+    this.devPanel.setVisible(open);
+    this.devArea.hidden = !open;
   },
 
   // What's on each tab (see makeDevPanel for the kinds of row).

@@ -1,111 +1,106 @@
 // bottom-bar.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The bar along the bottom of the screen, with buttons that open and close
-//  panels above it: Villagers (a table with details) and Build. Methods of
-//  the UI scene.
+//  panels above it (BOTTOM_PANELS), the panels' frame (a title and a close
+//  X), and the Build, Actions, Stockpile and Farm panels. (The Villagers
+//  table is in villagers-window.js, the others have their own files.)
+//  Methods of the UI scene.
+
+// The bottom bar's panels, left to right. A new panel is one more line:
+//   key:     its name (ui.panels[key], togglePanel(key))
+//   label:   the bar button's word
+//   hotkey:  its key, for the button's tooltip (the key itself is in input.js)
+//   about:   the button's tooltip
+//   make:    the UI scene method that makes it (returns a panel, see makePanelFrame)
+//   refresh: (optional) a method run whenever a panel opens or closes
+//   mode:    (optional) the panel IS a mode of the colony: flag is the
+//            colony's field and registry key, set the method that switches
+//            it. The panel opens and closes with the mode.
+const BOTTOM_PANELS = [
+  { key: 'villagers', label: 'Villagers', about: 'Every villager: what they do, food, health, Find and Follow',
+    make: 'makeVillagersPanel', refresh: 'updateVillagersPanel' },
+  { key: 'build', label: 'Build', hotkey: 'B', about: 'Walls, doors, beds and workplaces',
+    make: 'makeBuildPanel', mode: { flag: 'buildMode', set: 'setBuildMode' } },
+  { key: 'gather', label: 'Actions', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
+    make: 'makeGatherPanel', mode: { flag: 'gatherMode', set: 'setGatherMode' } },
+  { key: 'zone', label: 'Stockpile', hotkey: 'Z', about: 'Stockpile and graveyard areas, stock targets',
+    make: 'makeZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
+  { key: 'farm', label: 'Farm', hotkey: 'F', about: 'Fields and their crops',
+    make: 'makeFarmPanel', mode: { flag: 'farmMode', set: 'setFarmMode' } },
+  { key: 'research', label: 'Research', hotkey: 'T', about: 'The research tree',
+    make: 'makeResearchPanel', refresh: 'refreshResearchPanel' },
+  { key: 'chronicle', label: 'Chronicle', hotkey: 'C', about: 'The village\'s story',
+    make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
+  { key: 'politics', label: 'Politics', hotkey: 'P', about: 'Stability, political power, policies and decisions',
+    make: 'makePoliticsPanel', refresh: 'refreshPoliticsPanel' },
+];
+
+// The Build, Actions, Stockpile and Farm panels' width (they stay small, so
+// the map shows while drawing on it).
+const MODE_PANEL_WIDTH = 470;
 
 Object.assign(UIScene.prototype, {
 
   // Make the bar and its panels. Only one panel is open at a time.
   makeBottomBar() {
     const barY = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT;
-    this.openPanel = null;   // which panel is open: 'villagers', 'build' or null
+    this.openPanel = null;   // which panel is open: a key of BOTTOM_PANELS, or null
 
     // The bar itself: a dark strip across the bottom. (Interactive, so clicks
     // on it don't reach the map.)
-    this.add.rectangle(0, barY, VIEW_WIDTH, BOTTOM_BAR_HEIGHT, 0x2e222f, 0.9)
+    this.add.rectangle(0, barY, VIEW_WIDTH, BOTTOM_BAR_HEIGHT, THEME.color.panel, 0.9)
       .setOrigin(0, 0)
       .setInteractive();
     this.uiAreas.push({ x: 0, y: barY, width: VIEW_WIDTH, height: BOTTOM_BAR_HEIGHT });
 
-    // The buttons, left to right.
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 10, y: 6 },   // (narrow enough for all of them in 800 wide)
-    };
+    // The buttons, left to right, and the panels, just above the bar (hidden
+    // until opened), each with a close X in its top right corner.
     this.barButtons = {};
+    this.panels = {};
     let x = 8;
-    for (const [name, label] of [['villagers', 'Villagers'], ['build', 'Build'], ['gather', 'Actions'], ['zone', 'Stockpile'], ['farm', 'Farm'], ['research', 'Research'], ['chronicle', 'Chronicle'], ['politics', 'Politics']]) {
-      const button = this.add.text(x, barY + BOTTOM_BAR_HEIGHT / 2, label, buttonStyle)
-        .setOrigin(0, 0.5)
-        .setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.togglePanel(name));
-      this.barButtons[name] = button;
-      x += button.width + 4;
+    for (const entry of BOTTOM_PANELS) {
+      const button = uiButton(this, x, barY + BOTTOM_BAR_HEIGHT / 2, entry.label, () => this.togglePanel(entry.key),
+        { size: 'big', origin: [0, 0.5] });
+      this.addTooltip(button, () => entry.about + (entry.hotkey ? '   (' + entry.hotkey + ')' : ''));
+      this.barButtons[entry.key] = button;
+      x += button.width + THEME.gap;
+      const panel = this[entry.make](barY);
+      panel.container.add(uiCloseButton(this, panel.area.width - 5, 5, () => this.togglePanel(entry.key)));
+      this.panels[entry.key] = panel;
     }
     // (The food counter is in the top bar, see top-bar.js.)
 
-    // The panels, sitting just above the bar (hidden until opened).
-    this.panels = {
-      villagers: this.makeVillagersPanel(barY),
-      build: this.makeBuildPanel(barY),
-      gather: this.makeGatherPanel(barY),
-      zone: this.makeZonePanel(barY),
-      farm: this.makeFarmPanel(barY),
-      research: this.makeResearchPanel(barY),   // the research tree (see research-window.js)
-      chronicle: this.makeChroniclePanel(barY),   // the village's story (see chronicle-window.js)
-      politics: this.makePoliticsPanel(barY),     // stability (see politics-window.js)
-    };
+    // The mouse wheel over an open panel never reaches what's under it (the
+    // villager list, the map). Panels that scroll add their own, higher, target.
+    this.addWheelTarget((px, py) => !!this.openPanel && rectContains(this.panels[this.openPanel].area, px, py),
+      () => {}, 5);
 
-    // Build mode decides whether the Build panel is open, so the B key, Esc
-    // and the Build button always agree: whatever turns build mode on or off,
-    // the panel follows. Gather mode and the Gather panel work the same way.
-    this.listen('buildMode', (parent, on) => {
-      if (on) {
-        this.setOpenPanel('build');
-      } else if (this.openPanel === 'build') {
-        this.setOpenPanel(null);
-      }
-    });
-    this.listen('gatherMode', (parent, on) => {
-      if (on) {
-        this.setOpenPanel('gather');
-      } else if (this.openPanel === 'gather') {
-        this.setOpenPanel(null);
-      }
-    });
-    this.listen('zoneMode', (parent, on) => {
-      if (on) {
-        this.setOpenPanel('zone');
-      } else if (this.openPanel === 'zone') {
-        this.setOpenPanel(null);
-      }
-    });
-    this.listen('farmMode', (parent, on) => {
-      if (on) {
-        this.setOpenPanel('farm');
-      } else if (this.openPanel === 'farm') {
-        this.setOpenPanel(null);
-      }
-    });
+    // A mode decides whether its panel is open, so the key (B...), Esc and the
+    // button always agree: whatever turns the mode on or off, the panel follows.
+    for (const entry of BOTTOM_PANELS.filter((p) => p.mode)) {
+      this.listen(entry.mode.flag, (parent, on) => {
+        if (on) {
+          this.setOpenPanel(entry.key);
+        } else if (this.openPanel === entry.key) {
+          this.setOpenPanel(null);
+        }
+      });
+    }
   },
 
-  // A bar button was clicked: open that panel, or close it if it's open.
+  // A bar button (or a key, or a panel's X) was used: open that panel, or
+  // close it if it's open.
   togglePanel(name) {
-    if (name === 'build') {
-      // The Build panel is build mode: switch build mode, and the panel
-      // follows (see the listener in makeBottomBar).
-      this.colony.setBuildMode(!this.colony.buildMode);
-      return;
-    }
-    if (name === 'gather') {
-      // The same for the Gather panel and gather mode...
-      this.colony.setGatherMode(!this.colony.gatherMode);
-      return;
-    }
-    if (name === 'zone') {
-      // ...and for the Stockpile panel and stockpile mode.
-      this.colony.setZoneMode(!this.colony.zoneMode);
-      return;
-    }
-    if (name === 'farm') {
-      // ...and for the Farm panel and farm mode.
-      this.colony.setFarmMode(!this.colony.farmMode);
+    const entry = BOTTOM_PANELS.find((p) => p.key === name);
+    if (entry && entry.mode) {
+      // A mode's panel is the mode: switch the mode, and the panel follows
+      // (see the listeners in makeBottomBar).
+      this.colony[entry.mode.set](!this.colony[entry.mode.flag]);
       return;
     }
     if (this.openPanel === name) {
       this.setOpenPanel(null);
     } else {
-      // Leaving the Build, Gather, Stockpile or Farm panel = leaving that mode.
+      // Leaving the Build, Actions, Stockpile or Farm panel = leaving that mode.
       this.colony.otherModesOff(null);
       this.setOpenPanel(name);
     }
@@ -123,14 +118,15 @@ Object.assign(UIScene.prototype, {
       const open = key === name;
       this.panels[key].container.setVisible(open);
       this.panels[key].area.hidden = !open;   // closed panels don't block the map
-      this.barButtons[key]
-        .setBackgroundColor(open ? '#f9c22b' : '#625565')
-        .setColor(open ? '#2e222f' : '#ffffff');
+      paintButton(this.barButtons[key], open ? 'picked' : 'normal');
     }
-    this.updateVillagersPanel();   // fill the table straight away (if it's open)
-    this.refreshResearchPanel();   // and the research tree
-    this.refreshChroniclePanel();  // and the chronicle
-    this.refreshPoliticsPanel(true);   // and politics
+    // Fill the panel straight away (each refresh does nothing for a closed
+    // panel, or hides its extra parts, like the research tree's).
+    for (const entry of BOTTOM_PANELS) {
+      if (entry.refresh) {
+        this[entry.refresh](true);
+      }
+    }
     // The tutorial hint (hints.js): a hint for this panel, and out of its way.
     if (opening) {
       this.showHint('panel:' + name);
@@ -138,22 +134,18 @@ Object.assign(UIScene.prototype, {
     this.layoutHint();
   },
 
-  // A panel's frame: a dark box above the bar, with a title. Returns the
-  // container to put things in, and its screen area (for isOverUI).
+  // A panel's frame: a dark box above the bar, with a title (the close X is
+  // added by makeBottomBar). Returns the container to put things in, and
+  // its screen area (for isOverUI). Panels draw over the villager list.
   makePanelFrame(barY, width, height, title) {
-    const x = 8;
+    const x = panelArea().x;
     const y = barY - height - 4;
-    const container = this.add.container(x, y).setVisible(false);
-    const background = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.8)
+    const container = this.add.container(x, y).setVisible(false).setDepth(THEME.depth.panel);
+    const background = this.add.rectangle(0, 0, width, height, THEME.color.panel, THEME.panelAlpha)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x7f708a)
+      .setStrokeStyle(1, THEME.color.edge)
       .setInteractive();   // clicks on the panel don't fall through to the map
-    container.add([
-      background,
-      this.add.text(10, 6, title, {
-        fontFamily: 'Arial', fontSize: '13px', color: '#f9c22b', fontStyle: 'bold',
-      }),
-    ]);
+    container.add([background, uiText(this, 10, 6, title, 'panelTitle')]);
     const area = { x: x, y: y, width: width, height: height, hidden: true };
     this.uiAreas.push(area);
     return { container: container, area: area, background: background, barY: barY };
@@ -169,223 +161,142 @@ Object.assign(UIScene.prototype, {
     this.layoutHint();   // the tutorial hint stays above it (hints.js)
   },
 
-  // ----- VILLAGERS PANEL -----
-  // A table: one row per villager, with what they're doing, food, health,
-  // what they carry, and Find / Follow buttons. The panel's height fits the
-  // number of villagers (see makeVillagerRows).
-  makeVillagersPanel(barY) {
-    const panel = this.makePanelFrame(barY, 664, 70, 'VILLAGERS');
-    const head = { fontFamily: 'Arial', fontSize: '11px', color: '#9babb2' };
-    this.villagerColumns = { name: 10, doing: 150, food: 285, health: 330, carrying: 385, find: 478, follow: 524, draft: 574 };
-    const c = this.villagerColumns;
-    // Column headings, on the line under the title.
-    panel.container.add([
-      this.add.text(c.name + 16, 24, 'Name', head),
-      this.add.text(c.doing, 24, 'Doing', head),
-      this.add.text(c.food, 24, 'Food', head),
-      this.add.text(c.health, 24, 'Health', head),
-      this.add.text(c.carrying, 24, 'Carrying', head),
-    ]);
-    panel.rows = [];
-    panel.rowsFor = '';   // which villagers the rows were made for (their ids)
-    // With more than VILLAGER_TABLE_ROWS villagers the table scrolls (mouse
-    // wheel): "scroll" is the first row showing, and a line at the bottom
-    // says which rows show.
-    panel.scroll = 0;
-    panel.scrollText = this.add.text(332, 0, '', head).setOrigin(0.5, 0);
-    panel.container.add(panel.scrollText);
-    return panel;
-  },
-
-  // Make the table rows again, for the villagers alive right now.
-  makeVillagerRows() {
-    const panel = this.panels.villagers;
-    for (const row of panel.rows) {
-      row.container.destroy();   // and everything in it
-    }
-    const c = this.villagerColumns;
-    const text = { fontFamily: 'Arial', fontSize: '12px', color: '#ffffff' };
-    const smallButton = {
-      fontFamily: 'Arial', fontSize: '11px', color: '#ffffff',
-      backgroundColor: '#625565', padding: { x: 6, y: 2 },
-    };
-    panel.rows = this.colony.villagers.map((villager, i) => {
-      const y = 0;   // inside the row's container (layoutVillagerTable places it)
-      // The row's background: click it to select the villager and find them.
-      const background = this.add.rectangle(4, y - 2, 656, 22, 0xffffff, 0.06)
-        .setOrigin(0, 0)
-        .setInteractive({ useHandCursor: true });
-      background.on('pointerdown', () => {
-        this.colony.select(villager);
-        this.colony.panTo(villager);
-      });
-      const dot = this.add.circle(c.name + 6, y + 9, 5, villager.color);
-      const name = this.add.text(c.name + 16, y + 2, (i + 1) + ' ' + villager.name,
-        { ...text, fontStyle: 'bold', fixedWidth: c.doing - c.name - 20 });
-      // fixedWidth cuts off text that's too long for its column.
-      const doing = this.add.text(c.doing, y + 2, '', { ...text, fixedWidth: c.food - c.doing - 8 });
-      const food = this.add.text(c.food, y + 2, '', text);
-      const health = this.add.text(c.health, y + 2, '', text);
-      const carrying = this.add.text(c.carrying, y + 2, '', { ...text, fixedWidth: c.find - c.carrying - 6 });
-      const find = this.add.text(c.find, y, 'Find', smallButton)
-        .setInteractive({ useHandCursor: true });
-      find.on('pointerdown', () => {
-        this.colony.select(villager);
-        this.colony.panTo(villager);
-      });
-      const follow = this.add.text(c.follow, y, 'Follow', smallButton)
-        .setInteractive({ useHandCursor: true });
-      follow.on('pointerdown', () => {
-        this.colony.select(villager);
-        this.colony.toggleFollow(villager);
-      });
-      // Draft, the same as the hand button in the panel on the right (and R).
-      const draft = this.add.text(c.draft, y, 'Draft', { ...smallButton, fixedWidth: 38, align: 'center' })
-        .setInteractive({ useHandCursor: true });
-      draft.on('pointerdown', () => this.colony.toggleDraft(villager));
-      const container = this.add.container(0, 0,
-        [background, dot, name, doing, food, health, carrying, find, follow, draft]);
-      panel.container.add(container);
-      return { villager, doing, food, health, carrying, follow, draft, container };
-    });
-    panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
-    this.layoutVillagerTable();
-  },
-
-  // Put the table rows that show in their places (hiding the others), and
-  // make the panel just tall enough for them (and the title and headings).
-  layoutVillagerTable() {
-    const panel = this.panels.villagers;
-    const shown = Math.min(panel.rows.length, VILLAGER_TABLE_ROWS);
-    panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, panel.rows.length - shown);
-    panel.rows.forEach((row, i) => {
-      const place = i - panel.scroll;   // 0 = the top row showing
-      const showing = place >= 0 && place < VILLAGER_TABLE_ROWS;
-      // (Hidden rows also go far off screen, so they can't be clicked.)
-      row.container.setVisible(showing).setY(showing ? 42 + place * 24 : -2000);
-    });
-    const scrolls = panel.rows.length > VILLAGER_TABLE_ROWS;
-    panel.scrollText.setVisible(scrolls).setY(42 + shown * 24);
-    panel.scrollText.setText((panel.scroll + 1) + '-' + (panel.scroll + shown) + ' of ' +
-      panel.rows.length + '   (mouse wheel to scroll)');
-    this.setPanelHeight(panel, 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0));
-  },
-
-  // Scroll the Villagers table by "rows" (positive: down, negative: up).
-  scrollVillagerTable(rows) {
-    const panel = this.panels.villagers;
-    panel.scroll += rows;
-    this.layoutVillagerTable();   // (keeps it in range)
-  },
-
-  // Every frame (while the panel is open): fill in the table.
-  updateVillagersPanel() {
-    const panel = this.panels.villagers;
-    if (this.openPanel !== 'villagers') {
-      return;
-    }
-    // Someone died (or the game was loaded): make the rows again.
-    if (panel.rowsFor !== this.colony.villagers.map((v) => v.id).join(',')) {
-      this.makeVillagerRows();
-    }
-    for (const row of panel.rows) {
-      const v = row.villager;
-      const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
-      const starving = this.colony.isStarving(v) ? ' (starving)' : '';
-      row.doing.setText(v.task + queued + starving);
-      row.food.setText(Math.round(v.food) + '%')
-        .setColor(colorText(foodColor(v.food)));
-      row.health.setText(Math.floor(v.health) + '%');
-      const carried = [];
-      for (const item of ITEM_ORDER) {
-        const amount = this.colony.carriedOf(v, item);
-        if (amount > 0) carried.push(amount + ' ' + ITEMS[item].unit);
-      }
-      row.carrying.setText(carried.length > 0 ? carried.join(', ') : '-');
-      const followed = this.colony.following === v;
-      row.follow.setBackgroundColor(followed ? '#f9c22b' : '#625565')
-        .setColor(followed ? '#2e222f' : '#ffffff');
-      row.draft.setBackgroundColor(v.drafted ? '#b33831' : '#625565');
-    }
+  // The x of a text in a panel's top right corner (setOrigin(1, 0)), left
+  // of the close X.
+  panelRight(panel) {
+    return panel.area.width - 10 - THEME.closeRoom;
   },
 
   // A row of choice buttons for a panel (the Build and Actions panels): one
   // per entry of "choices", a list of { name, text }. The row wraps when it's
   // full, and the panel grows taller to fit. Clicking one calls onPick(name).
-  // Returns { buttons: { name: button }, rows: how many extra rows }.
+  // Returns { buttons: { name: button }, bottom: the y under the buttons }.
   makeChoiceButtons(panel, choices, onPick) {
-    const style = {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 10, y: 4 },
-    };
     const buttons = {};
-    let x = 10;
-    let row = 0;
     for (const choice of choices) {
-      const button = this.add.text(0, 0, choice.text, style);
-      if (x > 10 && x + button.width > 460) {
-        x = 10;
-        row++;
-      }
-      button.setPosition(x, 28 + row * 30);
-      x += button.width + 10;
-      button.setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => onPick(choice.name));
-      buttons[choice.name] = button;
+      buttons[choice.name] = uiButton(this, 0, 0, choice.text, () => onPick(choice.name));
     }
-    this.setPanelHeight(panel, 66 + row * 30);   // taller if the buttons wrapped
-    return { buttons: buttons, rows: row };
+    const height = layoutFlow(Object.values(buttons), { x: 10, y: 28, width: panel.area.width - 20, gap: 10, rowGap: 7 });
+    const bottom = 28 + height;
+    this.setPanelHeight(panel, bottom + 15);   // taller if the buttons wrapped
+    return { buttons: buttons, bottom: bottom };
   },
 
   // Color the picked button yellow, the others grey. "isLocked" (optional)
   // says which ones need research first: those are dark, with dim text.
   highlightChoice(buttons, picked, isLocked) {
     for (const [name, button] of Object.entries(buttons)) {
-      if (isLocked && isLocked(name)) {
-        button.setBackgroundColor('#313638').setColor('#7f708a');
-      } else {
-        button.setBackgroundColor(name === picked ? '#f9c22b' : '#625565')
-          .setColor(name === picked ? '#2e222f' : '#ffffff');
-      }
+      paintButton(button, isLocked && isLocked(name) ? 'locked' : name === picked ? 'picked' : 'normal');
     }
   },
 
+
+  // Grouped choice buttons for a panel (the Build and Actions panels): one
+  // button per group of "menu" (made by menuGroups in settings.js). Clicking
+  // a group shows its choices in a row underneath; clicking it again hides
+  // them. Only one group is open at a time. The group holding the picked
+  // choice is yellow. Under the buttons, a grey line (the "hint").
+  //   opts: text(name): a choice button's text; pick(name): it was clicked;
+  //   picked(): the picked name; locked(name): it needs research first;
+  //   tooltip(name): its tooltip; hint(): the grey line.
+  // Returns { buttons: { name: button }, open(key), openGroupOf(name),
+  // refresh() }: open(key) opens a group (null: none), refresh() repaints.
+  makeGroupedChoices(panel, menu, opts) {
+    const top = 28;
+    const flow = { width: panel.area.width - 20, gap: 10, rowGap: 7 };
+    const groupButtons = {};
+    const buttons = {};
+    let openKey = null;
+    for (const group of menu) {
+      groupButtons[group.key] = uiButton(this, 0, 0, group.label,
+        () => grouped.open(openKey === group.key ? null : group.key));
+      for (const name of group.items) {
+        buttons[name] = uiButton(this, 0, 0, opts.text(name), () => opts.pick(name));
+        this.addTooltip(buttons[name], () => opts.tooltip(name));
+      }
+    }
+    const hint = uiText(this, 10, 0, '', 'small', { color: THEME.color.dim });
+    panel.container.add([...Object.values(groupButtons), ...Object.values(buttons), hint]);
+    // The groups in a row, the open group's choices (a little to the right)
+    // under them, then the grey line; the panel fits around them.
+    const layout = () => {
+      let y = top + layoutFlow(Object.values(groupButtons), { ...flow, x: 10, y: top });
+      for (const group of menu) {
+        const shown = group.key === openKey;
+        group.items.forEach((name) => buttons[name].setVisible(shown));
+        if (shown) {
+          y += 7 + layoutFlow(group.items.map((name) => buttons[name]), { ...flow, x: 26, width: flow.width - 16, y: y + 7 });
+        }
+      }
+      hint.y = y + 9;
+      this.setPanelHeight(panel, hint.y + hint.height + 9);
+    };
+    const grouped = {
+      buttons: buttons,
+      open: (key) => {
+        openKey = menu.some((group) => group.key === key) ? key : null;
+        grouped.refresh();
+        layout();
+      },
+      openGroupOf: (name) => {
+        const group = menuGroupOf(menu, name);
+        if (group) {
+          grouped.open(group.key);
+        }
+      },
+      refresh: () => {
+        const picked = opts.picked();
+        for (const group of menu) {
+          // (▾ open, ▸ closed.)
+          groupButtons[group.key].setText(group.label + (group.key === openKey ? '  \u25be' : '  \u25b8'));
+          paintButton(groupButtons[group.key], group.items.includes(picked) ? 'picked' : 'normal');
+        }
+        this.highlightChoice(buttons, picked, opts.locked);
+        hint.setText(opts.hint());
+      },
+    };
+    grouped.open(null);
+    return grouped;
+  },
+
+
   // ----- BUILD PANEL -----
-  // Open = build mode. Shows what you can build (every building in TILES with
-  // a "build", one button each) and the wood and stone you have (every item
-  // a plan is built from).
+  // Open = build mode. Shows what you can build, in groups (BUILD_MENU, from
+  // "build" in TILES), and in the header what's picked, its cost and that
+  // material in stock.
   makeBuildPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 66, 'BUILD');
-    const woodText = this.add.text(460, 6, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-    }).setOrigin(1, 0);
-    const materials = [...new Set(Object.values(BUILD_PLANS).map((plan) => plan.item || 'wood'))];
-    const showWood = () => woodText.setText('In stock: ' +
-      materials.map((item) => this.colony.stock[item] + ' ' + ITEMS[item].unit).join(', '));
-    showWood();
-    for (const item of materials) {
-      this.listen(stockKey(item), showWood);
+    const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'BUILD');
+    const planOf = (name) => TILES[TILES[name].build.plan].plan;
+    const costText = (name) => planOf(name).cost + ' ' + ITEMS[planOf(name).item || 'wood'].unit;
+    const pickText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
+    const showPick = () => {
+      const name = this.registry.get('buildChoice');
+      const item = planOf(name).item || 'wood';
+      fitText(pickText, TILES[name].build.label + ' \u00b7 ' + costText(name) + '  (' + this.colony.stock[item] + ' in stock)',
+        this.panelRight(panel) - 70);
+    };
+    showPick();
+    this.listen('buildChoice', showPick);
+    for (const item of new Set(Object.values(BUILD_PLANS).map((plan) => plan.item || 'wood'))) {
+      this.listen(stockKey(item), showPick);
     }
-    // The choice of building: click one to pick it (the picked one is
-    // yellow). One button per building, in a row that wraps when it's full.
-    const { buttons: choices, rows: buttonRow } = this.makeChoiceButtons(panel,
-      BUILDABLE.map((name) => {
-        const build = TILES[name].build;
-        const plan = TILES[build.plan].plan;
-        return { name: name, text: build.label + '  (' + plan.cost + ' ' + ITEMS[plan.item || 'wood'].unit + ')' };
-      }),
-      (name) => this.colony.setBuildChoice(name));
-    // (Buildings that need research first are greyed out, see "tech" in TILES.)
-    const showChoice = () => this.highlightChoice(choices, this.registry.get('buildChoice'),
-      (name) => !this.colony.isUnlocked(TILES[name].build.tech));
-    showChoice();
-    this.listen('buildChoice', showChoice);
-    this.listen('known', showChoice);
-    // Hover a button: what it costs, what it needs and what it's for.
-    for (const name of BUILDABLE) {
-      this.addTooltip(choices[name], () => this.buildTooltip(name));
-    }
-    panel.container.add([woodText, ...Object.values(choices)]);
+    // Click a building to pick it (yellow). Buildings that need research
+    // first are greyed out (see "tech" in TILES). Hover one: what it costs,
+    // what it needs and what it's for.
+    const grouped = this.makeGroupedChoices(panel, BUILD_MENU, {
+      text: (name) => TILES[name].build.label + '  (' + costText(name) + ')',
+      pick: (name) => this.colony.setBuildChoice(name),
+      picked: () => this.registry.get('buildChoice'),
+      locked: (name) => !this.colony.isUnlocked(TILES[name].build.tech),
+      tooltip: (name) => this.buildTooltip(name),
+      hint: () => 'Left-drag: place  \u00b7  Right-drag: remove' +
+        (TILES[TILES[this.registry.get('buildChoice')].build.plan].turns === 'player' ? '  \u00b7  Q / E: turn' : ''),
+    });
+    this.listen('buildChoice', grouped.refresh);
+    this.listen('known', grouped.refresh);
+    panel.showTab = grouped.open;             // (screenshots: "build:production")
+    panel.openGroupOf = grouped.openGroupOf;  // (keys 1-9, see input.js)
+    panel.container.add(pickText);
     return panel;
   },
 
@@ -430,10 +341,8 @@ Object.assign(UIScene.prototype, {
   // Open = stockpile mode: drag boxes to add or remove stockpile tiles, or
   // graveyard tiles (see burial.js). Shows how big both are.
   makeZonePanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 66, 'STOCKPILE');
-    const sizeText = this.add.text(460, 6, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-    }).setOrigin(1, 0);
+    const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'STOCKPILE');
+    const sizeText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
     const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles  ·  Graveyard: '
       + (this.registry.get('graveyardInfo') || 'none'));
     showSize();
@@ -441,7 +350,7 @@ Object.assign(UIScene.prototype, {
     this.listen('graveyardInfo', showSize);
     // Draw or remove: what a left-drag does (a right-drag always removes the
     // stockpile, or the graveyard when a graveyard button is picked).
-    const { buttons: choices, rows } = this.makeChoiceButtons(panel,
+    const { buttons: choices, bottom } = this.makeChoiceButtons(panel,
       [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' },
        { name: 'graveyard', text: 'Draw graveyard' }, { name: 'removeGraveyard', text: 'Remove graveyard' }],
       (name) => this.colony.setZoneChoice(name));
@@ -451,14 +360,10 @@ Object.assign(UIScene.prototype, {
     panel.container.add([sizeText, ...Object.values(choices)]);
     // Stock targets (see RECIPES): one line per recipe, with − and + buttons.
     // Idle villagers grind and bake while there's less than the target.
-    const top = 62 + rows * 30;
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 8, y: 2 },
-    };
+    const top = bottom + 11;
     Object.keys(RECIPES).forEach((key, i) => {
       const y = top + i * 26;
-      const line = this.add.text(10, y + 2, '', { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' });
+      const line = uiText(this, 10, y + 2, '', 'body');
       const show = () => {
         const keep = (this.registry.get('craftKeep') || {})[key];
         // (Weapons: the ones villagers hold count too.)
@@ -473,10 +378,9 @@ Object.assign(UIScene.prototype, {
       this.listen('known', show);   // (a tech learned or lost)
       this.listen('weapons', show);   // (a weapon taken, lost or given)
       this.listen(stockKey(key), show);
-      const minus = this.add.text(300, y, '−', buttonStyle).setInteractive({ useHandCursor: true });
-      const plus = this.add.text(330, y, '+', buttonStyle).setInteractive({ useHandCursor: true });
-      minus.on('pointerdown', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP));
-      plus.on('pointerdown', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP));
+      const look = { pad: { x: 8, y: 2 } };
+      const minus = uiButton(this, 300, y, '−', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP), look);
+      const plus = uiButton(this, 330, y, '+', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP), look);
       panel.container.add([line, minus, plus]);
     });
     this.setPanelHeight(panel, top + Object.keys(RECIPES).length * 26 + 6);
@@ -488,24 +392,20 @@ Object.assign(UIScene.prototype, {
   // crop in CROPS, showing the seed in stock) or remove them (see farming.js).
   // A line at the bottom tells about the picked crop.
   makeFarmPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 66, 'FARM');
-    const sizeText = this.add.text(460, 6, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-    }).setOrigin(1, 0);
+    const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'FARM');
+    const sizeText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
     const showSize = () => sizeText.setText('Fields: ' + this.registry.get('fieldSize') + ' tiles');
     showSize();
     this.listen('fieldSize', showSize);
     const cropText = (crop) => CROPS[crop].name + ' (' + this.registry.get(stockKey(CROPS[crop].seed)) + ')';
-    const { buttons: choices, rows } = this.makeChoiceButtons(panel,
+    const { buttons: choices, bottom } = this.makeChoiceButtons(panel,
       [...this.colony.cropsHere().map((crop) => ({ name: crop, text: cropText(crop) })),
        { name: FALLOW, text: 'Fallow' }, { name: 'remove', text: 'Remove field' }],
       (name) => this.colony.setFarmChoice(name));
     // Room for the info line under the buttons (see makeChoiceButtons).
-    const infoY = 66 + rows * 30 - 6;
+    const infoY = bottom + 9;
     this.setPanelHeight(panel, infoY + 52);   // up to three lines
-    const infoText = this.add.text(10, infoY, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0', wordWrap: { width: 450 },
-    });
+    const infoText = uiText(this, 10, infoY, '', 'small', { wordWrap: { width: panel.area.width - 20 } });
     // The seed in stock on each crop's button stays up to date.
     for (const crop of this.colony.cropsHere()) {
       this.listen(stockKey(CROPS[crop].seed), () => choices[crop].setText(cropText(crop)));
@@ -529,37 +429,60 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- ACTIONS PANEL -----
-  // Open = gather mode: mark trees and bushes, and idle villagers chop,
-  // harvest or clear them on their own. Pick the action, see how much is marked.
+  // Open = gather mode: mark trees, bushes and rocks, and idle villagers chop,
+  // harvest, clear or mine them on their own. Pick the action (in groups,
+  // ACTION_MENU from "group" in ACTIONS); the header says what's picked and
+  // how much is marked.
   makeGatherPanel(barY) {
-    const panel = this.makePanelFrame(barY, 470, 66, 'ACTIONS');
-    const countText = this.add.text(460, 6, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-    }).setOrigin(1, 0);
-    const showCount = () => countText.setText('Marked: ' + this.registry.get('gatherSummary'));
+    const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'ACTIONS');
+    const countText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
+    // (Cut to fit right of the title when the numbers grow; hover it for all of it.)
+    const header = () => ACTIONS[this.registry.get('actionChoice')].label + '  \u00b7  Marked: ' + this.registry.get('gatherSummary');
+    const showCount = () => fitText(countText, header(), this.panelRight(panel) - 90);
     showCount();
+    this.addTooltip(countText, header);
     this.listen('gatherSummary', showCount);
-    // The choice of action, like the Build panel's (the picked one is yellow):
-    // one button per action in ACTIONS.
-    const actionText = (action) => action.label + (action.showStock
-      ? ' (' + this.registry.get(stockKey(action.showStock)) + ' ' + ITEMS[action.showStock].name.toLowerCase() + ')'
-      : '');
-    const { buttons: choices, rows: buttonRow } = this.makeChoiceButtons(panel,
-      Object.entries(ACTIONS).map(([name, action]) => ({ name: name, text: actionText(action) })),
-      (name) => this.colony.setActionChoice(name));
+    this.listen('actionChoice', showCount);
     // A button that shows a stock (the seeds, for planting) keeps it up to date.
+    const actionText = (name) => ACTIONS[name].label + (ACTIONS[name].showStock
+      ? ' (' + this.registry.get(stockKey(ACTIONS[name].showStock)) + ' ' + ITEMS[ACTIONS[name].showStock].name.toLowerCase() + ')'
+      : '');
+    // The picked action is yellow; actions that need research first are
+    // greyed out (see "tech" in ACTIONS).
+    const grouped = this.makeGroupedChoices(panel, ACTION_MENU, {
+      text: actionText,
+      pick: (name) => this.colony.setActionChoice(name),
+      picked: () => this.registry.get('actionChoice'),
+      locked: (name) => !this.colony.isUnlocked(ACTIONS[name].tech),
+      tooltip: (name) => this.actionTooltip(name),
+      hint: () => 'Left-drag: mark  \u00b7  Right-drag: unmark',
+    });
     for (const [name, action] of Object.entries(ACTIONS)) {
       if (action.showStock) {
-        this.listen(stockKey(action.showStock), () => choices[name].setText(actionText(action)));
+        this.listen(stockKey(action.showStock), () => grouped.buttons[name].setText(actionText(name)));
       }
     }
-    // (Actions that need research first are greyed out, see "tech" in ACTIONS.)
-    const showChoice = () => this.highlightChoice(choices, this.registry.get('actionChoice'),
-      (name) => !this.colony.isUnlocked(ACTIONS[name].tech));
-    showChoice();
-    this.listen('actionChoice', showChoice);
-    this.listen('known', showChoice);
-    panel.container.add([countText, ...Object.values(choices)]);
+    this.listen('actionChoice', grouped.refresh);
+    this.listen('known', grouped.refresh);
+    panel.showTab = grouped.open;   // (screenshots: "gather:mining")
+    panel.container.add(countText);
     return panel;
+  },
+
+  // The tooltip of an Actions button, made from ACTIONS (and TECHS).
+  actionTooltip(name) {
+    const action = ACTIONS[name];
+    const lines = [action.label];
+    if (action.about) {
+      lines.push(action.about);
+    }
+    if (action.showStock) {
+      lines.push(ITEMS[action.showStock].name + ' in stock: ' + this.colony.stock[action.showStock]);
+    }
+    if (action.tech) {
+      lines.push('Needs research: ' + TECHS[action.tech].name +
+        (this.colony.isUnlocked(action.tech) ? ' (known)' : ' (not known yet)'));
+    }
+    return lines.join('\n');
   },
 });

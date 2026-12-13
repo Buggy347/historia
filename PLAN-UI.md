@@ -41,7 +41,7 @@ This follows the project rules: one step at a time, stopping after each step so 
 
 ---
 
-## Step 1: Screenshot tool and the review
+## Step 1: Screenshot tool and the review (done)
 **Game side:** new file `js/shots.js`, loaded right after `options.js` and before `settings.js`, because the size must be set before `VIEW_WIDTH` is computed.
 - It reads `?shot=NAME&size=normal|small|smaller&seed=N&villagers=N` from the URL. Without `shot`, nothing changes.
 - **In shot mode, for that one page load and nothing stored:**
@@ -70,7 +70,7 @@ This follows the project rules: one step at a time, stopping after each step so 
 
 **Review:** I take "before" pictures of everything at all 3 sizes and look at each one. My final message gives the list of problems found (the bugs from the Context, plus anything the pictures show). Those feed into steps 2–7.
 
-## Step 2: UI kit, and the in-game UI moved onto it
+## Step 2: UI kit, and the in-game UI moved onto it (done)
 **New `js/ui-kit.js`,** loaded after `options.js`/`shots.js` and before `settings-menu.js`, so the start screen and the Settings page can use it too. It holds:
 - **`THEME`:** fonts (Arial; Georgia for titles), named sizes (tiny 11, small 12, body 13, big 14, heading 15, title 24), named colours, button paddings (small, normal, big) and gaps.
   - Named colours: panel `0x2e222f`, edge `0x7f708a`, text, soft `#c7dcd0`, dim `#9babb2`, title/picked `#f9c22b`, button `#625565`, locked `#3e3546`/`#7f708a`, drafted `#b33831`, winter `#8fd3ff`.
@@ -120,14 +120,14 @@ This follows the project rules: one step at a time, stopping after each step so 
 
 **Test:** every panel opens and closes (button, key, X, Esc); the wheel over a wide panel scrolls that panel; colourblind colours work in the info window. Compare before/after pictures at all 3 sizes.
 
-## Step 3: Menus and start screen on the kit
+## Step 3: Menus and start screen on the kit (done)
 - pause-menu.js, settings-menu.js and start-scene.js use `uiButton`, `uiWindow` and `paintButton`. This removes 3 near-copies of the centred button and makes the "picked" colour the same everywhere.
 - **Positions are computed from lists**, instead of `y+80…y+320` and `top + rowH*n + 16`.
 - **Start screen place/era rows wrap** (`layoutFlow`), so more places or eras still fit.
 - **The Controls page fits any height:** when `CONTROLS` is taller than the screen, it scrolls with the wheel, through the same wheel targets.
 - **Test:** start screen, Settings (start screen and Esc), Load, Controls (H), Quit, at all 3 sizes.
 
-## Step 4: Build and Actions in groups
+## Step 4: Build and Actions in groups (done)
 **Data:**
 - `BUILD_GROUPS` in data/tiles.js, with `group` on each `build`:
   - Structure: Wall, Stone wall, Door

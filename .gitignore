@@ -9,3 +9,6 @@ desktop.ini
 
 # Downloaded code libraries (if we ever use npm)
 node_modules/
+
+# Pictures made by tools/screenshots.js
+screenshots/

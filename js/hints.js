@@ -17,25 +17,19 @@ Object.assign(UIScene.prototype, {
   makeHintBox() {
     const width = HINT_BOX.width;
     const x = VIEW_WIDTH / 2 - width / 2;
-    this.hintBox = this.add.container(x, 0).setDepth(900).setVisible(false);
-    this.hintBg = this.add.rectangle(0, 0, width, 60, 0x2e222f, 0.95)
+    this.hintBox = this.add.container(x, 0).setDepth(THEME.depth.hint).setVisible(false);
+    this.hintBg = this.add.rectangle(0, 0, width, 60, THEME.color.panel, 0.95)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0xf9c22b)
+      .setStrokeStyle(1, THEME.color.windowEdge)
       .setInteractive();   // clicks on it don't fall through to the map
-    const title = this.add.text(10, 6, 'HINT', {
-      fontFamily: 'Arial', fontSize: '11px', color: '#f9c22b', fontStyle: 'bold',
-    });
-    this.hintText = this.add.text(10, 20, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#ffffff',
-      wordWrap: { width: width - 20 },
-    });
+    const title = uiText(this, 10, 6, 'HINT', 'tiny', { color: THEME.color.title, fontStyle: 'bold' });
+    this.hintText = uiText(this, 10, 20, '', 'body', { wordWrap: { width: width - 20 } });
+    // A link: grey text that lights up under the mouse.
     const link = (text, action) => {
-      const t = this.add.text(0, 4, text, {
-        fontFamily: 'Arial', fontSize: '11px', color: '#9babb2', fontStyle: 'bold',
-      }).setInteractive({ useHandCursor: true });
+      const t = uiText(this, 0, 4, text, 'tiny', { fontStyle: 'bold' }).setInteractive({ useHandCursor: true });
       t.on('pointerdown', action);
-      t.on('pointerover', () => t.setColor('#ffffff'));
-      t.on('pointerout', () => t.setColor('#9babb2'));
+      t.on('pointerover', () => t.setColor(THEME.color.text));
+      t.on('pointerout', () => t.setColor(THEME.color.dim));
       return t;
     };
     this.hintClose = link('Got it ✕', () => this.closeHint());
@@ -92,7 +86,8 @@ Object.assign(UIScene.prototype, {
     let y = bottom - height;
     // Too high: it would run into the villager list (its bottom, or
     // a third of the screen when the list is long). Go to the top, wider.
-    const listBottom = this.panel ? Math.min(this.panel.y + this.panel.height, VIEW_HEIGHT / 3) : 140;
+    const list = this.villagerListArea;
+    const listBottom = list ? Math.min(list.y + list.height, VIEW_HEIGHT / 3) : 140;
     if (y < listBottom + m) {
       height = this.sizeHint(HINT_BOX.wideWidth);
       x = VIEW_WIDTH / 2 - HINT_BOX.wideWidth / 2;

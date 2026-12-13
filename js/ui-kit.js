@@ -1,0 +1,309 @@
+// ui-kit.js - part of Historia (see DESIGN.md for how the files fit together).
+//  The UI kit: one theme (fonts, text sizes, colours, paddings) and small
+//  makers every screen uses (texts, buttons, tabs, a close X, windows, a
+//  row that wraps), so the look is changed in one place. Loaded after
+//  settings.js and before settings-menu.js, so the start screen and the
+//  Settings page can use it too.
+//  Colours that carry a meaning (good, bad, danger...) stay in COLORS
+//  (options.js), because the colourblind palette changes them.
+
+const THEME = {
+  font: 'Arial',
+  titleFont: 'Georgia',
+  // Text sizes, in pixels.
+  size: { tiny: 11, small: 12, body: 13, big: 14, heading: 15, large: 16, section: 18, title: 24, display: 26, logo: 56 },
+  // Colours: '#...' for text, numbers (0x...) for shapes.
+  color: {
+    panel: 0x2e222f,       // panel and window backgrounds
+    edge: 0x7f708a,        // panel edges
+    windowEdge: 0xf9c22b,  // window edges (banner, menu)
+    text: '#ffffff',
+    soft: '#c7dcd0',       // ordinary text in panels
+    dim: '#9babb2',        // notes, column headings
+    faint: '#7f708a',      // greyed-out text (a suggestion, an empty slot)
+    title: '#f9c22b',      // titles
+    drafted: '#b33831',
+    winter: '#8fd3ff',
+    dev: '#f79617',        // the dev tools' orange
+  },
+  panelAlpha: 1,           // how solid panels are (1: nothing under them shows through)
+  // Button looks (see paintButton): background and text colour.
+  paint: {
+    normal: { bg: '#625565', text: '#ffffff' },
+    picked: { bg: '#f9c22b', text: '#2e222f' },   // the one chosen, the open panel
+    locked: { bg: '#3e3546', text: '#7f708a' },   // can't be used now
+    danger: { bg: '#b33831', text: '#ffffff' },   // drafted
+    go:     { bg: '#1ebc73', text: '#2e222f' },   // the first answer of a banner
+    pale:   { bg: '#9babb2', text: '#2e222f' },   // the other answers
+  },
+  // Button sizes (see uiButton): text size, padding, bold.
+  button: {
+    small:  { size: 'tiny', pad: { x: 6, y: 2 }, bold: false },
+    normal: { size: 'body', pad: { x: 10, y: 4 }, bold: true },
+    big:    { size: 'big', pad: { x: 10, y: 6 }, bold: true },
+    large:  { size: 'large', pad: { x: 14, y: 7 }, bold: true },   // banner answers, menu buttons
+  },
+  gap: 4,          // between buttons in a row
+  closeRoom: 30,   // room the close X takes at a panel's top right
+  // Which layer things are drawn on (higher = on top).
+  depth: { list: 0, panel: 10, dev: 20, info: 50, banner: 100, hint: 900, alert: 900, menu: 1000, note: 1001, tooltip: 2000 },
+};
+
+// Kinds of text: a size, a colour (a key of THEME.color), bold or not, and
+// the font (title: Georgia).
+THEME.text = {
+  tiny:       { size: 'tiny', color: 'dim' },
+  small:      { size: 'small', color: 'soft' },
+  body:       { size: 'body', color: 'text' },
+  big:        { size: 'big', color: 'text' },
+  heading:    { size: 'heading', color: 'text', bold: true },
+  large:      { size: 'large', color: 'text' },
+  section:    { size: 'section', color: 'text', bold: true },   // the start screen's "Place", "Era"...
+  panelTitle: { size: 'body', color: 'title', bold: true },
+  title:      { size: 'title', color: 'title', bold: true, font: 'titleFont' },
+};
+
+// A text style of one kind (see THEME.text), with "extra" on top
+// (for example { color: COLORS.good, wordWrap: { width: 200 } }).
+function uiStyle(kind, extra) {
+  const k = THEME.text[kind] || THEME.text.body;
+  const style = {
+    fontFamily: THEME[k.font || 'font'],
+    fontSize: THEME.size[k.size] + 'px',
+    color: THEME.color[k.color],
+  };
+  if (k.bold) {
+    style.fontStyle = 'bold';
+  }
+  return Object.assign(style, extra);
+}
+
+// A text of one kind at (x, y).
+function uiText(scene, x, y, text, kind, extra) {
+  return scene.add.text(x, y, text, uiStyle(kind, extra));
+}
+
+// A button: a text with a background that calls onClick when clicked.
+// opts: size (a key of THEME.button), width (a fixed width, text centred),
+// align, pad and bold (instead of the size's), paint (see paintButton),
+// origin ([x, y]). It keeps the hand cursor: clickSounds (sound.js) plays
+// the click for things with one.
+function uiButton(scene, x, y, label, onClick, opts = {}) {
+  const preset = THEME.button[opts.size || 'normal'];
+  const bold = opts.bold !== undefined ? opts.bold : preset.bold;
+  const style = uiStyle(preset.size, { fontStyle: bold ? 'bold' : 'normal', padding: opts.pad || preset.pad });
+  if (opts.textSize) {
+    style.fontSize = THEME.size[opts.textSize] + 'px';
+  }
+  if (opts.width) {
+    style.fixedWidth = opts.width;
+    style.align = opts.align || 'center';
+  } else if (opts.align) {
+    style.align = opts.align;
+  }
+  const button = scene.add.text(x, y, label, style).setInteractive({ useHandCursor: true });
+  if (opts.origin) {
+    button.setOrigin(opts.origin[0], opts.origin[1]);
+  }
+  if (onClick) {
+    button.on('pointerdown', onClick);
+  }
+  return paintButton(button, opts.paint || 'normal');
+}
+
+// Colour a button for its state: 'normal', 'picked', 'locked', 'danger',
+// 'go' or 'pale' (see THEME.paint). Only redraws when the state changes, so
+// it can be called every frame.
+function paintButton(button, state) {
+  if (button.paintState === state) {
+    return button;
+  }
+  const p = THEME.paint[state] || THEME.paint.normal;
+  button.paintState = state;
+  return button.setBackgroundColor(p.bg).setColor(p.text);
+}
+
+// Put things (texts, buttons: origin at their top left) in rows from (x, y),
+// left to right, starting a new row when the next one would pass "width".
+// center: each row is centred in the width (then give a real width).
+// Returns the height they take.
+function layoutFlow(items, { x = 0, y = 0, width = Infinity, gap = THEME.gap, rowGap = THEME.gap, center = false } = {}) {
+  let left = x;
+  let top = y;
+  let rowHeight = 0;
+  let row = [];
+  const centerRow = () => {
+    if (center && row.length > 0) {
+      const last = row[row.length - 1];
+      const shift = (x + width - (last.x + last.width)) / 2;
+      row.forEach((item) => item.setX(Math.round(item.x + shift)));
+    }
+    row = [];
+  };
+  for (const item of items) {
+    if (left > x && left + item.width > x + width) {
+      centerRow();
+      left = x;
+      top += rowHeight + rowGap;
+      rowHeight = 0;
+    }
+    item.setPosition(left, top);
+    row.push(item);
+    left += item.width + gap;
+    rowHeight = Math.max(rowHeight, item.height);
+  }
+  centerRow();
+  return items.length > 0 ? top + rowHeight - y : 0;
+}
+
+// A row of tabs: one button per label (added to "container", if given).
+// Clicking one picks it (yellow) and calls onPick(index, label).
+// Returns { buttons, select(index), picked, height }.
+function uiTabs(scene, container, x, y, labels, onPick) {
+  const tabs = { buttons: [], picked: -1, height: 0 };
+  tabs.select = (index) => {
+    tabs.picked = index;
+    tabs.buttons.forEach((b, i) => paintButton(b, i === index ? 'picked' : 'normal'));
+  };
+  tabs.buttons = labels.map((label, i) => uiButton(scene, 0, 0, label, () => {
+    tabs.select(i);
+    if (onPick) {
+      onPick(i, label);
+    }
+  }));
+  tabs.height = layoutFlow(tabs.buttons, { x, y, gap: 6 });
+  if (container) {
+    container.add(tabs.buttons);
+  }
+  return tabs;
+}
+
+// The close X at a panel's or window's top right: (x, y) is its top right
+// corner.
+function uiCloseButton(scene, x, y, onClose) {
+  return uiButton(scene, x, y, '✕', onClose, { size: 'small', textSize: 'body', bold: true, pad: { x: 6, y: 2 }, origin: [1, 0] });
+}
+
+// A window: a box (clicks on it don't reach the map), a title, and a close X
+// if onClose is given. opts: x, y, width, height, title, titleAlign ('center':
+// a big title in the middle; 'left': a panel title), alpha, edge (a colour),
+// edgeWidth, depth. Returns { container, box, title, close, width, height,
+// resize(width, height) }.
+function uiWindow(scene, opts) {
+  const o = Object.assign({ x: 0, y: 0, titleAlign: 'center', alpha: 0.95, edge: THEME.color.windowEdge, edgeWidth: 2 }, opts);
+  const container = scene.add.container(o.x, o.y);
+  if (o.depth !== undefined) {
+    container.setDepth(o.depth);
+  }
+  const box = scene.add.rectangle(0, 0, o.width, o.height, THEME.color.panel, o.alpha)
+    .setOrigin(0, 0)
+    .setStrokeStyle(o.edgeWidth, o.edge)
+    .setInteractive();
+  container.add(box);
+  const win = { container: container, box: box, title: null, close: null, width: o.width, height: o.height };
+  const centred = o.titleAlign === 'center';
+  if (o.title !== undefined) {
+    win.title = centred
+      ? uiText(scene, o.width / 2, 20, o.title, 'title').setOrigin(0.5, 0)
+      : uiText(scene, 10, 6, o.title, 'panelTitle');
+    container.add(win.title);
+  }
+  if (o.onClose) {
+    win.close = uiCloseButton(scene, o.width - 5, 5, o.onClose);
+    container.add(win.close);
+  }
+  win.resize = (width, height) => {
+    win.width = width;
+    win.height = height;
+    box.setSize(width, height);
+    box.input.hitArea.setSize(width, height);   // where it catches clicks
+    if (win.title && centred) {
+      win.title.setX(width / 2);
+    }
+    if (win.close) {
+      win.close.setX(width - 5);
+    }
+  };
+  return win;
+}
+
+// A '#rrggbb' colour as a number, for shapes (0xrrggbb).
+function colorNumber(text) {
+  return parseInt(text.slice(1, 7), 16);
+}
+
+// A window in the middle of the screen over a dark layer that catches every
+// click (the pause menu, Settings and Load on the start screen). Like
+// uiWindow, plus: layer (the container holding both: show, hide or destroy
+// it) and fit(height, width): make the window that tall (and wide, if given;
+// at most the screen) and put it back in the middle.
+function uiModal(scene, opts) {
+  const o = Object.assign({ height: 100, depth: THEME.depth.menu, shade: 0.55, alpha: 0.97 }, opts);
+  const layer = scene.add.container(0, 0).setDepth(o.depth);
+  layer.add(scene.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, THEME.color.panel, o.shade)
+    .setOrigin(0, 0)
+    .setInteractive());
+  const win = uiWindow(scene, { width: o.width, height: o.height, title: o.title, alpha: o.alpha });
+  layer.add(win.container);
+  win.layer = layer;
+  win.fit = (height, width) => {
+    const w = Math.min(Math.ceil(width || o.width), VIEW_WIDTH - 16);
+    const h = Math.min(Math.ceil(height), VIEW_HEIGHT - 16);
+    win.resize(w, h);
+    win.container.setPosition(Math.round((VIEW_WIDTH - w) / 2), Math.max(8, Math.round((VIEW_HEIGHT - h) / 2)));
+  };
+  win.fit(o.height);
+  return win;
+}
+
+// Is (x, y) inside the rectangle { x, y, width, height }?
+function rectContains(rect, x, y) {
+  return !!rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+}
+
+// The line under a list that scrolls: "1-12 of 20   (mouse wheel to scroll)".
+// first: the first row showing (from 0), shown: how many show.
+function scrollLabel(first, shown, total) {
+  return (first + 1) + '-' + Math.min(total, first + shown) + ' of ' + total + '   (mouse wheel to scroll)';
+}
+
+// Put "text" in a label, cut short with "…" if it's wider than maxWidth.
+// (Finds the longest start that fits by halving, so long texts stay quick.)
+function fitText(label, text, maxWidth) {
+  label.setText(text);
+  if (label.width <= maxWidth || text.length <= 1) {
+    return label;
+  }
+  let fits = 0;                 // the longest start known to fit
+  let tooLong = text.length;    // the shortest start known not to fit
+  while (tooLong - fits > 1) {
+    const mid = Math.floor((fits + tooLong) / 2);
+    label.setText(text.slice(0, mid).trimEnd() + '…');
+    if (label.width <= maxWidth) {
+      fits = mid;
+    } else {
+      tooLong = mid;
+    }
+  }
+  return label.setText(text.slice(0, Math.max(1, fits)).trimEnd() + '…');
+}
+
+// The room panels have, from the UI size (VIEW_WIDTH, VIEW_HEIGHT):
+//   x:       their left edge
+//   full:    the width of a wide panel (Villagers, Research, Chronicle: they
+//            go over the villager list)
+//   left:    the width left of the villager list
+//   tallest: the most a panel's height can be (from under the top bar to
+//            just above the bottom bar)
+//   tall:    a big panel's height (Research, Chronicle), clear of the cards
+//            at the top left
+function panelArea() {
+  const x = 8;
+  return {
+    x: x,
+    full: VIEW_WIDTH - 2 * x,
+    left: VIEW_WIDTH - VILLAGER_LIST_WIDTH - 8 - x - 8,
+    tallest: VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 4 - TOP_BAR_HEIGHT - 8,
+    tall: VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - TOP_BAR_HEIGHT - 70,
+  };
+}

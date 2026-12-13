@@ -29,10 +29,11 @@
 //   build:     (a finished building) it shows up in the Build menu: its
 //              label, the plan tile that is placed on open ground, and
 //              onTile: other tiles it can be planned on, and the plan that
-//              goes there (a door can go on a wall). Keys 1, 2, 3... pick them
-//              in the order they are in this table. tech: the tech (a key of
-//              TECHS) the village must know to build it; left out = always. about:
-//              one line for its Build button's tooltip.
+//              goes there (a door can go on a wall). group: its group in the
+//              Build panel (a key of BUILD_GROUPS; left out = "Other"). Keys
+//              1, 2, 3... pick them in menu order (BUILD_KEYS). tech: the tech
+//              (a key of TECHS) the village must know to build it; left out =
+//              always. about: one line for its Build button's tooltip.
 //   removeAs:  the tile it becomes when you mark it to be taken down
 //   restoreTo: what a marked tile turns back into if you unmark it
 //   health:    (walls, doors) how much damage enemies must do to break it, and
@@ -146,7 +147,7 @@ const TILES = {
   wall: {
     name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
     health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
-    build: { label: 'Wall', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
+    build: { label: 'Wall', group: 'structure', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0xcd683d },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x6e2727 },
@@ -182,7 +183,7 @@ const TILES = {
   door: {
     name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove', turns: 'walls',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
-    build: { label: 'Door', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
+    build: { label: 'Door', group: 'structure', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x6e2727 },
       { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xe6904e },
@@ -210,7 +211,7 @@ const TILES = {
   },
   bed: {
     name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove', turns: 'player',
-    build: { label: 'Bed', about: "One villager's own bed; its room becomes their home.", plan: 'bedBlueprint', tech: 'carpentry' },
+    build: { label: 'Bed', group: 'furniture', about: "One villager's own bed; its room becomes their home.", plan: 'bedBlueprint', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },
       { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xe83b3b },
@@ -235,7 +236,7 @@ const TILES = {
   },
   researchTable: {
     name: 'Research table', letter: 'q', walkable: false, removeAs: 'researchTableRemove',
-    build: { label: 'Research table', plan: 'researchTablePlan', about: 'Idle villagers research new techs here.' },
+    build: { label: 'Research table', group: 'production', plan: 'researchTablePlan', about: 'Idle villagers research new techs here.' },
     art: [
       { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4c3e24 },          // legs
       { shape: 'rect', x: TS - 8, y: 24, w: 3, h: 5, color: 0x4c3e24 },
@@ -263,7 +264,7 @@ const TILES = {
   },
   workbench: {
     name: 'Workbench (makes spears)', letter: 'B', walkable: false, removeAs: 'workbenchRemove',
-    build: { label: 'Workbench', about: 'Villagers make spears here (stock target in Stockpile).', plan: 'workbenchPlan', tech: 'carpentry' },
+    build: { label: 'Workbench', group: 'production', about: 'Villagers make spears here (stock target in Stockpile).', plan: 'workbenchPlan', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 5, y: 22, w: 3, h: 7, color: 0x4c3e24 },          // legs
       { shape: 'rect', x: TS - 8, y: 22, w: 3, h: 7, color: 0x4c3e24 },
@@ -289,7 +290,7 @@ const TILES = {
   },
   hearth: {
     name: 'Hearth', letter: 'H', walkable: false, removeAs: 'hearthRemove',
-    build: { label: 'Hearth', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold.' },
+    build: { label: 'Hearth', group: 'furniture', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold.' },
     art: [
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x9babb2, outline: 0x625565, width: 2 },   // the stones
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3e3546 },                         // ash
@@ -312,7 +313,7 @@ const TILES = {
   },
   mill: {
     name: 'Mill (grinds grain into flour)', letter: 'j', walkable: false, removeAs: 'millRemove',
-    build: { label: 'Mill', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling' },
+    build: { label: 'Mill', group: 'production', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling' },
     art: [
       { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0xcd683d, outline: 0x6e2727 },   // the frame
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 11, color: 0x9babb2, outline: 0x3e3546, width: 2 },   // the stone
@@ -335,7 +336,7 @@ const TILES = {
   },
   oven: {
     name: 'Bread oven (bakes flour into bread)', letter: 'c', walkable: false, removeAs: 'ovenRemove',
-    build: { label: 'Oven', about: 'Bakes flour into bread: more food and better mood.', plan: 'ovenPlan', tech: 'milling' },
+    build: { label: 'Oven', group: 'production', about: 'Bakes flour into bread: more food and better mood.', plan: 'ovenPlan', tech: 'milling' },
     art: [
       { shape: 'rect', x: 3, y: TS - 10, w: TS - 6, h: 7, color: 0x9babb2, outline: 0x625565 },   // the stone base
       { shape: 'circle', x: TS / 2, y: TS / 2 + 2, r: 12, color: 0xcd683d, outline: 0x6e2727, width: 2 },   // the dome
@@ -361,7 +362,7 @@ const TILES = {
   stoneWall: {
     name: 'Stone wall', letter: 'W', walkable: false, removeAs: 'stoneWallRemove',
     health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
-    build: { label: 'Stone wall', about: 'Warmer and tougher than a wooden wall.', plan: 'stoneWallPlan', tech: 'masonry' },
+    build: { label: 'Stone wall', group: 'structure', about: 'Warmer and tougher than a wooden wall.', plan: 'stoneWallPlan', tech: 'masonry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xc7dcd0 },
@@ -463,3 +464,14 @@ for (const [kind, tile] of Object.entries(TILES)) {
     TAKE_DOWN[kind] = tile.takeDown;
   }
 }
+
+// The groups of the Build panel, in order (see "group" in "build"). A new
+// group is one more line here. BUILD_MENU is the panel's list (groups, each
+// with its buildings in table order), BUILD_KEYS the order keys 1-9 pick in.
+const BUILD_GROUPS = {
+  structure: 'Structure',
+  furniture: 'Furniture',
+  production: 'Production',
+};
+const BUILD_MENU = menuGroups(BUILD_GROUPS, BUILDABLE.map((kind) => [kind, TILES[kind].build.group]));
+const BUILD_KEYS = BUILD_MENU.flatMap((group) => group.items);

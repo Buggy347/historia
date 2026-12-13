@@ -22,10 +22,9 @@ Object.assign(UIScene.prototype, {
     if (same) {
       this.removeAlert(same);
     }
-    const label = this.add.text(8, 0, text, {
-      fontFamily: 'Arial', fontSize: '13px', color: color || ALERTS.danger,
-      backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
-    }).setDepth(900).setInteractive({ useHandCursor: true });
+    const label = uiText(this, 8, 0, text, 'body', {
+      color: color || ALERTS.danger, backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
+    }).setDepth(THEME.depth.alert).setInteractive({ useHandCursor: true });
     const alert = { text: text, label: label, target: target, point: this.alertPoint(target) };
     label.on('pointerdown', () => {
       const point = this.alertPoint(alert.target) || alert.point;
@@ -87,9 +86,6 @@ Object.assign(UIScene.prototype, {
 
   // Is the mouse over an alert? (Then the map ignores the click, see isOverUI.)
   isOverAlert(x, y) {
-    return (this.alerts || []).some((a) => {
-      const l = a.label;
-      return x >= l.x && x <= l.x + l.width && y >= l.y && y <= l.y + l.height;
-    });
+    return (this.alerts || []).some((a) => rectContains(a.label, x, y));
   },
 });

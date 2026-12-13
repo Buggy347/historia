@@ -1,8 +1,15 @@
 // pause-menu.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The pause menu (Esc, or the Menu button): Resume, Save, Load, Controls,
-//  Quit to start screen. Methods of the UI scene.
+//  Settings, Quit to start screen. One window (uiModal) with a page for
+//  each; the window fits the page showing. Methods of the UI scene.
+
+// The menu's layout, in pixels inside its window: its width, where pages
+// start (under the title), the room under them, the gap between stacked
+// things, and the width of the big buttons.
+const MENU = { width: 460, top: 70, bottom: 24, gap: 14, buttonWidth: 210 };
 
 // The Controls page shows CONTROLS (data/help.js); H opens it directly.
+// A screen too short for all of them shows some, and the mouse wheel scrolls.
 const CONTROLS_ROW = 20;   // the height of one row
 
 // The list of save slots to load from (one button each, see SAVE_SLOTS),
@@ -16,131 +23,98 @@ function makeLoadList(scene, cx, top, onPick) {
   slots.forEach((slot, i) => {
     const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '')
       + (slot.ok ? '  ·  ' + formatSize(slot.size) : '');
-    const b = scene.add.text(cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, {
-      fontFamily: 'Arial', fontSize: '14px', align: 'center',
-      color: slot.ok ? '#ffffff' : '#7f708a',
-      backgroundColor: slot.ok ? '#625565' : '#313638',
-      padding: { x: 0, y: 6 }, fixedWidth: 360,
-    }).setOrigin(0.5, 0);
-    if (slot.ok) {
-      b.setInteractive({ useHandCursor: true });
-      b.on('pointerdown', () => onPick(slot.key));
+    const b = uiButton(scene, cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, () => onPick(slot.key),
+      { size: 'big', bold: false, pad: { x: 0, y: 6 }, width: 360, origin: [0.5, 0], paint: slot.ok ? 'normal' : 'locked' });
+    if (!slot.ok) {
+      b.disableInteractive();
     }
     list.add(b);
   });
   return list;
 }
 
+// Put things one under the other, centred on cx, from y down, "gap" apart
+// (their origin is set to their top centre). Returns the y under the last.
+function stackCentred(items, cx, y, gap) {
+  for (const item of items) {
+    item.setOrigin(0.5, 0).setPosition(cx, y);
+    y += item.height + gap;
+  }
+  return y - gap;
+}
+
 Object.assign(UIScene.prototype, {
 
-  // Build the menu once (hidden). It has three "pages" that take turns:
-  // the main buttons, the list of controls, and "are you sure?" for Quit.
+  // Build the menu once (hidden). Its pages take turns: main, controls,
+  // quit ("are you sure?"), load and settings.
   makePauseMenu() {
     this.menuOpen = false;
-    const width = 460;
-    const height = Math.max(480, 70 + CONTROLS_ROW * (CONTROLS.length + 1) + 56);
-    const x = VIEW_WIDTH / 2 - width / 2;
-    const y = VIEW_HEIGHT / 2 - height / 2;
-
-    // Everything in one container, drawn on top of all other UI.
-    this.menu = this.add.container(0, 0).setDepth(1000).setVisible(false);
-
-    // A dark see-through layer over the whole screen. It's interactive, so
-    // clicks land on it and never reach the buttons or the map behind it.
-    const shade = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.55)
-      .setOrigin(0, 0)
-      .setInteractive();
-    const box = this.add.rectangle(x, y, width, height, 0x2e222f, 0.97)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, 0xf9c22b);
-    this.menuTitle = this.add.text(VIEW_WIDTH / 2, y + 22, '', {
-      fontFamily: 'Georgia', fontSize: '26px', color: '#f9c22b', fontStyle: 'bold',
-    }).setOrigin(0.5, 0);
-    this.menu.add([shade, box, this.menuTitle]);
-
-    // A menu button: same width for all, text centered.
-    const button = (bx, by, label, action) => {
-      const b = this.add.text(bx, by, label, {
-        fontFamily: 'Arial', fontSize: '17px', color: '#ffffff', fontStyle: 'bold',
-        backgroundColor: '#625565', padding: { x: 0, y: 7 },
-        fixedWidth: 210, align: 'center',
-      }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
-      b.on('pointerdown', action);
-      return b;
-    };
-    const cx = VIEW_WIDTH / 2;
+    // A window in the middle over a dark layer that catches every click
+    // (ui-kit.js), drawn on top of all other UI. Pages go in its container.
+    const win = uiModal(this, { width: MENU.width, title: '', depth: THEME.depth.menu });
+    this.menuWindow = win;
+    this.menu = win.layer.setVisible(false);
+    this.menuTitle = win.title;
+    const cx = MENU.width / 2;
     const colony = this.colony;
+    // A menu button: the same width for all, text centred.
+    const button = (label, action) => uiButton(this, 0, 0, label, action,
+      { size: 'large', textSize: 'large', pad: { x: 0, y: 7 }, width: MENU.buttonWidth });
 
-    // Page 1: the main buttons.
+    // How tall each page is (from the window's top), for fitting the window.
+    this.menuPageBottom = {};
+
+    // Page 1: the main buttons, and under them how much room the saves take
+    // (see updateSaveSize), with a warning when the last Save failed.
     const main = this.add.container(0, 0);
-    main.add([
-      button(cx, y + 80, 'Resume', () => this.closeMenu()),
-      button(cx, y + 128, 'Save', () => { colony.saveGame(); this.updateSaveSize(); }),
-      button(cx, y + 176, 'Load', () => this.showMenuPage('load')),
-      button(cx, y + 224, 'Controls', () => this.showMenuPage('controls')),
-      button(cx, y + 272, 'Settings', () => this.showMenuPage('settings')),
-      button(cx, y + 320, 'Quit to start screen', () => this.showMenuPage('quit')),
-    ]);
-    // How much room the saves take (see updateSaveSize), and a warning
-    // when the last Save failed.
-    this.saveSizeLine = this.add.text(cx, y + 378, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#9babb2', align: 'center',
-    }).setOrigin(0.5, 0);
-    main.add(this.saveSizeLine);
+    this.saveSizeLine = uiText(this, 0, 0, '', 'body', { color: THEME.color.dim, align: 'center' });
+    const mainItems = [
+      button('Resume', () => this.closeMenu()),
+      button('Save', () => { colony.saveGame(); this.updateSaveSize(); }),
+      button('Load', () => this.showMenuPage('load')),
+      button('Controls', () => this.showMenuPage('controls')),
+      button('Settings', () => this.showMenuPage('settings')),
+      button('Quit to start screen', () => this.showMenuPage('quit')),
+    ];
+    stackCentred(mainItems, cx, MENU.top + 10, MENU.gap);
+    main.add([...mainItems, this.saveSizeLine]);
+    this.menuPageBottom.main = () => stackCentred([this.saveSizeLine], cx,
+      mainItems[mainItems.length - 1].y + mainItems[mainItems.length - 1].height + 24, 0);
 
     // Page 2: the controls, as a table (a header, then one row per key).
-    const controls = this.add.container(0, 0);
-    const keyX = x + 24;
-    const actionX = x + 190;
-    const rowH = CONTROLS_ROW;
-    const headStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#9babb2', fontStyle: 'bold' };
-    controls.add([
-      this.add.text(keyX, y + 62, 'KEY', headStyle),
-      this.add.text(actionX, y + 62, 'WHAT IT DOES', headStyle),
-    ]);
-    CONTROLS.forEach(([key, what], i) => {
-      const ry = y + 82 + i * rowH;
-      if (i % 2 === 0) {
-        controls.add(this.add.rectangle(x + 12, ry - 2, width - 24, rowH, 0xffffff, 0.06).setOrigin(0, 0));
-      }
-      controls.add([
-        this.add.text(keyX, ry + 2, key, { fontFamily: 'Arial', fontSize: '13px', color: '#f9c22b', fontStyle: 'bold' }),
-        this.add.text(actionX, ry + 2, what, { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff' }),
-      ]);
-    });
-    // Back: to the main page, or (when H opened the help) out of the menu.
-    controls.add(button(cx, y + 82 + CONTROLS.length * rowH + 10, 'Back', () => {
-      if (this.helpOnly) {
-        this.closeMenu();
-      } else {
-        this.showMenuPage('main');
-      }
-    }));
+    const controls = this.makeControlsPage(button);
 
     // Page 3: are you sure you want to quit?
     const quit = this.add.container(0, 0);
-    quit.add([
-      this.add.text(cx, y + 90,
-        'Go back to the start screen?\n\nAnything you haven\'t saved\nwill be lost.', {
-          fontFamily: 'Arial', fontSize: '16px', color: '#ffffff', align: 'center',
-        }).setOrigin(0.5, 0),
-      button(cx, y + 220, 'Quit', () => this.quitToStart()),
-      button(cx, y + 268, 'Cancel', () => this.showMenuPage('main')),
-    ]);
+    const quitItems = [
+      uiText(this, 0, 0, 'Go back to the start screen?\n\nAnything you haven\'t saved\nwill be lost.', 'large', { align: 'center' }),
+      button('Quit', () => this.quitToStart()),
+      button('Cancel', () => this.showMenuPage('main')),
+    ];
+    const quitBottom = stackCentred(quitItems, cx, MENU.top + 20, MENU.gap);
+    quitItems[1].y += 16;   // (a little more room under the question)
+    quitItems[2].y += 16;
+    quit.add(quitItems);
+    this.menuPageBottom.quit = () => quitBottom + 16;
 
     // Page 4: Load, a list of the save slots. It's filled each time it's
     // shown, since the saves change while playing.
     const load = this.add.container(0, 0);
+    let loadBottom = MENU.top;
     this.fillLoadPage = () => {
       load.removeAll(true);
-      load.add(makeLoadList(this, cx, y + 80, (key) => colony.loadGame(key)));
-      load.add(button(cx, y + 80 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 14, 'Back', () => this.showMenuPage('main')));
+      const list = makeLoadList(this, cx, MENU.top + 10, (key) => colony.loadGame(key));
+      const back = button('Back', () => this.showMenuPage('main'));
+      loadBottom = stackCentred([back], cx, MENU.top + 10 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 8, 0);
+      load.add([list, back]);
     };
+    this.menuPageBottom.load = () => loadBottom;
 
     // Page 5: Settings (volumes, UI size...; see settings-menu.js).
-    const settings = makeSettingsPage(this, cx, y + 80, () => this.showMenuPage('main'), true);
+    const settings = makeSettingsPage(this, cx, MENU.top + 10, () => this.showMenuPage('main'), true);
+    this.menuPageBottom.settings = () => MENU.top + 10 + settings.pageHeight;
 
-    this.menu.add([main, controls, quit, load, settings]);
+    win.container.add([main, controls, quit, load, settings]);
     this.menuPages = { main: main, controls: controls, quit: quit, load: load, settings: settings };
     this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load', settings: 'Settings' };
 
@@ -150,7 +124,80 @@ Object.assign(UIScene.prototype, {
     this.uiAreas.push(this.menuArea);
   },
 
-  // Show one page of the menu: 'main', 'controls', 'quit', 'load' or 'settings'.
+  // The Controls page: KEY and WHAT IT DOES, one row per entry of CONTROLS,
+  // then Back. The window is as wide as the longest line needs. As many rows
+  // show as the screen has room for; with more, the mouse wheel scrolls them
+  // and a line says which show.
+  makeControlsPage(button) {
+    const page = this.add.container(0, 0);
+    const keyX = 24;
+    const head = { color: THEME.color.dim, fontStyle: 'bold' };
+    const keys = CONTROLS.map(([key]) => uiText(this, keyX, 2, key, 'body', { color: THEME.color.title, fontStyle: 'bold' }));
+    const whats = CONTROLS.map(([, what]) => uiText(this, 0, 2, what, 'body'));
+    const actionX = keyX + Math.max(...keys.map((t) => t.width)) + 30;
+    const width = Math.min(VIEW_WIDTH - 16, Math.max(MENU.width, actionX + Math.max(...whats.map((t) => t.width)) + 24));
+    this.controlsWidth = width;
+    page.add([
+      uiText(this, keyX, MENU.top - 8, 'KEY', 'small', head),
+      uiText(this, actionX, MENU.top - 8, 'WHAT IT DOES', 'small', head),
+    ]);
+    const rowsTop = MENU.top + 12;
+    // Room for rows: the screen, less the title and header, the scroll
+    // line, Back and the room under it.
+    const room = VIEW_HEIGHT - 16 - rowsTop - 18 - 10 - 34 - MENU.bottom;
+    const shown = Math.min(CONTROLS.length, Math.floor(room / CONTROLS_ROW));
+    this.controlsShown = shown;
+    this.controlsScroll = 0;
+    this.controlsRows = CONTROLS.map((entry, i) => {
+      const row = this.add.container(0, 0);
+      if (i % 2 === 0) {
+        row.add(this.add.rectangle(12, -2, width - 24, CONTROLS_ROW, 0xffffff, 0.06).setOrigin(0, 0));
+      }
+      row.add([keys[i], whats[i].setX(actionX)]);
+      page.add(row);
+      return row;
+    });
+    const bottom = rowsTop + shown * CONTROLS_ROW;
+    this.controlsScrollText = uiText(this, width / 2, bottom + 2, '', 'tiny').setOrigin(0.5, 0)
+      .setVisible(CONTROLS.length > shown);
+    // Back: to the main page, or (when H opened the help) out of the menu.
+    const back = button('Back', () => {
+      if (this.helpOnly) {
+        this.closeMenu();
+      } else {
+        this.showMenuPage('main');
+      }
+    });
+    const backBottom = stackCentred([back], width / 2, bottom + (CONTROLS.length > shown ? 28 : 10), 0);
+    page.add([this.controlsScrollText, back]);
+    this.menuPageBottom.controls = () => backBottom;
+    this.layoutControls();
+    // The mouse wheel over the menu scrolls the controls (when they don't all fit).
+    this.addWheelTarget(() => this.menuOpen && this.menuPage === 'controls' && CONTROLS.length > shown,
+      (dx, dy) => this.scrollControls(dy), 110);
+    return page;
+  },
+
+  // Put the control rows that show in their places, and hide the others.
+  layoutControls() {
+    const rowsTop = MENU.top + 12;
+    this.controlsRows.forEach((row, i) => {
+      const place = i - this.controlsScroll;
+      const showing = place >= 0 && place < this.controlsShown;
+      row.setVisible(showing).setY(showing ? rowsTop + place * CONTROLS_ROW : -1000);
+    });
+    this.controlsScrollText.setText(scrollLabel(this.controlsScroll, this.controlsShown, CONTROLS.length));
+  },
+
+  // Scroll the controls by "rows" (positive: down).
+  scrollControls(rows) {
+    const most = Math.max(0, CONTROLS.length - this.controlsShown);
+    this.controlsScroll = Phaser.Math.Clamp(this.controlsScroll + rows, 0, most);
+    this.layoutControls();
+  },
+
+  // Show one page of the menu: 'main', 'controls', 'quit', 'load' or
+  // 'settings'. The window fits it.
   showMenuPage(name) {
     if (name === 'load') {
       this.fillLoadPage();
@@ -166,15 +213,19 @@ Object.assign(UIScene.prototype, {
       this.menuPages[key].setVisible(key === name);
     }
     this.menuTitle.setText(this.menuTitles[name]);
+    this.menuWindow.fit(this.menuPageBottom[name]() + MENU.bottom, name === 'controls' ? this.controlsWidth : MENU.width);
   },
 
   // The line under the main buttons: how much room the saves take, in red
-  // when nearly full or when the last Save failed.
+  // when nearly full or when the last Save failed. (The window grows with it.)
   updateSaveSize() {
     const warn = this.saveFailed || savesNearlyFull();
     this.saveSizeLine.setText((this.saveFailed ? 'Could not save! The browser refused (its storage may be full).\nYour earlier save is still there.\n' : '')
       + saveSizeText() + (savesNearlyFull() ? ' (nearly full)' : ''));
-    this.saveSizeLine.setColor(warn ? COLORS.danger : '#9babb2');
+    this.saveSizeLine.setColor(warn ? COLORS.danger : THEME.color.dim);
+    if (this.menuPage === 'main' && this.menuOpen) {
+      this.menuWindow.fit(this.menuPageBottom.main() + MENU.bottom);
+    }
   },
 
   // Open the menu and pause the game. We remember the speed it had, so

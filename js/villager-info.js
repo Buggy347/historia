@@ -4,54 +4,42 @@
 //  one section per entry, each filled in by a method below. A new system adds
 //  a section there (and its method here). Methods of the UI scene.
 
+// The width of one column of the window. When the sections are too tall for
+// the screen, they flow into a second column beside the first.
+const INFO_COLUMN_WIDTH = 240;
+
 Object.assign(UIScene.prototype, {
 
   // Make the window (hidden until opened). It sits on the right, just below
   // the villager list.
   makeInfoWindow() {
-    const width = 240;
+    const width = INFO_COLUMN_WIDTH;
     this.infoVillager = null;   // whose details are showing (null = closed)
-    this.infoWindow = this.add.container(0, 0).setVisible(false).setDepth(50);
-
-    // Dark background. Interactive, so clicks on it don't reach the map.
-    this.infoBackground = this.add.rectangle(0, 0, width, 100, 0x2e222f, 0.85)
-      .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x7f708a)
-      .setInteractive();
+    // A window (ui-kit.js) with a close X; clicks on it don't reach the map.
+    this.infoFrame = uiWindow(this, {
+      width: width, height: 100, alpha: THEME.panelAlpha, edge: THEME.color.edge, edgeWidth: 1,
+      depth: THEME.depth.info, onClose: () => this.closeInfo(),
+    });
+    this.infoWindow = this.infoFrame.container.setVisible(false);
     // The villager's colour dot and name at the top.
     this.infoDot = this.add.circle(16, 16, 7, 0xffffff).setStrokeStyle(1, 0x313638);
-    this.infoName = this.add.text(30, 7, '', {
-      fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', fontStyle: 'bold',
-    });
-    // X closes it.
-    const close = this.add.text(width - 8, 6, 'X', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 5, y: 1 },
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    close.on('pointerdown', () => this.closeInfo());
-    this.infoWindow.add([this.infoBackground, this.infoDot, this.infoName, close]);
+    this.infoName = uiText(this, 30, 7, '', 'heading');
+    this.infoWindow.add([this.infoDot, this.infoName]);
 
     // One title and one block of text for each section in VILLAGER_INFO.
+    // (The colours of the good and bad lines are set when the window fills,
+    // so the colourblind palette shows at once.)
+    const wrap = { wordWrap: { width: width - 20 } };
     this.infoSections = VILLAGER_INFO.map((section) => {
-      const title = this.add.text(10, 0, section.title, {
-        fontFamily: 'Arial', fontSize: '12px', color: '#f9c22b', fontStyle: 'bold',
-      });
-      const body = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0',
-        wordWrap: { width: width - 20 },
-      });
+      const title = uiText(this, 10, 0, section.title, 'small', { color: THEME.color.title, fontStyle: 'bold' });
+      const body = uiText(this, 10, 0, '', 'small', wrap);
       // Lines that start with + or - go in these, in green and red.
-      const good = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: COLORS.good,
-        wordWrap: { width: width - 20 },
-      });
-      const bad = this.add.text(10, 0, '', {
-        fontFamily: 'Arial', fontSize: '12px', color: COLORS.bad,
-        wordWrap: { width: width - 20 },
-      });
+      const good = uiText(this, 10, 0, '', 'small', wrap);
+      const bad = uiText(this, 10, 0, '', 'small', wrap);
       this.infoWindow.add([title, body, good, bad]);
       return { section, title, body, good, bad };
     });
+    this.infoPalette = null;   // the palette the good and bad colours are in
 
     // Its screen area, so clicks on it are ignored by the map (see isOverUI).
     this.infoArea = { x: 0, y: 0, width: width, height: 100, hidden: true };
@@ -98,38 +86,68 @@ Object.assign(UIScene.prototype, {
     }
     this.infoDot.setFillStyle(v.color);
     this.infoName.setText(v.name);
+    if (this.infoPalette !== options.palette) {
+      this.infoPalette = options.palette;
+      for (const s of this.infoSections) {
+        s.good.setColor(COLORS.good);
+        s.bad.setColor(COLORS.bad);
+      }
+    }
 
-    // The sections, one under the other.
-    let y = 32;
+    // The sections, one under the other. One that would run past the
+    // bottom of the screen starts a second column (only one more).
+    const list = this.villagerListArea;
+    const room = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8 - (TOP_BAR_HEIGHT + 8);
+    const top = 32;   // under the name
+    let column = 0;
+    let y = top;
+    let tallest = top;
     for (const s of this.infoSections) {
-      s.title.setY(y);
       // Plain lines first, then the good (+) ones in green, then the bad (-)
       // ones in red. Lines are sorted best first, so the order stays the same.
       const lines = this[s.section.lines](v);
       const good = lines.filter((l) => l.startsWith('+'));
       const bad = lines.filter((l) => l.startsWith('-'));
       const plain = lines.filter((l) => !l.startsWith('+') && !l.startsWith('-'));
-      y += 15;
-      for (const [text, part] of [[s.body, plain], [s.good, good], [s.bad, bad]]) {
-        text.setY(y).setText(part.join('\n')).setVisible(part.length > 0);
-        if (part.length > 0) y += text.height;
+      const parts = [[s.body, plain], [s.good, good], [s.bad, bad]];
+      let height = 15 + 8;
+      for (const [text, part] of parts) {
+        text.setText(part.join('\n')).setVisible(part.length > 0);
+        if (part.length > 0) height += text.height;
       }
-      y += 8;
+      if (column === 0 && y > top && y + height > room) {
+        column = 1;
+        y = top;
+      }
+      const x = 10 + column * INFO_COLUMN_WIDTH;
+      s.title.setPosition(x, y);
+      let lineY = y + 15;
+      for (const [text, part] of parts) {
+        text.setPosition(x, lineY);
+        if (part.length > 0) lineY += text.height;
+      }
+      y += height;
+      tallest = Math.max(tallest, y);
     }
 
     // Size and place: on the right, just below the villager list. If the
-    // list is too long for it to fit there, next to the list instead.
-    const height = y;
-    let x = VIEW_WIDTH - this.infoArea.width - 8;
-    let top = this.panel.y + this.panel.height + 8;
-    if (top + height > VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8) {
-      x = this.panel.x - this.infoArea.width - 8;
-      top = TOP_BAR_HEIGHT + 8;   // under the top bar
+    // list is too long for it to fit there, next to the list instead. Always
+    // inside the screen.
+    const width = INFO_COLUMN_WIDTH * (column + 1);
+    const height = tallest;
+    let x = VIEW_WIDTH - width - 8;
+    let windowTop = list.y + list.height + 8;
+    if (windowTop + height > VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8) {
+      x = list.x - width - 8;
+      windowTop = TOP_BAR_HEIGHT + 8;   // under the top bar
     }
-    this.infoWindow.setPosition(x, top);
-    this.infoBackground.setSize(this.infoArea.width, height);
-    this.infoBackground.input.hitArea.setSize(this.infoArea.width, height);
-    Object.assign(this.infoArea, { x: x, y: top, height: height });
+    x = Math.max(8, x);
+    windowTop = Math.max(TOP_BAR_HEIGHT + 8, Math.min(windowTop, VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8 - height));
+    this.infoWindow.setPosition(x, windowTop);
+    if (this.infoFrame.width !== width || this.infoFrame.height !== height) {
+      this.infoFrame.resize(width, height);
+    }
+    Object.assign(this.infoArea, { x: x, y: windowTop, width: width, height: height });
   },
 
   // ----- THE SECTIONS (see VILLAGER_INFO) -----

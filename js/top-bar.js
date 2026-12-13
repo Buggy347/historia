@@ -9,7 +9,7 @@ Object.assign(UIScene.prototype, {
   makeTopBar() {
     // The bar itself: a dark strip across the top, like the bottom bar.
     // (Interactive, so clicks on it don't reach the map.)
-    this.add.rectangle(0, 0, VIEW_WIDTH, TOP_BAR_HEIGHT, 0x2e222f, 0.9)
+    this.add.rectangle(0, 0, VIEW_WIDTH, TOP_BAR_HEIGHT, THEME.color.panel, 0.9)
       .setOrigin(0, 0)
       .setInteractive();
     this.uiAreas.push({ x: 0, y: 0, width: VIEW_WIDTH, height: TOP_BAR_HEIGHT });
@@ -31,34 +31,26 @@ Object.assign(UIScene.prototype, {
       { label: '3×', speed: 3 },
       { label: '10×', speed: 10 },
     ];
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff',
-      backgroundColor: '#625565', padding: { x: 6, y: 4 },
-    };
+    const look = { size: 'big', bold: false, pad: { x: 6, y: 4 }, origin: [0, 0.5] };
     const y = TOP_BAR_HEIGHT / 2;
 
     // Menu: Save, Load, Controls, Settings and Quit are in it.
-    const menuButton = this.add.text(8, y, '≡ Menu', buttonStyle)
-      .setOrigin(0, 0.5)
-      .setInteractive({ useHandCursor: true });
-    menuButton.on('pointerdown', () => this.openMenu());
+    const menuButton = uiButton(this, 8, y, '≡ Menu', () => this.openMenu(), look);
+    this.addTooltip(menuButton, () => 'Save, Load, Controls, Settings, Quit (Esc)');
 
     // The speed buttons in a row, to the right of the Menu button.
     let x = 8 + menuButton.width + 8;
     this.speedButtons = choices.map((choice) => {
-      const button = this.add.text(x, y, choice.label, buttonStyle)
-        .setOrigin(0, 0.5)
-        .setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.colony.setSpeed(choice.speed));
-      x += button.width + 4;   // the next button goes to the right of this one
+      const button = uiButton(this, x, y, choice.label, () => this.colony.setSpeed(choice.speed), look);
+      x += button.width + THEME.gap;   // the next button goes to the right of this one
       return { button: button, speed: choice.speed };
     });
+    this.addTooltip(this.speedButtons[0].button, () => 'Pause (Space)');
 
     // A "PAUSED" sign just below the bar, shown only while paused. (Short, so
     // it fits between the cards on the left and the villager list.)
-    this.pausedText = this.add.text(VIEW_WIDTH / 2, TOP_BAR_HEIGHT + 6, 'PAUSED  (Space)', {
-      fontFamily: 'Arial', fontSize: '15px', color: '#f9c22b', fontStyle: 'bold',
-      backgroundColor: '#000000aa', padding: { x: 8, y: 3 },
+    this.pausedText = uiText(this, VIEW_WIDTH / 2, TOP_BAR_HEIGHT + 6, 'PAUSED  (Space)', 'heading', {
+      color: THEME.color.title, backgroundColor: '#000000aa', padding: { x: 8, y: 3 },
     }).setOrigin(0.5, 0);   // anchor at its top-center
 
     // Whenever the colony changes the speed, update the buttons and sign.
@@ -70,11 +62,7 @@ Object.assign(UIScene.prototype, {
   // Highlight the button for the current speed, and show/hide "PAUSED".
   showSpeed(speed) {
     for (const b of this.speedButtons) {
-      if (b.speed === speed) {
-        b.button.setBackgroundColor('#f9c22b').setColor('#2e222f');   // yellow
-      } else {
-        b.button.setBackgroundColor('#625565').setColor('#ffffff');   // gray
-      }
+      paintButton(b.button, b.speed === speed ? 'picked' : 'normal');
     }
     this.pausedText.setVisible(speed === 0);
   },
@@ -84,13 +72,11 @@ Object.assign(UIScene.prototype, {
   // it, short ("Autumn 10, 1345 AD"; hover it for the long one and the era).
   // In winter it's light blue, as a reminder that nothing grows.
   makeDateText(x) {
-    const dateText = this.add.text(x, TOP_BAR_HEIGHT / 2, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-    }).setOrigin(0, 0.5);
+    const dateText = uiText(this, x, TOP_BAR_HEIGHT / 2, '', 'big', { fontStyle: 'bold' }).setOrigin(0, 0.5);
     this.topBarDate = dateText;   // the texts on the right keep clear of it
     const showDate = (value) => {
       dateText.setText(value.replace(', Day ', ' '));
-      dateText.setColor(value.startsWith('Winter') ? '#8fd3ff' : '#ffffff');
+      dateText.setColor(value.startsWith('Winter') ? THEME.color.winter : THEME.color.text);
       this.layoutTopBarRight();
     };
     showDate(this.registry.get('date'));
@@ -102,7 +88,7 @@ Object.assign(UIScene.prototype, {
   // Short texts; hover one for the details. Clicking the stability or the
   // power opens the Politics panel.
   makeTopBarRight() {
-    const style = { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' };
+    const style = uiStyle('big', { fontStyle: 'bold' });
     const y = TOP_BAR_HEIGHT / 2;
     const stabilityText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const powerText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
@@ -116,7 +102,7 @@ Object.assign(UIScene.prototype, {
     const showStability = (s) => {
       if (!s) return;
       const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
-      const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
+      const colors = { stable: COLORS.good, uneasy: THEME.color.text, unrest: COLORS.danger };
       stabilityText.setText('Stability ' + s.value + arrow).setColor(colors[s.level]);
       // (Short, without the change a day, if the bar is too full: see layoutTopBarRight.)
       this.powerTexts = { full: 'Power ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + ')',
@@ -148,7 +134,7 @@ Object.assign(UIScene.prototype, {
     const showFood = () => {
       const days = this.colony.foodDaysLeft();
       foodText.setText(days === Infinity ? 'Food ' + this.colony.foodInStock() : 'Food ~' + Math.floor(days) + ' days')
-        .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : '#ffffff');
+        .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : THEME.color.text);
       this.layoutTopBarRight();
     };
     showFood();

@@ -4,9 +4,8 @@
 //  The options themselves live in options.js. The page is used by the pause
 //  menu (Esc) and the start screen.
 
+// width: of the page; rowHeight: from one setting to the next.
 const SETTINGS_PAGE = { width: 400, rowHeight: 46 };
-// How long the page is, from its top to the bottom of the Back button.
-const SETTINGS_PAGE_HEIGHT = SETTINGS_PAGE.rowHeight * 7 + 40;
 
 // Fullscreen is remembered, but a browser only allows it after a click.
 // So when it's on, the first click of the session goes fullscreen.
@@ -28,35 +27,42 @@ function fullscreenOnFirstClick(scene) {
   }
 }
 
-// Make the page as a container (centered on cx, starting at top).
+// Make the page as a container (centered on cx, starting at top). Its
+// height (from top to the bottom of the Back button) is page.pageHeight.
 // inGame: true in the pause menu, where changing the UI size asks before
 // reloading the page (unsaved progress would be lost).
+// The settings are a list of rows (SETTINGS_ROWS below): a new setting is
+// one more entry there.
 function makeSettingsPage(scene, cx, top, onBack, inGame) {
   const page = scene.add.container(0, 0);
   const left = cx - SETTINGS_PAGE.width / 2;
   const right = cx + SETTINGS_PAGE.width / 2;
-  const rowH = SETTINGS_PAGE.rowHeight;
-  const label = (y, text) => page.add(scene.add.text(left, y + 6, text, {
-    fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', fontStyle: 'bold',
-  }));
+  // A button of the page, centred on x. (onUp: it acts when the mouse
+  // button goes up: fullscreen needs that.)
   const button = (x, y, text, width, action, onUp) => {
-    const b = scene.add.text(x, y, text, {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 0, y: 6 }, fixedWidth: width, align: 'center',
-    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
-    b.on(onUp ? 'pointerup' : 'pointerdown', action);
+    const b = uiButton(scene, x, y, text, onUp ? null : action,
+      { size: 'big', pad: { x: 0, y: 6 }, width: width, origin: [0.5, 0] });
+    if (onUp) {
+      b.on('pointerup', action);
+    }
     page.add(b);
     return b;
   };
-  const pick = (b, on) => b.setBackgroundColor(on ? '#676633' : '#625565');
+  // An On / Off button on the right of a row.
+  const toggle = (y, isOn, action, onUp) => {
+    const b = button(right - 50, y, '', 100, () => {
+      action();
+      show();
+    }, onUp);
+    const show = () => b.setText(isOn() ? 'On' : 'Off');
+    show();
+    return { button: b, show: show };
+  };
 
   // Volumes: - 60% +, in steps of 10%.
-  const volumeRow = (y, text, key) => {
-    label(y, text);
-    const value = scene.add.text(right - 70, y + 6, '', {
-      fontFamily: 'Arial', fontSize: '15px', color: '#f9c22b', fontStyle: 'bold',
-      fixedWidth: 56, align: 'center',
-    }).setOrigin(0.5, 0);
+  const volume = (y, key) => {
+    const value = uiText(scene, right - 70, y + 6, '', 'heading', { color: THEME.color.title, fixedWidth: 56, align: 'center' })
+      .setOrigin(0.5, 0);
     page.add(value);
     const show = () => value.setText(Math.round(options[key] * 100) + '%');
     const change = (step) => {
@@ -67,65 +73,54 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
     button(right - 15, y, '+', 34, () => change(0.1));
     show();
   };
-  volumeRow(top, 'Master volume', 'master');
-  volumeRow(top + rowH, 'Interface sounds', 'ui');
 
-  // UI size: the size the game is drawn at (UI_SIZES). It takes a reload.
-  const sizeY = top + rowH * 2;
-  label(sizeY, 'UI size');
-  const note = scene.add.text(cx, sizeY + 34, '', {
-    fontFamily: 'Arial', fontSize: '12px', color: '#9babb2', align: 'center',
-  }).setOrigin(0.5, 0);
-  page.add(note);
-  const reload = button(right - 40, sizeY + 32, 'Reload', 80, () => location.reload()).setVisible(false);
-  const sizeButtons = {};
-  const sizeKeys = Object.keys(UI_SIZES);
-  const sizeWidth = 82;
-  sizeKeys.forEach((key, i) => {
-    const x = right - (sizeKeys.length - i) * (sizeWidth + 4) + sizeWidth / 2;
-    sizeButtons[key] = button(x, sizeY, UI_SIZES[key].label, sizeWidth, () => {
-      setOption('uiSize', key);
-      if (!inGame) {
-        location.reload();   // the start screen: nothing to lose
-        return;
+  // UI size: the size the game is drawn at (UI_SIZES). It takes a reload;
+  // a note and a Reload button show under the row when it has changed.
+  const uiSize = (y) => {
+    const note = uiText(scene, cx, y + 34, '', 'small', { color: THEME.color.dim, align: 'center' }).setOrigin(0.5, 0);
+    page.add(note);
+    const reload = button(right - 40, y + 32, 'Reload', 80, () => location.reload()).setVisible(false);
+    const sizeKeys = Object.keys(UI_SIZES);
+    const sizeWidth = 82;
+    const sizeButtons = {};
+    const showSizes = () => {
+      for (const key of sizeKeys) {
+        paintButton(sizeButtons[key], key === options.uiSize ? 'picked' : 'normal');
       }
-      showSizes();
+      const changed = UI_SIZES[options.uiSize].width !== VIEW_WIDTH;
+      note.setText(changed ? 'Applies after a reload (unsaved progress is lost).' : '');
+      note.setX(changed ? cx - 40 : cx);
+      reload.setVisible(changed);
+    };
+    sizeKeys.forEach((key, i) => {
+      const x = right - (sizeKeys.length - i) * (sizeWidth + THEME.gap) + sizeWidth / 2;
+      sizeButtons[key] = button(x, y, UI_SIZES[key].label, sizeWidth, () => {
+        setOption('uiSize', key);
+        if (!inGame) {
+          location.reload();   // the start screen: nothing to lose
+          return;
+        }
+        showSizes();
+      });
     });
-  });
-  const showSizes = () => {
-    for (const key of sizeKeys) {
-      pick(sizeButtons[key], key === options.uiSize);
-    }
-    const changed = UI_SIZES[options.uiSize].width !== VIEW_WIDTH;
-    note.setText(changed ? 'Applies after a reload (unsaved progress is lost).' : '');
-    note.setX(changed ? cx - 40 : cx);
-    reload.setVisible(changed);
+    showSizes();
   };
-  showSizes();
 
   // Fullscreen. Browsers only allow it from a click, so this button works
-  // when the mouse button goes up.
-  const fullY = top + rowH * 3 + 16;
-  label(fullY, 'Fullscreen');
-  const fullLabel = () => (scene.scale.isFullscreen ? 'On' : 'Off');
-  const fullButton = button(right - 50, fullY, fullLabel(), 100, () => {
-    scene.scale.toggleFullscreen();
-  }, true);
-  const showFull = () => fullButton.setText(fullLabel());
-  scene.scale.on('enterfullscreen', showFull);
-  scene.scale.on('leavefullscreen', showFull);
-  page.once('destroy', () => {
-    scene.scale.off('enterfullscreen', showFull);
-    scene.scale.off('leavefullscreen', showFull);
-  });
+  // when the mouse button goes up. (It also follows F11 and Esc.)
+  const fullscreen = (y) => {
+    const t = toggle(y, () => scene.scale.isFullscreen, () => scene.scale.toggleFullscreen(), true);
+    scene.scale.on('enterfullscreen', t.show);
+    scene.scale.on('leavefullscreen', t.show);
+    page.once('destroy', () => {
+      scene.scale.off('enterfullscreen', t.show);
+      scene.scale.off('leavefullscreen', t.show);
+    });
+  };
 
   // Colourblind colours (PALETTES in options.js).
-  const colorY = top + rowH * 4 + 16;
-  label(colorY, 'Colourblind colours');
-  const colorLabel = () => (options.palette === 'colorblind' ? 'On' : 'Off');
-  const colorButton = button(right - 50, colorY, colorLabel(), 100, () => {
+  const colorblind = (y) => toggle(y, () => options.palette === 'colorblind', () => {
     setOption('palette', options.palette === 'colorblind' ? 'normal' : 'colorblind');
-    colorButton.setText(colorLabel());
     if (scene.colony) {
       scene.colony.drawMap();   // the "take down" marks
     }
@@ -133,21 +128,34 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
 
   // Tutorial hints (hints.js): on or off, and "Show again" to see every
   // hint from the start.
-  const hintY = top + rowH * 5 + 16;
-  label(hintY, 'Tutorial hints');
-  const hintLabel = () => (options.hints ? 'On' : 'Off');
-  const hintButton = button(right - 50, hintY, hintLabel(), 100, () => {
-    setOption('hints', !options.hints);
-    hintButton.setText(hintLabel());
-  });
-  button(right - 165, hintY, 'Show again', 110, () => {
-    resetHints();   // (hints.js)
-    hintButton.setText(hintLabel());
-    if (scene.showNote) {
-      scene.showNote('Every hint will show again');
-    }
-  });
+  const hints = (y) => {
+    const t = toggle(y, () => options.hints, () => setOption('hints', !options.hints));
+    button(right - 165, y, 'Show again', 110, () => {
+      resetHints();   // (hints.js)
+      t.show();
+      if (scene.showNote) {
+        scene.showNote('Every hint will show again');
+      }
+    });
+  };
 
-  button(cx, top + rowH * 6 + 30, 'Back', 160, onBack);
+  // The rows, top to bottom: a label on the left, the controls on the
+  // right; "more": extra room under the row.
+  const SETTINGS_ROWS = [
+    { label: 'Master volume', make: (y) => volume(y, 'master') },
+    { label: 'Interface sounds', make: (y) => volume(y, 'ui') },
+    { label: 'UI size', make: uiSize, more: 16 },
+    { label: 'Fullscreen', make: fullscreen },
+    { label: 'Colourblind colours', make: colorblind },
+    { label: 'Tutorial hints', make: hints },
+  ];
+  let y = top;
+  for (const row of SETTINGS_ROWS) {
+    page.add(uiText(scene, left, y + 6, row.label, 'heading'));
+    row.make(y);
+    y += SETTINGS_PAGE.rowHeight + (row.more || 0);
+  }
+  const back = button(cx, y + 14, 'Back', 160, onBack);
+  page.pageHeight = back.y + back.height - top;
   return page;
 }

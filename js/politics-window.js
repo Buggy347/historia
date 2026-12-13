@@ -20,18 +20,16 @@ Object.assign(UIScene.prototype, {
     const L = POLITICS_PANEL;
     const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length +
       Object.keys(POLICIES).length * 2 + 4;
-    const panel = this.makePanelFrame(barY, L.width, L.listTop + rowCount * L.rowHeight + 30, 'POLITICS');
+    const panel = this.makePanelFrame(barY, Math.min(L.width, panelArea().full), L.listTop + rowCount * L.rowHeight + 30, 'POLITICS');
     this.politicsPanel = panel;
     panel.nextRefresh = 0;
 
-    panel.heading = this.add.text(10, 26, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-    });
-    panel.effect = this.add.text(10, 46, '', { fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0' });
+    panel.heading = uiText(this, 10, 26, '', 'big', { fontStyle: 'bold' });
+    panel.effect = uiText(this, 10, 46, '', 'small');
     panel.container.add([panel.heading, panel.effect]);
 
-    const valueStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold' };
-    const textStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0' };
+    const valueStyle = uiStyle('small', { color: THEME.color.text, fontStyle: 'bold' });
+    const textStyle = uiStyle('small');
     panel.rows = [];
     for (let i = 0; i < rowCount; i++) {
       const y = L.listTop + i * L.rowHeight;
@@ -39,20 +37,16 @@ Object.assign(UIScene.prototype, {
       panel.container.add([row.value, row.text]);
       panel.rows.push(row);
     }
-    panel.note = this.add.text(10, 0, '', { fontFamily: 'Arial', fontSize: '11px', color: '#9babb2' });
+    panel.note = uiText(this, 10, 0, '', 'tiny');
     panel.container.add(panel.note);
 
     // On the right: the policies, then the decisions, one block each (name
     // and button, what it does, what it costs). Texts wrap to the column,
     // and each block starts below the one above it.
     const wrapStyle = { ...textStyle, wordWrap: { width: L.width - L.policyX - 10 } };
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 8, y: 2 },
-    };
-    const sectionTitle = (y, text) => panel.container.add(this.add.text(L.policyX, y, text, {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-    }));
+    const button = (y, onClick) => uiButton(this, L.width - 10, y, '', onClick,
+      { textSize: 'small', pad: { x: 8, y: 2 }, origin: [1, 0] });
+    const sectionTitle = (y, text) => panel.container.add(uiText(this, L.policyX, y, text, 'big', { fontStyle: 'bold' }));
     let y = 26;
     sectionTitle(y, 'Policies');
     y += 22;
@@ -61,20 +55,19 @@ Object.assign(UIScene.prototype, {
         key: key,
         name: this.add.text(L.policyX, y, policy.name, { ...valueStyle, fontSize: '13px' }),
         text: this.add.text(L.policyX, y + 18, policy.text, wrapStyle),
-        button: this.add.text(L.width - 10, y, '', buttonStyle).setOrigin(1, 0).setInteractive({ useHandCursor: true }),
+        button: button(y, () => {
+          const colony = this.colony;
+          if (colony.hasPolicy(key)) {
+            colony.repealPolicy(key);
+          } else if (!colony.enactPolicy(key)) {
+            this.showNote('Not enough political power');
+          }
+        }),
       };
       // (Filled in by refreshPoliticsPanel; its longest text for now, to measure it.)
       block.costs = this.add.text(L.policyX, block.text.y + block.text.height + 2, this.policyCostsText(policy, false),
-        { ...wrapStyle, color: '#9babb2' });
+        { ...wrapStyle, color: THEME.color.dim });
       y = block.costs.y + block.costs.height + 8;
-      block.button.on('pointerdown', () => {
-        const colony = this.colony;
-        if (colony.hasPolicy(key)) {
-          colony.repealPolicy(key);
-        } else if (!colony.enactPolicy(key)) {
-          this.showNote('Not enough political power');
-        }
-      });
       panel.container.add([block.name, block.text, block.costs, block.button]);
       return block;
     });
@@ -88,13 +81,12 @@ Object.assign(UIScene.prototype, {
         key: key,
         name: this.add.text(L.policyX, y, decision.name, { ...valueStyle, fontSize: '13px' }),
         text: this.add.text(L.policyX, y + 18, decision.text, wrapStyle),
-        button: this.add.text(L.width - 10, y, '', buttonStyle).setOrigin(1, 0).setInteractive({ useHandCursor: true }),
+        button: button(y, () => {
+          const why = this.colony.takeDecision(key);
+          this.showNote(why || DECISIONS[key].name + ': done');
+        }),
       };
       y = block.text.y + block.text.height + 8;
-      block.button.on('pointerdown', () => {
-        const why = this.colony.takeDecision(key);
-        this.showNote(why || DECISIONS[key].name + ': done');
-      });
       panel.container.add([block.name, block.text, block.button]);
       return block;
     });
@@ -123,7 +115,7 @@ Object.assign(UIScene.prototype, {
     const target = colony.stabilityTarget();
     const value = Math.round(colony.stability);
     const heading = target > value ? ', rising to ' + target : target < value ? ', falling to ' + target : '';
-    const colors = { stable: COLORS.good, uneasy: '#ffffff', unrest: COLORS.danger };
+    const colors = { stable: COLORS.good, uneasy: THEME.color.text, unrest: COLORS.danger };
     panel.heading.setText('Stability: ' + value + ' (' + STABILITY.names[level] + ')' + heading).setColor(colors[level]);
     const percent = (factor) => Math.round(Math.abs(1 - factor) * 100) + '%';
     const effects = {
@@ -150,12 +142,12 @@ Object.assign(UIScene.prototype, {
       }
       if (line.heading) {
         row.value.setText('');
-        row.text.setX(10).setText(line.heading).setColor('#ffffff').setFontStyle('bold');
+        row.text.setX(10).setText(line.heading).setColor(THEME.color.text).setFontStyle('bold');
         return;
       }
       row.value.setText(line.mood ? String(line.value) : (line.value > 0 ? '+' : '') + line.value)
-        .setColor(line.mood ? '#ffffff' : line.value > 0 ? COLORS.good : COLORS.danger);
-      row.text.setX(L.textX).setText(line.text).setColor('#c7dcd0').setFontStyle('normal');
+        .setColor(line.mood ? THEME.color.text : line.value > 0 ? COLORS.good : COLORS.danger);
+      row.text.setX(L.textX).setText(line.text).setColor(THEME.color.soft).setFontStyle('normal');
     });
     const shown = Math.min(lines.length, panel.rows.length);
     panel.note.setY(L.listTop + shown * L.rowHeight + 8)
@@ -165,19 +157,17 @@ Object.assign(UIScene.prototype, {
     for (const block of panel.policies) {
       const policy = POLICIES[block.key];
       const on = colony.hasPolicy(block.key);
-      block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : '#ffffff');
+      block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
       block.costs.setText(this.policyCostsText(policy, on));
-      block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')')
-        .setBackgroundColor(on || colony.canEnactPolicy(block.key) ? '#625565' : '#3e3546')
-        .setColor(on || colony.canEnactPolicy(block.key) ? '#ffffff' : '#7f708a');
+      block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')');
+      paintButton(block.button, on || colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
     }
     // The decisions: the cost, or why not now (greyed).
     for (const block of panel.decisions) {
       const why = colony.whyNotDecision(block.key);
       const days = colony.decisionDaysLeft(block.key);
-      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')')
-        .setBackgroundColor(why ? '#3e3546' : '#625565')
-        .setColor(why ? '#7f708a' : '#ffffff');
+      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')');
+      paintButton(block.button, why ? 'locked' : 'normal');
     }
     const height = Math.max(L.listTop + shown * L.rowHeight + 44, panel.rightBottom);
     if (panel.area.height !== height) {

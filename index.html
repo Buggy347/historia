@@ -23,10 +23,12 @@
        The files share their names with each other, so the ORDER matters: each
        file only uses things from files above it (main.js, last, starts the game). -->
   <script src="js/options.js"></script>         <!-- the player's options: volume, UI size, colours (before settings.js) -->
+  <script src="js/shots.js"></script>           <!-- screenshot mode (?shot=..., for tools/screenshots.js; before settings.js) -->
   <script src="js/settings.js"></script>        <!-- numbers, places, eras, jobs, helpers -->
   <script src="js/sound.js"></script>          <!-- loading and playing sounds (SOUNDS) -->
   <script src="js/data/sprite-files.js"></script> <!-- data: the PNGs in sprites/, packed by tools/pack-sprites.js -->
   <script src="js/sprites.js"></script>        <!-- loading sprites, which tile uses which -->
+  <script src="js/ui-kit.js"></script>          <!-- the UI kit: THEME, uiText, uiButton, uiWindow... (before every screen) -->
   <script src="js/settings-menu.js"></script>  <!-- the Settings page (Esc menu, start screen) -->
   <script src="js/data/names.js"></script>      <!-- data: village names and surnames (adds them to PLACES) -->
   <script src="js/data/help.js"></script>       <!-- data: the controls list and tutorial hints -->
@@ -77,7 +79,8 @@
   <script src="js/hints.js"></script>           <!-- tutorial hints (HINTS) -->          <!-- clickable alerts on the left -->
   <script src="js/pause-menu.js"></script>      <!-- the pause menu (Esc) -->
   <script src="js/top-bar.js"></script>         <!-- the top bar: Menu, speed, date, stability, food -->
-  <script src="js/bottom-bar.js"></script>      <!-- the bottom bar: Villagers, Build -->
+  <script src="js/bottom-bar.js"></script>      <!-- the bottom bar, its panels' frame, Build, Actions, Stockpile, Farm -->
+  <script src="js/villagers-window.js"></script> <!-- the Villagers table (a bottom-bar panel) -->
   <script src="js/dev-tools.js"></script>       <!-- testing shortcuts (` key) -->
   <script src="js/villager-info.js"></script>   <!-- the villager info window (I) -->
   <script src="js/research-window.js"></script> <!-- the research tree window (T) -->

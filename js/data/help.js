@@ -12,7 +12,7 @@ const CONTROLS = [
   ['Left-drag', 'Select a group (Shift: add to it)'],
   ['Right-click', 'Order: walk, chop, harvest; on a bed: make it theirs'],
   ['Shift + right-click', 'Queue an order'],
-  ['1 - 9', 'Find a villager (in build mode: pick what to build)'],
+  ['1 - 9', 'Find a villager (in build mode: pick a building, in the Build panel\'s order)'],
   ['Space', 'Pause / carry on'],
   ['B', 'Build mode (walls, doors, workplaces)'],
   ['Q / E', 'In build mode: turn a bed before placing it'],
@@ -26,7 +26,7 @@ const CONTROLS = [
   ['P', "Politics (stability, political power, policies and decisions)"],
   ['H', 'This help screen'],
   ['Esc', 'Leave a mode, close a window, or the menu'],
-  ['`', 'Dev tools'],
+  ['` (under Esc)', 'Dev tools'],
 ];
 
 // The tutorial hints. Each one shows once (remembered in the browser, see

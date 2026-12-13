@@ -17,83 +17,80 @@ class StartScene extends Phaser.Scene {
     loadSprites(this);
   }
 
+  // Everything is made first, then stacked from a list (see "blocks" below)
+  // and centred on the screen, so it fits any UI size, and more places or
+  // eras just wrap onto another row.
   create() {
     clickSounds(this);   // buttons click
     fullscreenOnFirstClick(this);   // if the player keeps the game fullscreen
     // What's chosen right now. These are keys of PLACES and ERAS.
     this.chosenPlace = DEFAULT_PLACE;
     this.chosenEra = DEFAULT_ERA;
-
     const centerX = VIEW_WIDTH / 2;
-    // The screen was laid out for 800 x 576; at a bigger UI size (options.js)
-    // everything moves down by oy to stay in the middle.
-    const oy = (VIEW_HEIGHT - 576) / 2;
+    const centred = (text) => text.setOrigin(0.5, 0).setX(centerX);
+    const description = () => centred(uiText(this, 0, 0, '', 'big', { color: THEME.color.dim, fontStyle: 'italic' }));
 
-    // Title and subtitle.
-    this.add.text(centerX, oy + 100, "Luke Huard's Historia", {
-      fontFamily: 'Georgia', fontSize: '56px', color: '#f9c22b', fontStyle: 'bold',
-    }).setOrigin(0.5);
+    const title = centred(uiText(this, 0, 0, "Luke Huard's Historia", 'title', { fontSize: THEME.size.logo + 'px' }));
 
     // A row of buttons for the place, and the chosen place's description.
-    this.add.text(centerX, oy + 170, 'Place', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.placeButtons = this.makeButtonRow(PLACES, oy + 203, (key) => {
+    const placeLabel = centred(uiText(this, 0, 0, 'Place', 'section'));
+    this.placeButtons = this.makeButtonRow(PLACES, (key) => {
       this.chosenPlace = key;
       this.showChoices();
     });
-    this.placeDescription = this.add.text(centerX, oy + 243, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#9babb2', fontStyle: 'italic',
-    }).setOrigin(0.5);
+    this.placeDescription = description();
 
     // A row of buttons for the era (the label shows the starting year), and
     // the chosen era's description.
-    this.add.text(centerX, oy + 278, 'Era', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.eraButtons = this.makeButtonRow(ERAS, oy + 318, (key) => {
+    const eraLabel = centred(uiText(this, 0, 0, 'Era', 'section'));
+    this.eraButtons = this.makeButtonRow(ERAS, (key) => {
       this.chosenEra = key;
       this.showChoices();
     });
-    this.eraDescription = this.add.text(centerX, oy + 358, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#9babb2', fontStyle: 'italic',
-    }).setOrigin(0.5);
+    this.eraDescription = description();
 
     // The village's name: the player types it in (see makeNameBox).
-    this.makeNameBox(centerX, oy + 395);
+    const nameLabel = centred(uiText(this, 0, 0, 'Name your village', 'section'));
+    const nameBox = this.makeNameBox(centerX);
 
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
-    const startButton = this.add.text(centerX, oy + 482, 'New game', {
-      fontFamily: 'Arial', fontSize: '26px', color: '#2e222f', fontStyle: 'bold',
-      backgroundColor: '#1ebc73', padding: { x: 30, y: 10 },
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    startButton.on('pointerdown', () => this.startGame());
+    const startButton = uiButton(this, centerX, 0, 'New game', () => this.startGame(),
+      { size: 'large', textSize: 'display', pad: { x: 30, y: 10 }, paint: 'go', origin: [0.5, 0] });
 
     // Load saved game: start the colony from the save instead. Greyed out
     // when there's no save yet.
     const canLoad = hasSave();
-    const loadButton = this.add.text(centerX, oy + 528, 'Load saved game', {
-      fontFamily: 'Arial', fontSize: '16px', fontStyle: 'bold',
-      color: canLoad ? '#ffffff' : '#7f708a',
-      backgroundColor: canLoad ? '#323353' : '#313638', padding: { x: 16, y: 6 },
-    }).setOrigin(0.5);
-    const loadMessage = this.add.text(centerX, oy + 556, '', {
-      fontFamily: 'Arial', fontSize: '13px', color: '#f68181',
-    }).setOrigin(0.5);
-    if (canLoad) {
-      loadButton.setInteractive({ useHandCursor: true });
-      loadButton.on('pointerdown', () => this.openLoadList(loadMessage));
+    const loadMessage = centred(uiText(this, 0, 0, '', 'body', { color: COLORS.danger }));
+    const loadButton = uiButton(this, centerX, 0, 'Load saved game', () => this.openLoadList(loadMessage),
+      { size: 'large', pad: { x: 16, y: 6 }, paint: canLoad ? 'normal' : 'locked', origin: [0.5, 0] });
+    if (!canLoad) {
+      loadButton.disableInteractive();
     }
 
     // Settings (volumes, UI size...), in the top right corner.
-    const settingsButton = this.add.text(VIEW_WIDTH - 12, 12, 'Settings', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 12, y: 6 },
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    settingsButton.on('pointerdown', () => this.openSettings());
+    uiButton(this, VIEW_WIDTH - 12, 12, 'Settings', () => this.openSettings(),
+      { size: 'big', pad: { x: 12, y: 6 }, origin: [1, 0] });
 
     this.showChoices();
+
+    // Stack it all, top to bottom: [what, the gap under it]. A row of
+    // buttons is a block of its own (see rowBlock).
+    const text = (t) => ({ height: t.height, at: (y) => t.setY(y) });
+    const blocks = [
+      [text(title), 20],
+      [text(placeLabel), 10], [this.rowBlock(this.placeButtons), 12], [text(this.placeDescription), 20],
+      [text(eraLabel), 10], [this.rowBlock(this.eraButtons), 12], [text(this.eraDescription), 20],
+      [text(nameLabel), 10], [nameBox, 16],
+      [text(startButton), 12], [text(loadButton), 8], [text(loadMessage), 0],
+    ];
+    const total = blocks.reduce((sum, [block, gap]) => sum + block.height + gap, 0);
+    let y = Math.max(48, Math.round((VIEW_HEIGHT - total) / 2));   // (clear of Settings)
+    for (const [block, gap] of blocks) {
+      block.at(y);
+      y += block.height + gap;
+    }
+    runStartShot(this);   // screenshot mode only (shots.js)
   }
 
   // Start a new game: save the choices in the registry and switch to the
@@ -109,16 +106,12 @@ class StartScene extends Phaser.Scene {
   // The "Name your village" box: the player types the name (letters, digits,
   // spaces, ' - and .; Backspace; up to VILLAGE_NAME_LENGTH). While it's empty
   // it shows a grey suggestion that fits the place and era (see showChoices).
-  // Enter starts the game.
-  makeNameBox(centerX, y) {
+  // Enter starts the game. Returns it as a block for create's stack.
+  makeNameBox(centerX) {
     this.villageName = '';
-    this.add.text(centerX, y, 'Name your village', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#ffffff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.add.rectangle(centerX, y + 36, 300, 32, 0x313638).setStrokeStyle(2, 0xf9c22b);
-    this.nameText = this.add.text(centerX, y + 36, '', {
-      fontFamily: 'Georgia', fontSize: '18px', color: '#ffffff',
-    }).setOrigin(0.5);
+    const box = this.add.rectangle(centerX, 0, 300, 32, 0x313638).setStrokeStyle(2, THEME.color.windowEdge);
+    this.nameText = uiText(this, centerX, 0, '', 'section', { fontFamily: THEME.titleFont, fontStyle: 'normal' })
+      .setOrigin(0.5);
     let caretOn = true;
     this.time.addEvent({ delay: 500, loop: true, callback: () => {
       caretOn = !caretOn;
@@ -141,99 +134,76 @@ class StartScene extends Phaser.Scene {
       caretOn = true;
       this.showName(true);
     });
+    return { height: 32, at: (y) => {
+      box.setY(y + 16);
+      this.nameText.setY(y + 16);
+    } };
   }
 
   // Show the typed name with a caret, or the grey suggestion when empty.
   showName(caretOn) {
     if (!this.nameText) return;
     if (this.villageName.length === 0) {
-      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor('#7f708a');
+      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor(THEME.color.faint);
     } else {
-      this.nameText.setText(this.villageName + (caretOn ? '|' : ' ')).setColor('#ffffff');
+      this.nameText.setText(this.villageName + (caretOn ? '|' : ' ')).setColor(THEME.color.text);
     }
   }
 
-  // The Settings window: a dark layer and a box with the settings page
-  // (makeSettingsPage in settings-menu.js).
+  // The Settings window: a window over a dark layer (uiModal, ui-kit.js)
+  // with the settings page (makeSettingsPage in settings-menu.js).
   openSettings() {
-    const centerX = VIEW_WIDTH / 2;
-    const boxH = SETTINGS_PAGE_HEIGHT + 90;
-    const top = VIEW_HEIGHT / 2 - boxH / 2;
-    const win = this.add.container(0, 0).setDepth(100);
-    win.add([
-      // Interactive, so clicks don't reach the buttons behind it.
-      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.6).setOrigin(0, 0).setInteractive(),
-      this.add.rectangle(centerX, top, SETTINGS_PAGE.width + 40, boxH, 0x2e222f, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf9c22b),
-      this.add.text(centerX, top + 18, 'Settings', {
-        fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
-      }).setOrigin(0.5, 0),
-      makeSettingsPage(this, centerX, top + 66, () => win.destroy(), false),
-    ]);
+    const width = SETTINGS_PAGE.width + 40;
+    const win = uiModal(this, { width: width, title: 'Settings', depth: 100 });
+    const page = makeSettingsPage(this, width / 2, 66, () => win.layer.destroy(), false);
+    win.container.add(page);
+    win.fit(66 + page.pageHeight + 24);
   }
 
-  // The Load window: a dark layer, a box with the save slots (see
-  // makeLoadList in pause-menu.js) and a Back button.
+  // The Load window: the save slots (see makeLoadList in pause-menu.js) and
+  // a Back button.
   openLoadList(loadMessage) {
-    const centerX = VIEW_WIDTH / 2;
-    const listH = SAVE_SLOTS.length * LOAD_ROW_HEIGHT;
-    const boxH = listH + 130;
-    const top = VIEW_HEIGHT / 2 - boxH / 2;
-    const win = this.add.container(0, 0).setDepth(100);
-    const close = () => win.destroy();
-    const back = this.add.text(centerX, top + 70 + listH + 10, 'Back', {
-      fontFamily: 'Arial', fontSize: '16px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 0, y: 6 }, fixedWidth: 160, align: 'center',
-    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
-    back.on('pointerdown', close);
-    win.add([
-      // Interactive, so clicks don't reach the buttons behind it.
-      this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x2e222f, 0.6).setOrigin(0, 0).setInteractive(),
-      this.add.rectangle(centerX, top, 420, boxH, 0x2e222f, 0.97).setOrigin(0.5, 0).setStrokeStyle(2, 0xf9c22b),
-      this.add.text(centerX, top + 18, 'Load', {
-        fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
-      }).setOrigin(0.5, 0),
-      makeLoadList(this, centerX, top + 64, (key) => {
-        const result = readSaveData(key);
-        if (result.error) {
-          close();
-          loadMessage.setText(result.error);
-        } else {
-          this.scene.start('Colony', { save: result.save });
-        }
-      }),
-      back,
-    ]);
+    const width = 420;
+    const win = uiModal(this, { width: width, title: 'Load', depth: 100 });
+    const close = () => win.layer.destroy();
+    const list = makeLoadList(this, width / 2, 64, (key) => {
+      const result = readSaveData(key);
+      if (result.error) {
+        close();
+        loadMessage.setText(result.error);
+      } else {
+        this.scene.start('Colony', { save: result.save });
+      }
+    });
+    const back = uiButton(this, width / 2, 64 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 10, 'Back', close,
+      { size: 'large', pad: { x: 0, y: 6 }, width: 160, origin: [0.5, 0] });
+    win.container.add([list, back]);
+    win.fit(back.y + back.height + 24);
   }
 
-  // Make a centered row of buttons, one for each entry in "options" (PLACES
-  // or ERAS). Clicking one calls onChoose with its key ('europe', 'medieval'...).
-  makeButtonRow(options, y, onChoose) {
-    const buttonStyle = {
-      fontFamily: 'Arial', fontSize: '16px', color: '#ffffff',
-      backgroundColor: '#625565', padding: { x: 12, y: 6 },
-    };
-    // Make the buttons in a row first, then center the whole row
-    // (the same trick as the speed buttons).
-    let x = 0;
-    const buttons = Object.keys(options).map((key) => {
+  // Make a row of buttons, one for each entry in "options" (PLACES or ERAS).
+  // Clicking one calls onChoose with its key ('europe', 'medieval'...).
+  // Placed by rowBlock.
+  makeButtonRow(options, onChoose) {
+    return Object.keys(options).map((key) => {
       const option = options[key];
       // Eras show their year too, on a second line (five in a row would be
       // too wide on one): "Middle Ages / 1345 AD".
       const label = option.startYear !== undefined
         ? option.name + '\n' + formatYear(option.startYear)
         : option.name;
-      const button = this.add.text(x, y, label, { ...buttonStyle, align: 'center' })
-        .setOrigin(0, 0.5)
-        .setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => onChoose(key));
-      x += button.width + 10;
+      const button = uiButton(this, 0, 0, label, () => onChoose(key),
+        { size: 'large', bold: false, pad: { x: 12, y: 6 }, align: 'center' });
       return { key: key, button: button };
     });
-    const startX = VIEW_WIDTH / 2 - (x - 10) / 2;
-    for (const b of buttons) {
-      b.button.x += startX;
-    }
-    return buttons;
+  }
+
+  // A row of buttons as a block for create's stack: centred rows that wrap
+  // when they don't fit the screen.
+  rowBlock(row) {
+    const buttons = row.map((b) => b.button);
+    const height = layoutFlow(buttons, { x: 20, y: 0, width: VIEW_WIDTH - 40, gap: 10, rowGap: 8, center: true });
+    return { height: height, at: (y) => buttons.forEach((b) => b.setY(b.y + y)) };
   }
 
   // Color the chosen buttons yellow and the rest gray, and show the
@@ -241,11 +211,7 @@ class StartScene extends Phaser.Scene {
   showChoices() {
     const paint = (buttons, chosenKey) => {
       for (const b of buttons) {
-        if (b.key === chosenKey) {
-          b.button.setBackgroundColor('#f9c22b').setColor('#2e222f');
-        } else {
-          b.button.setBackgroundColor('#625565').setColor('#ffffff');
-        }
+        paintButton(b.button, b.key === chosenKey ? 'picked' : 'normal');
       }
     };
     paint(this.placeButtons, this.chosenPlace);
@@ -258,5 +224,3 @@ class StartScene extends Phaser.Scene {
     this.showName(true);
   }
 }
-
-

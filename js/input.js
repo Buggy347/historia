@@ -25,9 +25,11 @@ Object.assign(ColonyScene.prototype, {
     const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     numberKeys.forEach((keyName, i) => {
       this.input.keyboard.addKey(keyName).on('down', () => {
-        // In build mode, the keys pick what to build instead (see BUILDABLE).
-        if (this.buildMode && BUILDABLE[i]) {
-          this.setBuildChoice(BUILDABLE[i]);
+        // In build mode, the keys pick what to build instead, in the Build
+        // panel's order (BUILD_KEYS), and open that building's group.
+        if (this.buildMode && BUILD_KEYS[i]) {
+          this.setBuildChoice(BUILD_KEYS[i]);
+          this.scene.get('UI').panels.build.openGroupOf(BUILD_KEYS[i]);
           return;
         }
         const villager = this.villagers[i];

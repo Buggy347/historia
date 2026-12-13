@@ -15,12 +15,8 @@ class UIScene extends Phaser.Scene {
 
   create() {
     clickSounds(this);   // buttons click (see sound.js)
-    const style = {
-      fontFamily: 'Arial',
-      color: '#ffffff',
-      backgroundColor: '#000000aa',
-      padding: { x: 6, y: 3 },
-    };
+    // The cards on the left: white text on a dark see-through box.
+    const cardStyle = uiStyle('big', { backgroundColor: '#000000aa', padding: { x: 6, y: 3 } });
 
     // Night: a dark blue sheet over the whole map, under everything else on
     // this layer. How see-through it is follows the time of day (see sleep.js).
@@ -35,38 +31,38 @@ class UIScene extends Phaser.Scene {
     // era of this year (it follows the calendar, see eraNow in calendar.js).
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
     const colony = this.scene.get('Colony');
-    const placeText = this.add.text(8, lineY(0), '', { ...style, fontSize: '14px' });
+    const placeText = this.add.text(8, lineY(0), '', cardStyle);
     const showPlace = () => placeText.setText(colony.villageName + ' · ' + place.name + ' · ' + colony.eraNow().name);
     showPlace();
     this.listen('date', showPlace);
 
     // This year's harvest, below the place: green when good, red when bad.
-    const harvestText = this.add.text(8, lineY(1), '', { ...style, fontSize: '14px' });
+    const harvestText = this.add.text(8, lineY(1), '', cardStyle);
     const showHarvest = (value) => {
       const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
-      const colors = { good: COLORS.good, normal: '#ffffff', bad: COLORS.danger };
+      const colors = { good: COLORS.good, normal: THEME.color.text, bad: COLORS.danger };
       harvestText.setText('Harvest: ' + names[value]).setColor(colors[value]);
     };
     showHarvest(this.registry.get('harvest'));
     this.listen('harvest', (parent, value) => showHarvest(value));
 
     // What the village is researching, below the harvest (see research.js).
-    const researchText = this.add.text(8, lineY(2), this.registry.get('research'), { ...style, fontSize: '14px' });
+    const researchText = this.add.text(8, lineY(2), this.registry.get('research'), cardStyle);
     this.listen('research', (parent, value) => researchText.setText(value));
 
     // How warm it is outdoors, below the research (see warmth.js). Light blue
     // when it's cold. Updated every frame (setText only redraws on a change).
-    this.temperatureText = this.add.text(8, lineY(3), '', { ...style, fontSize: '14px' });
+    this.temperatureText = this.add.text(8, lineY(3), '', cardStyle);
 
     // Effects going on, like a war nearby (see EFFECTS), below the
     // temperature, in orange: one line each, with the days left.
     // (Hidden when there are none: an empty text would still show its dark box.)
     const effectsText = this.add.text(8, lineY(4), this.registry.get('effects') || '',
-      { ...style, fontSize: '14px', color: '#fbb954' });
+      { ...cardStyle, color: COLORS.warning });
     effectsText.setVisible(effectsText.text !== '');
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     this.listen('effects', (parent, value) => {
-      effectsText.setText(value).setVisible(!!value);
+      effectsText.setText(value).setColor(COLORS.warning).setVisible(!!value);
       this.layoutAlerts();
     });
     this.makeAlerts();
@@ -78,22 +74,20 @@ class UIScene extends Phaser.Scene {
     // buttons). Clicks inside them are ignored by the map. See isOverUI().
     this.uiAreas = [];
 
-    this.makeVillagerPanel();
-    // The mouse wheel over the villager list (or the Villagers table in the
-    // bottom bar) scrolls it (the map doesn't zoom then, see input.js).
+    // The mouse wheel: the first wheel target under the mouse (the one on
+    // top, see addWheelTarget) scrolls; over none, the map zooms (input.js).
+    this.wheelTargets = [];
     this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
-      if (this.isOverVillagerList(pointer.x, pointer.y)) {
-        this.scrollVillagerList(Math.sign(deltaY));
-      } else if (this.isOverVillagerTable(pointer.x, pointer.y)) {
-        this.scrollVillagerTable(Math.sign(deltaY));
-      } else if (this.isOverChronicle(pointer.x, pointer.y)) {
-        this.scrollChronicle(Math.sign(deltaY));
-      } else if (this.isOverResearchTree(pointer.x, pointer.y)) {
-        // The research tree (research-window.js): Shift + wheel scrolls sideways.
-        const sideways = pointer.event && pointer.event.shiftKey;
-        this.scrollResearchTree(Math.sign(sideways ? deltaY : deltaX), sideways ? 0 : Math.sign(deltaY));
+      const target = this.wheelTargetAt(pointer.x, pointer.y);
+      if (target) {
+        target.scroll(Math.sign(deltaX), Math.sign(deltaY), pointer);
       }
     });
+
+    this.makeVillagerPanel();
+    // The villager list scrolls under the mouse wheel (below everything else).
+    this.addWheelTarget((x, y) => rectContains(this.villagerListArea, x, y),
+      (dx, dy) => this.scrollVillagerList(dy), 0);
     this.makeInfoWindow();  // the villager info window (I), see villager-info.js
     this.makeTopBar();      // Menu, speed, date, stability, power, food (see top-bar.js)
     this.makeHoverInfo();
@@ -103,12 +97,17 @@ class UIScene extends Phaser.Scene {
     this.makeBottomBar();    // Villagers and Build (the Build panel explains build mode)
     this.makePauseMenu();
     this.makeHintBox();      // tutorial hints (see hints.js)
+    // Windows on top of everything catch the mouse wheel, so nothing under
+    // them scrolls (and the map doesn't zoom).
+    this.addWheelTarget(() => this.menuOpen, () => {}, 100);
+    this.addWheelTarget((x, y) => !this.bannerArea.hidden && rectContains(this.bannerArea, x, y), () => {}, 50);
+    this.addWheelTarget((x, y) => !this.infoArea.hidden && rectContains(this.infoArea, x, y), () => {}, 40);
+    this.addWheelTarget((x, y) => !this.devArea.hidden && rectContains(this.devArea, x, y), () => {}, 30);
 
     // A short note at the top ("Game saved"), which fades away by itself.
-    this.note = this.add.text(VIEW_WIDTH / 2, 104, '', {
-      fontFamily: 'Arial', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#000000cc', padding: { x: 10, y: 4 },
-    }).setOrigin(0.5, 0).setVisible(false).setDepth(1001);   // above the pause menu
+    this.note = uiText(this, VIEW_WIDTH / 2, 104, '', 'big', {
+      fontStyle: 'bold', backgroundColor: '#000000cc', padding: { x: 10, y: 4 },
+    }).setOrigin(0.5, 0).setVisible(false).setDepth(THEME.depth.note);   // above the pause menu
 
     // Keyboard keys outlive a scene restart (when a game is loaded), so
     // remove them when this scene shuts down.
@@ -129,6 +128,26 @@ class UIScene extends Phaser.Scene {
       }
     }
     this.colony.savedBanners = [];
+    runShot(this);   // screenshot mode only (shots.js)
+  }
+
+  // A place where the mouse wheel scrolls something instead of zooming the
+  // map: isOver(x, y) says if the mouse is on it, scroll(dx, dy, pointer)
+  // scrolls it (dx, dy: -1, 0 or 1). Where several overlap, the highest
+  // priority wins (what's drawn on top: an open panel before the villager list).
+  addWheelTarget(isOver, scroll, priority) {
+    this.wheelTargets.push({ isOver, scroll, priority: priority || 0 });
+    this.wheelTargets.sort((a, b) => b.priority - a.priority);
+  }
+
+  // The wheel target under the mouse, or null.
+  wheelTargetAt(x, y) {
+    return (this.wheelTargets || []).find((t) => t.isOver(x, y)) || null;
+  }
+
+  // Does the mouse wheel scroll something here (instead of zooming the map)?
+  wheelScrollsHere(x, y) {
+    return !!this.wheelTargetAt(x, y);
   }
 
   // Listen for a change in the registry, and stop listening when this scene
@@ -160,29 +179,21 @@ class UIScene extends Phaser.Scene {
     const x = VIEW_WIDTH / 2 - width / 2;
     const y = VIEW_HEIGHT / 2 - height / 2;
 
-    // A container groups things so they can be shown and hidden together.
-    // Positions inside it are measured from its top-left corner.
-    this.banner = this.add.container(x, y);
-    const box = this.add.rectangle(0, 0, width, height, 0x2e222f, 0.95)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, 0xf9c22b)
-      .setInteractive();   // so clicks on the box don't fall through to the map
-    this.bannerBox = box;
-    this.bannerTitle = this.add.text(width / 2, 20, '', {
-      fontFamily: 'Georgia', fontSize: '24px', color: '#f9c22b', fontStyle: 'bold',
-    }).setOrigin(0.5, 0);
-    this.bannerText = this.add.text(width / 2, 62, '', {
-      fontFamily: 'Arial', fontSize: '15px', color: '#ffffff', align: 'center',
+    // A window (ui-kit.js): a box with a yellow edge and a big title. Things
+    // inside its container are placed from its top-left corner. (Over panels.)
+    const win = uiWindow(this, { x: x, y: y, width: width, height: height, title: '', depth: THEME.depth.banner });
+    this.banner = win.container;
+    this.bannerWindow = win;
+    this.bannerTitle = win.title;
+    this.bannerText = uiText(this, width / 2, 62, '', 'heading', {
+      fontStyle: 'normal', align: 'center',
       wordWrap: { width: width - 40 },   // wrap long lines inside the box
     }).setOrigin(0.5, 0);
-    const okButton = this.add.text(width / 2, height - 22, 'OK', {
-      fontFamily: 'Arial', fontSize: '18px', color: '#2e222f', fontStyle: 'bold',
-      backgroundColor: '#f9c22b', padding: { x: 24, y: 6 },
-    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
     // OK: carry on at the speed from before the event.
-    okButton.on('pointerdown', () => this.colony.setSpeed(this.colony.lastSpeed));
+    const okButton = uiButton(this, width / 2, height - 22, 'OK', () => this.colony.setSpeed(this.colony.lastSpeed),
+      { size: 'large', pad: { x: 24, y: 6 }, paint: 'picked', origin: [0.5, 1] });
     this.bannerOk = okButton;
-    this.banner.add([box, this.bannerTitle, this.bannerText, okButton]);
+    this.banner.add([this.bannerText, okButton]);
 
     // Some events ask a question instead ("Welcome" or "Turn away"): then one
     // button per answer shows instead of OK (made as needed, see bannerButton).
@@ -243,11 +254,8 @@ class UIScene extends Phaser.Scene {
   // label: as wide as its label, 120 pixels at least. The first is green.
   bannerButton(i, label) {
     if (!this.bannerChoiceButtons[i]) {
-      const button = this.add.text(0, 0, '', {
-        fontFamily: 'Arial', fontSize: '16px', color: '#2e222f', fontStyle: 'bold',
-        backgroundColor: i === 0 ? '#1ebc73' : '#9babb2', padding: { x: 14, y: 7 },
-      }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true });
-      button.on('pointerdown', () => this.chooseBanner(i));
+      const button = uiButton(this, 0, 0, '', () => this.chooseBanner(i),
+        { size: 'large', paint: i === 0 ? 'go' : 'pale', origin: [0.5, 1] });
       this.banner.add(button);
       this.bannerChoiceButtons[i] = button;
     }
@@ -263,7 +271,7 @@ class UIScene extends Phaser.Scene {
   // middle of the screen, with the buttons at its bottom: in a row if they
   // fit side by side, else one under the other.
   fitBanner() {
-    const width = this.bannerBox.width;
+    const width = this.bannerWindow.width;
     const buttons = this.bannerChoiceButtons.filter((b) => b.visible);
     const gap = 12;
     const rowWidth = buttons.reduce((sum, b) => sum + b.width, 0) + gap * Math.max(0, buttons.length - 1);
@@ -271,7 +279,7 @@ class UIScene extends Phaser.Scene {
     const buttonHeight = buttons.length > 0 ? buttons[0].height : 0;
     const extra = stacked ? (buttons.length - 1) * (buttonHeight + 8) : 0;
     const height = Math.max(220, Math.ceil(62 + this.bannerText.height + 60 + extra));
-    this.bannerBox.setSize(width, height);
+    this.bannerWindow.resize(width, height);
     this.bannerOk.y = height - 22;
     let x = width / 2 - rowWidth / 2;
     buttons.forEach((button, i) => {
@@ -325,9 +333,8 @@ class UIScene extends Phaser.Scene {
   // "Ada: Chopping"...), and a thin white outline around that tile.
   makeHoverInfo() {
     // (A long label wraps onto more lines instead of running off the screen.)
-    this.hoverText = this.add.text(0, 0, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff',
-      backgroundColor: '#000000cc', padding: { x: 5, y: 3 },
+    this.hoverText = uiText(this, 0, 0, '', 'small', {
+      color: THEME.color.text, backgroundColor: '#000000cc', padding: { x: 5, y: 3 },
       wordWrap: { width: 380, useAdvancedWrap: true },
     }).setVisible(false);
 
@@ -390,11 +397,12 @@ class UIScene extends Phaser.Scene {
   // A box of text next to the mouse while it's over a button (or other
   // thing on screen). addTooltip(thing, textFn): textFn is a function that
   // returns the text, so the numbers in it stay up to date while it shows.
+  // (Long lines wrap, so a whole chronicle entry fits.)
   makeTooltip() {
-    this.tooltip = this.add.text(0, 0, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', lineSpacing: 3,
-      backgroundColor: '#000000dd', padding: { x: 7, y: 5 },
-    }).setVisible(false).setDepth(2000);
+    this.tooltip = uiText(this, 0, 0, '', 'small', {
+      color: THEME.color.text, lineSpacing: 3, backgroundColor: '#000000dd', padding: { x: 7, y: 5 },
+      wordWrap: { width: Math.min(440, VIEW_WIDTH - 40) },
+    }).setVisible(false).setDepth(THEME.depth.tooltip);
     this.tooltipFn = null;   // the text of the tooltip showing (null: none)
   }
 
@@ -414,19 +422,24 @@ class UIScene extends Phaser.Scene {
     if (!this.tooltipFn) {
       return;
     }
-    this.tooltip.setText(this.tooltipFn());
+    const text = this.tooltipFn();
+    if (!text) {
+      this.tooltip.setVisible(false);   // (nothing to say here, like an empty row)
+      return;
+    }
+    this.tooltip.setText(text);
     this.placeNearPointer(this.tooltip, this.input.activePointer);
     this.hoverText.setVisible(false);   // no map label under it
   }
 
   // (The Menu and speed buttons are in the top bar, see top-bar.js.)
 
-  // ----- VILLAGER PANEL (top-right) -----------------------------------
+  // ----- VILLAGER LIST (top-right) ------------------------------------
   // One row per villager: color dot, name, what they're doing, food bar,
   // and health bar. Click a row to select them and find them.
-  // At most VILLAGER_LIST_ROWS rows show at once. With more villagers, the
-  // list scrolls with the mouse wheel, and a line at the bottom says which
-  // rows show ("1-12 of 20").
+  // At most VILLAGER_LIST_ROWS rows show at once (as many as fit the UI
+  // size). With more villagers, the list scrolls with the mouse wheel, and a
+  // line at the bottom says which rows show ("1-12 of 20").
   makeVillagerPanel() {
     // The colony scene, so we can read its villagers and move its camera.
     this.colony = this.scene.get('Colony');
@@ -440,19 +453,19 @@ class UIScene extends Phaser.Scene {
     const shown = Math.min(villagers.length, VILLAGER_LIST_ROWS);
     const scrolls = villagers.length > VILLAGER_LIST_ROWS;
     const footer = scrolls ? 18 : 0;    // room for the "1-12 of 20" line
-    // The first row showing (kept when the panel is made again, if it still fits).
+    // The first row showing (kept when the list is made again, if it still fits).
     this.villagerScroll = Phaser.Math.Clamp(this.villagerScroll || 0, 0, villagers.length - shown);
-    // Remember where the panel is, so clicks on it can be ignored by the map.
-    this.panel = { x: x, y: y, width: width, height: shown * rowHeight + 4 + footer };
-    this.uiAreas.push(this.panel);
+    // Remember where the list is, so clicks on it can be ignored by the map.
+    this.villagerListArea = { x: x, y: y, width: width, height: shown * rowHeight + 4 + footer };
+    this.uiAreas.push(this.villagerListArea);
 
-    // Everything in the panel goes in one container, so the whole panel can
-    // be thrown away and made again when a villager dies.
-    this.panelContainer = this.add.container(0, 0);
+    // Everything in the list goes in one container, so the whole list can
+    // be thrown away and made again when a villager dies. (Under the panels.)
+    this.panelContainer = this.add.container(0, 0).setDepth(THEME.depth.list);
 
     // Dark see-through background. Making it interactive means clicks on
-    // the panel "land" here instead of falling through to the map.
-    this.panelContainer.add(this.add.rectangle(x, y, width, this.panel.height, 0x2e222f, 0.6)
+    // the list "land" here instead of falling through to the map.
+    this.panelContainer.add(this.add.rectangle(x, y, width, this.villagerListArea.height, THEME.color.panel, 0.6)
       .setOrigin(0, 0)
       .setInteractive());
 
@@ -461,9 +474,7 @@ class UIScene extends Phaser.Scene {
     this.rows = villagers.map((villager) => this.makeRow(villager, x + 4, width - 8, rowHeight - 4));
     this.scrollText = null;
     if (scrolls) {
-      this.scrollText = this.add.text(x + width / 2, y + shown * rowHeight + 5, '', {
-        fontFamily: 'Arial', fontSize: '11px', color: '#9babb2',
-      }).setOrigin(0.5, 0);
+      this.scrollText = uiText(this, x + width / 2, y + shown * rowHeight + 5, '', 'tiny').setOrigin(0.5, 0);
       this.panelContainer.add(this.scrollText);
     }
     this.layoutVillagerRows();
@@ -471,7 +482,7 @@ class UIScene extends Phaser.Scene {
 
   // Put the rows that show in their places, and hide the others.
   layoutVillagerRows() {
-    const top = this.panel.y + 4;
+    const top = this.villagerListArea.y + 4;
     this.rows.forEach((row, i) => {
       const place = i - this.villagerScroll;   // 0 = the top row showing
       const showing = place >= 0 && place < VILLAGER_LIST_ROWS;
@@ -479,9 +490,7 @@ class UIScene extends Phaser.Scene {
       row.container.setVisible(showing).setY(showing ? top + place * this.rowHeight : -1000);
     });
     if (this.scrollText) {
-      const last = Math.min(this.rows.length, this.villagerScroll + VILLAGER_LIST_ROWS);
-      this.scrollText.setText((this.villagerScroll + 1) + '-' + last + ' of ' + this.rows.length +
-        '   (mouse wheel to scroll)');
+      this.scrollText.setText(scrollLabel(this.villagerScroll, VILLAGER_LIST_ROWS, this.rows.length));
     }
   }
 
@@ -492,57 +501,46 @@ class UIScene extends Phaser.Scene {
     this.layoutVillagerRows();
   }
 
-  // Is the screen position (x, y) on the villager list?
-  isOverVillagerList(x, y) {
-    const p = this.panel;
-    return !!p && x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height;
-  }
-
-  // Is it on the Villagers table in the bottom bar (while it's open)?
-  isOverVillagerTable(x, y) {
-    const a = this.panels && this.openPanel === 'villagers' ? this.panels.villagers.area : null;
-    return !!a && x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height;
-  }
-
-  // Does the mouse wheel scroll a list here (instead of zooming the map)?
-  wheelScrollsHere(x, y) {
-    return this.isOverVillagerList(x, y) || this.isOverVillagerTable(x, y) || this.isOverChronicle(x, y) ||
-      this.isOverResearchTree(x, y);
-  }
-
-  // Throw the panel away and make it again (after someone has died, so the
-  // panel only shows the living, numbered 1, 2... to match the number keys).
+  // Throw the list away and make it again (after someone has died, so the
+  // list only shows the living, numbered 1, 2... to match the number keys).
   rebuildVillagerPanel() {
     this.panelContainer.destroy();   // destroys everything inside it too
-    this.uiAreas = this.uiAreas.filter((area) => area !== this.panel);
+    this.uiAreas = this.uiAreas.filter((area) => area !== this.villagerListArea);
     this.makeVillagerPanel();
   }
 
-  // Build one row of the panel, at x, in its own container (layoutVillagerRows
+  // What a villager is doing, for the list and the Villagers table:
+  // "Chopping +2 (starving) (sick)". "+2": two more orders wait in their queue.
+  villagerStatusText(v) {
+    const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
+    const starving = this.colony.isStarving(v) ? ' (starving)' : '';
+    const sick = v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : '';
+    return v.task + queued + starving + sick;
+  }
+
+  // Build one row of the list, at x, in its own container (layoutVillagerRows
   // moves the container up and down). Returns the parts we update later.
   makeRow(villager, x, width, height) {
     const y = 0;   // inside the row's container
-    // The row's background. Clicking it selects the villager and pans the
-    // camera over to them.
+    // Click the row: select the villager and pan the camera over to them.
+    const find = () => {
+      this.colony.select(villager);
+      this.colony.panTo(villager);
+    };
     const background = this.add.rectangle(x, y, width, height, 0xffffff, 0.08)
       .setOrigin(0, 0)
       .setInteractive({ useHandCursor: true });
-    background.on('pointerdown', () => {
-      this.colony.select(villager);
-      this.colony.panTo(villager);
-    });
+    background.on('pointerdown', find);
 
     // Color dot and name.
     const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x313638);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
-    const name = this.add.text(x + 28, y + 3, '',
-      { fontFamily: 'Arial', fontSize: '13px', color: '#ffffff', fontStyle: 'bold' });
-    this.fitText(name, (index + 1) + ' ' + villager.name, width - 28 - 86);   // (a very long name stops before the bars)
+    const name = uiText(this, x + 28, y + 3, '', 'body', { fontStyle: 'bold' });
+    fitText(name, (index + 1) + ' ' + villager.name, width - 28 - 86);   // (a very long name stops before the bars)
 
     // What they're doing (filled in by update()). fixedWidth cuts off long text.
-    const status = this.add.text(x + 28, y + 22, '',
-      { fontFamily: 'Arial', fontSize: '11px', color: '#c7dcd0', fixedWidth: width - 60 });
+    const status = uiText(this, x + 28, y + 22, '', 'tiny', { color: THEME.color.soft, fixedWidth: width - 60 });
 
     // Two small bars, each with a small icon: food (an apple) on top, health
     // (a pink cross) below.
@@ -552,17 +550,21 @@ class UIScene extends Phaser.Scene {
     icons.fillStyle(0x1ebc73, 1).fillRect(barX - 7, y + 3, 3, 2);        // its leaf
     icons.fillStyle(HEALTH_COLOR, 1);                                    // cross
     icons.fillRect(barX - 11, y + 18, 7, 3).fillRect(barX - 9, y + 16, 3, 7);
-    const foodBack = this.add.rectangle(barX, y + 8, 44, 5, 0x2e222f, 0.8).setOrigin(0, 0.5);
+    const foodBack = this.add.rectangle(barX, y + 8, 44, 5, THEME.color.panel, 0.8).setOrigin(0, 0.5);
     const foodBar = this.add.rectangle(barX, y + 8, 44, 5, 0x1ebc73).setOrigin(0, 0.5);
-    const healthBack = this.add.rectangle(barX, y + 19, 44, 5, 0x2e222f, 0.8).setOrigin(0, 0.5);
+    const healthBack = this.add.rectangle(barX, y + 19, 44, 5, THEME.color.panel, 0.8).setOrigin(0, 0.5);
     const healthBar = this.add.rectangle(barX, y + 19, 44, 5, HEALTH_COLOR).setOrigin(0, 0.5);
+    // Pointing at the bars says what they are (clicking finds the villager, like the row).
+    const bars = this.add.zone(barX - 13, y + 1, 59, 24).setOrigin(0, 0);
+    this.addTooltip(bars, () => 'Food: ' + Math.round(villager.food) + '%\nHealth: ' + Math.floor(villager.health) + '%');
+    bars.on('pointerdown', find);
 
     // The hand button: drafts the villager (they stop working and fight; R
     // does the same). Red while drafted. Drafting also stops them, so there
     // is no separate Stop button any more.
     const bx = x + width - 24;
     const by = y + 4;
-    const handButton = this.add.rectangle(bx, by, 20, 20, 0x625565)
+    const handButton = this.add.rectangle(bx, by, 20, 20, colorNumber(THEME.paint.normal.bg))
       .setOrigin(0, 0)
       .setInteractive({ useHandCursor: true });
     // The hand is drawn with shapes: four fingers, a palm and a thumb.
@@ -573,36 +575,27 @@ class UIScene extends Phaser.Scene {
     hand.fillRoundedRect(bx + 5, by + 9, 11, 8, 3);
     hand.fillRect(bx + 3, by + 10, 3, 3);
     handButton.on('pointerdown', () => this.colony.toggleDraft(villager));
+    this.addTooltip(handButton, () => (villager.drafted
+      ? 'Drafted: fights, doesn\'t work.\nClick to undraft (R)'
+      : 'Draft: stop working and fight\n(then right-click a raider; R)'));
 
     // (Follow lives in the Villagers table in the bottom bar.)
     const container = this.add.container(0, 0, [background, dot, name, status, icons, foodBack,
-                                                foodBar, healthBack, healthBar, handButton, hand]);
+                                                foodBar, healthBack, healthBar, bars, handButton, hand]);
     this.panelContainer.add(container);
 
     return { villager, container, background, status, foodBar, healthBar, handButton };
   }
 
-  // Put "text" in a label, cut short with "…" if it's wider than maxWidth.
-  fitText(label, text, maxWidth) {
-    label.setText(text);
-    while (label.width > maxWidth && text.length > 1) {
-      text = text.slice(0, -1);
-      label.setText(text.trimEnd() + '…');
-    }
-    return label;
-  }
-
-  // Is the screen position (x, y) on top of any UI (the villager panel or
-  // the top and bottom bars)? The map uses this to ignore clicks on the UI.
+  // Is the screen position (x, y) on top of any UI (the villager list, the
+  // top and bottom bars, panels...)? The map uses this to ignore clicks on the UI.
   isOverUI(x, y) {
     if (!this.uiAreas) {
       return false;   // the UI hasn't been made yet
     }
     for (const a of this.uiAreas) {
-      if (a.hidden) {
-        continue;   // skip UI that isn't showing (like the hidden banner)
-      }
-      if (x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height) {
+      // (UI that isn't showing, like the hidden banner, doesn't count.)
+      if (!a.hidden && rectContains(a, x, y)) {
         return true;
       }
     }
@@ -617,7 +610,7 @@ class UIScene extends Phaser.Scene {
     this.nightShade.setAlpha(this.colony.nightDarkness());
     const outdoors = this.colony.outdoorTemperature();
     this.temperatureText.setText('Outdoors: ' + outdoors + ' °C' + (this.colony.isNight() ? ' (night)' : ''))
-      .setColor(outdoors < COLD.comfortable ? '#8fd3ff' : '#ffffff');
+      .setColor(outdoors < COLD.comfortable ? THEME.color.winter : THEME.color.text);
     this.updateHoverInfo();
     this.updateTooltip();
     this.updateVillagersPanel();
@@ -627,14 +620,12 @@ class UIScene extends Phaser.Scene {
       const v = row.villager;
       const starving = this.colony.isStarving(v);
 
-      // Status line, in red with "(starving)" added when they're starving.
+      // Status line, in red when they're starving.
       // (setText only redraws when the text changes. Changing a color always
       // redraws, so we only do it when "starving" actually flips.)
-      // "+2" means two more orders are waiting in their queue.
-      const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
-      row.status.setText(v.task + queued + (starving ? ' (starving)' : '') + (v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : ''));
+      row.status.setText(this.villagerStatusText(v));
       if (row.wasStarving !== starving) {
-        row.status.setColor(starving ? COLORS.danger : '#c7dcd0');
+        row.status.setColor(starving ? COLORS.danger : THEME.color.soft);
         row.wasStarving = starving;
       }
 
@@ -652,11 +643,9 @@ class UIScene extends Phaser.Scene {
 
       // The hand button turns red while the villager is drafted.
       if (row.wasDrafted !== v.drafted) {
-        row.handButton.setFillStyle(v.drafted ? 0xb33831 : 0x625565);
+        row.handButton.setFillStyle(colorNumber(v.drafted ? THEME.paint.danger.bg : THEME.paint.normal.bg));
         row.wasDrafted = v.drafted;
       }
     }
   }
 }
-
-

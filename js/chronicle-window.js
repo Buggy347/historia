@@ -1,49 +1,58 @@
 // chronicle-window.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Chronicle panel (C, or Chronicle on the bottom bar): the summary of
 //  the run at the top, then the village's story, newest first. The mouse
-//  wheel scrolls it; Copy puts the whole chronicle on the clipboard. The
-//  chronicle itself is the colony's (see chronicle.js). Methods of the UI scene.
+//  wheel scrolls it; pointing at an entry shows all of it; Copy puts the
+//  whole chronicle on the clipboard. The chronicle itself is the colony's
+//  (see chronicle.js). Methods of the UI scene.
 
-// Where things go in the panel, in pixels.
-const CHRONICLE_PANEL = { width: 760, listTop: 66, rowHeight: 17, dateX: 10, textX: 190, textChars: 92 };
+// Where things go in the panel, in pixels. (Its width and height come from
+// the UI size, and it shows as many rows as fit.)
+const CHRONICLE_PANEL = { listTop: 66, rowHeight: 17, dateX: 10, textX: 190 };
 
 Object.assign(UIScene.prototype, {
 
   // Make the panel: the summary, one text line per row, a scroll note, and Copy.
   makeChroniclePanel(barY) {
     const L = CHRONICLE_PANEL;
-    const height = L.listTop + CHRONICLE.rows * L.rowHeight + 26;
-    const panel = this.makePanelFrame(barY, L.width, height, 'CHRONICLE');
+    const width = panelArea().full;    // over the villager list
+    const height = panelArea().tall;
+    const panel = this.makePanelFrame(barY, width, height, 'CHRONICLE');
     this.chroniclePanel = panel;
     panel.scroll = 0;   // how many of the newest entries are scrolled past
+    panel.rowCount = Math.floor((height - L.listTop - 26) / L.rowHeight);
+    panel.textWidth = width - L.textX - 10;   // longer entries are cut ("…")
 
-    panel.summary = this.add.text(10, 24, '', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', lineSpacing: 3,
-    });
+    panel.summary = uiText(this, 10, 24, '', 'small', { color: THEME.color.text, lineSpacing: 3 });
     panel.container.add(panel.summary);
 
-    const dateStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#9babb2' };
-    const textStyle = { fontFamily: 'Arial', fontSize: '12px', color: '#c7dcd0' };
+    // One row per line: the date and the entry. Pointing at a row shows the
+    // whole entry (see refreshChroniclePanel for row.entry).
     panel.rows = [];
-    for (let i = 0; i < CHRONICLE.rows; i++) {
+    for (let i = 0; i < panel.rowCount; i++) {
       const y = L.listTop + i * L.rowHeight;
-      const row = { date: this.add.text(L.dateX, y, '', dateStyle), text: this.add.text(L.textX, y, '', textStyle) };
-      panel.container.add([row.date, row.text]);
+      const row = {
+        date: uiText(this, L.dateX, y, '', 'small', { color: THEME.color.dim }),
+        text: uiText(this, L.textX, y, '', 'small'),
+        hover: this.add.zone(L.dateX, y, width - 20, L.rowHeight).setOrigin(0, 0),
+        entry: null,
+      };
+      this.addTooltip(row.hover, () => (row.entry
+        ? row.entry.date + '\n' + row.entry.title + (row.entry.text ? ': ' + row.entry.text : '') : ''));
+      panel.container.add([row.date, row.text, row.hover]);
       panel.rows.push(row);
     }
-    panel.scrollText = this.add.text(L.width / 2, height - 20, '', dateStyle).setOrigin(0.5, 0);
+    panel.scrollText = uiText(this, width / 2, height - 20, '', 'small', { color: THEME.color.dim }).setOrigin(0.5, 0);
     panel.container.add(panel.scrollText);
 
     // Copy: the whole chronicle as plain text (see chronicleText).
-    const copy = this.add.text(L.width - 10, 5, 'Copy', {
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
-      backgroundColor: '#625565', padding: { x: 10, y: 3 },
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    copy.on('pointerdown', () => this.copyChronicle());
+    const copy = uiButton(this, this.panelRight(panel), 5, 'Copy', () => this.copyChronicle(),
+      { textSize: 'small', pad: { x: 10, y: 3 }, origin: [1, 0] });
     panel.container.add(copy);
 
-    // A new entry while the panel is open: show it.
+    // A new entry while the panel is open: show it. The mouse wheel scrolls.
     this.listen('chronicleCount', () => this.refreshChroniclePanel());
+    this.addWheelTarget((x, y) => this.openPanel === 'chronicle' && rectContains(panel.area, x, y),
+      (dx, dy) => this.scrollChronicle(dy), 10);
     return panel;
   },
 
@@ -56,17 +65,16 @@ Object.assign(UIScene.prototype, {
     }
     panel.summary.setText(colony.chronicleSummary().join('\n'));
     const entries = colony.chronicle;
-    const most = Math.max(0, entries.length - CHRONICLE.rows);
+    const most = Math.max(0, entries.length - panel.rowCount);
     panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, most);
-    const cut = (text) => (text.length > CHRONICLE_PANEL.textChars ? text.slice(0, CHRONICLE_PANEL.textChars - 1) + '…' : text);
     panel.rows.forEach((row, i) => {
-      const e = entries[entries.length - 1 - panel.scroll - i];   // newest first
+      const e = entries[entries.length - 1 - panel.scroll - i] || null;   // newest first
+      row.entry = e;
       row.date.setText(e ? e.date : '');
-      row.text.setText(e ? cut(e.title + (e.text ? ': ' + e.text : '')) : '');
+      fitText(row.text, e ? e.title + (e.text ? ': ' + e.text : '') : '', panel.textWidth);
     });
-    panel.scrollText.setText(entries.length > CHRONICLE.rows
-      ? 'Entries ' + (panel.scroll + 1) + '-' + Math.min(entries.length, panel.scroll + CHRONICLE.rows)
-        + ' of ' + entries.length + '   (mouse wheel to scroll)'
+    panel.scrollText.setText(entries.length > panel.rowCount
+      ? 'Entries ' + scrollLabel(panel.scroll, panel.rowCount, entries.length)
       : entries.length + (entries.length === 1 ? ' entry' : ' entries'));
   },
 
@@ -74,12 +82,6 @@ Object.assign(UIScene.prototype, {
   scrollChronicle(rows) {
     this.chroniclePanel.scroll += rows;
     this.refreshChroniclePanel();
-  },
-
-  // Is the screen position (x, y) on the Chronicle panel (while it's open)?
-  isOverChronicle(x, y) {
-    const a = this.openPanel === 'chronicle' && this.chroniclePanel ? this.chroniclePanel.area : null;
-    return !!a && x >= a.x && x <= a.x + a.width && y >= a.y && y <= a.y + a.height;
   },
 
   // Put the whole chronicle on the clipboard. (The newer way first; if the

@@ -72,7 +72,10 @@ if (!Array.isArray(options.hintsSeen)) options.hintsSeen = [];
 // Change one option and remember it.
 function setOption(key, value) {
   options[key] = value;
-  try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)); } catch (e) { /* fine */ }
+  // (Screenshot mode changes options for one page load: never stored, see shots.js.)
+  if (typeof SHOT === 'undefined' || !SHOT) {
+    try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)); } catch (e) { /* fine */ }
+  }
   if (key === 'palette') {
     applyPalette();
   }

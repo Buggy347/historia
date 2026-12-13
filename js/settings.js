@@ -507,11 +507,10 @@ const SAVE_STORAGE = {
 };
 // The chronicle (chronicle.js): every banner becomes an entry, except
 // these titles. textLength: an entry keeps at most this many letters of
-// the banner's first line. rows: entries shown at once in the panel.
+// the banner's first line. (The panel shows as many entries as fit its height.)
 const CHRONICLE = {
   skip: ['Autosave failed'],
   textLength: 140,
-  rows: 16,
 };
 
 // ----- AGE ----- (see family.js)
@@ -939,6 +938,28 @@ const JOBS = {
           going: 'Carrying the dead', doing: 'Laying to rest' },
 };
 
+// ----- MENU GROUPS -----
+// The Build and Actions panels show their choices in groups (one button per
+// group, see makeGroupedChoices in bottom-bar.js). "groups" is the table of
+// groups in order ({ key: label }), "entries" a list of [name, group key].
+// Gives the groups in order, each { key, label, items: [names] } with its
+// entries in table order. An entry with no group (or one not in the table)
+// goes into an "Other" group at the end; empty groups are left out. (A
+// display list: the tables themselves keep their order.)
+function menuGroups(groups, entries) {
+  const menu = Object.entries(groups).map(([key, label]) => ({ key: key, label: label, items: [] }));
+  const other = { key: 'other', label: 'Other', items: [] };
+  for (const [name, group] of entries) {
+    (menu.find((g) => g.key === group) || other).items.push(name);
+  }
+  return [...menu, other].filter((g) => g.items.length > 0);
+}
+
+// The group of a menu (made by menuGroups) that holds "name".
+function menuGroupOf(menu, name) {
+  return menu.find((group) => group.items.includes(name));
+}
+
 // ----- ACTIONS -----
 // What you can mark with a dragged box in the Actions panel (G). Idle
 // villagers then do the marked ones by themselves. One entry per action:
@@ -958,16 +979,20 @@ const JOBS = {
 //   summary:   how the count of marks is written in the panel. Each part
 //              counts the marks on "tiles" (all of them if not given), with
 //              "one" or "many" as the word.
+//   group:     its group in the Actions panel (a key of ACTION_GROUPS; left
+//              out = "Other"). about: one line for its button's tooltip.
 const ACTIONS = {
   chop: {
-    label: 'Chop trees', color: 0xf9c22b,
+    label: 'Chop trees', color: 0xf9c22b, group: 'plants',
+    about: 'Villagers cut down the marked trees for wood.',
     tiles: {
       tree: { job: 'chop', hover: 'marked to chop' },
     },
     summary: [{ one: 'tree', many: 'trees' }],
   },
   harvest: {
-    label: 'Harvest berries', color: 0xf04f78,
+    label: 'Harvest berries', color: 0xf04f78, group: 'plants',
+    about: 'Villagers pick the berries of the marked bushes (and wait for them to regrow).',
     tiles: {
       bush:      { job: 'harvest', hover: 'marked to harvest' },
       emptyBush: { hover: 'marked to harvest' },
@@ -975,7 +1000,8 @@ const ACTIONS = {
     summary: [{ one: 'bush', many: 'bushes' }],
   },
   clear: {
-    label: 'Clear bushes', color: 0xf79617,
+    label: 'Clear bushes', color: 0xf79617, group: 'plants',
+    about: 'Villagers dig up the marked bushes for good, to free the land.',
     tiles: {
       bush:      { job: 'uproot', hover: 'marked to clear' },
       emptyBush: { job: 'uproot', hover: 'marked to clear' },
@@ -983,14 +1009,16 @@ const ACTIONS = {
     summary: [{ one: 'to clear', many: 'to clear' }],
   },
   plant: {
-    label: 'Plant tree', showStock: 'treeSeeds', color: 0x1ebc73, tech: 'forestry',
+    label: 'Plant tree', showStock: 'treeSeeds', color: 0x1ebc73, tech: 'forestry', group: 'plants',
+    about: 'Villagers plant a tree seed on the marked grass; it grows into a tree.',
     tiles: {
       grass: { job: 'plant', hover: 'marked to plant a tree', outsideStockpile: true },
     },
     summary: [{ one: 'to plant', many: 'to plant' }],
   },
   mine: {
-    label: 'Mine rocks', color: 0x9babb2,
+    label: 'Mine rocks', color: 0x9babb2, group: 'mining',
+    about: 'Villagers break the marked rocks for stone (and iron ore from veins).',
     tiles: {
       rock:     { job: 'mine', hover: 'marked to mine' },
       ironRock: { job: 'mine', hover: 'marked to mine' },
@@ -999,6 +1027,13 @@ const ACTIONS = {
   },
 };
 const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
+// The groups of the Actions panel, in order (see "group" in ACTIONS). A new
+// group is one more line here.
+const ACTION_GROUPS = {
+  plants: 'Plants',
+  mining: 'Mining',
+};
+const ACTION_MENU = menuGroups(ACTION_GROUPS, Object.entries(ACTIONS).map(([name, action]) => [name, action.group]));
 
 // ----- WORK -----
 // The jobs an idle villager looks for on their own, in order of importance:
@@ -1043,9 +1078,12 @@ function foodColor(food) {
 const NEWCOMER_FOOD_PER_VILLAGER = 10;
 const VILLAGE_NAME_LENGTH = 24;   // the longest village name you can type on the start screen
 const MAX_VILLAGERS = 30;   // the village never grows bigger than this (newcomers and births)
-const VILLAGER_LIST_ROWS = 12;   // rows shown at once in the villager list (right); more scroll
+// Rows shown at once in the villager list (right; 40 pixels each, more
+// scroll) and in the Villagers table (bottom bar; 24 each): as many as fit
+// the UI size's height (12 and 18 at the Normal size).
+const VILLAGER_LIST_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - TOP_BAR_HEIGHT - 8 - 22) / 40);
 const VILLAGER_LIST_WIDTH = 260; // how wide the villager list is, in pixels (room for full names)
-const VILLAGER_TABLE_ROWS = 18;  // the same for the Villagers table (bottom bar)
+const VILLAGER_TABLE_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 4 - TOP_BAR_HEIGHT - 8 - 62) / 24);
 // Each newcomer gets a color nobody else has (the first free one in this
 // list; enough for a full village): purple, orange, teal, pink, white,
 // brown, then more.

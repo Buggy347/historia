@@ -15,6 +15,9 @@ let lastSoundTime = -Infinity;
 // Queue every sound file in SOUNDS. Called from a scene's preload();
 // the loaded sounds are shared by all scenes.
 function loadSounds(scene) {
+  if (SHOT) {
+    return;   // screenshot mode (shots.js): headless Chrome could hang on audio
+  }
   for (const [key, sound] of Object.entries(SOUNDS.list)) {
     if (!scene.cache.audio.exists(key)) {
       scene.load.audio(key, sound.file);
