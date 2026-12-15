@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 17;
+const SAVE_VERSION = 18;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -153,6 +153,13 @@ const SAVE_MIGRATIONS = {
   16: (save) => {
     if (!Array.isArray(save.tileTurns)) save.tileTurns = [];
     if (!Array.isArray(save.banners)) save.banners = [];
+  },
+  // 17 -> 18: chronicle entries have a kind (see CHRONICLE.kinds), for the
+  // panel's filters. Old entries are all events.
+  17: (save) => {
+    for (const e of Array.isArray(save.chronicle) ? save.chronicle : []) {
+      if (e && !e.kind) e.kind = 'event';
+    }
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -465,8 +472,8 @@ Object.assign(ColonyScene.prototype, {
       })),
       // A raid going on: { killed, escaped, stolen }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
-      // The chronicle (see chronicle.js): [{ date, title, text }], and the run's numbers.
-      chronicle: this.chronicle.map((e) => ({ date: e.date, title: e.title, text: e.text })),
+      // The chronicle (see chronicle.js): [{ date, title, text, kind }], and the run's numbers.
+      chronicle: this.chronicle.map((e) => ({ date: e.date, title: e.title, text: e.text, kind: e.kind })),
       chronicleStats: { ...this.chronicleStats, firstBuilt: { ...this.chronicleStats.firstBuilt } },
       eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.

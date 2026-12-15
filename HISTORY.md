@@ -1024,3 +1024,21 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The header says what's picked ("Wall · 5 wood (40 in stock)", "Chop trees · Marked: ..."), a grey line explains the drag (and Q / E for beds), and Actions buttons have tooltips (`about` in ACTIONS).
 - Keys 1-9 in build mode pick in the panel's order (`BUILD_KEYS`: Wall, Door, Stone wall, Bed, Hearth, Research table, Workbench, Mill, Oven) and open that group.
 - To test: B: only the groups show; open Production, then Structure; press 2 (Door), then drag on a wall; G: open Plants and Mining, hover the buttons.
+
+**UI overhaul, step 5: tabs in big panels** (done)
+- Politics (P) has three tabs: Overview (stability, power and their causes), Policies and Decisions. It now fits left of the villager list, the top right shows stability and power on every tab, a greyed button says why in its tooltip, and each decision shows its cost and wait. A tab too tall for the screen scrolls with the mouse wheel (`layoutBlocks` in ui-kit.js), and Overview makes more rows when there are more causes (no lines dropped).
+- Stockpile (Z) has three tabs: Areas (draw or remove stockpile and graveyard), Stock targets (− / +) and In stock (new: every item the stockpile holds, in columns). Stockpile mode stays on whichever tab shows.
+- The villager info window (I) has three tabs: Overview, Home & mood, Knows (`tab` on each `VILLAGER_INFO` entry, `VILLAGER_INFO_TABS` in settings.js). It is as wide as the villager list, and remembers its tab.
+- To test: P: click each tab, enact a policy, hover a greyed button; Z: each tab, set a stock target, draw a stockpile from the In stock tab; I: switch tabs while clicking other villagers. Try all 3 UI sizes.
+
+**UI overhaul, step 6: sort and filter buttons** (done)
+- Villagers table: filter buttons on the title line (All, Adults, Children, Drafted, Sick or hurt: `VILLAGER_FILTERS`) and column headings that sort (#, Name, Doing, Food, Health: `VILLAGER_SORTS`; click once for ▲, again for ▼; the sorted one is yellow). Only what shows changes: "3 Ada" is still Ada's number key, and the order keeps up as food drops or someone falls sick.
+- Chronicle: filter buttons by kind (All, Events, People, Village, Buildings, Burials, Knowledge: `CHRONICLE.kinds` in settings.js) and Newest first / Oldest first. `addChronicle` and `showEvent` take an optional kind (none: event); births, deaths, policies, first buildings, burials and research pass theirs.
+- Stockpile, In stock tab: sort by Name or Amount.
+- Save version 18: chronicle entries keep their kind; older saves load with every old entry as an event.
+- To test: dev tools, Village, add 10 villagers; open Villagers: click Food twice, try each filter, draft someone and pick Drafted. Chronicle: click People, then Oldest first. Load your old save: its entries show under Events.
+
+**UI overhaul, step 7: dev tools A–Z, and split** (done; the UI overhaul is finished)
+- The dev tools tabs are in A–Z order (Effects, Events, Politics, Research, Stock, Time, Timeline, Village, World), and the panel opens on the last tab used (also after loading a game). Long lists inside are A–Z too (sorted copies): yearly and now-and-then events, effects, stock items, diseases (Cure all last), policies, memories (Clear last). The Timeline stays in date order, and scales of buttons (Full, Hungry, Starving) stay as they were.
+- `dev-tools.js` was split: it keeps the shortcuts (colony methods), and the panel moved to the new `js/dev-panel.js`, now on the UI kit (its buttons, tabs and texts; the open tab is orange). The status lines at the bottom no longer run under the page buttons, and long texts (Time > Place) are cut to their column.
+- To test: press `: the tabs are A–Z; Events, Effects and Stock lists are A–Z; Run an event, Start an effect, +10 an item; close and reopen: same tab. Load a game and press ` again: still that tab.

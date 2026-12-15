@@ -193,7 +193,7 @@ Object.assign(ColonyScene.prototype, {
         : '';
       this.showEvent('Research complete',
         who.name + ' has worked out ' + tech.name + '. ' + tech.text + more + only +
-        '\n\nPick the next research in the research tree (T).');
+        '\n\nPick the next research in the research tree (T).', false, null, 'knowledge');
     }
   },
 

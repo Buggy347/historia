@@ -508,9 +508,20 @@ const SAVE_STORAGE = {
 // The chronicle (chronicle.js): every banner becomes an entry, except
 // these titles. textLength: an entry keeps at most this many letters of
 // the banner's first line. (The panel shows as many entries as fit its height.)
+// kinds: what an entry is about, for the panel's filter buttons (one button
+// each, after "All"): addChronicle and showEvent take one of these keys
+// (none: 'event'). The keys are saved: never change them.
 const CHRONICLE = {
   skip: ['Autosave failed'],
   textLength: 140,
+  kinds: {
+    event: 'Events',          // banners from EVENTS: harvests, raids, sickness...
+    people: 'People',         // births, couples, deaths, newcomers, leaving
+    village: 'Village',       // the founding, policies, decisions, strikes
+    building: 'Buildings',    // the first of each building
+    burial: 'Burials',
+    knowledge: 'Knowledge',   // research
+  },
 };
 
 // ----- AGE ----- (see family.js)
@@ -1199,18 +1210,24 @@ const SICKNESS_CHECK_TIME = 10000;
 
 // ----- VILLAGER INFO -----
 // The sections of the villager info window (select a villager, press I).
-// Each entry: a title, and "lines", the name of the UI method that returns
-// the section's text lines for a villager (see villager-info.js). A new
-// system (age, knowledge, family...) adds a section here.
+// Each entry: a title, "lines", the name of the UI method that returns
+// the section's text lines for a villager (see villager-info.js), and "tab",
+// the tab it shows in (a key of VILLAGER_INFO_TABS; none: the first tab).
+// A new system (age, knowledge, family...) adds a section here.
+const VILLAGER_INFO_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'home', label: 'Home & mood' },
+  { key: 'knows', label: 'Knows' },
+];
 const VILLAGER_INFO = [
-  { title: 'About',    lines: 'infoAbout' },
-  { title: 'Doing',    lines: 'infoStatus' },
-  { title: 'Needs',    lines: 'infoNeeds' },
-  { title: 'Health',   lines: 'infoHealth' },
-  { title: 'Carrying', lines: 'infoCarrying' },
-  { title: 'Home',     lines: 'infoHome' },
-  { title: 'Mood',     lines: 'infoMood' },
-  { title: 'Knows',    lines: 'infoKnowledge' },
+  { title: 'About',    lines: 'infoAbout',     tab: 'overview' },
+  { title: 'Doing',    lines: 'infoStatus',    tab: 'overview' },
+  { title: 'Needs',    lines: 'infoNeeds',     tab: 'overview' },
+  { title: 'Health',   lines: 'infoHealth',    tab: 'overview' },
+  { title: 'Carrying', lines: 'infoCarrying',  tab: 'overview' },
+  { title: 'Home',     lines: 'infoHome',      tab: 'home' },
+  { title: 'Mood',     lines: 'infoMood',      tab: 'home' },
+  { title: 'Knows',    lines: 'infoKnowledge', tab: 'knows' },
 ];
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).

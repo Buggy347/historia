@@ -129,7 +129,7 @@ Object.assign(ColonyScene.prototype, {
       const child = this.isChild(villager);
       if (villager.wasChild && !child) {
         this.showEvent(villager.name + ' has grown up',
-          villager.name + ' is ' + age + ' now, and from today works like everyone else.');
+          villager.name + ' is ' + age + ' now, and from today works like everyone else.', false, null, 'people');
       }
       villager.wasChild = child;
       if (age < AGE.oldAt) {
@@ -196,7 +196,7 @@ Object.assign(ColonyScene.prototype, {
       ? 'They now share a home.'
       : 'They have no home together yet: put two beds in one room, then right-click a bed to give it.';
     this.showEvent(a.name + ' and ' + b.name + ' are a couple',
-      a.name + ' and ' + b.name + ' have fallen for each other.\n\n' + home);
+      a.name + ' and ' + b.name + ' have fallen for each other.\n\n' + home, false, null, 'people');
   },
 
   // Put a couple's beds in one room: one of them takes a free bed in the
@@ -303,7 +303,7 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent('A child is born',
       who + (father ? ' have' : ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.\n\n' +
       'Children don\'t work or fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
-      ', and grow up at ' + AGE.adult + '.');
+      ', and grow up at ' + AGE.adult + '.', false, null, 'people');
   },
 
   // A child's color: halfway between the parents' (a little to one side or

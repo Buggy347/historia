@@ -1,12 +1,14 @@
 // villager-info.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The villager info window: select a villager and press I to see everything
 //  about them. What it shows comes from the VILLAGER_INFO table (settings.js):
-//  one section per entry, each filled in by a method below. A new system adds
-//  a section there (and its method here). Methods of the UI scene.
+//  one section per entry, each filled in by a method below, in tabs
+//  (VILLAGER_INFO_TABS). A new system adds a section there (and its method
+//  here). Methods of the UI scene.
 
-// The width of one column of the window. When the sections are too tall for
-// the screen, they flow into a second column beside the first.
-const INFO_COLUMN_WIDTH = 240;
+// The width of one column of the window (as wide as the villager list above
+// it). When a tab's sections are too tall for the screen, they flow into a
+// second column beside the first.
+const INFO_COLUMN_WIDTH = VILLAGER_LIST_WIDTH;
 
 Object.assign(UIScene.prototype, {
 
@@ -26,10 +28,20 @@ Object.assign(UIScene.prototype, {
     this.infoName = uiText(this, 30, 7, '', 'heading');
     this.infoWindow.add([this.infoDot, this.infoName]);
 
+    // The tabs under the name (the one showing stays picked when the window
+    // closes and opens again).
+    this.infoTab = VILLAGER_INFO_TABS[0].key;
+    this.infoTabs = uiTabs(this, this.infoWindow, 10, 30, VILLAGER_INFO_TABS.map((t) => t.label),
+      (i) => this.showInfoTab(VILLAGER_INFO_TABS[i].key),
+      { size: 'tab', width: width - 20 });
+    this.infoTabs.select(0);
+    this.infoTop = 30 + this.infoTabs.height + 8;   // where the sections start
+
     // One title and one block of text for each section in VILLAGER_INFO.
     // (The colours of the good and bad lines are set when the window fills,
     // so the colourblind palette shows at once.)
     const wrap = { wordWrap: { width: width - 20 } };
+    const tabKeys = VILLAGER_INFO_TABS.map((t) => t.key);
     this.infoSections = VILLAGER_INFO.map((section) => {
       const title = uiText(this, 10, 0, section.title, 'small', { color: THEME.color.title, fontStyle: 'bold' });
       const body = uiText(this, 10, 0, '', 'small', wrap);
@@ -37,7 +49,8 @@ Object.assign(UIScene.prototype, {
       const good = uiText(this, 10, 0, '', 'small', wrap);
       const bad = uiText(this, 10, 0, '', 'small', wrap);
       this.infoWindow.add([title, body, good, bad]);
-      return { section, title, body, good, bad };
+      const tab = tabKeys.includes(section.tab) ? section.tab : tabKeys[0];
+      return { section, tab, title, body, good, bad };
     });
     this.infoPalette = null;   // the palette the good and bad colours are in
 
@@ -69,6 +82,17 @@ Object.assign(UIScene.prototype, {
     this.infoArea.hidden = true;
   },
 
+  // Show one tab (by its key or label; screenshots: "info:knows").
+  showInfoTab(name) {
+    const i = VILLAGER_INFO_TABS.findIndex((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
+    if (i < 0) {
+      return;
+    }
+    this.infoTab = VILLAGER_INFO_TABS[i].key;
+    this.infoTabs.select(i);
+    this.updateInfoWindow();
+  },
+
   // Every frame (while open): fill in each section and fit the window around
   // them. It follows the selection, and closes if the villager has died.
   updateInfoWindow() {
@@ -94,15 +118,21 @@ Object.assign(UIScene.prototype, {
       }
     }
 
-    // The sections, one under the other. One that would run past the
-    // bottom of the screen starts a second column (only one more).
+    // The open tab's sections, one under the other (the others hide). One
+    // that would run past the bottom of the screen starts a second column
+    // (only one more).
     const list = this.villagerListArea;
     const room = VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 8 - (TOP_BAR_HEIGHT + 8);
-    const top = 32;   // under the name
+    const top = this.infoTop;   // under the name and the tabs
     let column = 0;
     let y = top;
     let tallest = top;
     for (const s of this.infoSections) {
+      if (s.tab !== this.infoTab) {
+        [s.title, s.body, s.good, s.bad].forEach((t) => t.setVisible(false));
+        continue;
+      }
+      s.title.setVisible(true);
       // Plain lines first, then the good (+) ones in green, then the bad (-)
       // ones in red. Lines are sorted best first, so the order stays the same.
       const lines = this[s.section.lines](v);

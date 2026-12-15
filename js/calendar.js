@@ -458,9 +458,10 @@ Object.assign(ColonyScene.prototype, {
   // "ask" (optional): a question, with buttons to pick from instead of OK.
   // It's plain data, like { kind: 'newcomer', ... }, and ASKS[kind] (see
   // choices.js) makes its buttons, so a saved game can ask it again.
-  // Every banner also goes into the chronicle (see chronicle.js).
-  showEvent(title, text, final, ask) {
-    this.addChronicle(title, text);
+  // Every banner also goes into the chronicle (see chronicle.js), as an
+  // entry of "kind" (optional, a key of CHRONICLE.kinds; none: 'event').
+  showEvent(title, text, final, ask, kind) {
+    this.addChronicle(title, text, kind);
     this.setSpeed(0);
     this.scene.get('UI').showBanner({ title: title, text: text, final: !!final, ask: ask || null });
   },

@@ -1,99 +1,74 @@
 // politics-window.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The Politics panel (P, or Politics on the bottom bar): the village's
-//  stability, what it does, and every cause behind it, best first; then the
-//  political power and what changes it each day. Both are the colony's (see
-//  politics.js). On the right, the policies (POLICIES): enact or repeal;
-//  and below them the decisions (DECISIONS): take one. Methods of the UI scene.
+//  The Politics panel (P, or Politics on the bottom bar), in tabs
+//  (POLITICS_TABS): Overview (the village's stability, what it does, and every
+//  cause behind it, best first; then the political power and what changes it
+//  each day), Policies (POLICIES: enact or repeal) and Decisions (DECISIONS:
+//  take one). Stability and power are the colony's (see politics.js).
+//  Methods of the UI scene.
 
-// Where things go in the panel, in pixels.
-// (The panel fits the smallest view, 800 wide; the policies and decisions
-// are a column from policyX.)
-const POLITICS_PANEL = { width: 760, listTop: 72, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500, policyX: 420 };
+// Where things go in the panel, in pixels. The panel fits left of the
+// villager list; it is as tall as the tab showing needs, up to
+// panelArea().tall, and a taller tab scrolls with the mouse wheel.
+const POLITICS_PANEL = { width: 520, tabsY: 28, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500 };
+
+// The panel's tabs, left to right: make (the method that makes its blocks,
+// see layoutBlocks in ui-kit.js) and fill (the one that fills them in).
+const POLITICS_TABS = [
+  { key: 'overview', label: 'Overview', make: 'makePoliticsOverview', fill: 'fillPoliticsOverview' },
+  { key: 'policies', label: 'Policies', make: 'makePoliticsPolicies', fill: 'fillPoliticsPolicies' },
+  { key: 'decisions', label: 'Decisions', make: 'makePoliticsDecisions', fill: 'fillPoliticsDecisions' },
+];
 
 Object.assign(UIScene.prototype, {
 
-  // Make the panel: two lines about the stability, then one row per cause
-  // (as many rows as there could be: the average mood and the stability
-  // causes, a gap, the power heading, the gain from stability and the
-  // power causes; each policy adds a row to both lists).
+  // Make the panel: the tabs, each tab's blocks, a line for scrolling, and
+  // in the top right the stability and power (for every tab).
   makePoliticsPanel(barY) {
     const L = POLITICS_PANEL;
-    const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length +
-      Object.keys(POLICIES).length * 2 + 4;
-    const panel = this.makePanelFrame(barY, Math.min(L.width, panelArea().full), L.listTop + rowCount * L.rowHeight + 30, 'POLITICS');
+    const width = Math.min(L.width, panelArea().left);
+    const panel = this.makePanelFrame(barY, width, 100, 'POLITICS');
     this.politicsPanel = panel;
     panel.nextRefresh = 0;
+    panel.textWidth = width - 20;
+    panel.header = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
+    panel.container.add(panel.header);
 
-    panel.heading = uiText(this, 10, 26, '', 'big', { fontStyle: 'bold' });
-    panel.effect = uiText(this, 10, 46, '', 'small');
-    panel.container.add([panel.heading, panel.effect]);
-
-    const valueStyle = uiStyle('small', { color: THEME.color.text, fontStyle: 'bold' });
-    const textStyle = uiStyle('small');
-    panel.rows = [];
-    for (let i = 0; i < rowCount; i++) {
-      const y = L.listTop + i * L.rowHeight;
-      const row = { value: this.add.text(L.valueX, y, '', valueStyle).setOrigin(1, 0), text: this.add.text(L.textX, y, '', textStyle) };
-      panel.container.add([row.value, row.text]);
-      panel.rows.push(row);
+    panel.tab = POLITICS_TABS[0].key;   // the tab showing
+    panel.scroll = {};                  // per tab: how many blocks are scrolled past
+    panel.tabs = uiTabs(this, panel.container, 10, L.tabsY, POLITICS_TABS.map((t) => t.label),
+      (i) => this.showPoliticsTab(POLITICS_TABS[i].key));
+    panel.top = L.tabsY + panel.tabs.height + 10;   // where the blocks start
+    panel.blocks = {};
+    for (const t of POLITICS_TABS) {
+      panel.blocks[t.key] = this[t.make](panel);
     }
-    panel.note = uiText(this, 10, 0, '', 'tiny');
-    panel.container.add(panel.note);
+    panel.scrollText = uiText(this, width / 2, 0, '', 'small', { color: THEME.color.dim }).setOrigin(0.5, 0);
+    panel.container.add(panel.scrollText);
 
-    // On the right: the policies, then the decisions, one block each (name
-    // and button, what it does, what it costs). Texts wrap to the column,
-    // and each block starts below the one above it.
-    const wrapStyle = { ...textStyle, wordWrap: { width: L.width - L.policyX - 10 } };
-    const button = (y, onClick) => uiButton(this, L.width - 10, y, '', onClick,
-      { textSize: 'small', pad: { x: 8, y: 2 }, origin: [1, 0] });
-    const sectionTitle = (y, text) => panel.container.add(uiText(this, L.policyX, y, text, 'big', { fontStyle: 'bold' }));
-    let y = 26;
-    sectionTitle(y, 'Policies');
-    y += 22;
-    panel.policies = Object.entries(POLICIES).map(([key, policy]) => {
-      const block = {
-        key: key,
-        name: this.add.text(L.policyX, y, policy.name, { ...valueStyle, fontSize: '13px' }),
-        text: this.add.text(L.policyX, y + 18, policy.text, wrapStyle),
-        button: button(y, () => {
-          const colony = this.colony;
-          if (colony.hasPolicy(key)) {
-            colony.repealPolicy(key);
-          } else if (!colony.enactPolicy(key)) {
-            this.showNote('Not enough political power');
-          }
-        }),
-      };
-      // (Filled in by refreshPoliticsPanel; its longest text for now, to measure it.)
-      block.costs = this.add.text(L.policyX, block.text.y + block.text.height + 2, this.policyCostsText(policy, false),
-        { ...wrapStyle, color: THEME.color.dim });
-      y = block.costs.y + block.costs.height + 8;
-      panel.container.add([block.name, block.text, block.costs, block.button]);
-      return block;
-    });
-
-    y += 4;
-    sectionTitle(y, 'Decisions');
-    y += 22;
-    panel.decisions = this.colony.decisionKeys().map((key) => {
-      const decision = DECISIONS[key];
-      const block = {
-        key: key,
-        name: this.add.text(L.policyX, y, decision.name, { ...valueStyle, fontSize: '13px' }),
-        text: this.add.text(L.policyX, y + 18, decision.text, wrapStyle),
-        button: button(y, () => {
-          const why = this.colony.takeDecision(key);
-          this.showNote(why || DECISIONS[key].name + ': done');
-        }),
-      };
-      y = block.text.y + block.text.height + 8;
-      panel.container.add([block.name, block.text, block.button]);
-      return block;
-    });
-    panel.rightBottom = y + 4;
-
+    // Open a tab by its key or label (screenshots: "politics:policies").
+    panel.showTab = (name) => {
+      const tab = POLITICS_TABS.find((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
+      if (tab) {
+        this.showPoliticsTab(tab.key);
+      }
+    };
+    // The mouse wheel scrolls a tab too long for the screen.
+    this.addWheelTarget((x, y) => this.openPanel === 'politics' && rectContains(panel.area, x, y), (dx, dy) => {
+      panel.scroll[panel.tab] = (panel.scroll[panel.tab] || 0) + dy;
+      this.layoutPoliticsPanel();
+    }, 10);
     this.listen('stability', () => this.refreshPoliticsPanel(true));
+    panel.tabs.select(0);
     return panel;
+  },
+
+  // Show one tab (a key of POLITICS_TABS).
+  showPoliticsTab(key) {
+    const panel = this.politicsPanel;
+    panel.tab = key;
+    panel.tabs.select(POLITICS_TABS.findIndex((t) => t.key === key));
+    this.layoutPoliticsPanel();
+    this.refreshPoliticsPanel(true);
   },
 
   // Fill the panel (only while it's open). Called every frame from update;
@@ -109,8 +84,94 @@ Object.assign(UIScene.prototype, {
       return;
     }
     panel.nextRefresh = this.time.now + POLITICS_PANEL.refreshMs;
+    const perDay = Math.round(colony.powerPerDay() * 100) / 100;
+    panel.header.setText('Stability ' + Math.round(colony.stability) + '  ·  Power ' + Math.floor(colony.power) +
+      ' (' + (perDay >= 0 ? '+' : '') + perDay + ' a day)');
+    this[POLITICS_TABS.find((t) => t.key === panel.tab).fill](panel);
+    this.layoutPoliticsPanel();
+  },
 
+  // Show the open tab's blocks (the other tabs' hide), scrolled, and fit
+  // the panel around them: as tall as they need, up to panelArea().tall.
+  // Past that they scroll, with a line at the bottom that says so.
+  layoutPoliticsPanel() {
+    const panel = this.politicsPanel;
+    for (const t of POLITICS_TABS) {
+      if (t.key !== panel.tab) {
+        panel.blocks[t.key].forEach((b) => b.parts.forEach((p) => p.setVisible(false)));
+      }
+    }
+    const blocks = panel.blocks[panel.tab];
+    const most = panelArea().tall;
+    const pad = 10;
+    let result = layoutBlocks(blocks, panel.scroll[panel.tab] || 0, panel.top, most - panel.top - pad);
+    const scrolls = result.shown < result.count;
+    if (scrolls) {
+      // (Again, leaving room for the line under them.)
+      result = layoutBlocks(blocks, panel.scroll[panel.tab] || 0, panel.top, most - panel.top - pad - 20);
+    }
+    panel.scroll[panel.tab] = result.first;
+    const height = scrolls ? most : panel.top + result.height + pad;
+    panel.scrollText.setVisible(scrolls).setY(height - 22).setText(scrollLabel(result.first, result.shown, result.count));
+    if (panel.area.height !== height) {
+      this.setPanelHeight(panel, height);
+    }
+  },
+
+  // A button at the right end of a block's first line.
+  politicsButton(panel, onClick) {
+    return uiButton(this, panel.area.width - 10, 0, '', onClick, { textSize: 'small', pad: { x: 8, y: 2 }, origin: [1, 0] });
+  },
+
+  // ----- OVERVIEW -----
+  // Two lines about the stability, then one row per cause: the average mood
+  // and the stability causes, a gap, the power heading and the power causes.
+  // More rows are made when there are more lines (see addPoliticsRow).
+  makePoliticsOverview(panel) {
+    panel.heading = uiText(this, 10, 0, '', 'big', { fontStyle: 'bold' });
+    panel.effect = uiText(this, 10, 0, '', 'small', { wordWrap: { width: panel.textWidth } });
+    panel.note = uiText(this, 10, 0, '', 'tiny', { wordWrap: { width: panel.textWidth } });
+    panel.container.add([panel.heading, panel.effect, panel.note]);
+    panel.rows = [];
+    const blocks = [
+      { parts: [panel.heading, panel.effect], place: (y) => {
+        panel.heading.setY(y);
+        panel.effect.setY(y + 20);
+        return 20 + panel.effect.height + 8;
+      } },
+      { parts: [panel.note], place: (y) => {
+        panel.note.setY(y + 8);
+        return 8 + panel.note.height;
+      } },
+    ];
+    panel.blocks.overview = blocks;   // (so addPoliticsRow finds it now)
+    const rowCount = Object.keys(STABILITY_CAUSES).length + Object.keys(POWER_CAUSES).length + 4;
+    for (let i = 0; i < rowCount; i++) {
+      this.addPoliticsRow(panel);
+    }
+    return blocks;
+  },
+
+  // One more row in the Overview tab (a value and a text), above the note.
+  addPoliticsRow(panel) {
     const L = POLITICS_PANEL;
+    const value = uiText(this, L.valueX, 0, '', 'small', { color: THEME.color.text, fontStyle: 'bold' }).setOrigin(1, 0);
+    const text = uiText(this, L.textX, 0, '', 'small');
+    const row = { value: value, text: text, blank: false, parts: [value, text], place: (y) => {
+      value.setY(y);
+      text.setY(y);
+      return row.blank ? 8 : L.rowHeight;
+    } };
+    panel.container.add(row.parts);
+    panel.rows.push(row);
+    const blocks = panel.blocks.overview;
+    blocks.splice(blocks.length - 1, 0, row);
+    return row;
+  },
+
+  fillPoliticsOverview(panel) {
+    const L = POLITICS_PANEL;
+    const colony = this.colony;
     const level = colony.stabilityLevel();
     const target = colony.stabilityTarget();
     const value = Math.round(colony.stability);
@@ -133,28 +194,64 @@ Object.assign(UIScene.prototype, {
     const perDay = Math.round(colony.powerPerDay() * 100) / 100;
     lines.push({ blank: true }, { heading: 'Political power: ' + Math.floor(colony.power) + ' (' +
       (perDay >= 0 ? '+' : '') + perDay + ' a day, at most ' + POWER.max + ')' }, ...colony.powerCauses());
+    while (panel.rows.length < lines.length) {
+      this.addPoliticsRow(panel);
+    }
     panel.rows.forEach((row, i) => {
       const line = lines[i];
+      row.hidden = !line;
+      row.blank = !!(line && line.blank);
       if (!line || line.blank) {
         row.value.setText('');
         row.text.setText('');
-        return;
-      }
-      if (line.heading) {
+      } else if (line.heading) {
         row.value.setText('');
         row.text.setX(10).setText(line.heading).setColor(THEME.color.text).setFontStyle('bold');
-        return;
+      } else {
+        row.value.setText(line.mood ? String(line.value) : (line.value > 0 ? '+' : '') + line.value)
+          .setColor(line.mood ? THEME.color.text : line.value > 0 ? COLORS.good : COLORS.danger);
+        fitText(row.text.setX(L.textX).setColor(THEME.color.soft).setFontStyle('normal'), line.text,
+          panel.area.width - L.textX - 10);
       }
-      row.value.setText(line.mood ? String(line.value) : (line.value > 0 ? '+' : '') + line.value)
-        .setColor(line.mood ? THEME.color.text : line.value > 0 ? COLORS.good : COLORS.danger);
-      row.text.setX(L.textX).setText(line.text).setColor(THEME.color.soft).setFontStyle('normal');
     });
-    const shown = Math.min(lines.length, panel.rows.length);
-    panel.note.setY(L.listTop + shown * L.rowHeight + 8)
-      .setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading.\n' +
-        'Political power pays for policies and decisions (right).');
-    // The policies: in force (green) or not, and the button.
-    for (const block of panel.policies) {
+    panel.note.setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading. ' +
+      'Political power pays for policies and decisions (see their tabs).');
+  },
+
+  // ----- POLICIES -----
+  // One block per policy: its name and button, what it does, what it costs.
+  makePoliticsPolicies(panel) {
+    const wrap = { wordWrap: { width: panel.textWidth } };
+    return Object.entries(POLICIES).map(([key, policy]) => {
+      const name = uiText(this, 10, 0, policy.name, 'body', { fontStyle: 'bold' });
+      const text = uiText(this, 10, 0, policy.text, 'small', wrap);
+      const costs = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.dim });
+      const button = this.politicsButton(panel, () => {
+        const colony = this.colony;
+        if (colony.hasPolicy(key)) {
+          colony.repealPolicy(key);
+        } else if (!colony.enactPolicy(key)) {
+          this.showNote('Not enough political power');
+        }
+      });
+      // (Greyed: why it can't be enacted.)
+      this.addTooltip(button, () => (!this.colony.hasPolicy(key) && !this.colony.canEnactPolicy(key)
+        ? 'Not enough political power (needs ' + policy.cost + ')' : ''));
+      panel.container.add([name, text, costs, button]);
+      return { key: key, name: name, costs: costs, button: button, parts: [name, text, costs, button], place: (y) => {
+        name.setY(y);
+        button.setY(y);
+        text.setY(y + 20);
+        costs.setY(text.y + text.height + 2);
+        return 20 + text.height + 2 + costs.height + 12;
+      } };
+    });
+  },
+
+  // In force (green) or not, the costs, and the button.
+  fillPoliticsPolicies(panel) {
+    const colony = this.colony;
+    for (const block of panel.blocks.policies) {
       const policy = POLICIES[block.key];
       const on = colony.hasPolicy(block.key);
       block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
@@ -162,22 +259,49 @@ Object.assign(UIScene.prototype, {
       block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')');
       paintButton(block.button, on || colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
     }
-    // The decisions: the cost, or why not now (greyed).
-    for (const block of panel.decisions) {
-      const why = colony.whyNotDecision(block.key);
-      const days = colony.decisionDaysLeft(block.key);
-      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')');
-      paintButton(block.button, why ? 'locked' : 'normal');
-    }
-    const height = Math.max(L.listTop + shown * L.rowHeight + 44, panel.rightBottom);
-    if (panel.area.height !== height) {
-      this.setPanelHeight(panel, height);
-    }
   },
 
   // A policy's costs, for the panel (on: in force, so no cost to enact).
   policyCostsText(policy, on) {
     return (on ? '' : 'Costs ' + policy.cost + ' power, then ') + policy.upkeep + ' power a day. Stability ' +
       (policy.stability > 0 ? '+' : '') + policy.stability + '.';
+  },
+
+  // ----- DECISIONS -----
+  // One block per decision: its name and button, what it does, what it costs.
+  makePoliticsDecisions(panel) {
+    const wrap = { wordWrap: { width: panel.textWidth } };
+    return this.colony.decisionKeys().map((key) => {
+      const decision = DECISIONS[key];
+      const name = uiText(this, 10, 0, decision.name, 'body', { fontStyle: 'bold' });
+      const text = uiText(this, 10, 0, decision.text, 'small', wrap);
+      const needs = Object.entries(decision.needs || {}).map(([item, n]) => ' and ' + n + ' ' + ITEMS[item].name.toLowerCase());
+      const costs = uiText(this, 10, 0, 'Costs ' + decision.cost + ' power' + needs.join('') + '. Then it waits ' +
+        decision.cooldown + ' days.', 'small', { ...wrap, color: THEME.color.dim });
+      const button = this.politicsButton(panel, () => {
+        const why = this.colony.takeDecision(key);
+        this.showNote(why || decision.name + ': done');
+      });
+      // (Greyed: why it can't be taken now.)
+      this.addTooltip(button, () => this.colony.whyNotDecision(key));
+      panel.container.add([name, text, costs, button]);
+      return { key: key, button: button, parts: [name, text, costs, button], place: (y) => {
+        name.setY(y);
+        button.setY(y);
+        text.setY(y + 20);
+        costs.setY(text.y + text.height + 2);
+        return 20 + text.height + 2 + costs.height + 12;
+      } };
+    });
+  },
+
+  // The cost, or how long until it can be taken again (greyed when it can't).
+  fillPoliticsDecisions(panel) {
+    const colony = this.colony;
+    for (const block of panel.blocks.decisions) {
+      const days = colony.decisionDaysLeft(block.key);
+      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')');
+      paintButton(block.button, colony.whyNotDecision(block.key) ? 'locked' : 'normal');
+    }
   },
 });

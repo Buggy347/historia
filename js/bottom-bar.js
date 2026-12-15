@@ -23,7 +23,7 @@ const BOTTOM_PANELS = [
   { key: 'gather', label: 'Actions', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
     make: 'makeGatherPanel', mode: { flag: 'gatherMode', set: 'setGatherMode' } },
   { key: 'zone', label: 'Stockpile', hotkey: 'Z', about: 'Stockpile and graveyard areas, stock targets',
-    make: 'makeZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
+    make: 'makeZonePanel', refresh: 'refreshZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
   { key: 'farm', label: 'Farm', hotkey: 'F', about: 'Fields and their crops',
     make: 'makeFarmPanel', mode: { flag: 'farmMode', set: 'setFarmMode' } },
   { key: 'research', label: 'Research', hotkey: 'T', about: 'The research tree',
@@ -37,6 +37,13 @@ const BOTTOM_PANELS = [
 // The Build, Actions, Stockpile and Farm panels' width (they stay small, so
 // the map shows while drawing on it).
 const MODE_PANEL_WIDTH = 470;
+
+// The Stockpile panel's tabs, left to right (see makeZonePanel).
+const ZONE_TABS = [
+  { key: 'areas', label: 'Areas' },            // draw or remove stockpile and graveyard
+  { key: 'targets', label: 'Stock targets' },  // how much villagers make (RECIPES)
+  { key: 'stock', label: 'In stock' },         // what the stockpile holds
+];
 
 Object.assign(UIScene.prototype, {
 
@@ -339,30 +346,51 @@ Object.assign(UIScene.prototype, {
 
   // ----- STOCKPILE PANEL -----
   // Open = stockpile mode: drag boxes to add or remove stockpile tiles, or
-  // graveyard tiles (see burial.js). Shows how big both are.
+  // graveyard tiles (see burial.js). The header shows how big both are. In
+  // tabs (ZONE_TABS): Areas (what a drag does), Stock targets (how much
+  // villagers make, see RECIPES) and In stock (what the stockpile holds).
+  // Stockpile mode stays on whichever tab shows.
   makeZonePanel(barY) {
     const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'STOCKPILE');
+    const width = panel.area.width;
     const sizeText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
     const showSize = () => sizeText.setText('Stockpile: ' + this.registry.get('stockpileSize') + ' tiles  ·  Graveyard: '
       + (this.registry.get('graveyardInfo') || 'none'));
     showSize();
     this.listen('stockpileSize', showSize);
     this.listen('graveyardInfo', showSize);
-    // Draw or remove: what a left-drag does (a right-drag always removes the
-    // stockpile, or the graveyard when a graveyard button is picked).
-    const { buttons: choices, bottom } = this.makeChoiceButtons(panel,
-      [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' },
-       { name: 'graveyard', text: 'Draw graveyard' }, { name: 'removeGraveyard', text: 'Remove graveyard' }],
-      (name) => this.colony.setZoneChoice(name));
+    panel.container.add(sizeText);
+
+    // The tabs. Each tab is a page: { parts, bottom } (bottom: the panel's
+    // height with it showing).
+    const tabs = uiTabs(this, panel.container, 10, 28, ZONE_TABS.map((t) => t.label),
+      (i) => panel.showTab(ZONE_TABS[i].key));
+    const top = 28 + tabs.height + 10;
+    const pages = {};
+
+    // Areas: draw or remove, what a left-drag does (a right-drag always
+    // removes the stockpile, or the graveyard when a graveyard button is picked).
+    const choices = {};
+    for (const c of [{ name: 'add', text: 'Draw stockpile' }, { name: 'remove', text: 'Remove stockpile' },
+      { name: 'graveyard', text: 'Draw graveyard' }, { name: 'removeGraveyard', text: 'Remove graveyard' }]) {
+      choices[c.name] = uiButton(this, 0, 0, c.text, () => this.colony.setZoneChoice(c.name));
+    }
+    const choicesHeight = layoutFlow(Object.values(choices), { x: 10, y: top, width: width - 20, gap: 10, rowGap: 7 });
+    const areasHint = uiText(this, 10, top + choicesHeight + 9, 'Left-drag: the picked one  ·  Right-drag: remove',
+      'small', { color: THEME.color.dim });
     const showChoice = () => this.highlightChoice(choices, this.registry.get('zoneChoice'));
     showChoice();
     this.listen('zoneChoice', showChoice);
-    panel.container.add([sizeText, ...Object.values(choices)]);
+    pages.areas = { parts: [...Object.values(choices), areasHint], bottom: areasHint.y + areasHint.height + 9 };
+
     // Stock targets (see RECIPES): one line per recipe, with − and + buttons.
-    // Idle villagers grind and bake while there's less than the target.
-    const top = bottom + 11;
+    // Idle villagers grind, bake and make while there's less than the target.
+    const targetParts = [];
+    const look = { pad: { x: 8, y: 2 }, origin: [1, 0] };
     Object.keys(RECIPES).forEach((key, i) => {
       const y = top + i * 26;
+      const plus = uiButton(this, width - 10, y, '+', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP), look);
+      const minus = uiButton(this, plus.x - plus.width - 6, y, '−', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP), look);
       const line = uiText(this, 10, y + 2, '', 'body');
       const show = () => {
         const keep = (this.registry.get('craftKeep') || {})[key];
@@ -371,20 +399,93 @@ Object.assign(UIScene.prototype, {
         // (Not made while the village doesn't know its tech: say so instead of the target.)
         const tech = RECIPES[key].tech;
         const target = this.colony.isUnlocked(tech) ? 'keep ' + keep : 'needs ' + TECHS[tech].name;
-        line.setText(ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', ' + target);
+        fitText(line, ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', ' + target,
+          minus.x - minus.width - 20);
       };
       show();
       this.listen('craftKeep', show);
       this.listen('known', show);   // (a tech learned or lost)
       this.listen('weapons', show);   // (a weapon taken, lost or given)
       this.listen(stockKey(key), show);
-      const look = { pad: { x: 8, y: 2 } };
-      const minus = uiButton(this, 300, y, '−', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP), look);
-      const plus = uiButton(this, 330, y, '+', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP), look);
-      panel.container.add([line, minus, plus]);
+      targetParts.push(line, minus, plus);
     });
-    this.setPanelHeight(panel, top + Object.keys(RECIPES).length * 26 + 6);
+    const targetsNote = uiText(this, 10, top + Object.keys(RECIPES).length * 26 + 4,
+      'Idle villagers make more while there is less than the target.', 'small', { color: THEME.color.dim });
+    pages.targets = { parts: [...targetParts, targetsNote], bottom: targetsNote.y + targetsNote.height + 9 };
+
+    // In stock: every item the stockpile holds and how many, in columns,
+    // sorted by name (A-Z) or amount (most first): a copy, ITEM_ORDER keeps
+    // its order (it's the stockpile's priority).
+    const columns = 3;
+    const columnWidth = Math.floor((width - 20) / columns);
+    let sortBy = 'name';
+    const sortLabel = uiText(this, 10, top + 2, 'Sort:', 'small', { color: THEME.color.dim });
+    const sortButtons = {
+      name: uiButton(this, 0, 0, 'Name', () => { sortBy = 'name'; fillStock(); }, { size: 'small' }),
+      amount: uiButton(this, 0, 0, 'Amount', () => { sortBy = 'amount'; fillStock(); }, { size: 'small' }),
+    };
+    layoutFlow(Object.values(sortButtons), { x: sortLabel.x + sortLabel.width + 6, y: top });
+    const listTop = top + 26;
+    const stockTexts = ITEM_ORDER.map(() => uiText(this, 0, 0, '', 'small'));
+    const nothing = uiText(this, 10, listTop, 'Nothing in the stockpile yet.', 'small', { color: THEME.color.dim });
+    pages.stock = { parts: [sortLabel, ...Object.values(sortButtons), ...stockTexts, nothing], bottom: listTop + 30 };
+    const fillStock = () => {
+      if (panel.tab !== 'stock' || this.openPanel !== 'zone') {
+        return;
+      }
+      const stock = this.colony.stock;
+      const byName = (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name);
+      const items = ITEM_ORDER.filter((item) => stock[item] > 0)
+        .sort(sortBy === 'amount' ? (a, b) => Math.floor(stock[b]) - Math.floor(stock[a]) || byName(a, b) : byName);
+      for (const [key, button] of Object.entries(sortButtons)) {
+        paintButton(button, key === sortBy ? 'picked' : 'normal');
+      }
+      stockTexts.forEach((text, i) => {
+        const item = items[i];
+        text.setVisible(!!item);
+        if (item) {
+          fitText(text, ITEMS[item].name + ': ' + Math.floor(stock[item]), columnWidth - 8)
+            .setPosition(10 + (i % columns) * columnWidth, listTop + Math.floor(i / columns) * 18);
+        }
+      });
+      nothing.setVisible(items.length === 0);
+      pages.stock.bottom = listTop + Math.max(1, Math.ceil(items.length / columns)) * 18 + 10;
+      if (panel.area.height !== pages.stock.bottom) {
+        this.setPanelHeight(panel, pages.stock.bottom);
+      }
+    };
+    for (const item of ITEM_ORDER) {
+      this.listen(stockKey(item), fillStock);
+    }
+    panel.fillStock = fillStock;   // (also when the panel opens, see refreshZonePanel)
+
+    // Show one tab (by its key or label; screenshots: "zone:stock").
+    panel.showTab = (name) => {
+      const tab = ZONE_TABS.find((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
+      if (!tab) {
+        return;
+      }
+      panel.tab = tab.key;
+      tabs.select(ZONE_TABS.indexOf(tab));
+      for (const [key, page] of Object.entries(pages)) {
+        page.parts.forEach((p) => p.setVisible(key === tab.key));
+      }
+      this.setPanelHeight(panel, pages[tab.key].bottom);
+      fillStock();
+    };
+    for (const page of Object.values(pages)) {
+      panel.container.add(page.parts);
+    }
+    panel.showTab(ZONE_TABS[0].key);
+    this.zonePanel = panel;
     return panel;
+  },
+
+  // A panel opened or closed: the In stock tab fills in if it shows.
+  refreshZonePanel() {
+    if (this.zonePanel) {
+      this.zonePanel.fillStock();
+    }
   },
 
   // ----- FARM PANEL -----

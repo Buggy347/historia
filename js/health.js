@@ -118,9 +118,9 @@ Object.assign(ColonyScene.prototype, {
       this.gameOver = true;
       this.showEvent(this.villageName + ' is gone',
         message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
-        + '\n\nPress C to read the chronicle. Reload the page to start again.', true);
+        + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village');
     } else {
-      this.showEvent(villager.name + ' has died', message);
+      this.showEvent(villager.name + ' has died', message, false, null, 'people');
     }
   },
 

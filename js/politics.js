@@ -138,13 +138,13 @@ Object.assign(ColonyScene.prototype, {
       'Their demands: ' + demands.join('; ') + '.\n\n' +
       'Give in: their demands are met and stability rises by ' + STRIKE.giveIn.find((o) => o.stability).stability + '. ' +
       'Break the strike: it costs political power and stability falls. ' +
-      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, { kind: 'strike' });
+      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, { kind: 'strike' }, 'village');
   },
 
   // Give in to the strike: the harsh policies go, the outcomes happen, and
   // everyone goes back to work.
   giveInToStrike() {
-    this.addChronicle('The villagers are on strike: Give in', '');
+    this.addChronicle('The villagers are on strike: Give in', '', 'village');
     for (const key of this.strikePolicies()) {
       this.repealPolicy(key);
     }
@@ -155,7 +155,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Break the strike: it costs political power, and stability falls.
   breakStrike() {
-    this.addChronicle('The villagers are on strike: Break the strike', '');
+    this.addChronicle('The villagers are on strike: Break the strike', '', 'village');
     this.power = Math.max(0, this.power - STRIKE.breakPower);
     this.runOutcomes(STRIKE.breakOutcomes);
     this.endEffect('strike');
@@ -212,7 +212,7 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent(villager.name + ' has left',
       'Unhappy with how things are in ' + this.villageName + ', ' + villager.name + ' has packed up and gone' + withText +
       '. They won\'t come back.\n\nWhile stability stays below ' + LEAVING.below + ', more may follow.' +
-      this.knowledgeLostText(lost));
+      this.knowledgeLostText(lost), false, null, 'people');
   },
 
   // ----- POLITICAL POWER -----
@@ -286,7 +286,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.power -= POLICIES[key].cost;
     this.policies.push(key);
-    this.addChronicle('Policy enacted: ' + POLICIES[key].name, POLICIES[key].text);
+    this.addChronicle('Policy enacted: ' + POLICIES[key].name, POLICIES[key].text, 'village');
     this.showStability();
     return true;
   },
@@ -297,7 +297,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     this.policies = this.policies.filter((k) => k !== key);
-    this.addChronicle('Policy repealed: ' + POLICIES[key].name, '');
+    this.addChronicle('Policy repealed: ' + POLICIES[key].name, '', 'village');
     this.showStability();
   },
 
@@ -372,7 +372,7 @@ Object.assign(ColonyScene.prototype, {
     const d = DECISIONS[key];
     this.power -= d.cost;
     this.decisionReady[key] = this.todayNumber() + d.cooldown;
-    this.addChronicle('Decision: ' + d.name, d.text);
+    this.addChronicle('Decision: ' + d.name, d.text, 'village');
     this.runOutcomes(d.outcomes);
     this.showStability();
     return '';

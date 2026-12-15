@@ -185,7 +185,7 @@ const ASKS = {
       { label: 'Give in', action: () => this.giveInToStrike() },
       ...(this.power >= STRIKE.breakPower
         ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
-      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '') },
+      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '', 'village') },
     ];
   },
 };

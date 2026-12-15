@@ -1,35 +1,63 @@
 // chronicle-window.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Chronicle panel (C, or Chronicle on the bottom bar): the summary of
-//  the run at the top, then the village's story, newest first. The mouse
-//  wheel scrolls it; pointing at an entry shows all of it; Copy puts the
-//  whole chronicle on the clipboard. The chronicle itself is the colony's
-//  (see chronicle.js). Methods of the UI scene.
+//  the run at the top, filter buttons (one per kind of entry, see
+//  CHRONICLE.kinds) and Newest / Oldest first, then the village's story.
+//  The mouse wheel scrolls it; pointing at an entry shows all of it; Copy
+//  puts the whole chronicle on the clipboard. The chronicle itself is the
+//  colony's (see chronicle.js). Methods of the UI scene.
 
 // Where things go in the panel, in pixels. (Its width and height come from
 // the UI size, and it shows as many rows as fit.)
-const CHRONICLE_PANEL = { listTop: 66, rowHeight: 17, dateX: 10, textX: 190 };
+const CHRONICLE_PANEL = { filtersY: 62, rowHeight: 17, dateX: 10, textX: 190 };
 
 Object.assign(UIScene.prototype, {
 
-  // Make the panel: the summary, one text line per row, a scroll note, and Copy.
+  // Make the panel: the summary, the filters, one text line per row, a
+  // scroll note, and Copy.
   makeChroniclePanel(barY) {
     const L = CHRONICLE_PANEL;
     const width = panelArea().full;    // over the villager list
     const height = panelArea().tall;
     const panel = this.makePanelFrame(barY, width, height, 'CHRONICLE');
     this.chroniclePanel = panel;
-    panel.scroll = 0;   // how many of the newest entries are scrolled past
-    panel.rowCount = Math.floor((height - L.listTop - 26) / L.rowHeight);
+    panel.scroll = 0;            // how many entries are scrolled past
+    panel.filter = 'all';        // 'all', or a key of CHRONICLE.kinds
+    panel.newestFirst = true;
     panel.textWidth = width - L.textX - 10;   // longer entries are cut ("…")
 
     panel.summary = uiText(this, 10, 24, '', 'small', { color: THEME.color.text, lineSpacing: 3 });
     panel.container.add(panel.summary);
 
+    // The order (right) and the filters (left of it; the row wraps if needed).
+    const order = uiButton(this, width - 10, L.filtersY, '', () => {
+      panel.newestFirst = !panel.newestFirst;
+      showOrder();
+      panel.scroll = 0;
+      this.refreshChroniclePanel();
+    }, { size: 'tab', origin: [1, 0] });
+    const showOrder = () => order.setText(panel.newestFirst ? 'Newest first' : 'Oldest first');
+    showOrder();
+    const kinds = ['all', ...Object.keys(CHRONICLE.kinds)];
+    const pickFilter = (i) => {
+      filters.select(i);
+      panel.filter = kinds[i];
+      panel.scroll = 0;
+      this.refreshChroniclePanel();
+    };
+    const filters = uiTabs(this, panel.container, 10, L.filtersY, kinds.map((k) => (k === 'all' ? 'All' : CHRONICLE.kinds[k])),
+      pickFilter, { size: 'tab', width: width - 20 - 130 });
+    filters.select(0);
+    panel.container.add(order);
+    // (Screenshots: "chronicle:people".)
+    panel.showTab = (name) => kinds.includes(name) && pickFilter(kinds.indexOf(name));
+    const listTop = L.filtersY + filters.height + 8;
+    panel.rowCount = Math.floor((height - listTop - 26) / L.rowHeight);
+
     // One row per line: the date and the entry. Pointing at a row shows the
     // whole entry (see refreshChroniclePanel for row.entry).
     panel.rows = [];
     for (let i = 0; i < panel.rowCount; i++) {
-      const y = L.listTop + i * L.rowHeight;
+      const y = listTop + i * L.rowHeight;
       const row = {
         date: uiText(this, L.dateX, y, '', 'small', { color: THEME.color.dim }),
         text: uiText(this, L.textX, y, '', 'small'),
@@ -64,21 +92,25 @@ Object.assign(UIScene.prototype, {
       return;
     }
     panel.summary.setText(colony.chronicleSummary().join('\n'));
-    const entries = colony.chronicle;
+    // The entries of the kind picked (a copy; the chronicle keeps its order).
+    const entries = panel.filter === 'all' ? colony.chronicle : colony.chronicle.filter((e) => e.kind === panel.filter);
     const most = Math.max(0, entries.length - panel.rowCount);
     panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, most);
     panel.rows.forEach((row, i) => {
-      const e = entries[entries.length - 1 - panel.scroll - i] || null;   // newest first
+      const at = panel.newestFirst ? entries.length - 1 - panel.scroll - i : panel.scroll + i;
+      const e = entries[at] || null;
       row.entry = e;
       row.date.setText(e ? e.date : '');
       fitText(row.text, e ? e.title + (e.text ? ': ' + e.text : '') : '', panel.textWidth);
     });
     panel.scrollText.setText(entries.length > panel.rowCount
       ? 'Entries ' + scrollLabel(panel.scroll, panel.rowCount, entries.length)
+      : entries.length === 0 ? 'No entries of this kind yet'
       : entries.length + (entries.length === 1 ? ' entry' : ' entries'));
   },
 
-  // The mouse wheel over the open panel: scroll back in time (down) or forward (up).
+  // The mouse wheel over the open panel: down shows further down the list
+  // (older entries when newest are first), up the other way.
   scrollChronicle(rows) {
     this.chroniclePanel.scroll += rows;
     this.refreshChroniclePanel();

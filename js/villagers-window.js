@@ -3,6 +3,9 @@
 //  per villager: what they're doing, food, health, what they carry, and
 //  Find, Follow and Draft buttons. As wide as the screen (over the villager
 //  list); as many rows as fit (VILLAGER_TABLE_ROWS), and more scroll.
+//  Filter buttons on the title line (VILLAGER_FILTERS), and the column
+//  headings sort it (VILLAGER_SORTS). Sorting and filtering only change
+//  what shows: colony.villagers keeps its order (the number keys).
 //  Methods of the UI scene.
 
 // Where each column starts, in pixels inside a panel this wide: Name, Food,
@@ -20,37 +23,97 @@ function villagerTableColumns(width) {
   return c;
 }
 
+// The filter buttons, left to right: a villager shows when
+// test(colony, villager) is true.
+const VILLAGER_FILTERS = [
+  { key: 'all', label: 'All', test: () => true },
+  { key: 'adults', label: 'Adults', test: (colony, v) => !colony.isChild(v) },
+  { key: 'children', label: 'Children', test: (colony, v) => colony.isChild(v) },
+  { key: 'drafted', label: 'Drafted', test: (colony, v) => !!v.drafted },
+  { key: 'hurt', label: 'Sick or hurt', test: (colony, v) => colony.isSick(v) || !!v.bleeding || Math.floor(v.health) < 100 },
+];
+
+// The columns the table sorts by (their headings are buttons: click once
+// for ▲, again for ▼). column: a key of villagerTableColumns ('#' and Name
+// share the name column); value(ui, villager, number): what's compared.
+const VILLAGER_SORTS = [
+  { key: 'number', label: '#', column: 'name', value: (ui, v, n) => n },
+  { key: 'name', label: 'Name', column: 'name', value: (ui, v) => v.name.toLowerCase() },
+  { key: 'doing', label: 'Doing', column: 'doing', value: (ui, v) => ui.villagerStatusText(v).toLowerCase() },
+  { key: 'food', label: 'Food', column: 'food', value: (ui, v) => Math.round(v.food) },
+  { key: 'health', label: 'Health', column: 'health', value: (ui, v) => Math.floor(v.health) },
+];
+
 Object.assign(UIScene.prototype, {
 
-  // Make the panel: the column headings (the rows are made when it opens,
-  // see makeVillagerRows). The panel's height fits the number of villagers.
+  // Make the panel: the filters, the column headings (the rows are made
+  // when it opens, see makeVillagerRows). The panel's height fits the number
+  // of villagers showing.
   makeVillagersPanel(barY) {
     const width = panelArea().full;
     const panel = this.makePanelFrame(barY, width, 70, 'VILLAGERS');
     this.villagerColumns = villagerTableColumns(width);
     const c = this.villagerColumns;
-    // Column headings, on the line under the title.
-    panel.container.add([
-      uiText(this, c.name + 16, 24, 'Name', 'tiny'),
-      uiText(this, c.doing, 24, 'Doing', 'tiny'),
-      uiText(this, c.food, 24, 'Food', 'tiny'),
-      uiText(this, c.health, 24, 'Health', 'tiny'),
-      uiText(this, c.carrying, 24, 'Carrying', 'tiny'),
-    ]);
+    panel.filter = VILLAGER_FILTERS[0].key;
+    panel.sort = { key: VILLAGER_SORTS[0].key, up: true };
+
+    // The filters, on the title line.
+    const filters = uiTabs(this, panel.container, 110, 4, VILLAGER_FILTERS.map((f) => f.label), (i) => {
+      panel.filter = VILLAGER_FILTERS[i].key;
+      panel.scroll = 0;
+      this.layoutVillagerTable();
+    }, { size: 'small' });
+    filters.select(0);
+
+    // The column headings, on the line under the title: sort buttons, and
+    // Carrying (just a heading).
+    const look = { size: 'small', pad: { x: 3, y: 1 } };
+    panel.sortButtons = VILLAGER_SORTS.map((sort) => uiButton(this, c[sort.column], 24, sort.label, () => {
+      if (panel.sort.key === sort.key) {
+        panel.sort.up = !panel.sort.up;
+      } else {
+        panel.sort = { key: sort.key, up: true };
+      }
+      this.showVillagerSort(panel);
+      this.layoutVillagerTable();
+    }, look));
+    panel.container.add([...panel.sortButtons, uiText(this, c.carrying, 25, 'Carrying', 'tiny')]);
+    this.showVillagerSort(panel);
+
     panel.rows = [];
     panel.rowsFor = '';   // which villagers the rows were made for (their ids)
-    // With more than VILLAGER_TABLE_ROWS villagers the table scrolls (mouse
-    // wheel): "scroll" is the first row showing, and a line at the bottom
-    // says which rows show.
+    panel.orderKey = '';  // which rows show, in order (their ids)
+    // With more than VILLAGER_TABLE_ROWS villagers showing, the table
+    // scrolls (mouse wheel): "scroll" is the first row showing, and a line
+    // at the bottom says which rows show.
     panel.scroll = 0;
     panel.scrollText = uiText(this, width / 2, 0, '', 'tiny').setOrigin(0.5, 0);
-    panel.container.add(panel.scrollText);
+    panel.emptyText = uiText(this, c.name + 16, 44, 'Nobody here.', 'small', { color: THEME.color.dim }).setVisible(false);
+    panel.container.add([panel.scrollText, panel.emptyText]);
     this.addWheelTarget((x, y) => this.openPanel === 'villagers' && rectContains(panel.area, x, y),
       (dx, dy) => this.scrollVillagerTable(dy), 10);
     return panel;
   },
 
-  // Make the table rows again, for the villagers alive right now.
+  // The headings: the sorted one is yellow, with ▲ or ▼. ('#' and Name
+  // share the name column: Name goes right of '#'.)
+  showVillagerSort(panel) {
+    const c = this.villagerColumns;
+    let right = 0;
+    VILLAGER_SORTS.forEach((sort, i) => {
+      const button = panel.sortButtons[i];
+      const on = panel.sort.key === sort.key;
+      button.setText(sort.label + (on ? (panel.sort.up ? ' ▲' : ' ▼') : ''));
+      paintButton(button, on ? 'picked' : 'normal');
+      if (sort.column === 'name') {
+        button.setX(Math.max(c.name + (i === 0 ? 0 : 16), right));
+        right = button.x + button.width + 4;
+      }
+    });
+  },
+
+  // Make the table rows again, for the villagers alive right now (one per
+  // villager, in the colony's order: "3 Ada" is Ada's number key).
   makeVillagerRows() {
     const panel = this.panels.villagers;
     for (const row of panel.rows) {
@@ -89,28 +152,52 @@ Object.assign(UIScene.prototype, {
       const container = this.add.container(0, 0,
         [background, dot, name, doing, food, health, carrying, findButton, follow, draft]);
       panel.container.add(container);
-      return { villager, doing, food, health, carrying, follow, draft, container };
+      return { villager, number: i + 1, doing, food, health, carrying, follow, draft, container };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
     this.layoutVillagerTable();
   },
 
+  // The rows that show, in the order they show: the filter's villagers,
+  // sorted (a copy: panel.rows keeps the colony's order). Equal values keep
+  // the number order.
+  villagerTableOrder() {
+    const panel = this.panels.villagers;
+    const filter = VILLAGER_FILTERS.find((f) => f.key === panel.filter) || VILLAGER_FILTERS[0];
+    const sort = VILLAGER_SORTS.find((s) => s.key === panel.sort.key) || VILLAGER_SORTS[0];
+    const rows = panel.rows.filter((row) => filter.test(this.colony, row.villager));
+    const values = new Map(rows.map((row) => [row, sort.value(this, row.villager, row.number)]));
+    const direction = panel.sort.up ? 1 : -1;
+    return rows.sort((a, b) => {
+      const x = values.get(a);
+      const y = values.get(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * direction || a.number - b.number;
+    });
+  },
+
   // Put the table rows that show in their places (hiding the others), and
   // make the panel just tall enough for them (and the title and headings).
-  layoutVillagerTable() {
+  layoutVillagerTable(order) {
     const panel = this.panels.villagers;
-    const shown = Math.min(panel.rows.length, VILLAGER_TABLE_ROWS);
-    panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, panel.rows.length - shown);
-    panel.rows.forEach((row, i) => {
-      const place = i - panel.scroll;   // 0 = the top row showing
+    const list = order || this.villagerTableOrder();
+    panel.orderKey = list.map((row) => row.villager.id).join(',');
+    const shown = Math.min(list.length, VILLAGER_TABLE_ROWS);
+    panel.scroll = Phaser.Math.Clamp(panel.scroll, 0, list.length - shown);
+    const places = new Map(list.map((row, i) => [row, i - panel.scroll]));   // 0 = the top row showing
+    for (const row of panel.rows) {
+      const place = places.has(row) ? places.get(row) : -1;
       const showing = place >= 0 && place < VILLAGER_TABLE_ROWS;
       // (Hidden rows also go far off screen, so they can't be clicked.)
       row.container.setVisible(showing).setY(showing ? 42 + place * 24 : -2000);
-    });
-    const scrolls = panel.rows.length > VILLAGER_TABLE_ROWS;
+    }
+    const scrolls = list.length > VILLAGER_TABLE_ROWS;
     panel.scrollText.setVisible(scrolls).setY(42 + shown * 24);
-    panel.scrollText.setText(scrollLabel(panel.scroll, shown, panel.rows.length));
-    this.setPanelHeight(panel, 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0));
+    panel.scrollText.setText(scrollLabel(panel.scroll, shown, list.length));
+    panel.emptyText.setVisible(list.length === 0);
+    const height = 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0);
+    if (panel.area.height !== height) {
+      this.setPanelHeight(panel, height);
+    }
   },
 
   // Scroll the Villagers table by "rows" (positive: down, negative: up).
@@ -120,7 +207,9 @@ Object.assign(UIScene.prototype, {
     this.layoutVillagerTable();   // (keeps it in range)
   },
 
-  // Every frame (while the panel is open): fill in the table.
+  // Every frame (while the panel is open): fill in the table, and put the
+  // rows in order again when the sort or filter gives another order (food
+  // drops, someone falls sick...).
   updateVillagersPanel() {
     const panel = this.panels.villagers;
     if (this.openPanel !== 'villagers') {
@@ -144,6 +233,10 @@ Object.assign(UIScene.prototype, {
       row.carrying.setText(carried.length > 0 ? carried.join(', ') : '-');
       paintButton(row.follow, this.colony.following === v ? 'picked' : 'normal');
       paintButton(row.draft, v.drafted ? 'danger' : 'normal');
+    }
+    const order = this.villagerTableOrder();
+    if (order.map((row) => row.villager.id).join(',') !== panel.orderKey) {
+      this.layoutVillagerTable(order);
     }
   },
 });

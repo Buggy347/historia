@@ -35,10 +35,12 @@ const THEME = {
     danger: { bg: '#b33831', text: '#ffffff' },   // drafted
     go:     { bg: '#1ebc73', text: '#2e222f' },   // the first answer of a banner
     pale:   { bg: '#9babb2', text: '#2e222f' },   // the other answers
+    dev:    { bg: '#f79617', text: '#2e222f' },   // the dev tools' open tab
   },
   // Button sizes (see uiButton): text size, padding, bold.
   button: {
     small:  { size: 'tiny', pad: { x: 6, y: 2 }, bold: false },
+    tab:    { size: 'small', pad: { x: 7, y: 3 }, bold: true },    // small tabs and filters
     normal: { size: 'body', pad: { x: 10, y: 4 }, bold: true },
     big:    { size: 'big', pad: { x: 10, y: 6 }, bold: true },
     large:  { size: 'large', pad: { x: 14, y: 7 }, bold: true },   // banner answers, menu buttons
@@ -158,20 +160,26 @@ function layoutFlow(items, { x = 0, y = 0, width = Infinity, gap = THEME.gap, ro
 
 // A row of tabs: one button per label (added to "container", if given).
 // Clicking one picks it (yellow) and calls onPick(index, label).
+// opts (optional): width (the row wraps past it), picked (the picked tab's
+// look, see paintButton; 'picked' if not given), and the buttons' look
+// (size, textSize, bold, pad: see uiButton).
 // Returns { buttons, select(index), picked, height }.
-function uiTabs(scene, container, x, y, labels, onPick) {
+function uiTabs(scene, container, x, y, labels, onPick, opts = {}) {
   const tabs = { buttons: [], picked: -1, height: 0 };
   tabs.select = (index) => {
     tabs.picked = index;
-    tabs.buttons.forEach((b, i) => paintButton(b, i === index ? 'picked' : 'normal'));
+    tabs.buttons.forEach((b, i) => paintButton(b, i === index ? opts.picked || 'picked' : 'normal'));
   };
+  const look = Object.assign({}, opts);
+  delete look.width;
+  delete look.picked;
   tabs.buttons = labels.map((label, i) => uiButton(scene, 0, 0, label, () => {
     tabs.select(i);
     if (onPick) {
       onPick(i, label);
     }
-  }));
-  tabs.height = layoutFlow(tabs.buttons, { x, y, gap: 6 });
+  }, look));
+  tabs.height = layoutFlow(tabs.buttons, { x, y, gap: 6, width: opts.width || Infinity });
   if (container) {
     container.add(tabs.buttons);
   }
@@ -265,6 +273,47 @@ function rectContains(rect, x, y) {
 // first: the first row showing (from 0), shown: how many show.
 function scrollLabel(first, shown, total) {
   return (first + 1) + '-' + Math.min(total, first + shown) + ' of ' + total + '   (mouse wheel to scroll)';
+}
+
+// Blocks one under the other that scroll a whole block at a time (a panel
+// tab that can grow taller than the screen, like the Politics tabs).
+// A block is { parts: [game objects], place(y): put its parts with their top
+// at y and return the block's height, hidden: true to leave it out }.
+// The blocks from number "first" on go down from "top" while they fit in
+// "room" pixels; the others hide. Returns { first (kept in range), last (the
+// most "first" can be), shown, count (blocks not left out), height (what they
+// all take) }.
+function layoutBlocks(blocks, first, top, room) {
+  const live = blocks.filter((b) => !b.hidden);
+  blocks.filter((b) => b.hidden).forEach((b) => b.parts.forEach((p) => p.setVisible(false)));
+  const heights = live.map((b) => b.place(top));
+  const height = heights.reduce((sum, h) => sum + h, 0);
+  // The furthest it scrolls: until the last blocks just fill the room.
+  let last = live.length;
+  let used = 0;
+  while (last > 0 && used + heights[last - 1] <= room) {
+    used += heights[last - 1];
+    last--;
+  }
+  last = Math.min(last, Math.max(0, live.length - 1));
+  first = Math.max(0, Math.min(first, last));
+  let y = top;
+  let full = false;
+  let shown = 0;
+  live.forEach((b, i) => {
+    // (The first block always shows, even if it's taller than the room.)
+    const show = i >= first && !full && (y + heights[i] <= top + room || i === first);
+    if (i >= first && !show) {
+      full = true;
+    }
+    if (show) {
+      b.place(y);
+      y += heights[i];
+      shown++;
+    }
+    b.parts.forEach((p) => p.setVisible(show));
+  });
+  return { first: first, last: last, shown: shown, count: live.length, height: height };
 }
 
 // Put "text" in a label, cut short with "…" if it's wider than maxWidth.

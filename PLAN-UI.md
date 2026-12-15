@@ -149,7 +149,7 @@ This follows the project rules: one step at a time, stopping after each step so 
 
 **Test:** open Build: only the group buttons show. Click Production: Mill and Oven appear; Mill and Oven are greyed until Milling is learned. Press 3, then drag. Do the same in Actions.
 
-## Step 5: Tabs in big panels
+## Step 5: Tabs in big panels (done)
 - **Politics** gets three tabs:
   - Overview: stability, its causes, power and its causes
   - Policies
@@ -167,7 +167,7 @@ This follows the project rules: one step at a time, stopping after each step so 
   - This keeps the window short enough to fit on screen.
 - **Test:** every tab of the three panels at all 3 sizes; enact a policy; set a stock target; switch info tabs while following a villager.
 
-## Step 6: Sort and filter buttons
+## Step 6: Sort and filter buttons (done)
 - **Villagers table:**
   - The column headings (#, Name, Doing, Food, Health) become sort buttons. Click once for up, again for down, shown with ▲ or ▼.
   - Filter buttons along the top: All, Adults, Children, Drafted, Sick or hurt. They come from a small `VILLAGER_FILTERS` table.
@@ -180,7 +180,7 @@ This follows the project rules: one step at a time, stopping after each step so 
 - **Stockpile "In stock" tab:** sort by Name or Amount.
 - **Test:** sort and filter with about 20 villagers (dev Add 10); Chronicle filters; load an old save: its Chronicle shows under Events.
 
-## Step 7: Dev tools, alphabetized and split
+## Step 7: Dev tools, alphabetized and split (done)
 - **Split** dev-tools.js (1170 lines):
   - `dev-tools.js` keeps the colony cheat methods (about 495 lines).
   - A new `dev-panel.js` gets the UIScene panel, `devTabs` and `drawDevRows` (about 680 lines), using the kit (`uiButton`, `uiTabs`, `uiCloseButton`).

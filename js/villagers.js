@@ -95,7 +95,7 @@ Object.assign(ColonyScene.prototype, {
     const values = { name: p.name, age: p.age, She: f ? 'She' : 'He', she: f ? 'she' : 'he',
       him: f ? 'her' : 'him', his: f ? 'her' : 'his' };
     this.showEvent(fillIn(s.title, values), fillIn(s.text, values), false,
-      { kind: 'newcomer', story: storyKey || null, stranger: p });
+      { kind: 'newcomer', story: storyKey || null, stranger: p }, 'people');
   },
 
   // The refugees event (see EVENTS.refugees): someone fleeing the war asks
@@ -134,7 +134,7 @@ Object.assign(ColonyScene.prototype, {
       knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
     });
     this.villagers.push(villager);
-    this.addChronicle(villager.name + ' joins the village', '');   // (also counts the peak, see chronicle.js)
+    this.addChronicle(villager.name + ' joins the village', '', 'people');   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
     this.updateKnown();    // they may bring knowledge the village had lost
