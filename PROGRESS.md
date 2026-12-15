@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 14 December 2026, after the 7-step UI overhaul (screenshot tool, UI kit, menus, grouped Build and Actions, tabs, sort and filter, dev tools A–Z). The code is committed and pushed (`83efb01`).*
+*Last updated: 14 December 2026, after the seed corn fix (which followed the 7-step UI overhaul). The code is committed and pushed (`f2f4457`).*
 
 ## What this project is
 
@@ -87,6 +87,7 @@ Since the last update (7 Dec, after the file splits):
   5. **Tabs:** Politics (`POLITICS_TABS`: Overview, Policies, Decisions; narrower, left of the villager list; a tab too tall scrolls by whole blocks with `layoutBlocks`; greyed buttons say why in a tooltip), Stockpile (`ZONE_TABS`: Areas, Stock targets, In stock), villager info (`VILLAGER_INFO_TABS`, `tab` on each `VILLAGER_INFO` section; as wide as the villager list).
   6. **Sort and filter:** Villagers table (`VILLAGER_FILTERS`, `VILLAGER_SORTS`, sorting a copy of the rows; "3 Ada" stays the number key), Chronicle (`CHRONICLE.kinds`: event, people, village, building, burial, knowledge; `addChronicle(title, text, kind)` and `showEvent(title, text, final, ask, kind)`; Newest/Oldest first), In stock (Name or Amount). Save version 18 (old entries become events).
   7. **Dev tools:** split into `dev-tools.js` (colony shortcuts) and `dev-panel.js` (the panel, on the kit); tabs and long lists A–Z (sorted copies), the Timeline in date order; it opens on the last tab (`DEV_PANEL.tab`, kept across loads).
+- **Seed corn** (14 Dec, `f2f4457`; in a playtest farming died after one year because the villagers ate the seed): seed was already kept back exactly (`seedNeeds`, one per unsown field tile), so no seed item or percentage; the user picked "only by the player's decision". Villagers never eat it on their own: `eatableFood()` (eating.js) = `spareFood()`, or `foodInStock()` while the effect `eatingSeedCorn` is on; `eatMeal`, `finishEating`, `foodDaysLeft` and the go-and-eat checks (villagers.js, sickness.js) use it. The free decision `eatSeedCorn` (`when: 'decisionSeedKept'`, stability -5, cooldown 5) starts the effect for 5 days. Kept seed doesn't rot (`spoilFood` spoils only the spare part); the food tooltip explains it. Raiders and dues still take seed. No save change. Balance note: a villager eats about 95 food a year, so about 20–25 field tiles each.
 
 **Next:** the UI overhaul is done; UPDATE.md could get a short entry for it. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise the user's choice (DESIGN.md): history for the other continents, history for the eras without any (Prehistory, early Middle Ages, Modern), or another area from the Later ideas. Other continents only have the everyday events so far. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
 
