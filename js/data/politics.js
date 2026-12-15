@@ -115,6 +115,12 @@ const DECISIONS = {
     name: 'Call for settlers', text: 'Word is sent out, and a newcomer arrives to join the village.',
     cost: 40, cooldown: 90, when: 'decisionRoomForVillager', outcomes: [{ addVillager: { food: 60 } }],
   },
+  // Free: power drains while villagers starve, and this must stay possible then.
+  eatSeedCorn: {
+    name: 'Eat the seed corn', text: 'For 5 days the hungry may eat the seed kept back for the fields. ' +
+      'Fields left without seed stay empty. Stability -5.',
+    cost: 0, cooldown: 5, when: 'decisionSeedKept', outcomes: [{ effect: 'eatingSeedCorn', days: 5 }, { stability: -5 }],
+  },
 };
 
 // Leaving: when stability is very low, the unhappiest grown-up may give up

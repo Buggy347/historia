@@ -370,7 +370,7 @@ Object.assign(ColonyScene.prototype, {
       // starves, freezes or wears out by accident after a raid. (Sleeping and
       // warming re-decide every half second, so they wake when raiders come.)
       const calm = this.fighters.length === 0;
-      if (calm && villager.food < HUNGRY_AT && this.foodInStock() > 0) {
+      if (calm && villager.food < HUNGRY_AT && this.eatableFood() > 0) {
         this.goEat(villager);
       } else if (calm && this.wantsWarmth(villager) && this.goWarmUp(villager)) {
         // on the way to somewhere warm, or warming up (see warmth.js)
@@ -382,7 +382,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, so nobody starves by accident.
-      if (villager.food < HUNGRY_AT && this.foodInStock() > 0) {
+      if (villager.food < HUNGRY_AT && this.eatableFood() > 0) {
         this.goEat(villager);
       } else {
         this.holdStill(villager);
@@ -409,7 +409,7 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isCarrying(villager)) {
       // 5. Carrying something and no orders left: bring it to the stockpile.
       this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.foodInStock() > 0) {
+    } else if (villager.food < HUNGRY_AT && this.eatableFood() > 0) {
       // 6. Hungry, and there's food in the stockpile: go and eat.
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {

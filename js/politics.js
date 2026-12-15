@@ -380,6 +380,11 @@ Object.assign(ColonyScene.prototype, {
 
   // (see "when" in DECISIONS)
   decisionRoomForVillager() { return this.villagers.length < MAX_VILLAGERS; },
+  // Some seed is kept back in the stockpile (see seedNeeds in farming.js).
+  decisionSeedKept() {
+    const needs = this.seedNeeds();
+    return Object.keys(needs).some((item) => (this.stock[item] || 0) > 0);
+  },
 
   // ----- THE CHECKS (see "check" in STABILITY_CAUSES) -----
   stabilityFoodPlenty()  { return this.villagers.length > 0 && this.foodDaysLeft() >= STABILITY_FOOD.plentyDays; },

@@ -1042,3 +1042,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The dev tools tabs are in A–Z order (Effects, Events, Politics, Research, Stock, Time, Timeline, Village, World), and the panel opens on the last tab used (also after loading a game). Long lists inside are A–Z too (sorted copies): yearly and now-and-then events, effects, stock items, diseases (Cure all last), policies, memories (Clear last). The Timeline stays in date order, and scales of buttons (Full, Hungry, Starving) stay as they were.
 - `dev-tools.js` was split: it keeps the shortcuts (colony methods), and the panel moved to the new `js/dev-panel.js`, now on the UI kit (its buttons, tabs and texts; the open tab is orange). The status lines at the bottom no longer run under the page buttons, and long texts (Time > Place) are cut to their column.
 - To test: press `: the tabs are A–Z; Events, Effects and Stock lists are A–Z; Run an event, Start an effect, +10 an item; close and reopen: same tab. Load a game and press ` again: still that tab.
+
+**Seed corn: the seed is kept for the fields**
+- Villagers never eat the seed kept back for the fields (one per unsown field tile) on their own any more, even when nothing else is left. A new decision in Politics (P), **Eat the seed corn** (free, stability -5), lets the hungry eat it for 5 days (an effect shown top-left).
+- The top bar's "Food ~N days" no longer counts the kept-back seed; its tooltip says how much is kept and how to eat it.
+- Kept-back seed doesn't rot in the stockpile (only the food above it spoils).
+- To test: draw a 10-tile barley field in winter; in dev tools Stock set all food to 0, then barley to 10: villagers go hungry but leave the barley. Politics → Eat the seed corn: they eat it.

@@ -623,14 +623,17 @@ Object.assign(ColonyScene.prototype, {
   // Food rots in the stockpile: each item loses its "spoils" share (ITEMS),
   // faster in summer and slower in winter (SPOIL.season), and slower for the
   // part of the stockpile that's under a roof (in a room). A share is rounded
-  // up or down at random, so small piles spoil too. A note says what was lost.
+  // up or down at random, so small piles spoil too. The seed kept back for
+  // the fields (seedNeeds) is stored dry and keeps. A note says what was lost.
   spoilFood() {
     const roofed = this.stockUnderRoof();
     const factor = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof);
+    const needs = this.seedNeeds();
     const lost = [];
     for (const item of ITEM_ORDER) {
       const share = (ITEMS[item].spoils || 0) * factor;
-      const amount = Math.min(this.stock[item], Math.floor(this.stock[item] * share + Math.random()));
+      const spare = this.stock[item] - Math.min(this.stock[item], needs[item] || 0);
+      const amount = Math.min(spare, Math.floor(spare * share + Math.random()));
       if (share > 0 && amount > 0) {
         this.addStock(item, -amount);
         lost.push(amount + ' ' + ITEMS[item].unit);
