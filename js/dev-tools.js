@@ -72,6 +72,17 @@ Object.assign(ColonyScene.prototype, {
     this.eventsDone = [];
   },
 
+  // Switch the storyteller (see STORYTELLERS), for this game and its saves.
+  devSetStoryteller(key) {
+    this.storytellerKey = key;
+    this.registry.set('storyteller', key);
+  },
+
+  // End the quiet spell after a disaster now.
+  devEndQuietSpell() {
+    this.quietUntil = 0;
+  },
+
   // ----- DEV TOOLS: EFFECTS -----
 
   // How long an effect lasts when it's started from the dev tools: as long

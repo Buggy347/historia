@@ -60,6 +60,34 @@ const EFFECTS = {
   },
 };
 
+// ----- STORYTELLERS -----
+// Picked on the start screen (see start-scene.js), saved with the game.
+// They only change BAD random events (see isBadEvent in calendar.js): those
+// with a chancePerDay whose run is in STORYTELLER_BAD_RUNS (raids, outbreaks,
+// dues), or that say bad: true (bad: false leaves one out). Dated history and
+// yearly events never change.
+//   name, description: for the start screen
+//   badChance: times the chancePerDay of every bad event
+//   raidSize:  times the number of raiders in a raid event (see checkRaid)
+//   quietDays: after a bad event, no other bad event for this many days (a
+//              quiet spell; 40 days = a year)
+const STORYTELLERS = {
+  gentle: {
+    name: 'Gentle', badChance: 0.5, raidSize: 0.7, quietDays: 20,
+    description: 'Disasters come half as often, raids are smaller, and a long quiet spell follows each one.',
+  },
+  steady: {
+    name: 'Steady', badChance: 1, raidSize: 1, quietDays: 10,
+    description: 'History as it comes: disasters as often as written, with a short quiet spell after each.',
+  },
+  cruel: {
+    name: 'Cruel', badChance: 1.5, raidSize: 1.3, quietDays: 3,
+    description: 'Disasters come half again as often, raids are bigger, and there is little rest between them.',
+  },
+};
+const DEFAULT_STORYTELLER = 'steady';
+const STORYTELLER_BAD_RUNS = ['checkRaid', 'startOutbreak', 'demandDues'];
+
 // ----- AWAY -----
 // Villagers an event sends away (the sendAway outcome, see away.js):
 // conscripts, workers, people who flee... While away they are off the map
@@ -162,6 +190,8 @@ const AWAY_GROUPS = {
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
 //   notFirstYear: never in the year the village was founded
 //   chancePerDay: a random chance on each day that fits
+//   bad:          true = a bad event for the storyteller (see STORYTELLERS),
+//                 false = not one, even if its run would make it one
 //   once:         never again after it has happened (remembered in the save)
 //   after:        only once this other event has happened (it must be a
 //                 "once" event, as only those are remembered): a chain of news
@@ -330,7 +360,7 @@ const EVENTS = {
   // rollHarvest); a hard winter is colder (from the end of autumn to spring).
   wetSpring: {
     places: everywhere(),
-    run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'],
+    run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'], bad: true,
     title: 'Rain, and more rain',
     text: 'It has rained for weeks. The fields are mud, the young grain is yellow and thin, ' +
       'and the old people shake their heads and remember the hungry years of their childhood.',
@@ -338,7 +368,7 @@ const EVENTS = {
   },
   hardWinterComing: {
     places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 0.5 },   // (no frost in the Sahel or the islands)
-    run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2,
+    run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2, bad: true,
     title: 'A hard winter coming',
     text: 'The geese flew south early, the first frost came weeks early, and the wind ' +
       'from the north has an edge to it. Everyone says the winter will be a hard one.',

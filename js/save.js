@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 19;
+const SAVE_VERSION = 20;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -166,6 +166,12 @@ const SAVE_MIGRATIONS = {
   18: (save) => {
     if (!Array.isArray(save.away)) save.away = [];
     if (save.raid && typeof save.raid.captives !== 'number') save.raid.captives = 0;
+  },
+  // 19 -> 20: the storyteller (see STORYTELLERS). Older saves play as
+  // Steady (the chances they always had), with no quiet spell going on.
+  19: (save) => {
+    if (!STORYTELLERS[save.storyteller]) save.storyteller = DEFAULT_STORYTELLER;
+    if (typeof save.quietUntil !== 'number') save.quietUntil = 0;
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -447,6 +453,8 @@ Object.assign(ColonyScene.prototype, {
       version: SAVE_VERSION,
       place: this.registry.get('place') || DEFAULT_PLACE,
       era: this.registry.get('era') || DEFAULT_ERA,
+      storyteller: this.storytellerKey,   // (see STORYTELLERS; version 19 saves: Steady)
+      quietUntil: this.quietUntil,   // the day a quiet spell ends (see checkEvents)
       villageName: this.villageName,   // (older saves: one is made up, see SAVE_MIGRATIONS)
       // The map as 60 lines of 80 letters (see TILE_LETTERS).
       map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),

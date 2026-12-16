@@ -103,6 +103,10 @@ Object.assign(ColonyScene.prototype, {
           this.eventsDone.push(key);   // never again (saved)
         }
         this.chronicleStats.eventsWeathered++;   // for the chronicle's summary
+        if (this.isBadEvent(key)) {
+          // A disaster: a quiet spell follows (see STORYTELLERS). Saved.
+          this.quietUntil = this.todayNumber() + this.storyteller().quietDays;
+        }
         this[EVENTS[key].run](key);
       }
     }
@@ -195,6 +199,9 @@ Object.assign(ColonyScene.prototype, {
     }
     // (An event an effect makes more likely can happen in the first year too.)
     if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return 'not in the first year';
+    if (this.isBadEvent(key) && this.todayNumber() < this.quietUntil) {
+      return 'quiet spell (' + (this.quietUntil - this.todayNumber()) + ' days)';
+    }
     if (e.once && this.eventsDone.includes(key)) return 'done';
     if (e.after && !this.eventsDone.includes(e.after)) return 'after ' + e.after;
     if (e.effects && !this.effects.some((on) => e.effects.includes(on.key))) return 'needs ' + e.effects.join('/');
@@ -206,10 +213,28 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The event's chance today: its chancePerDay times the effects going on
-  // (undefined if it has no chance: then it always happens on a day that fits).
+  // and, for a bad event, the storyteller's badChance (undefined if it has
+  // no chance: then it always happens on a day that fits).
   eventChanceToday(key) {
     const e = EVENTS[key];
-    return e.chancePerDay === undefined ? undefined : e.chancePerDay * this.effectChance(key) * this.eventSeverity(key);
+    if (e.chancePerDay === undefined) return undefined;
+    const storyteller = this.isBadEvent(key) ? this.storyteller().badChance : 1;
+    return e.chancePerDay * this.effectChance(key) * this.eventSeverity(key) * storyteller;
+  },
+
+  // ----- THE STORYTELLER -----
+  // The one picked on the start screen (see STORYTELLERS; saved).
+  storyteller() {
+    return STORYTELLERS[this.storytellerKey] || STORYTELLERS[DEFAULT_STORYTELLER];
+  },
+
+  // A bad event, for the storyteller: a random one (with a chancePerDay)
+  // whose run is a raid, an outbreak or dues (STORYTELLER_BAD_RUNS), or that
+  // says bad: true. Dated history and yearly events are never bad here.
+  isBadEvent(key) {
+    const e = EVENTS[key];
+    if (!e || e.chancePerDay === undefined || e.bad === false) return false;
+    return e.bad === true || STORYTELLER_BAD_RUNS.includes(e.run);
   },
 
   // How strong the event is in this village's place (see placeSeverity):
@@ -368,7 +393,9 @@ Object.assign(ColonyScene.prototype, {
   checkRaid(key) {
     const e = EVENTS[key];
     if (!this.gameOver && !this.raid) {
-      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key), who: e.who, title: e.title, text: e.text,
+      // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
+      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
+        who: e.who, title: e.title, text: e.text,
         captives: e.captives });
     }
   },

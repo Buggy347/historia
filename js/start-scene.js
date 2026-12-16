@@ -26,6 +26,7 @@ class StartScene extends Phaser.Scene {
     // What's chosen right now. These are keys of PLACES and ERAS.
     this.chosenPlace = DEFAULT_PLACE;
     this.chosenEra = DEFAULT_ERA;
+    this.chosenStoryteller = DEFAULT_STORYTELLER;   // a key of STORYTELLERS
     const centerX = VIEW_WIDTH / 2;
     const centred = (text) => text.setOrigin(0.5, 0).setX(centerX);
     const description = () => centred(uiText(this, 0, 0, '', 'big', { color: THEME.color.dim, fontStyle: 'italic' }));
@@ -48,6 +49,15 @@ class StartScene extends Phaser.Scene {
       this.showChoices();
     });
     this.eraDescription = description();
+
+    // A row of buttons for the storyteller (how often disasters come, see
+    // STORYTELLERS), and the chosen one's description.
+    const storytellerLabel = centred(uiText(this, 0, 0, 'Storyteller', 'section'));
+    this.storytellerButtons = this.makeButtonRow(STORYTELLERS, (key) => {
+      this.chosenStoryteller = key;
+      this.showChoices();
+    });
+    this.storytellerDescription = description();
 
     // The village's name: the player types it in (see makeNameBox).
     const nameLabel = centred(uiText(this, 0, 0, 'Name your village', 'section'));
@@ -76,19 +86,31 @@ class StartScene extends Phaser.Scene {
 
     // Stack it all, top to bottom: [what, the gap under it]. A row of
     // buttons is a block of its own (see rowBlock).
-    const text = (t) => ({ height: t.height, at: (y) => t.setY(y) });
+    const text = (t) => ({ get height() { return t.height; }, at: (y) => t.setY(y) });
     const blocks = [
       [text(title), 20],
       [text(placeLabel), 10], [this.rowBlock(this.placeButtons), 12], [text(this.placeDescription), 20],
       [text(eraLabel), 10], [this.rowBlock(this.eraButtons), 12], [text(this.eraDescription), 20],
+      [text(storytellerLabel), 10], [this.rowBlock(this.storytellerButtons), 12], [text(this.storytellerDescription), 20],
       [text(nameLabel), 10], [nameBox, 16],
       [text(startButton), 12], [text(loadButton), 8], [text(loadMessage), 0],
     ];
-    const total = blocks.reduce((sum, [block, gap]) => sum + block.height + gap, 0);
-    let y = Math.max(48, Math.round((VIEW_HEIGHT - total) / 2));   // (clear of Settings)
+    const sum = (part) => blocks.reduce((total, b) => total + part(b), 0);
+    // Too tall for the screen (the Normal UI size): a smaller title, which
+    // is clear of Settings (top right) so the stack can start higher, and
+    // smaller gaps (never below 40% of their size).
+    let top = 48;   // (clear of Settings)
+    if (sum(([block, gap]) => block.height + gap) > VIEW_HEIGHT - top - 8) {
+      title.setFontSize(Math.round(THEME.size.logo * 0.7) + 'px');
+      top = 16;
+    }
+    const heights = sum(([block]) => block.height);
+    const gaps = sum(([, gap]) => gap);
+    const squeeze = Phaser.Math.Clamp((VIEW_HEIGHT - top - 8 - heights) / gaps, 0.4, 1);
+    let y = Math.max(top, Math.round((VIEW_HEIGHT - heights - gaps * squeeze) / 2));
     for (const [block, gap] of blocks) {
       block.at(y);
-      y += block.height + gap;
+      y += block.height + Math.round(gap * squeeze);
     }
     runStartShot(this);   // screenshot mode only (shots.js)
   }
@@ -98,6 +120,7 @@ class StartScene extends Phaser.Scene {
   startGame() {
     this.registry.set('place', this.chosenPlace);
     this.registry.set('era', this.chosenEra);
+    this.registry.set('storyteller', this.chosenStoryteller);
     this.registry.set('villageName', this.villageName.trim() || this.suggestedName);
     // scene.start closes this scene and starts the colony.
     this.scene.start('Colony');
@@ -216,7 +239,9 @@ class StartScene extends Phaser.Scene {
     };
     paint(this.placeButtons, this.chosenPlace);
     paint(this.eraButtons, this.chosenEra);
+    paint(this.storytellerButtons, this.chosenStoryteller);
     this.placeDescription.setText(PLACES[this.chosenPlace].description);
+    this.storytellerDescription.setText(STORYTELLERS[this.chosenStoryteller].description);
     // What the era is like in the chosen place (see PLACES eras).
     this.eraDescription.setText(eraData(this.chosenPlace, this.chosenEra).description);
     // A new suggested village name for this place and era (see makeNameBox).

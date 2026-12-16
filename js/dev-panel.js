@@ -261,6 +261,16 @@ Object.assign(UIScene.prototype, {
       ],
 
       Events: [
+        { heading: 'Storyteller' },
+        { label: 'Storyteller', buttons: Object.keys(STORYTELLERS).map((key) =>
+          [STORYTELLERS[key].name, () => colony.devSetStoryteller(key)]),
+          status: () => colony.storyteller().name, statusColor: () => '#fbb954' },
+        { label: 'Quiet spell', buttons: [['End it', () => colony.devEndQuietSpell()]],
+          status: () => {
+            const days = colony.quietUntil - colony.todayNumber();
+            return days > 0 ? days + (days === 1 ? ' day left' : ' days left') : 'none';
+          },
+          statusColor: () => (colony.quietUntil > colony.todayNumber() ? '#fbb954' : THEME.color.faint) },
         { heading: 'Every year' },
         ...yearly.map(eventRow),
         { column: true },

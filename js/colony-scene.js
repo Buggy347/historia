@@ -59,7 +59,10 @@ class ColonyScene extends Phaser.Scene {
     if (save) {
       this.registry.set('place', PLACES[save.place] ? save.place : DEFAULT_PLACE);
       this.registry.set('era', ERAS[save.era] ? save.era : DEFAULT_ERA);
+      this.registry.set('storyteller', STORYTELLERS[save.storyteller] ? save.storyteller : DEFAULT_STORYTELLER);
     }
+    // The storyteller picked on the start screen (see STORYTELLERS).
+    this.storytellerKey = STORYTELLERS[this.registry.get('storyteller')] ? this.registry.get('storyteller') : DEFAULT_STORYTELLER;
 
     // The place chosen on the start screen. It decides what the land looks
     // like. (If there's no choice, for example while testing, use the default.)
@@ -176,6 +179,9 @@ class ColonyScene extends Phaser.Scene {
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.
     this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
+    // The day a quiet spell after a disaster ends (see STORYTELLERS and
+    // checkEvents). Older saves: none.
+    this.quietUntil = save && typeof save.quietUntil === 'number' ? save.quietUntil : 0;
     // An autosave made just before the day's events (see nextDay): they
     // happen on the first frame after loading (see update). Older saves: no.
     this.eventsPending = !!(save && save.eventsPending);
