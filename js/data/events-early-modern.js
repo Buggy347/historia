@@ -229,6 +229,7 @@ Object.assign(EVENTS, {
     text: 'The snow has melted, and underneath it the winter wheat is black. The frost killed it in the ground. ' +
       'Many are sowing barley in its place, but it will not be enough.',
     effect: 'famineYear', effectDays: 20,
+    spirit: 'hardyFolk',   // (those who lived through the frost; a gameplay guess)
   },
   // The plague of Marseille (from June 1720), the last great plague in
   // France: a wall was built across Provence to hold it in, and it held.

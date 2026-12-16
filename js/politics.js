@@ -6,6 +6,7 @@
 //  - Political power (POWER, POWER_CAUSES): earned each day from stability,
 //    lost to crises left alone.
 //  - Policies (POLICIES) and decisions (DECISIONS), paid for with power.
+//  - Village spirits (SPIRITS): lasting traits left by history.
 //  - In deep unrest: leaving (LEAVING) and strikes (STRIKE).
 //  Methods of the colony scene.
 
@@ -31,6 +32,11 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.decisionProblems = this.checkDecisionTable();
+    // Village spirits (see SPIRITS): [{ key, until }], until = a day number,
+    // or null for good. Older saves: none; one no longer in the table is dropped.
+    this.spirits = save && Array.isArray(save.spirits)
+      ? save.spirits.filter((s) => SPIRITS[s.key]).map((s) => ({ key: s.key, until: typeof s.until === 'number' ? s.until : null }))
+      : [];
     this.showStability();
   },
 
@@ -49,6 +55,11 @@ Object.assign(ColonyScene.prototype, {
     const list = this.causesThatFit(STABILITY_CAUSES);
     for (const key of this.policies) {
       list.push({ text: 'Policy: ' + POLICIES[key].name, value: POLICIES[key].stability });
+    }
+    for (const s of this.spirits || []) {
+      if (SPIRITS[s.key].stability) {
+        list.push({ text: 'Spirit: ' + SPIRITS[s.key].name, value: SPIRITS[s.key].stability });
+      }
     }
     for (const memory of this.villageMemories) {
       const cause = STABILITY_CAUSES[memory.key];
@@ -88,6 +99,7 @@ Object.assign(ColonyScene.prototype, {
   updateStability() {
     const today = this.todayNumber();
     this.villageMemories = this.villageMemories.filter((m) => m.until > today);
+    this.endSpirits();
     const target = this.stabilityTarget();
     const step = STABILITY.perDay;
     this.stability = this.stability < target
@@ -261,7 +273,72 @@ Object.assign(ColonyScene.prototype, {
   // startJob in jobs.js): shorter when the village is stable, longer in
   // unrest, or with worn-out tools (an effect's "work", see EFFECTS).
   stabilityWorkFactor() {
-    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work') * this.effectFactor('work');
+    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work') * this.effectFactor('work') * this.spiritFactor('work');
+  },
+
+  // ----- VILLAGE SPIRITS (see SPIRITS in data/politics.js) -----
+
+  // One kind of modifier ('work', 'meal', 'tiring', 'catchChance') from every
+  // spirit the village has, multiplied together (1 = no change).
+  spiritFactor(kind) {
+    return (this.spirits || []).reduce((f, s) => f * ((SPIRITS[s.key].factors || {})[kind] || 1), 1);
+  },
+
+  hasSpirit(key) {
+    return this.spirits.some((s) => s.key === key);
+  },
+
+  // The village gets a spirit for this many years (undefined: the spirit's
+  // own "years"; 0: for good). One it has already lasts longer, never shorter.
+  addSpirit(key, years) {
+    if (!SPIRITS[key]) {
+      return;
+    }
+    const y = typeof years === 'number' ? years : SPIRITS[key].years || 0;
+    const until = y > 0 ? this.todayNumber() + Math.round(y * DAYS_PER_YEAR) : null;
+    const old = this.spirits.find((s) => s.key === key);
+    if (old) {
+      old.until = old.until === null || until === null ? null : Math.max(old.until, until);
+    } else {
+      this.spirits.push({ key: key, until: until });
+      const spirit = SPIRITS[key];
+      this.addChronicle('A new village spirit: ' + spirit.name, spirit.text, 'village');
+      this.scene.get('UI').showNote('Village spirit: ' + spirit.name + ' (see Politics, P)');
+    }
+    this.showStability();
+  },
+
+  // Take a spirit away now (with a note).
+  removeSpirit(key) {
+    if (!this.hasSpirit(key)) {
+      return;
+    }
+    this.spirits = this.spirits.filter((s) => s.key !== key);
+    this.addChronicle('A village spirit fades: ' + SPIRITS[key].name, 'The village is no longer ' + SPIRITS[key].name + '.', 'village');
+    this.scene.get('UI').showNote(SPIRITS[key].name + ' has faded from the village.');
+    this.showStability();
+  },
+
+  // Once a day (see updateStability): spirits whose years are up fade.
+  endSpirits() {
+    const today = this.todayNumber();
+    for (const s of this.spirits.filter((s) => s.until !== null && s.until <= today)) {
+      this.removeSpirit(s.key);
+    }
+  },
+
+  // Whole years left (rounded up), or null for good.
+  spiritYearsLeft(s) {
+    return s.until === null ? null : Math.max(0, Math.ceil((s.until - this.todayNumber()) / DAYS_PER_YEAR));
+  },
+
+  // Dev tools: give a spirit (for its own years), or take it away.
+  devToggleSpirit(key) {
+    if (this.hasSpirit(key)) {
+      this.removeSpirit(key);
+    } else {
+      this.addSpirit(key);
+    }
   },
 
   // ----- POLICIES (see POLICIES in data/politics.js) -----

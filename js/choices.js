@@ -113,6 +113,17 @@ const CHOICE_OUTCOMES = {
       this.sendAway(this.pickAway(outcome.who, count), kind);
     },
   },
+  // { spirit: 'pious', years: 20 }: the village gets a lasting spirit
+  // (SPIRITS in data/politics.js); years: optional, 0 = for good.
+  spirit: {
+    check: (spirit, outcome) => [
+      ...(SPIRITS[spirit] ? [] : ['no spirit ' + spirit]),
+      ...(outcome.years === undefined || typeof outcome.years === 'number' ? [] : ['spirit years must be a number']),
+    ],
+    run(spirit, outcome) {
+      this.addSpirit(spirit, outcome.years);
+    },
+  },
   // { burnFields: 0.6 }: this share of the sown field tiles is burned (see
   // farming.js). More where it's stronger.
   burnFields: {

@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 21;
+const SAVE_VERSION = 22;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -176,6 +176,10 @@ const SAVE_MIGRATIONS = {
   // 20 -> 21: villager traits (see TRAITS). Older saves: nothing to change,
   // villagers without traits get random ones in makeVillager.
   20: (save) => {},
+  // 21 -> 22: village spirits (see SPIRITS). Older saves: none.
+  21: (save) => {
+    if (!Array.isArray(save.spirits)) save.spirits = [];
+  },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -515,6 +519,8 @@ Object.assign(ColonyScene.prototype, {
       policies: [...this.policies],
       // Decisions: the day each can be taken again. Version 13 saves: none.
       decisionReady: { ...this.decisionReady },
+      // Village spirits: [{ key, until: a day number or null (for good) }]. Version 21 saves: none.
+      spirits: this.spirits.map((s) => ({ key: s.key, until: s.until })),
       // Research (see research.js): the project, points per tech. (What's
       // known is with each villager, "knows". Version 2 saves had "known",
       // the whole village's: see SAVE_MIGRATIONS.)

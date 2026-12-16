@@ -41,7 +41,7 @@ Object.assign(ColonyScene.prototype, {
       villager.rest = Math.min(100, villager.rest + (ms / time) * 100);
     } else {
       // (Long workdays tire them faster: see POLICIES.)
-      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100 * this.policyFactor('tiring') * this.traitFactor(villager, 'tiring'));
+      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100 * this.policyFactor('tiring') * this.spiritFactor('tiring') * this.traitFactor(villager, 'tiring'));
     }
   },
 

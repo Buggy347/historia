@@ -108,6 +108,9 @@ Object.assign(ColonyScene.prototype, {
           this.quietUntil = this.todayNumber() + this.storyteller().quietDays;
         }
         this[EVENTS[key].run](key);
+        if (EVENTS[key].spirit) {
+          this.addSpirit(EVENTS[key].spirit, EVENTS[key].spiritYears);   // a lasting mark (see SPIRITS)
+        }
       }
     }
   },
@@ -137,6 +140,7 @@ Object.assign(ColonyScene.prototype, {
         if (x !== undefined && !MOOD_CAUSES[x]) wrong.push('no mood ' + x);
       }
       if (e.inStock !== undefined && !ITEMS[e.inStock]) wrong.push('no item ' + e.inStock);
+      if (e.spirit !== undefined && !SPIRITS[e.spirit]) wrong.push('no spirit ' + e.spirit);
       if (e.people !== undefined && !AWAY_GROUPS[e.people]) wrong.push('no group ' + e.people);
       if (e.disease !== undefined && !DISEASES[e.disease]) wrong.push('no disease ' + e.disease);
       if (e.after !== undefined && !(EVENTS[e.after] && EVENTS[e.after].once)) wrong.push('after ' + e.after + ' (not a once event)');

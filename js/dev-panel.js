@@ -490,6 +490,9 @@ Object.assign(UIScene.prototype, {
         // Policies on and off for free (see POLICIES).
         { label: 'Policies', buttons: Object.keys(POLICIES).sort().map((key) => [key, () => colony.devTogglePolicy(key)]),
           status: () => colony.policies.join(', ') || 'none' },
+        // Village spirits on and off (see SPIRITS).
+        { label: 'Spirits', buttons: Object.keys(SPIRITS).sort().map((key) => [key, () => colony.devToggleSpirit(key)]),
+          status: () => colony.spirits.map((s) => s.key + (s.until === null ? '' : ' ' + colony.spiritYearsLeft(s) + 'y')).join(', ') || 'none' },
         // Decisions (see DECISIONS): all ready again.
         { label: 'Leaving', buttons: [['Someone leaves', () => colony.devSomeoneLeaves()]],
           status: () => (colony.stability < LEAVING.below ? 'may happen (stability below ' : 'not now (needs stability below ') + LEAVING.below + ')' },
@@ -503,7 +506,7 @@ Object.assign(UIScene.prototype, {
           ['Clear', () => colony.devClearVillageMemories()],
         ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
         { note: "A day's move: stability moves toward its target and power changes, as they do each morning. " +
-          'Policies turn one on or off without paying. All ready ends every decision\'s wait. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
+          'Policies turn one on or off without paying. Spirits give one (for its own years) or take it away. All ready ends every decision\'s wait. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
       ],
     };
   },

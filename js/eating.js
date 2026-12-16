@@ -106,7 +106,7 @@ Object.assign(ColonyScene.prototype, {
   // How much stored food one meal uses: FOOD_PER_MEAL, less under Rationing
   // (see POLICIES). At least 1.
   mealSize() {
-    return Math.max(1, Math.round(FOOD_PER_MEAL * this.policyFactor('meal')));
+    return Math.max(1, Math.round(FOOD_PER_MEAL * this.policyFactor('meal') * this.spiritFactor('meal')));
   },
 
   // Use up one meal (mealSize) from the stockpile, one bite at a time.

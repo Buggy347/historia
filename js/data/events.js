@@ -201,6 +201,9 @@ const AWAY_GROUPS = {
 //   inStock:      only when the stockpile has some of this item
 //   people:       only when someone of this group can be sent away (a key
 //                 of AWAY_GROUPS: 'men', 'workers', 'families'...)
+//   spirit:       optional, any event: when it happens the village gets this
+//                 lasting spirit (a key of SPIRITS in data/politics.js)...
+//   spiritYears:  ...for this many years (default: the spirit's own; 0 = for good)
 // A news event (run: 'showNews', see calendar.js) only needs:
 //   title, text:  the banner
 //   memory:       optional, a key of MOOD_CAUSES every villager gets...
@@ -225,6 +228,7 @@ const AWAY_GROUPS = {
 //                 { stability: -5 }   stability gained or lost at once
 //                 { sendAway: 'army', who: 'men', count: 2 }   villagers go away (AWAY, AWAY_GROUPS)
 //                 { burnFields: 0.6 }   this share of the sown field tiles is burned
+//                 { spirit: 'pious', years: 20 }   a lasting village spirit (SPIRITS; years 0 = for good)
 //     needs:      optional, items the stockpile must hold for the button to
 //                 show: { wood: 20 }, or political power: { power: 15 }
 //                 (one choice must have no needs)
@@ -572,6 +576,7 @@ const EVENTS = {
     run: 'startOutbreak',
     date: { year: 1348, season: 'Summer', day: 5 }, once: true,
     disease: 'plague', firstSick: 1,
+    spirit: 'plagueScarred',   // (for 40 years: two generations remember it)
     title: 'The Black Death',
     text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +
       'Now it has reached the village: one of your people has fallen sick with fever and dark swellings.\n\n' +

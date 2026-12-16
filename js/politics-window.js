@@ -3,7 +3,7 @@
 //  (POLITICS_TABS): Overview (the village's stability, what it does, and every
 //  cause behind it, best first; then the political power and what changes it
 //  each day), Policies (POLICIES: enact or repeal) and Decisions (DECISIONS:
-//  take one). Stability and power are the colony's (see politics.js).
+//  take one) and Spirits (SPIRITS: the village's lasting traits). Stability and power are the colony's (see politics.js).
 //  Methods of the UI scene.
 
 // Where things go in the panel, in pixels. The panel fits left of the
@@ -17,6 +17,7 @@ const POLITICS_TABS = [
   { key: 'overview', label: 'Overview', make: 'makePoliticsOverview', fill: 'fillPoliticsOverview' },
   { key: 'policies', label: 'Policies', make: 'makePoliticsPolicies', fill: 'fillPoliticsPolicies' },
   { key: 'decisions', label: 'Decisions', make: 'makePoliticsDecisions', fill: 'fillPoliticsDecisions' },
+  { key: 'spirits', label: 'Spirits', make: 'makePoliticsSpirits', fill: 'fillPoliticsSpirits' },
 ];
 
 Object.assign(UIScene.prototype, {
@@ -303,5 +304,76 @@ Object.assign(UIScene.prototype, {
       block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')');
       paintButton(block.button, colony.whyNotDecision(block.key) ? 'locked' : 'normal');
     }
+  },
+
+  // ----- SPIRITS -----
+  // One block per spirit in SPIRITS (hidden unless the village has it): a
+  // round badge (green if it adds to stability, red if it takes away), its
+  // name and years left, what it is, and what it does. A line when there are none.
+  makePoliticsSpirits(panel) {
+    const textX = 48;
+    const wrap = { wordWrap: { width: panel.textWidth - textX + 10 } };
+    const none = uiText(this, 10, 0, 'The village has no spirits yet. History leaves them: plagues, great winters, ' +
+      'choices and decisions (like Raise a shrine).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
+    panel.container.add(none);
+    panel.spiritsNone = { parts: [none], place: (y) => {
+      none.setY(y);
+      return none.height + 8;
+    } };
+    const blocks = Object.entries(SPIRITS).map(([key, spirit]) => {
+      const color = colorNumber((spirit.stability || 0) >= 0 ? COLORS.good : COLORS.danger);
+      const badge = this.add.circle(26, 0, 15, colorNumber(THEME.paint.normal.bg)).setStrokeStyle(2, color);
+      const icon = uiText(this, 26, 0, spirit.icon, 'body', { fontStyle: 'bold' }).setOrigin(0.5);
+      const name = uiText(this, textX, 0, spirit.name, 'body', { fontStyle: 'bold' });
+      const text = uiText(this, textX, 0, spirit.text, 'small', wrap);
+      const does = uiText(this, textX, 0, this.spiritDoesText(spirit), 'small', { ...wrap, color: THEME.color.dim });
+      panel.container.add([badge, icon, name, text, does]);
+      return { key: key, name: name, hidden: true, parts: [badge, icon, name, text, does], place: (y) => {
+        badge.setY(y + 16);
+        icon.setY(y + 16);
+        name.setY(y);
+        text.setY(y + 20);
+        does.setY(text.y + text.height + 2);
+        return Math.max(36, 20 + text.height + 2 + does.height) + 12;
+      } };
+    });
+    return [panel.spiritsNone, ...blocks];
+  },
+
+  // What a spirit does, for the panel: "Stability +5. Work 5% slower."
+  spiritDoesText(spirit) {
+    const percent = (f) => Math.round(Math.abs(1 - f) * 100) + '%';
+    const words = {
+      work: (f) => 'Work ' + percent(f) + (f > 1 ? ' slower' : ' faster'),
+      meal: (f) => 'Meals use ' + percent(f) + (f > 1 ? ' more' : ' less') + ' food',
+      tiring: (f) => 'Villagers tire ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
+      catchChance: (f) => 'Sickness spreads ' + percent(f) + (f > 1 ? ' more' : ' less') + ' easily',
+    };
+    const parts = [];
+    if (spirit.stability) {
+      parts.push('Stability ' + (spirit.stability > 0 ? '+' : '') + spirit.stability);
+    }
+    for (const [kind, f] of Object.entries(spirit.factors || {})) {
+      parts.push(words[kind] ? words[kind](f) : kind + ' x' + f);
+    }
+    return parts.join('. ') + (parts.length ? '.' : '');
+  },
+
+  // Show the spirits the village has, with the years left.
+  fillPoliticsSpirits(panel) {
+    const colony = this.colony;
+    let any = false;
+    for (const block of panel.blocks.spirits) {
+      if (!block.key) continue;
+      const s = colony.spirits.find((x) => x.key === block.key);
+      block.hidden = !s;
+      if (s) {
+        any = true;
+        const years = colony.spiritYearsLeft(s);
+        block.name.setText(SPIRITS[block.key].name + (years === null ? ' (for good)'
+          : ' (' + years + (years === 1 ? ' more year)' : ' more years)')));
+      }
+    }
+    panel.spiritsNone.hidden = any;
   },
 });

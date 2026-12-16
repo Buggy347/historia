@@ -1078,3 +1078,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Children may take after a parent. Saved (save version 21); villagers in older saves get random traits.
 - Dev tools, Village: Traits: Reroll, or one button per trait (adds it, or takes it away) for the selected.
 - To test: select a villager, press I: Overview shows Traits. Dev tools > Village > Cheerful: the Mood tab shows "Cheerful by nature".
+
+**Village spirits** (done)
+- Lasting traits of the village (`SPIRITS` in `js/data/politics.js`), shown with a badge in a new Spirits tab of the Politics panel (P), with the years left. Plague-scarred (Black Death, 40 years: stability -3, sickness spreads 20% less), Hardy folk (after the Great Frost of 1709, 30 years: villagers tire 10% slower, stability +2), Pious (new decision "Raise a shrine", 20 years: stability +5, work 5% slower).
+- Given by any event (`spirit`, `spiritYears`) or outcome (`{ spirit: 'pious', years: 20 }`); 0 years = for good. Their stability shows among the causes. Chronicle entries when one comes and fades. Saved (save version 22).
+- Dev tools, Politics: Spirits: one button per spirit (gives it, or takes it away).
+- To test: Politics (P) > Decisions > Raise a shrine (dev tools > Politics > Power +50 first); the Spirits tab shows Pious (20 more years), Overview shows "Spirit: Pious +5".

@@ -88,6 +88,40 @@ const POLICIES = {
   },
 };
 
+// Village spirits: lasting traits of the village, left by history (the
+// Spirits tab of the Politics panel, P). Given by events ("spirit" and
+// "spiritYears" on an EVENTS entry), by choices and decisions (the outcome
+// { spirit: 'pious', years: 20 }, see CHOICE_OUTCOMES), and kept for years,
+// or for good. Getting one the village already has makes it last longer.
+// Saved (see spirits in politics.js). Each entry:
+//   name, text: shown in the panel
+//   icon:       a letter or two on the spirit's badge
+//   years:      how long it lasts when the giver doesn't say (0 = for good)
+//   stability:  how much it adds to (or takes from) stability's target
+//   factors:    what it changes, as factors (1 = no change; see spiritFactor):
+//                 work:        how long jobs take (1.05 = 5% slower)
+//                 meal:        how much stored food a meal uses
+//                 tiring:      how fast villagers tire while awake
+//                 catchChance: how easily villagers catch a sickness
+// A new spirit is one more entry here.
+const SPIRITS = {
+  plagueScarred: {
+    name: 'Plague-scarred', icon: 'Pl', years: 40,
+    text: 'The village remembers the great dying. Folk keep away from the sick, but the fear lingers.',
+    stability: -3, factors: { catchChance: 0.8 },
+  },
+  hardyFolk: {
+    name: 'Hardy folk', icon: 'H', years: 30,
+    text: 'They lived through the worst winter anyone remembers, and little tires them now.',
+    stability: 2, factors: { tiring: 0.9 },
+  },
+  pious: {
+    name: 'Pious', icon: 'P', years: 20,
+    text: 'The village keeps its holy days and finds comfort in them, though they take time from work.',
+    stability: 5, factors: { work: 1.05 },
+  },
+};
+
 // Decisions: one-off acts the leaders can take (the Politics panel, P).
 // Each costs political power, then can't be taken again for a while. Each
 // entry:
@@ -114,6 +148,11 @@ const DECISIONS = {
   callForSettlers: {
     name: 'Call for settlers', text: 'Word is sent out, and a newcomer arrives to join the village.',
     cost: 40, cooldown: 90, when: 'decisionRoomForVillager', outcomes: [{ addVillager: { food: 60 } }],
+  },
+  raiseShrine: {
+    name: 'Raise a shrine', text: 'The village raises a shrine and keeps its holy days: it becomes Pious for 20 years ' +
+      '(stability +5, work 5% slower).',
+    cost: 60, cooldown: 400, outcomes: [{ spirit: 'pious', years: 20 }],
   },
   // Free: power drains while villagers starve, and this must stay possible then.
   eatSeedCorn: {
