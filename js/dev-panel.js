@@ -358,6 +358,11 @@ Object.assign(UIScene.prototype, {
           ['Reroll', withNote(() => colony.devRerollTraits())],
           ...Object.keys(TRAITS).sort().map((t) => [TRAITS[t].name, withNote(() => colony.devGiveTrait(t))]),
         ] },
+        // Mood breaks (see MOOD_BREAKS): the selected break down now, or stop.
+        { label: 'Mood break', buttons: [
+          ...Object.keys(MOOD_BREAKS).sort().map((k) => [MOOD_BREAKS[k].name, withNote(() => colony.devMoodBreak(k))]),
+          ['End', withNote(() => colony.devMoodBreak(null))],
+        ] },
         { label: 'Older', buttons: [
           ['+10 years', () => colony.devAge(10)],
           ['+40 years', () => colony.devAge(40)],

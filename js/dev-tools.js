@@ -238,6 +238,22 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The selected villagers get new random traits (see TRAITS).
+  // The selected villagers break down now (a key of MOOD_BREAKS), or their
+  // break ends (null), whatever their mood. (Not children.)
+  devMoodBreak(kind) {
+    if (this.selection.length === 0) return 'Select a villager first';
+    for (const v of this.selection.filter((s) => !this.isChild(s))) {
+      if (kind) {
+        v.moodBreak = null;
+        this.startMoodBreak(v, kind);
+      } else if (v.moodBreak) {
+        this.endMoodBreak(v);
+        this.interrupt(v);
+      }
+    }
+    return null;
+  },
+
   devRerollTraits() {
     if (this.selection.length === 0) return 'Select a villager first';
     for (const v of this.selection) v.traits = this.rollTraits();

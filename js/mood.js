@@ -23,7 +23,98 @@ Object.assign(ColonyScene.prototype, {
       const target = this.moodTarget(v);
       const step = (ms / MOOD.changeTime) * 100;
       v.mood = v.mood < target ? Math.min(target, v.mood + step) : Math.max(target, v.mood - step);
+      this.checkMoodBreak(v, ms);
     }
+  },
+
+  // ----- MOOD BREAKS (see MOOD_BREAK and MOOD_BREAKS in settings.js) -----
+  // v.moodBreak (saved): { kind, timeLeft } (ms of game time), or null.
+  // v.breakCooldown (saved): ms until they can break again.
+
+  // Every mood check: a break runs down and ends; or a grown-up at the
+  // bottom of their mood may break (not children, the sick or the drafted).
+  checkMoodBreak(v, ms) {
+    if (v.moodBreak) {
+      v.moodBreak.timeLeft -= ms;
+      if (v.moodBreak.timeLeft <= 0) {
+        this.endMoodBreak(v);
+      }
+      return;
+    }
+    if (v.breakCooldown > 0) {
+      v.breakCooldown = Math.max(0, v.breakCooldown - ms);
+      return;
+    }
+    if (this.gameOver || v.dead || v.mood >= MOOD_BREAK.below || this.isChild(v) || this.isSick(v) || v.drafted) {
+      return;
+    }
+    if (Math.random() < MOOD_BREAK.chancePerDay * ms / DAY_LENGTH) {
+      this.startMoodBreak(v);
+    }
+  },
+
+  // Break down now: a kind of MOOD_BREAKS (picked by weight if not given).
+  // Their own work is dropped (not a player's order), like falling sick.
+  startMoodBreak(v, kind) {
+    if (!MOOD_BREAKS[kind]) {
+      const kinds = Object.keys(MOOD_BREAKS);
+      let roll = Math.random() * kinds.reduce((sum, k) => sum + MOOD_BREAKS[k].weight, 0);
+      kind = kinds.find((k) => (roll -= MOOD_BREAKS[k].weight) < 0) || kinds[0];
+    }
+    const days = Phaser.Math.FloatBetween(MOOD_BREAK.days[0], MOOD_BREAK.days[1]);
+    v.moodBreak = { kind: kind, timeLeft: days * DAY_LENGTH };
+    this.alert(v.name + ' has had enough: ' + MOOD_BREAKS[kind].name.toLowerCase(), v, ALERTS.warning);
+    this.floatText(v, 'breaks down', '#fbb954');
+    if (!v.hasOrder) {
+      this.dropEverything(v);
+      v.plantTarget = null;
+      v.craftTarget = null;
+    }
+    this.interrupt(v);
+  },
+
+  // The break is over: they feel better for a while, and won't break again soon.
+  endMoodBreak(v) {
+    v.moodBreak = null;
+    v.breakCooldown = MOOD_BREAK.cooldownDays * DAY_LENGTH;
+    this.addMemory(v, 'catharsis');
+  },
+
+  // What a villager in a break does when nothing more urgent needs doing
+  // (see nextAction: after eating, warmth and sleep, before work). Returns
+  // true if it found something.
+  moodBreakAction(v) {
+    const kind = MOOD_BREAKS[v.moodBreak.kind];
+    if (kind.does === 'binge' && v.food < MOOD_BREAK.bingeBelow && this.eatableFood() > 0) {
+      this.goEat(v);   // (a whole meal from the stockpile, again and again)
+      v.task = kind.task;
+      return true;
+    }
+    if (kind.does === 'kick') {
+      const r = MOOD_BREAK.kickRange;
+      const targets = [];
+      for (let y = v.tileY - r; y <= v.tileY + r; y++) {
+        for (let x = v.tileX - r; x <= v.tileX + r; x++) {
+          if (this.isBreakable(x, y)) {
+            targets.push({ type: 'kick', x: x, y: y });
+          }
+        }
+      }
+      if (this.takeClosestJob(v, targets)) {
+        return true;
+      }
+    }
+    // Sulking (or nothing to eat or kick): wander about, doing nothing.
+    this.waitThenStep(v);
+    v.task = kind.task;
+    return true;
+  },
+
+  // One kick at a wall or door (the job JOBS.kick): damage, as raiders do.
+  finishKick(v, job) {
+    const damage = Phaser.Math.Between(MOOD_BREAK.kickDamage[0], MOOD_BREAK.kickDamage[1]);
+    this.floatText({ circle: { x: this.tileCenter(job.x), y: this.tileCenter(job.y) } }, '-' + damage, '#fbb954');
+    this.damageTile(job.x, job.y, damage);
   },
 
   // Every cause that fits this villager right now: [{ text, value }, ...].

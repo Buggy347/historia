@@ -774,6 +774,30 @@ const MOOD = {
   // (Work speed comes from the village's stability, which the average mood
   // feeds: see STABILITY in data/politics.js.)
 };
+// Mood breaks: a grown-up at the bottom of their mood breaks down for a
+// while (see checkMoodBreak in mood.js), a personal version of Leaving and
+// Strike. They do no work of their own; what they do instead is one of
+// MOOD_BREAKS. Afterwards they feel better ("catharsis" in MOOD_CAUSES) and
+// can't break again for a while.
+const MOOD_BREAK = {
+  below: 15,            // mood below this: they may break
+  chancePerDay: 0.5,    // the chance each day that they do
+  days: [0.5, 1.5],     // how long it lasts (game days)
+  cooldownDays: 5,      // no other break for this many days after one
+  bingeBelow: 90,       // bingeing: they eat whenever their food is below this
+  kickRange: 12,        // kicking: a wall or door within this many tiles
+  kickTime: 3000,       // ms for one kick (a job, see JOBS.kick)
+  kickDamage: [4, 10],  // damage of one kick (walls have WALL_HEALTH)
+};
+// The kinds of break. Each: name, task (shown as what they're doing),
+// does ('sulk': wander, 'binge': eat too much, 'kick': kick walls and doors),
+// weight (how often it's picked, against the others). A new kind of "does"
+// also needs its lines in moodBreakAction (mood.js).
+const MOOD_BREAKS = {
+  sulk:  { name: 'Sulking', task: 'Sulking', does: 'sulk', weight: 3 },
+  binge: { name: 'Eating too much', task: 'Eating too much', does: 'binge', weight: 2 },
+  kick:  { name: 'Kicking the walls', task: 'Kicking the walls', does: 'kick', weight: 1 },
+};
 // Everything that makes a villager happier or sadder. Each entry:
 //   text:  shown in the info window ({name} = who it's about, for memories)
 //   value: how much it adds to (or takes off) mood
@@ -808,6 +832,7 @@ const MOOD_CAUSES = {
   lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
   ateBread:      { text: 'Ate fresh bread',              value: 4,   lasts: DAY_LENGTH },
+  catharsis:     { text: 'Let it all out (a mood break)', value: 10, lasts: 3 * DAY_LENGTH },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
@@ -935,6 +960,9 @@ const JOBS = {
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
+  // Kicking a wall or door in a mood break (see MOOD_BREAKS and mood.js).
+  kick: { check: 'isBreakable', done: 'finishKick', sameMap: true, duration: MOOD_BREAK.kickTime,
+          going: 'Going to kick a wall', doing: 'Kicking the wall' },
   // One lesson (learner: true): aimed at another villager, like tend (see research.js).
   teach:   { learner: true, duration: TEACH.lessonTime, going: 'Going to teach', doing: 'Teaching' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"

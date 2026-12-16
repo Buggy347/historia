@@ -1099,3 +1099,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - After a meal, raw grain or food going off may give the eater the flux (`BAD_FOOD` in `data/items.js`, `checkBadFood` in eating.js): raw grain 2% a meal; other food by how fast it spoils (faster in summer, half under a roof); bread (`safe: true`) never. The alert says why ("from eating raw rye"). A hint the first time.
 - Dev tools, Stock: Bad food (Always / normal).
 - To test: dev tools > Stock > Bad food: Always. Remove the bread, wait for a villager to eat: they catch the flux "from eating raw ...". Switch back to normal.
+
+**Mood breaks** (done)
+- A grown-up whose mood is below 15 may break down (half a chance a day; `MOOD_BREAK`, `MOOD_BREAKS` in `settings.js`, code in mood.js): for 0.5–1.5 days they do no work and instead sulk (wander), eat too much (a full meal whenever they're below 90 food), or kick a wall or door nearby (the `kick` job, damage through `damageTile` like raiders). An orange alert says so. Afterwards: "Let it all out" (+10 mood, 3 days) and no other break for 5 days. Not children, the sick or the drafted; player orders still work.
+- Saved (save version 24).
+- Dev tools, Village: Mood break: one button per kind for the selected villager, and End.
+- To test: build a small room, select a villager next to it; dev tools > Village > Mood break > Kicking the walls: they walk to a wall and kick it (damage numbers, red bar). End: they go back to work, with "Let it all out" in their Mood tab (I).

@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 23;
+const SAVE_VERSION = 24;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -185,6 +185,9 @@ const SAVE_MIGRATIONS = {
   22: (save) => {
     if (!save.stockFlow) save.stockFlow = { today: {}, days: [] };
   },
+  // 23 -> 24: mood breaks (see MOOD_BREAKS). Older saves: nothing to change,
+  // villagers without them get none in makeVillager.
+  23: (save) => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -428,6 +431,7 @@ Object.assign(ColonyScene.prototype, {
       bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
       sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
       traits: [...v.traits],   // see TRAITS (older saves: rolled when loaded)
+      moodBreak: v.moodBreak ? { ...v.moodBreak } : null, breakCooldown: v.breakCooldown,   // see mood.js (older saves: none)
       knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
       learning: { ...v.learning },   // learning points per tech being taught (version 3 saves: none)
       carried: { ...v.carried },   // (older saves: carrying and carryingWood)

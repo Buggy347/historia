@@ -251,6 +251,10 @@ Object.assign(ColonyScene.prototype, {
         // Their traits (keys of TRAITS, see data/traits.js). New villagers
         // and older saves: rolled now.
         traits: Array.isArray(s.traits) ? s.traits.filter((k) => TRAITS[k]) : this.rollTraits(),
+        // A mood break going on, { kind, timeLeft }, and ms until another can
+        // come (see mood.js). Older saves: none.
+        moodBreak: s.moodBreak && MOOD_BREAKS[s.moodBreak.kind] ? { kind: s.moodBreak.kind, timeLeft: s.moodBreak.timeLeft } : null,
+        breakCooldown: s.breakCooldown || 0,
         // The techs they know (keys of TECHS, see research.js). Children are
         // born knowing nothing.
         knows: (s.knows || []).filter((key) => TECHS[key]),
@@ -433,6 +437,8 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.wantsSleep(villager)) {
       // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
       this.goSleep(villager);
+    } else if (villager.moodBreak && this.moodBreakAction(villager)) {
+      // 6d. A mood break (see mood.js): sulk, eat too much or kick the walls; no work.
     } else if (!this.isChild(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
                this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
