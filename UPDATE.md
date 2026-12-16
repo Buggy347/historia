@@ -2,7 +2,7 @@
 
 ## 1. Date and last feature
 
-15 December 2026. Last feature finished: **history for every era and continent, with villagers sent away**.
+15 December 2026. Last feature finished: **the storyteller (Gentle, Steady, Cruel)**.
 
 ## 2. What changed
 
@@ -29,6 +29,12 @@ Since burials and graves (12 December):
   - While they're away, the village loses what only they know. The top left shows who is away and for how long.
   - At least 2 grown-ups always stay home. Usually you choose first: send them, pay instead, refuse and face a raid, or spend power.
 - **Raids that carry people off:** Vikings and slave raiders take villagers who weren't drafted, if any raider gets away.
+- **Storyteller:** on the start screen you pick Gentle, Steady or Cruel.
+  - It changes only random disasters: raids, sickness, soldiers or officials taking food, and bad weather.
+  - Gentle: disasters half as often, smaller raids. Cruel: half again as often, bigger raids. Steady: as before.
+  - After each disaster comes a quiet spell with no other disaster: 20 days (Gentle), 10 (Steady) or 3 (Cruel). A year is 40 days.
+  - Dated history (like the Black Death) and the yearly tithe never change.
+  - Older saves play as Steady.
 
 ## 3. Bugs fixed
 
@@ -40,7 +46,7 @@ Since burials and graves (12 December):
 
 ## 4. Corrections
 
-- **Save version:** 19, up from 16. Older saves still load.
+- **Save version:** 20, up from 16. Older saves still load.
 - **Controls:** Q / E turn a bed before placing it. In build mode, keys 1–9 follow the Build panel's order.
 - **History dates:** a few events in your list use their real dates: the Second Punic War in 218 BC (not 175 BC), the Vikings in France from 799 (not 725), the Qing conquest in 1644 (not 1675), and Peru's independence wars in 1820–24 (not 1825). The Black Death stays on its fixed date in 1348.
 - **Africa:** the game's Africa is the Sahel. Three events from far away were swapped for the Sahel's own history of the same time, with the same effects: Mali's decline for Great Zimbabwe, Ségou's wars for the Ashanti, and the Fulani jihad for the Zulu.
@@ -67,17 +73,21 @@ Every continent now has some real history. Where an event really hit that land, 
 - **Away shortcuts:** a pregnancy pauses while the mother is away. If nobody is left at home, the game ends, even with villagers still away.
 - **The PAUSED sign** covers the end of a very long place name at the Normal UI size.
 - **One code file (the map) is nearly too long** and should be split soon.
+- **The storyteller is only shown on the start screen** (and in the dev tools). You can't change it during a game.
+- **The start screen is tight at the Normal UI size:** it shrinks its gaps and title to fit the new row.
 
 ## 7. What to playtest next
 
-1. **A long game outside Europe** (Asia or Africa). Do the history events feel right? Too many or too few?
-2. **Villagers away over a few years.** Does losing men to the army hurt too much? Is the mita every spring too heavy in South America?
-3. **Raids that take captives.** Is it fair? Does drafting everyone stop it?
-4. **Farming with the seed rule** over a few years. Is about 20–25 field tiles per villager right?
-5. **The new interface** at all three UI sizes.
+1. **Each storyteller for a few years.** Does Gentle feel calm enough, and Cruel hard but fair? Are the quiet spells the right length? Does the start screen look right at all three UI sizes?
+2. **A long game outside Europe** (Asia or Africa). Do the history events feel right? Too many or too few?
+3. **Villagers away over a few years.** Does losing men to the army hurt too much? Is the mita every spring too heavy in South America?
+4. **Raids that take captives.** Is it fair? Does drafting everyone stop it?
+5. **Farming with the seed rule** over a few years. Is about 20–25 field tiles per villager right?
+6. **The new interface** at all three UI sizes.
 
 ## 8. Open questions
 
 1. What comes next: filling the history gaps, or another area from the later ideas?
 2. Should villagers back from the army bring something home, or come back changed?
 3. Should newcomers bring back knowledge the village has lost, or should lost knowledge stay lost?
+4. Should the storyteller also change how often bad harvests come? Should you see it during a game (for example in the chronicle) and be able to change it?
