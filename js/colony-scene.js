@@ -346,7 +346,7 @@ class ColonyScene extends Phaser.Scene {
     for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)
-      villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100;
+      villager.food -= (delta * this.speed / HUNGER_DRAIN_TIME) * 100 * this.traitFactor(villager, 'hunger');   // (a glutton: faster)
       if (villager.food < 0) {
         villager.food = 0;   // can't go below empty
       }

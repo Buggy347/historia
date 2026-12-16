@@ -245,6 +245,9 @@ Object.assign(ColonyScene.prototype, {
         // (see sickness.js), or null. immune: diseases they can't catch again.
         sickness: s.sickness ? { ...s.sickness } : null,
         immune: s.immune ? [...s.immune] : [],
+        // Their traits (keys of TRAITS, see data/traits.js). New villagers
+        // and older saves: rolled now.
+        traits: Array.isArray(s.traits) ? s.traits.filter((k) => TRAITS[k]) : this.rollTraits(),
         // The techs they know (keys of TECHS, see research.js). Children are
         // born knowing nothing.
         knows: (s.knows || []).filter((key) => TECHS[key]),

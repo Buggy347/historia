@@ -41,7 +41,7 @@ Object.assign(ColonyScene.prototype, {
       villager.rest = Math.min(100, villager.rest + (ms / time) * 100);
     } else {
       // (Long workdays tire them faster: see POLICIES.)
-      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100 * this.policyFactor('tiring'));
+      villager.rest = Math.max(0, villager.rest - (ms / SLEEP.awakeTime) * 100 * this.policyFactor('tiring') * this.traitFactor(villager, 'tiring'));
     }
   },
 
@@ -54,8 +54,10 @@ Object.assign(ColonyScene.prototype, {
 
   // Should this villager sleep now? At night, when tired, or if they were
   // asleep and aren't fully rested yet. (wasAsleep is set by nextAction.)
+  // (A night owl stays up a little later: bedLater in TRAITS.)
   wantsSleep(villager) {
-    return this.isNight() || villager.rest < SLEEP.tiredAt ||
+    const later = (villager.traits || []).reduce((sum, t) => sum + ((TRAITS[t] && TRAITS[t].bedLater) || 0), 0);
+    return this.dayPart() >= NIGHT.start + later || villager.rest < SLEEP.tiredAt ||
       (villager.wasAsleep && villager.rest < 100);
   },
 

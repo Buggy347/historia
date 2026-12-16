@@ -1072,3 +1072,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The start screen squeezes its gaps (and a smaller title) when it doesn't fit, so it still fits the Normal UI size.
 - Saved (save version 20); older saves play as Steady. Dev tools, Events (top): switch the storyteller, see the quiet spell's days, End it.
 - To test: pick Gentle, start; dev tools > Events: `raid` shows half its usual chance. Wait for a real raid (or set Cruel to get one sooner): bad events then show "quiet spell". Save, Load: same storyteller.
+
+**Villager traits** (done)
+- Each villager has one or two traits (`TRAITS` in new `js/data/traits.js`): Hard-working (works faster), Glutton (hungry sooner, unhappy when hungry), Night owl (to bed later, tires slower), Brave (flees only when enemies are close, hits harder), Sickly (catches sickness easily, suffers more), Cheerful (+8 mood). Shown in the info window (I, Overview).
+- Children may take after a parent. Saved (save version 21); villagers in older saves get random traits.
+- Dev tools, Village: Traits: Reroll, or one button per trait (adds it, or takes it away) for the selected.
+- To test: select a villager, press I: Overview shows Traits. Dev tools > Village > Cheerful: the Mood tab shows "Cheerful by nature".

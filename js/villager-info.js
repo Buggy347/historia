@@ -214,6 +214,11 @@ Object.assign(UIScene.prototype, {
     return lines;
   },
 
+  // Their traits (see TRAITS).
+  infoTraits(v) {
+    return v.traits.map((t) => TRAITS[t].name + ': ' + TRAITS[t].text.toLowerCase());
+  },
+
   // Food.
   infoNeeds(v) {
     let note = '';

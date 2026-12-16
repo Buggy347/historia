@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 20;
+const SAVE_VERSION = 21;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -173,6 +173,9 @@ const SAVE_MIGRATIONS = {
     if (!STORYTELLERS[save.storyteller]) save.storyteller = DEFAULT_STORYTELLER;
     if (typeof save.quietUntil !== 'number') save.quietUntil = 0;
   },
+  // 20 -> 21: villager traits (see TRAITS). Older saves: nothing to change,
+  // villagers without traits get random ones in makeVillager.
+  20: (save) => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -334,6 +337,7 @@ function cleanSave(save) {
       v.sickness = null;
     }
     if (Array.isArray(v.immune)) v.immune = v.immune.filter((d) => DISEASES[d]);
+    if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS[t] || (drop(who + 'trait ' + t), false));
     if (Array.isArray(v.memories)) v.memories = v.memories.filter((m) => MOOD_CAUSES[m.key]);
     if (v.job && (!JOBS[v.job.type] || (v.job.tech && !TECHS[v.job.tech]) || (v.job.item && !ITEMS[v.job.item]))) {
       drop(who + 'job ' + v.job.type);
@@ -414,6 +418,7 @@ Object.assign(ColonyScene.prototype, {
       mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
       bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
       sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
+      traits: [...v.traits],   // see TRAITS (older saves: rolled when loaded)
       knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
       learning: { ...v.learning },   // learning points per tech being taught (version 3 saves: none)
       carried: { ...v.carried },   // (older saves: carrying and carryingWood)

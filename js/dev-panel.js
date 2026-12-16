@@ -354,6 +354,10 @@ Object.assign(UIScene.prototype, {
           ['Expecting', withNote(() => colony.devExpecting())],
           ['Give birth now', withNote(() => colony.devGiveBirth())],
         ] },
+        { label: 'Traits', buttons: [
+          ['Reroll', withNote(() => colony.devRerollTraits())],
+          ...Object.keys(TRAITS).sort().map((t) => [TRAITS[t].name, withNote(() => colony.devGiveTrait(t))]),
+        ] },
         { label: 'Older', buttons: [
           ['+10 years', () => colony.devAge(10)],
           ['+40 years', () => colony.devAge(40)],
@@ -362,7 +366,7 @@ Object.assign(UIScene.prototype, {
         { label: '', buttons: [['Add a test entry', () => colony.addChronicle('A test entry', 'Added with the dev tools.')]] },
         { note: 'Newcomer: no spare food needed. Away: with the army; brought back, they may still die or stay away. ' +
           'Pair: a woman and a man (drag a box, or Shift-click). ' +
-          'Child: the selected women. Split up, Older: the selected, or everyone. ' +
+          'Child: the selected women. Split up, Older: the selected, or everyone. Traits: the selected (a trait: added, or taken away if they have it). ' +
           'Add 10: no questions, even past the ' + MAX_VILLAGERS + '-villager cap (speed test).' },
       ],
 

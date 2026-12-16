@@ -22,7 +22,8 @@ Object.assign(ColonyScene.prototype, {
     villager.sickness = {
       disease: diseaseKey,
       timeLeft: days * DAY_LENGTH,   // ms of game time until it's over
-      damagePerDay: Phaser.Math.Between(disease.damagePerDay[0], disease.damagePerDay[1]),
+      damagePerDay: Phaser.Math.Between(disease.damagePerDay[0], disease.damagePerDay[1]) *
+        this.traitFactor(villager, 'sickDamage'),   // (sickly: worse, see TRAITS)
     };
     this.floatText(villager, 'sick', '#cddf6c');
     this.alert(villager.name + ' has caught ' + disease.cause, villager);
@@ -124,7 +125,7 @@ Object.assign(ColonyScene.prototype, {
         const distance = Math.abs(to.tileX - from.tileX) + Math.abs(to.tileY - from.tileY);
         if (to !== from && !this.isSick(to) && distance <= disease.spreadRange
             && (room === undefined || this.roomOf(to.tileX, to.tileY) === room)
-            && Math.random() < disease.spreadChance) {
+            && Math.random() < disease.spreadChance * this.traitFactor(to, 'catchChance')) {
           this.makeSick(to, from.sickness.disease);
         }
       }

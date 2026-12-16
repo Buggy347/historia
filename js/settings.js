@@ -799,6 +799,8 @@ const MOOD_CAUSES = {
   hurt:          { text: 'Hurt',                         value: -5,  check: 'moodHurt' },
   unburied:      { text: 'The dead lie unburied',        value: -6,  check: 'moodUnburied' },
   unburiedRaiders: { text: "Raiders' bodies left to rot", value: -3, check: 'moodUnburiedRaiders' },
+  cheerful:      { text: 'Cheerful by nature',           value: 8,   check: 'moodCheerful' },     // (traits, see TRAITS)
+  gluttonHungry: { text: 'A glutton, and hungry',        value: -4,  check: 'moodGluttonHungry' },
   sleptInBed:    { text: 'Slept in their own bed',       value: 4,   lasts: DAY_LENGTH },
   sleptOnGround: { text: 'Slept on the ground',          value: -6,  lasts: DAY_LENGTH },
   mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH },
@@ -1222,6 +1224,7 @@ const VILLAGER_INFO_TABS = [
 const VILLAGER_INFO = [
   { title: 'About',    lines: 'infoAbout',     tab: 'overview' },
   { title: 'Doing',    lines: 'infoStatus',    tab: 'overview' },
+  { title: 'Traits',   lines: 'infoTraits',    tab: 'overview' },
   { title: 'Needs',    lines: 'infoNeeds',     tab: 'overview' },
   { title: 'Health',   lines: 'infoHealth',    tab: 'overview' },
   { title: 'Carrying', lines: 'infoCarrying',  tab: 'overview' },

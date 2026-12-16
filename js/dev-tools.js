@@ -237,6 +237,22 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
+  // The selected villagers get new random traits (see TRAITS).
+  devRerollTraits() {
+    if (this.selection.length === 0) return 'Select a villager first';
+    for (const v of this.selection) v.traits = this.rollTraits();
+    return null;
+  },
+
+  // The selected villagers get this trait (or lose it, if they have it).
+  devGiveTrait(key) {
+    if (this.selection.length === 0) return 'Select a villager first';
+    for (const v of this.selection) {
+      v.traits = v.traits.includes(key) ? v.traits.filter((t) => t !== key) : [...v.traits, key];
+    }
+    return null;
+  },
+
   // The selected villagers (or everyone) are single again.
   devSplitCouples() {
     for (const v of this.devTargets()) {

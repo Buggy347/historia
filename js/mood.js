@@ -102,4 +102,42 @@ Object.assign(ColonyScene.prototype, {
   // A villager's body (or a raider's) left lying for a day or more (see burial.js).
   moodUnburied(v)        { return this.unburiedFor(false); },
   moodUnburiedRaiders(v) { return this.unburiedFor(true); },
+  // Traits (see TRAITS in data/traits.js).
+  moodCheerful(v)      { return this.hasTrait(v, 'cheerful'); },
+  moodGluttonHungry(v) { return this.hasTrait(v, 'glutton') && v.food < HUNGRY_AT; },
+
+  // ----- TRAITS (TRAITS in data/traits.js) -----
+
+  hasTrait(v, key) {
+    return !!v.traits && v.traits.includes(key);
+  },
+
+  // All of a villager's traits' factors for "key" multiplied (1 = no change).
+  traitFactor(v, key) {
+    let f = 1;
+    for (const t of v.traits || []) {
+      const factors = TRAITS[t] && TRAITS[t].factors;
+      if (factors && factors[key] !== undefined) f *= factors[key];
+    }
+    return f;
+  },
+
+  // One trait, sometimes two (TRAIT_RULES.twoChance), all different. With
+  // parents (a child): each may come from a parent (TRAIT_RULES.inheritChance).
+  rollTraits(parents) {
+    const all = Object.keys(TRAITS);
+    const fromParents = [];
+    for (const p of parents || []) {
+      for (const t of p.traits || []) if (TRAITS[t] && !fromParents.includes(t)) fromParents.push(t);
+    }
+    const count = Math.random() < TRAIT_RULES.twoChance ? 2 : 1;
+    const traits = [];
+    while (traits.length < count) {
+      const inherited = fromParents.filter((t) => !traits.includes(t));
+      const pool = inherited.length > 0 && Math.random() < TRAIT_RULES.inheritChance
+        ? inherited : all.filter((t) => !traits.includes(t));
+      traits.push(Phaser.Utils.Array.GetRandom(pool));
+    }
+    return traits;
+  },
 });
