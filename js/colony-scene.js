@@ -186,7 +186,13 @@ class ColonyScene extends Phaser.Scene {
     this.effects = save && save.effects
       ? save.effects.filter((e) => EFFECTS[e.key]).map((e) => ({ key: e.key, until: e.until }))
       : [];
-    this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen } } : null;
+    // Villagers away from home, like conscripts (see away.js): [{ villager,
+    // kind, back, fate }]. Older saves: nobody; a kind no longer in AWAY is dropped.
+    this.away = save && Array.isArray(save.away)
+      ? save.away.filter((e) => e && e.villager && AWAY.kinds[e.kind]).map((e) => JSON.parse(JSON.stringify(e)))
+      : [];
+    this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
+      captives: save.raid.captives || 0 } : null;
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
     // The village's wood and stored food. We write them in the "registry",

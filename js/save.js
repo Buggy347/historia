@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 18;
+const SAVE_VERSION = 19;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -160,6 +160,12 @@ const SAVE_MIGRATIONS = {
     for (const e of Array.isArray(save.chronicle) ? save.chronicle : []) {
       if (e && !e.kind) e.kind = 'event';
     }
+  },
+  // 18 -> 19: villagers away from home (see away.js), and raids that take
+  // captives. Older saves: nobody away, no captives.
+  18: (save) => {
+    if (!Array.isArray(save.away)) save.away = [];
+    if (save.raid && typeof save.raid.captives !== 'number') save.raid.captives = 0;
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -384,12 +390,58 @@ function nextAutosaveSlot() {
 Object.assign(ColonyScene.prototype, {
 
   // ----- SAVE AND LOAD -----
+  // One villager as plain data (for a save, and for a villager sent away,
+  // see away.js): what makeVillager needs to make them again.
+  villagerData(v) {
+    const tile = (t) => (t ? { x: t.x, y: t.y } : null);
+    return {
+      id: v.id, name: v.name, color: v.color,
+      firstName: v.firstName, surname: v.surname,   // (older saves: only name)
+      sex: v.sex, born: { ...v.born },   // see family.js (older saves: none)
+      partnerId: v.partnerId,            // their partner, by id (older saves: single)
+      pregnant: v.pregnant ? { ...v.pregnant } : null,   // (older saves: none)
+      parentIds: [...v.parentIds], parentNames: [...v.parentNames],
+      tileX: v.tileX, tileY: v.tileY,
+      food: v.food, health: v.health,
+      rest: v.rest,   // see sleep.js (older saves: none, they start rested)
+      warmth: v.warmth,   // see warmth.js (older saves: none, they start warm)
+      mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
+      bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
+      sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
+      knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
+      learning: { ...v.learning },   // learning points per tech being taught (version 3 saves: none)
+      carried: { ...v.carried },   // (older saves: carrying and carryingWood)
+      hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
+      path: v.path.map(tile),
+      job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y, patientId: v.job.patientId,
+        learnerId: v.job.learnerId, tech: v.job.tech,   // (a lesson: who, and which tech)
+        item: v.job.item, duration: v.job.duration } : null,   // (writing or reading: which copy, how long)
+      buildTarget: tile(v.buildTarget),
+      plantTarget: tile(v.plantTarget),
+      // Grinding or baking (see crafting.js): the station, the recipe and
+      // what they took from the stockpile for it. Older saves: none.
+      // (Or wood for a hearth: fuel true, n = how much, see warmth.js.)
+      craftTarget: v.craftTarget ? { x: v.craftTarget.x, y: v.craftTarget.y, recipe: v.craftTarget.recipe,
+        fuel: v.craftTarget.fuel, n: v.craftTarget.n,
+        took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
+      // A burial (see burial.js): the body (an id), the plot and the style. Version 15 saves: none.
+      buryTarget: v.buryTarget ? { bodyId: v.buryTarget.bodyId, x: v.buryTarget.x, y: v.buryTarget.y,
+        style: v.buryTarget.style } : null,
+      queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
+      bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
+      held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
+      drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
+      attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
+      weapon: v.weapon,                     // the weapon item they hold, or null (older saves: none)
+      facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look
+    };
+  },
+
   // Make a snapshot of the game as plain data: only numbers, text, true/false,
   // lists and simple objects, never Phaser objects. Anything that points at
   // something else is saved as an ID: villagers by their id number, tiles by
   // their x and y.
   makeSaveData() {
-    const tile = (t) => (t ? { x: t.x, y: t.y } : null);
     const cam = this.cameras.main;
     return {
       version: SAVE_VERSION,
@@ -422,47 +474,10 @@ Object.assign(ColonyScene.prototype, {
       sicknessTimer: this.sicknessTimer,
       nextVillagerId: this.nextVillagerId,
       // Only the living (the dead are already off the list), in panel order.
-      villagers: this.villagers.map((v) => ({
-        id: v.id, name: v.name, color: v.color,
-        firstName: v.firstName, surname: v.surname,   // (older saves: only name)
-        sex: v.sex, born: { ...v.born },   // see family.js (older saves: none)
-        partnerId: v.partnerId,            // their partner, by id (older saves: single)
-        pregnant: v.pregnant ? { ...v.pregnant } : null,   // (older saves: none)
-        parentIds: [...v.parentIds], parentNames: [...v.parentNames],
-        tileX: v.tileX, tileY: v.tileY,
-        food: v.food, health: v.health,
-        rest: v.rest,   // see sleep.js (older saves: none, they start rested)
-        warmth: v.warmth,   // see warmth.js (older saves: none, they start warm)
-        mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
-        bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
-        sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
-        knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
-        learning: { ...v.learning },   // learning points per tech being taught (version 3 saves: none)
-        carried: { ...v.carried },   // (older saves: carrying and carryingWood)
-        hasOrder: v.hasOrder, orderTarget: tile(v.orderTarget),
-        path: v.path.map(tile),
-        job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y, patientId: v.job.patientId,
-          learnerId: v.job.learnerId, tech: v.job.tech,   // (a lesson: who, and which tech)
-          item: v.job.item, duration: v.job.duration } : null,   // (writing or reading: which copy, how long)
-        buildTarget: tile(v.buildTarget),
-        plantTarget: tile(v.plantTarget),
-        // Grinding or baking (see crafting.js): the station, the recipe and
-        // what they took from the stockpile for it. Older saves: none.
-        // (Or wood for a hearth: fuel true, n = how much, see warmth.js.)
-        craftTarget: v.craftTarget ? { x: v.craftTarget.x, y: v.craftTarget.y, recipe: v.craftTarget.recipe,
-          fuel: v.craftTarget.fuel, n: v.craftTarget.n,
-          took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
-        // A burial (see burial.js): the body (an id), the plot and the style. Version 15 saves: none.
-        buryTarget: v.buryTarget ? { bodyId: v.buryTarget.bodyId, x: v.buryTarget.x, y: v.buryTarget.y,
-          style: v.buryTarget.style } : null,
-        queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
-        bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
-        held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
-        drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
-        attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
-        weapon: v.weapon,                     // the weapon item they hold, or null (older saves: none)
-        facing: v.facing ? { dx: v.facing.dx, dy: v.facing.dy } : { dx: 0, dy: 1 },   // which way they look
-      })),
+      villagers: this.villagers.map((v) => this.villagerData(v)),
+      // Villagers away from home (see away.js): [{ villager, kind, back, fate }],
+      // each villager as plain data like the ones above. Version 18 saves: none.
+      away: this.away.map((e) => JSON.parse(JSON.stringify(e))),
       // Fighters (raiders...), see combat.js. Older saves have none.
       fighters: this.fighters.map((f) => ({
         id: f.id, side: f.side, name: f.name, health: f.health, weapon: f.weapon,
@@ -470,7 +485,7 @@ Object.assign(ColonyScene.prototype, {
         facing: { dx: f.facing.dx, dy: f.facing.dy },
         goal: f.goal, fleeing: f.fleeing, loot: { ...f.loot },   // (older saves: fight, no loot)
       })),
-      // A raid going on: { killed, escaped, stolen }, or null.
+      // A raid going on: { killed, escaped, stolen, captives }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
       // The chronicle (see chronicle.js): [{ date, title, text, kind }], and the run's numbers.
       chronicle: this.chronicle.map((e) => ({ date: e.date, title: e.title, text: e.text, kind: e.kind })),
@@ -494,7 +509,8 @@ Object.assign(ColonyScene.prototype, {
       researchProgress: { ...this.researchProgress },
       hearthFuel: { ...this.hearthFuel },   // wood in each hearth, { "x,y": 4.5 } (see warmth.js). Older saves: none.
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
-      raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen } } : null,
+      raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
+        captives: this.raid.captives || 0 } : null,   // (version 18 saves: no captives)
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {
         const [x, y] = key.split(',').map(Number);

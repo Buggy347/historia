@@ -1,0 +1,269 @@
+// away.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Villagers away from home (AWAY and AWAY_GROUPS in data/events.js):
+//  conscripts, workers, people who flee or go on a voyage. An event sends
+//  them away (the sendAway outcome, see choices.js); when their time is up
+//  they come back, die far away, or stay where they went. Kinds with no days
+//  (new land, captives) are gone for good. (Methods of the colony scene.)
+//
+//  this.away (saved): [{ villager, kind, back, fate }]
+//    villager: the villager as plain data (see villagerData in save.js),
+//              made again by makeVillager when they come back
+//    kind:     a key of AWAY.kinds
+//    back:     the day number their time away is up
+//    fate:     'back' once it's decided they come back (they may wait a day
+//              for a way in from the edge); none until then
+//  While away they are off the map: what they know is missing from the
+//  village, but they still count toward MAX_VILLAGERS (see headcount), and
+//  their partner stays their partner.
+//  (Shortcuts: a pregnancy waits while the mother is away; if nobody is left
+//  at home, the game is over, even with villagers still away.)
+
+Object.assign(ColonyScene.prototype, {
+
+  // Everyone in the village: at home and away. For MAX_VILLAGERS.
+  headcount() {
+    return this.villagers.length + (this.away || []).length;
+  },
+
+  // The away entry of the villager with this id, or null.
+  awayEntryOf(id) {
+    return (this.away || []).find((e) => e.villager.id === id) || null;
+  },
+
+  // Is this villager's partner away (not single, just not here)?
+  partnerAway(villager) {
+    return villager.partnerId != null && !!this.awayEntryOf(villager.partnerId);
+  },
+
+  // ----- WHO GOES -----
+
+  // Does this villager belong to a group (see AWAY_GROUPS)?
+  inAwayGroup(v, group) {
+    const age = this.ageOf(v);
+    return !v.dead &&
+      (!group.sex || v.sex === group.sex) &&
+      (group.minAge === undefined || age >= group.minAge) &&
+      (group.maxAge === undefined || age <= group.maxAge) &&
+      (!group.healthy || (!this.isSick(v) && !v.bleeding)) &&
+      (!group.free || !v.drafted);
+  },
+
+  // Pick up to "count" of a group to send away (a family counts as one), at
+  // random, never leaving fewer than AWAY.keepHome grown-ups at home.
+  // Returns the villagers (a family's members all in it).
+  pickAway(groupKey, count) {
+    const group = AWAY_GROUPS[groupKey];
+    if (!group) {
+      return [];
+    }
+    let grownUpsLeft = this.villagers.filter((v) => !v.dead && !this.isChild(v)).length;
+    const chosen = [];
+    let picked = 0;
+    for (const v of Phaser.Utils.Array.Shuffle(this.villagers.filter((v) => this.inAwayGroup(v, group)))) {
+      if (picked >= count) {
+        break;
+      }
+      if (chosen.includes(v)) {
+        continue;
+      }
+      const going = group.families ? this.familyOf(v).filter((m) => !chosen.includes(m)) : [v];
+      const grownUps = going.filter((m) => !this.isChild(m)).length;
+      if (grownUpsLeft - grownUps < AWAY.keepHome) {
+        continue;   // the village can't spare them
+      }
+      chosen.push(...going);
+      grownUpsLeft -= grownUps;
+      picked++;
+    }
+    return chosen;
+  },
+
+  // ----- GOING -----
+
+  // Take these villagers off the map for a kind of going away (a key of
+  // AWAY.kinds). A kind with days keeps them in this.away; one without is
+  // gone for good. Everyone sent together comes back the same day. No
+  // banner (see sendAway). Returns the techs the village no longer knows.
+  takeAway(people, kindKey) {
+    const kind = AWAY.kinds[kindKey];
+    const back = kind.days ? this.todayNumber() + Phaser.Math.Between(kind.days[0], kind.days[1]) : null;
+    const lost = [];
+    for (const v of people) {
+      if (v.dead) {
+        continue;
+      }
+      if (kind.days) {
+        this.away.push({ villager: this.villagerData(v), kind: kindKey, back: back });
+      } else {
+        v.left = true;
+        this.chronicleStats.left++;
+      }
+      for (const key of this.removeVillager(v)) {
+        if (!lost.includes(key)) lost.push(key);
+      }
+    }
+    this.showEffects();   // who's away, top-left
+    return lost;
+  },
+
+  // Send these villagers away (see takeAway), with a banner that says who
+  // went and what knowledge went with them. Nobody: just a note.
+  sendAway(people, kindKey) {
+    if (people.length === 0) {
+      this.scene.get('UI').showNote('There was nobody the village could spare.');
+      return;
+    }
+    const kind = AWAY.kinds[kindKey];
+    const names = this.namesText(people.map((v) => v.name));
+    const lost = this.takeAway(people, kindKey);
+    const text = fillIn(kind.went, { names: names, has: people.length === 1 ? 'has' : 'have' });
+    this.showEvent(kind.title, text + this.awayKnowledgeText(lost, kind), false, null, 'people');
+  },
+
+  // "Aro", "Aro and Bren", "Aro, Bren and Cora".
+  namesText(names) {
+    return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  },
+
+  // For a banner: the knowledge that went with those who left. Gone for
+  // good: lost (see knowledgeLostText). Away: back when they are.
+  awayKnowledgeText(lost, kind) {
+    if (lost.length === 0) {
+      return '';
+    }
+    if (!kind.days) {
+      return this.knowledgeLostText(lost);
+    }
+    return '\n\nKnowledge gone with them: ' + lost.map((key) => TECHS[key].name).join(', ') +
+      '. Nobody at home knows ' + (lost.length === 1 ? 'it' : 'them') + ' until they come back.';
+  },
+
+  // ----- COMING BACK -----
+
+  // Once a day (from nextDay): those whose time away is up come back, or
+  // died while away, or stayed where they went (see AWAY.kinds).
+  checkAway() {
+    const today = this.todayNumber();
+    for (const entry of [...this.away]) {
+      if (this.gameOver || entry.back > today) {
+        continue;
+      }
+      const kind = AWAY.kinds[entry.kind];
+      if (!entry.fate) {
+        entry.fate = Math.random() < (kind.dieChance || 0) ? 'died'
+          : Math.random() < (kind.stayChance || 0) ? 'stayed' : 'back';
+      }
+      if (entry.fate === 'died') {
+        this.diedAway(entry);
+      } else if (entry.fate === 'stayed') {
+        this.stayedAway(entry);
+      } else {
+        this.comeBack(entry);
+      }
+    }
+  },
+
+  // Take an entry off the away list (and the top-left lines).
+  endAway(entry) {
+    this.away.splice(this.away.indexOf(entry), 1);
+    this.showEffects();
+  },
+
+  // Their partner (at home or away) is single again.
+  freePartnerOf(s) {
+    const partner = this.villagers.find((v) => v.id === s.partnerId);
+    if (partner) partner.partnerId = null;
+    const away = s.partnerId != null ? this.awayEntryOf(s.partnerId) : null;
+    if (away) away.villager.partnerId = null;
+  },
+
+  // Someone with this id has died or left for good: whoever away was their
+  // partner is single again (see killVillager in health.js).
+  forgetAwayPartner(id) {
+    for (const e of this.away || []) {
+      if (e.villager.partnerId === id) e.villager.partnerId = null;
+    }
+  },
+
+  // They died while away: a banner, and everyone at home mourns them.
+  diedAway(entry) {
+    const s = entry.villager;
+    const kind = AWAY.kinds[entry.kind];
+    this.endAway(entry);
+    this.chronicleStats.deaths++;   // for the chronicle's summary
+    for (const other of this.villagers) {
+      if (other.partnerId === s.id) {
+        this.addMemory(other, 'lostPartner', s.name);
+      } else {
+        this.addMemory(other, 'mourning', s.name);
+      }
+    }
+    this.freePartnerOf(s);
+    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }), false, null, 'people');
+  },
+
+  // They settled where they went, and won't come back.
+  stayedAway(entry) {
+    const s = entry.villager;
+    const kind = AWAY.kinds[entry.kind];
+    this.endAway(entry);
+    this.chronicleStats.left++;
+    this.freePartnerOf(s);
+    this.showEvent(s.name + ' will not come back', fillIn(kind.stayed, { name: s.name }), false, null, 'people');
+  },
+
+  // They come home: they walk in from the edge of the map (see walkIn). With
+  // no way in today, they try again tomorrow. Their old bed may have gone to
+  // someone else: they take a free one.
+  comeBack(entry) {
+    const edge = this.edgeStart();
+    if (!edge) {
+      return;
+    }
+    const kind = AWAY.kinds[entry.kind];
+    const s = entry.villager;
+    this.endAway(entry);
+    // Not what they were doing when they left (that's long gone), and fed.
+    this.walkIn({
+      ...s, path: [], job: null, queue: [], hasOrder: false, orderTarget: null,
+      buildTarget: null, plantTarget: null, craftTarget: null, buryTarget: null,
+      carried: {}, bed: null, held: false, drafted: false, attackTargetId: null,
+      food: Math.max(s.food || 0, 60),
+    }, edge, ' comes back to the village');
+    this.scene.get('UI').showNote(fillIn(kind.back, { name: s.name }));
+  },
+
+  // Bring everyone away back now (the dev tools): their time is up today.
+  // (Their fate is still rolled, so some may die or stay away.)
+  devBringBack() {
+    if (this.away.length === 0) {
+      return 'Nobody is away';
+    }
+    for (const e of this.away) {
+      e.back = Math.min(e.back, this.todayNumber());
+    }
+    this.checkAway();
+    return null;
+  },
+
+  // ----- SHOWN TOP-LEFT -----
+
+  // One line per group away (the same kind and the same day back), like
+  // { text: 'With the army: Aro, Bren', days: 35 }. See showEffects.
+  awayLines() {
+    const today = this.todayNumber();
+    const groups = [];
+    for (const e of this.away || []) {
+      let group = groups.find((g) => g.kind === e.kind && g.back === e.back);
+      if (!group) {
+        group = { kind: e.kind, back: e.back, names: [] };
+        groups.push(group);
+      }
+      group.names.push(e.villager.firstName || e.villager.name);
+    }
+    return groups.map((g) => ({
+      text: AWAY.kinds[g.kind].name + ': ' + g.names.join(', '),
+      days: Math.max(0, g.back - today),
+    }));
+  },
+});

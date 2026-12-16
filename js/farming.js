@@ -159,6 +159,22 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // Raiders burn the fields (the burnFields outcome, see choices.js): this
+  // share (0 to 1) of the sown field tiles, picked at random, lose their crop.
+  // Returns how many burned.
+  burnFields(share) {
+    const sown = Object.values(this.fields).filter((f) => f.sown);
+    const count = Math.round(sown.length * Phaser.Math.Clamp(share, 0, 1));
+    for (const field of Phaser.Utils.Array.Shuffle(sown).slice(0, count)) {
+      this.emptyField(field);
+    }
+    if (count > 0) {
+      this.drawMap();
+      this.scene.get('UI').showNote('Burned: ' + count + (count === 1 ? ' field tile' : ' field tiles') + ' of crops');
+    }
+    return count;
+  },
+
   // ----- SEED -----
   // How much of each item the fields still need as seed: one for every field
   // tile that isn't sown yet, like { barley: 25, wheat: 10 }. Villagers keep

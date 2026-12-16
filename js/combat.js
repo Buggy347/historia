@@ -278,6 +278,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Once the last raider of a raid is dead or gone: a banner with how it went.
+  // Raiders who take captives (see startRaid) carry off villagers who
+  // weren't drafted, if any of them got away: one captive per raider who
+  // escaped, up to the raid's captives (never the last grown-ups, see AWAY).
   checkRaidOver() {
     if (!this.raid || this.fighters.some((f) => f.goal === 'raid')) {
       return;
@@ -288,6 +291,17 @@ Object.assign(ColonyScene.prototype, {
     let text = r.killed + ' raider' + (r.killed === 1 ? '' : 's') + ' killed, ' +
       r.escaped + ' got away.';
     text += lost ? '\n\nThey took ' + lost + ' with them.' : '\n\nThey took nothing.';
+    const captives = r.captives > 0 && r.escaped > 0 ? this.pickAway('anyone', Math.min(r.captives, r.escaped)) : [];
+    if (captives.length > 0) {
+      const kind = AWAY.kinds.captive;
+      const names = captives.map((v) => v.name);
+      const forgotten = this.takeAway(captives, 'captive');
+      for (const v of this.villagers) {
+        for (const name of names) this.addMemory(v, 'mourning', name);
+      }
+      text += '\n\n' + fillIn(kind.went, { names: this.namesText(names), has: names.length === 1 ? 'has' : 'have' }) +
+        this.awayKnowledgeText(forgotten, kind);
+    }
     this.showEvent('The raid is over', text);
   },
 

@@ -20,6 +20,8 @@
 //   cold:    °C colder outdoors while it lasts (see outdoorTemperature)
 //   raiders: who raids the village while it lasts, for the banner (instead
 //            of the era's, see startRaid)
+//   work:    jobs take this many times as long while it lasts (1.15 = 15%
+//            longer; see effectFactor and stabilityWorkFactor)
 const EFFECTS = {
   wetYear: {
     name: 'A wet year', harvest: { good: 0.5, bad: 2 },
@@ -58,6 +60,90 @@ const EFFECTS = {
   },
 };
 
+// ----- AWAY -----
+// Villagers an event sends away (the sendAway outcome, see away.js):
+// conscripts, workers, people who flee... While away they are off the map
+// and what they know is missing from the village. Saved. Plain data only.
+//   keepHome: never send away the last this-many grown-ups at home
+//   kinds: each kind of going away:
+//     name:       shown top-left with who is away and the days left
+//     title:      the banner when they go
+//     went:       its text ({names} = who, {has} = "has" or "have")
+//     days:       [shortest, longest] days away (40 days = a year). None:
+//                 gone for good (they never come back)
+//     dieChance:  the chance each one dies while away (when they'd be back)
+//     stayChance: the chance each one who lives never comes back (settled
+//                 elsewhere); optional
+//     died, stayed: the banners' texts ({name}); back: the note when they return
+const AWAY = {
+  keepHome: 2,
+  kinds: {
+    army: {
+      name: 'With the army', title: 'Gone to the army', days: [40, 120], dieChance: 0.25,
+      went: '{names} {has} gone to serve in the army. Soldiers come home after a year or more, if they come home at all.',
+      died: '{name} died while serving in the army, far from home. The news came with a man from the same company.',
+      back: '{name} is back from the army.',
+    },
+    militia: {
+      name: 'With the militia', title: 'Called up', days: [10, 40], dieChance: 0.1,
+      went: '{names} {has} marched off with the militia. Their turn of service should be over in a season or so.',
+      died: '{name} was killed while serving with the militia.',
+      back: '{name} is back from the militia.',
+    },
+    labour: {
+      name: 'At labour service', title: 'Gone to work for the state', days: [10, 20], dieChance: 0.05,
+      went: '{names} {has} gone to do the village\'s turn of labour, building roads and terraces far away. ' +
+        'They should be back in a season or two.',
+      died: '{name} died far from home, worn out by the labour service.',
+      back: '{name} is back from the labour service.',
+    },
+    fled: {
+      name: 'Hiding in the wild', title: 'Fled', days: [6, 15], dieChance: 0.05,
+      went: '{names} {has} fled to hide in the wild until the danger has passed.',
+      died: '{name} never came back from hiding. The others found no trace of them.',
+      back: '{name} is back from hiding.',
+    },
+    voyage: {
+      name: 'On a voyage', title: 'Gone on a voyage', days: [40, 80], dieChance: 0.25, stayChance: 0.15,
+      went: '{names} {has} gone on a voyage across the sea. Such voyages last a year or two, and not every ship comes back.',
+      died: 'The ship came back without {name}. They died in the land across the sea.',
+      stayed: '{name} has stayed in the land across the sea, and will not come back.',
+      back: '{name} is back from the voyage, with strange stories.',
+    },
+    goldfields: {
+      name: 'At the goldfields', title: 'Gone for gold', days: [40, 160], dieChance: 0.1, stayChance: 0.3,
+      went: '{names} {has} gone to dig for gold. Some get rich, most come home poorer, and some never come home at all.',
+      died: '{name} died at the goldfields, of fever or a fall in the diggings.',
+      stayed: 'A letter came from {name}: they have settled near the goldfields, and will not come back.',
+      back: '{name} is back from the goldfields, no richer than before.',
+    },
+    // Gone for good (no days):
+    newLand: {
+      title: 'Gone to find new land',
+      went: '{names} {has} packed up and left to clear new land far away. They will not come back.',
+    },
+    captive: {
+      title: 'Carried off',
+      went: '{names} {has} been carried off. They will not come back.',
+    },
+  },
+};
+
+// Who an event can send away (the "who" of sendAway, and the "people"
+// condition of an event). Each group, all optional:
+//   name:     for the dev tools ("needs young men")
+//   sex:      'f' or 'm'; minAge / maxAge: in years
+//   healthy:  not sick or bleeding
+//   free:     not drafted (someone fighting can't be carried off)
+//   families: a grown-up of the group and their family (partner and children)
+//             go together, as one
+const AWAY_GROUPS = {
+  men: { name: 'young men', sex: 'm', minAge: 16, maxAge: 40, healthy: true },
+  workers: { name: 'grown-ups', minAge: 16, maxAge: 50, healthy: true },
+  families: { name: 'a family', minAge: AGE.adult, families: true },
+  anyone: { name: 'villagers', free: true },
+};
+
 // ----- EVENTS -----
 // Everything that can happen to the village on a given day, in one table
 // (see checkEvents in calendar.js). Adding an event is adding an entry here,
@@ -83,6 +169,8 @@ const EFFECTS = {
 //   notDuring:    never while one of these EFFECTS is going on
 //   harvest:      only when this year's harvest is this ('good', 'normal', 'bad')
 //   inStock:      only when the stockpile has some of this item
+//   people:       only when someone of this group can be sent away (a key
+//                 of AWAY_GROUPS: 'men', 'workers', 'families'...)
 // A news event (run: 'showNews', see calendar.js) only needs:
 //   title, text:  the banner
 //   memory:       optional, a key of MOOD_CAUSES every villager gets...
@@ -105,10 +193,14 @@ const EFFECTS = {
 //                 { learnTech: 'masonry', count: 1 }   grown-ups learn a tech
 //                 { power: 20 }   political power gained (or lost, with a minus)
 //                 { stability: -5 }   stability gained or lost at once
+//                 { sendAway: 'army', who: 'men', count: 2 }   villagers go away (AWAY, AWAY_GROUPS)
+//                 { burnFields: 0.6 }   this share of the sown field tiles is burned
 //     needs:      optional, items the stockpile must hold for the button to
-//                 show: { wood: 20 } (one choice must have no needs)
+//                 show: { wood: 20 }, or political power: { power: 15 }
+//                 (one choice must have no needs)
 //     then:       optional, the text of a second banner after picking
-// The amounts taken, raiders, sick and effect days scale with the severity.
+// The amounts taken, raiders, sick, people sent away, fields burned and
+// effect days scale with the severity.
 
 // The banner when a new era begins (see checkNewEra): {era} = its name,
 // {year} = the year it began.

@@ -1,5 +1,7 @@
 // data/events-early-modern.js - part of Historia (see DESIGN.md for how the files fit together).
-//  History of the Early Modern era (1500-1788).
+//  History of the Early Modern era (1500-1788): France, and the slave raids
+//  (Africa, North America), the Qing conquest (Asia), the Bambara wars of
+//  Ségou (Africa) and the American Revolution (North America).
 //  Added to EFFECTS and EVENTS (data/events.js, loaded before this file), the
 //  same way the colony scene's files add methods to it. See events.js for
 //  what each field means.
@@ -274,5 +276,173 @@ Object.assign(EVENTS, {
       'stripped the vines and killed animals in the fields, from the Loire almost to Flanders.\n\n' +
       'There will be little harvest this year, and people are angry. They say the king must do something.',
     effect: 'famineYear', effectDays: 10,
+  },
+
+  // ----- THE SLAVE TRADE -----
+  // Slave raids in West Africa, for the Atlantic trade and the trade across
+  // the desert (at their worst in the 1700s; the Atlantic trade went on,
+  // banned, until the 1850s). Anyone they catch is gone for good.
+  slaveRaid: {
+    places: { africa: 1 },
+    run: 'checkRaid', years: [[1550, 1850]], seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
+    chancePerDay: 0.006, size: 1, captives: 2, who: 'Slave raiders',
+    title: 'Slave raiders!',
+    text: '{who} are coming: {count} armed {raiders}, hunting people to sell to the traders on the coast and ' +
+      'across the desert.\n\nDraft your villagers (R) to fight them off. Anyone they catch will be chained and ' +
+      'marched away, never to come back. Villagers who aren\'t drafted will run.',
+  },
+  // The Indian slave trade of Carolina (1670-1715): war parties armed with
+  // English guns raided the villages of the woodlands for captives, until
+  // the Yamasee War.
+  slaveRaidNA: {
+    places: { northAmerica: 1 },
+    run: 'checkRaid', years: [[1670, 1715]], seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
+    chancePerDay: 0.006, size: 1, captives: 2, who: 'Slave raiders',
+    title: 'Slave raiders!',
+    text: '{who} are coming: {count} {raiders}, armed with guns bought from the English of Carolina. They hunt ' +
+      'people to sell to the traders, who ship them to the sugar islands.\n\nDraft your villagers (R) to fight them ' +
+      'off. Anyone they catch will never come back. Villagers who aren\'t drafted will run.',
+  },
+  // In the Andes, news only: Africans brought in chains to Peru (from the 1530s).
+  slaveTradeSA: {
+    places: { southAmerica: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1560, season: 'Summer', day: 3 },
+    title: 'Ships from Africa',
+    text: 'Muleteers from the coast say the Spanish have brought thousands of Africans across the sea in chains, to ' +
+      'work in their houses, their sugar fields and their mines. In Lima, they say, there are now as many Africans ' +
+      'as Spaniards, and some have run away into the hills.',
+  },
+
+  // ----- THE QING CONQUEST OF CHINA (1644-1650) -----
+  // Li Zicheng's rebels take Beijing and the last Ming emperor hangs himself
+  // (April 1644); then the Manchus come through the Shanhai Pass and take
+  // Beijing in turn (June 1644).
+  beijingFalls: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1644, season: 'Summer', day: 2 },
+    memory: 'badNews', about: 'the fall of the Ming',
+    title: 'The fall of the Ming',
+    text: 'Rebels under Li Zicheng took Beijing this spring, and the last Ming emperor hanged himself on the hill ' +
+      'behind the palace. Then the general guarding the Great Wall opened the gate to the Manchus, and their horsemen ' +
+      'have taken Beijing in turn.\n\nA new dynasty, the Qing, says it rules now. Its armies are marching south.',
+    effect: 'warNearby', effectDays: 40,
+  },
+  // The new dynasty's soldiers take grain and firewood...
+  qingForage: {
+    places: { asia: 1 },
+    run: 'demandDues', years: [[1644, 1650]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
+    take: { food: 0.2, wood: 0.1 },
+    title: 'Banner soldiers',
+    text: 'Banner soldiers of the new dynasty have come to the village. The armies going south must be fed, and they ' +
+      'have a list of what each village owes.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'If you refuse, they will take it by force.',
+    refuseRaid: { who: 'The banner soldiers', size: 1.5 },
+    nothing: 'They search the village, find nothing worth taking, and march on.',
+  },
+  // ...and raise Chinese troops (the Green Standard army) to finish the
+  // conquest of the south.
+  qingLevy: {
+    places: { asia: 1 },
+    run: 'showChoice', years: [[1644, 1650]], people: 'men',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
+    title: 'Soldiers for the Qing',
+    text: 'The new rulers are raising Chinese soldiers, the Green Standard army, to finish the conquest of the south. ' +
+      'The village must send two young men.',
+    choices: [
+      { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
+      { label: 'Hide them', outcomes: [{ raid: { who: 'The banner soldiers', size: 1.5 } }] },
+    ],
+  },
+
+  // ----- THE SAHEL: THE BAMBARA KINGDOM OF SÉGOU (1712-1755) -----
+  // Biton Coulibaly makes himself king at Ségou, on the Niger (about 1712),
+  // and builds an army, the tonjon, that raids and taxes the villages around.
+  segouRises: {
+    places: { africa: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1712, season: 'Spring', day: 4 },
+    title: 'A king at Ségou',
+    text: 'Upriver, at Ségou, a hunter named Biton Coulibaly has made himself king. His army, the tonjon, made of ' +
+      'captives and young men sworn to him, is raiding every village that will not pay him tribute, and his war ' +
+      'canoes rule the river.',
+  },
+  // While Biton lives, his army wants young men...
+  segouLevy: {
+    places: { africa: 1 },
+    run: 'showChoice', years: [[1712, 1755]], people: 'men',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
+    title: 'Ségou wants men',
+    text: 'Messengers from Ségou have come. The king is at war again, and the tonjon needs young men: two from this ' +
+      'village. Others have paid in grain instead.',
+    choices: [
+      { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
+      { label: 'Send grain instead', outcomes: [{ takeShare: { food: 0.3 } }] },
+      { label: 'Hide them', outcomes: [{ raid: { who: 'Warriors of Ségou', size: 1.5 } }] },
+    ],
+  },
+  // ...and food for the army.
+  segouTribute: {
+    places: { africa: 1 },
+    run: 'demandDues', years: [[1712, 1755]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
+    take: { food: 0.15 },
+    title: 'Tribute for Ségou',
+    text: 'The king of Ségou\'s men have come for tribute: grain for the army, as every village along the river must pay.',
+    pay: 'Pay the tribute', refuse: 'Refuse',
+    refuseText: 'If you refuse, the tonjon will come and take it.',
+    refuseRaid: { who: 'Warriors of Ségou', size: 1.5 },
+    nothing: 'They find nothing worth taking, and paddle on.',
+  },
+
+  // ----- THE AMERICAN REVOLUTION (1775-1783) -----
+  // The fighting at Lexington and Concord (19 April 1775).
+  lexington: {
+    places: { northAmerica: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1775, season: 'Spring', day: 7 },
+    memory: 'badNews', about: 'war in the colonies',
+    title: 'War in the colonies',
+    text: 'At Lexington and Concord, near Boston, the colonists\' militia has fought the King\'s soldiers, and chased ' +
+      'them all the way back to the city. The colonies are rising against the King.\n\nBoth sides will want men and ' +
+      'food, and whoever comes to the village first will ask.',
+  },
+  // A militia company wants men for a season's service. Refusing makes
+  // enemies of the hotheads (on one side or the other).
+  militiaCall: {
+    places: { northAmerica: 1 },
+    run: 'showChoice', years: [[1775, 1783]], people: 'men',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
+    title: 'The militia',
+    text: 'A militia captain has come with a drum and a list. The war needs men for a season\'s service, and he wants ' +
+      'two from this village.',
+    choices: [
+      { label: 'Send two men', outcomes: [{ sendAway: 'militia', who: 'men', count: 2 }] },
+      { label: 'Refuse', outcomes: [{ raid: { who: 'Angry militiamen', size: 1 } }] },
+    ],
+  },
+  // Foragers of both armies take grain and cattle (here, food).
+  armyForageNA: {
+    places: { northAmerica: 1 },
+    run: 'demandDues', years: [[1775, 1783]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
+    take: { food: 0.2 },
+    title: 'Army foragers',
+    text: 'Foragers from one of the armies have come with wagons, driving off cattle and taking grain. They offer paper ' +
+      'money for it, which no one trusts.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'If you refuse, they will take it by force.',
+    refuseRaid: { who: 'The foragers', size: 1.5 },
+    nothing: 'They find nothing worth taking, and drive on.',
+  },
+  // France allies with the Americans (February 1778): news in Europe.
+  franceJoinsAmerica: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1778, season: 'Spring', day: 3 },
+    title: 'An alliance with the Americans',
+    text: 'The King has signed an alliance with the American rebels, who are fighting the King of England for their ' +
+      'freedom. France is at war with England again, and the sailors of the coast are being called to the fleet.\n\n' +
+      'In the village, people wonder what freedom across the sea will cost in taxes here.',
   },
 });

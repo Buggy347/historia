@@ -108,6 +108,7 @@ Object.assign(ColonyScene.prototype, {
         this.addMemory(other, 'mourning', villager.name);
       }
     }
+    this.forgetAwayPartner(villager.id);   // a partner who is away is single again (see away.js)
 
     // The news. If that was the last villager, the game is over.
     let message = villager.name + ' has died of ' + cause + '.';

@@ -200,6 +200,7 @@ Object.assign(ColonyScene.prototype, {
     const lost = [];
     for (const v of family) {
       v.left = true;
+      this.forgetAwayPartner(v.id);   // a partner who is away is single again (see away.js)
       for (const key of this.removeVillager(v)) {
         if (!lost.includes(key)) lost.push(key);
       }
@@ -256,10 +257,11 @@ Object.assign(ColonyScene.prototype, {
     return 'uneasy';
   },
 
-  // How long jobs take because of stability and policies (see startJob in
-  // jobs.js): shorter when the village is stable, longer in unrest.
+  // How long jobs take because of stability, policies and effects (see
+  // startJob in jobs.js): shorter when the village is stable, longer in
+  // unrest, or with worn-out tools (an effect's "work", see EFFECTS).
   stabilityWorkFactor() {
-    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work');
+    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work') * this.effectFactor('work');
   },
 
   // ----- POLICIES (see POLICIES in data/politics.js) -----
@@ -379,7 +381,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // (see "when" in DECISIONS)
-  decisionRoomForVillager() { return this.villagers.length < MAX_VILLAGERS; },
+  decisionRoomForVillager() { return this.headcount() < MAX_VILLAGERS; },
   // Some seed is kept back in the stockpile (see seedNeeds in farming.js).
   decisionSeedKept() {
     const needs = this.seedNeeds();

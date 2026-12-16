@@ -164,8 +164,8 @@ Object.assign(ColonyScene.prototype, {
 
   // A traveler asks to join right away (food doesn't matter here).
   devNewcomer() {
-    if (this.villagers.length >= MAX_VILLAGERS) {
-      return 'The village is full (' + MAX_VILLAGERS + ' villagers)';
+    if (this.headcount() >= MAX_VILLAGERS) {
+      return 'The village is full (' + MAX_VILLAGERS + ' villagers, those away count)';
     }
     this.offerNewcomer();
     return null;
@@ -186,6 +186,25 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return added < count ? 'Only ' + added + ' could come in (no way in from the edge?)' : null;
+  },
+
+  // The selected villagers go away with the army for 1 day (see away.js), to
+  // test coming back. Someone must stay home. (Bring them back: devBringBack.)
+  devSendAway() {
+    const going = this.selection.filter((v) => !v.dead);
+    if (going.length === 0) {
+      return 'Select the villagers to send away first';
+    }
+    if (going.length >= this.villagers.length) {
+      return 'Someone must stay at home';
+    }
+    const before = this.away.length;
+    this.sendAway(going, 'army');
+    for (const e of this.away.slice(before)) {
+      e.back = this.todayNumber() + 1;
+    }
+    this.showEffects();
+    return null;
   },
 
   // The two selected villagers become a couple (any earlier partners are

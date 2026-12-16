@@ -332,6 +332,10 @@ Object.assign(UIScene.prototype, {
           ['Newcomer asks to join', withNote(() => colony.devNewcomer())],
           ['Add 10 villagers', withNote(() => colony.devAddVillagers(10))],
         ] },
+        { label: 'Away', buttons: [
+          ['Send selected away (1 day)', withNote(() => colony.devSendAway())],
+          ['Bring everyone back now', withNote(() => colony.devBringBack())],
+        ] },
         { label: 'Couple', buttons: [
           ['Pair the 2 selected', withNote(() => colony.devMakeCouple())],
           ['Split up', () => colony.devSplitCouples()],
@@ -346,7 +350,8 @@ Object.assign(UIScene.prototype, {
         ] },
         { label: 'Chronicle', text: () => colony.chronicle.length + (colony.chronicle.length === 1 ? ' entry, ' : ' entries, ') + colony.chronicleStats.eventsWeathered + ' events' },
         { label: '', buttons: [['Add a test entry', () => colony.addChronicle('A test entry', 'Added with the dev tools.')]] },
-        { note: 'Newcomer: no spare food needed. Pair: a woman and a man (drag a box, or Shift-click). ' +
+        { note: 'Newcomer: no spare food needed. Away: with the army; brought back, they may still die or stay away. ' +
+          'Pair: a woman and a man (drag a box, or Shift-click). ' +
           'Child: the selected women. Split up, Older: the selected, or everyone. ' +
           'Add 10: no questions, even past the ' + MAX_VILLAGERS + '-villager cap (speed test).' },
       ],

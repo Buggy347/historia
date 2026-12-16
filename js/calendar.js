@@ -39,8 +39,12 @@ Object.assign(ColonyScene.prototype, {
       this.checkBodies();   // unburied bodies may spread sickness (see burial.js)
     }
 
-    // Effects that have run their time end (see EFFECTS).
+    // Effects that have run their time end (see EFFECTS), and villagers away
+    // whose time is up come back, or don't (see away.js).
     this.endEffects();
+    if (!this.gameOver) {
+      this.checkAway();
+    }
 
     // The village's stability moves toward its target (see politics.js).
     if (!this.gameOver) {
@@ -129,6 +133,7 @@ Object.assign(ColonyScene.prototype, {
         if (x !== undefined && !MOOD_CAUSES[x]) wrong.push('no mood ' + x);
       }
       if (e.inStock !== undefined && !ITEMS[e.inStock]) wrong.push('no item ' + e.inStock);
+      if (e.people !== undefined && !AWAY_GROUPS[e.people]) wrong.push('no group ' + e.people);
       if (e.disease !== undefined && !DISEASES[e.disease]) wrong.push('no disease ' + e.disease);
       if (e.after !== undefined && !(EVENTS[e.after] && EVENTS[e.after].once)) wrong.push('after ' + e.after + ' (not a once event)');
       if (e.years && !(Array.isArray(e.years) && e.years.every((r) => Array.isArray(r) && r.length === 2))) {
@@ -196,6 +201,7 @@ Object.assign(ColonyScene.prototype, {
     if (e.notDuring && this.effects.some((on) => e.notDuring.includes(on.key))) return 'not during ' + e.notDuring.join('/');
     if (e.harvest && this.harvest !== e.harvest) return 'needs a ' + e.harvest + ' harvest';
     if (e.inStock && !(this.stock[e.inStock] > 0)) return 'needs ' + ITEMS[e.inStock].name.toLowerCase();
+    if (e.people && this.pickAway(e.people, 1).length === 0) return 'needs ' + AWAY_GROUPS[e.people].name;
     return null;
   },
 
@@ -325,6 +331,12 @@ Object.assign(ColonyScene.prototype, {
     return times;
   },
 
+  // One kind of modifier ('work') from every effect going on, multiplied
+  // together (1 = no change). See EFFECTS.
+  effectFactor(kind) {
+    return this.effects.reduce((f, e) => f * (EFFECTS[e.key][kind] || 1), 1);
+  },
+
   // Once a day: effects whose time is up end, with a note.
   endEffects() {
     const today = this.todayNumber();
@@ -337,24 +349,27 @@ Object.assign(ColonyScene.prototype, {
     this.showEffects();
   },
 
-  // Tell the UI which effects are on, with the days left (shown top-left).
+  // Tell the UI which effects are on, with the days left (shown top-left),
+  // and who is away (see awayLines in away.js).
   showEffects() {
     const today = this.todayNumber();
-    this.registry.set('effects', this.effects.map((e) => {
-      const days = e.until - today;
-      return EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day)' : ' days)');
-    }).join('\n'));
+    const daysText = (days) => ' (' + days + (days === 1 ? ' day)' : ' days)');
+    this.registry.set('effects', [
+      ...this.effects.map((e) => EFFECTS[e.key].name + daysText(e.until - today)),
+      ...this.awayLines().map((line) => line.text + daysText(line.days)),
+    ].join('\n'));
   },
 
   // ----- RAIDS -----
   // A raid event fits today (see EVENTS.raid: its chance, no winter, not
   // in the first year). It starts unless a raid is still going on. Its own
-  // entry says how many (size), who, and the banner, so another raid event
-  // (Vikings...) can have its own.
+  // entry says how many (size), who, the banner, and how many villagers they
+  // may carry off (captives), so another raid event (Vikings...) can have its own.
   checkRaid(key) {
     const e = EVENTS[key];
     if (!this.gameOver && !this.raid) {
-      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key), who: e.who, title: e.title, text: e.text });
+      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key), who: e.who, title: e.title, text: e.text,
+        captives: e.captives });
     }
   },
 
@@ -373,7 +388,9 @@ Object.assign(ColonyScene.prototype, {
   // (see raidStep in combat.js), and a banner warns the player.
   // "options" (optional, from the event, see checkRaid and refuseRaid in demandDues):
   //   who: who they are, for the banner; size: times the number of raiders;
-  //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders}.
+  //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders};
+  //   captives: if any raiders get away, they carry off up to this many
+  //   villagers for good (see checkRaidOver in combat.js).
   startRaid(options) {
     const o = options || {};
     const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
@@ -385,7 +402,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.alert('Raiders spotted', this.fighters[this.fighters.length - count]);
     // How it goes, for the banner at the end (see checkRaidOver).
-    this.raid = { killed: 0, escaped: 0, stolen: {} };
+    this.raid = { killed: 0, escaped: 0, stolen: {}, captives: o.captives || 0 };
     this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     // Who: the event's, else an effect's (like the Great Companies), else the era's.
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);

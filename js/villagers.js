@@ -51,7 +51,7 @@ Object.assign(ColonyScene.prototype, {
   // and not full, a traveler asks to join.
   checkNewcomer() {
     const enoughFood = this.spareFood() >= NEWCOMER_FOOD_PER_VILLAGER * this.villagers.length;
-    if (!this.gameOver && this.villagers.length < MAX_VILLAGERS && enoughFood) {
+    if (!this.gameOver && this.headcount() < MAX_VILLAGERS && enoughFood) {
       this.offerNewcomer();
     }
   },
@@ -102,7 +102,7 @@ Object.assign(ColonyScene.prototype, {
   // to join, even when the village has no food to spare. Not when the village
   // is full.
   offerRefugee(key) {
-    if (!this.gameOver && this.villagers.length < MAX_VILLAGERS) {
+    if (!this.gameOver && this.headcount() < MAX_VILLAGERS) {
       this.offerNewcomer(key);
     }
   },
@@ -113,7 +113,7 @@ Object.assign(ColonyScene.prototype, {
   // go past MAX_VILLAGERS, to test big villages. "name" is the first name;
   // surname: their family name (a random one of this era if left out).
   addNewcomer(name, color, sex, age, ignoreCap, surname) {
-    if (this.villagers.length >= MAX_VILLAGERS && !ignoreCap) {
+    if (this.headcount() >= MAX_VILLAGERS && !ignoreCap) {
       return null;
     }
     // Pick a spot on the edge of the map that can reach the stockpile.
@@ -121,26 +121,36 @@ Object.assign(ColonyScene.prototype, {
     if (!edge) {
       return null;
     }
-    const start = edge.start;
-    const path = edge.path;
-
-    // Make them just like any other villager (the same function the first
-    // three and loaded villagers use), and give them a row in the panel.
-    const villager = this.makeVillager({
+    // Made just like any other villager (the same function the first three
+    // and loaded villagers use).
+    return this.walkIn({
       id: this.nextVillagerId++, firstName: name,
       surname: surname !== undefined ? surname : this.randomSurname(), color: color,
-      tileX: start.x, tileY: start.y, food: 80, health: 100,
+      food: 80, health: 100,
       sex: sex, born: age != null ? this.birthDateForAge(age) : null,
       knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
-    });
+    }, edge, ' joins the village');
+  },
+
+  // Someone walks into the village from the edge of the map (a newcomer, or
+  // a villager back from away, see away.js): make them from plain data "s"
+  // at edge.start (see edgeStart), give them a row in the panel, a free bed
+  // and their knowledge, and send them to the stockpile. "joins": the
+  // chronicle's words after their name. Returns the villager.
+  walkIn(s, edge, joins) {
+    const villager = this.makeVillager({ ...s, tileX: edge.start.x, tileY: edge.start.y });
     this.villagers.push(villager);
-    this.addChronicle(villager.name + ' joins the village', '', 'people');   // (also counts the peak, see chronicle.js)
+    this.addChronicle(villager.name + joins, '', 'people');   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
     this.updateKnown();    // they may bring knowledge the village had lost
     this.researchChanged();
+    if (villager.weapon) {
+      this.weaponsChanged();   // they bring their spear (see combat.js)
+    }
 
     // Off they go, to the stockpile.
+    const path = edge.path;
     villager.path = path;
     villager.task = 'Arriving';
     const goal = path[path.length - 1];

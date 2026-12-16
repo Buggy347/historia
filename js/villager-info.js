@@ -191,7 +191,9 @@ Object.assign(UIScene.prototype, {
     if (age >= AGE.oldAt) lines.push('Old: may die of old age');
     if (this.colony.isChild(v)) lines.push('Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
     const partner = this.colony.partnerOf(v);
+    const partnerAway = v.partnerId != null ? this.colony.awayEntryOf(v.partnerId) : null;   // (see away.js)
     if (partner) lines.push('Partner: ' + partner.name);
+    else if (partnerAway) lines.push('Partner: ' + partnerAway.villager.name + ' (' + AWAY.kinds[partnerAway.kind].name.toLowerCase() + ')');
     else if (age >= FAMILY.coupleMinAge) lines.push('Single');
     if (v.pregnant) {
       const days = v.pregnant.daysLeft;

@@ -71,7 +71,7 @@ const CHOICE_OUTCOMES = {
   addVillager: {
     check: (who) => typeof who === 'object' ? [] : ['addVillager must be { food }'],
     run(who) {
-      if (this.villagers.length < MAX_VILLAGERS) {
+      if (this.headcount() < MAX_VILLAGERS) {
         this.addStranger(this.makeStranger(), who.food);
       }
     },
@@ -99,6 +99,26 @@ const CHOICE_OUTCOMES = {
     check: (amount) => typeof amount === 'number' ? [] : ['stability must be a number'],
     run(amount) {
       this.addStability(amount);
+    },
+  },
+  // { sendAway: 'army', who: 'men', count: 2 }: villagers of a group go away
+  // (AWAY, AWAY_GROUPS; see away.js). More of them where it's stronger.
+  sendAway: {
+    check: (kind, outcome) => [
+      ...(AWAY.kinds[kind] ? [] : ['no away kind ' + kind]),
+      ...(AWAY_GROUPS[outcome.who] ? [] : ['sendAway needs who: one of ' + Object.keys(AWAY_GROUPS).join(', ')]),
+    ],
+    run(kind, outcome, key) {
+      const count = Math.max(1, Math.round((outcome.count || 1) * this.eventSeverity(key)));
+      this.sendAway(this.pickAway(outcome.who, count), kind);
+    },
+  },
+  // { burnFields: 0.6 }: this share of the sown field tiles is burned (see
+  // farming.js). More where it's stronger.
+  burnFields: {
+    check: (share) => typeof share === 'number' ? [] : ['burnFields must be a share, like 0.5'],
+    run(share, outcome, key) {
+      this.burnFields(share * this.eventSeverity(key));
     },
   },
 };
@@ -233,9 +253,11 @@ Object.assign(ColonyScene.prototype, {
     return wrong;
   },
 
-  // Does the stockpile hold what a choice needs ({ wood: 20 })?
+  // Does the stockpile hold what a choice needs ({ wood: 20 }), and the
+  // village the political power ({ power: 15 })?
   canAffordChoice(choice) {
-    return Object.entries(choice.needs || {}).every(([item, amount]) => this.stock[item] >= amount);
+    return Object.entries(choice.needs || {}).every(([item, amount]) =>
+      (item === 'power' ? this.power : this.stock[item]) >= amount);
   },
 
   // What's wrong with a choice event's entry (see checkEventTable): a list
@@ -251,7 +273,7 @@ Object.assign(ColonyScene.prototype, {
     for (const c of e.choices) {
       if (!c.label) wrong.push('a choice has no label');
       for (const item of Object.keys(c.needs || {})) {
-        if (!ITEMS[item]) wrong.push('no item ' + item);
+        if (item !== 'power' && !ITEMS[item]) wrong.push('no item ' + item);
       }
       wrong.push(...this.checkOutcomes(c.outcomes).map((w) => (c.label || 'a choice') + ': ' + w));
     }

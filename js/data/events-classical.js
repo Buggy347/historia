@@ -1,5 +1,6 @@
 // data/events-classical.js - part of Historia (see DESIGN.md for how the files fit together).
-//  History of the Classical era: Roman Gaul (58 BC - 476 AD).
+//  History of the Classical era: Roman Gaul (218 BC - 476 AD), the plagues
+//  of Han China, and the steppe peoples in northern China (304-439).
 //  Added to EFFECTS and EVENTS (data/events.js, loaded before this file), the
 //  same way the colony scene's files add methods to it. See events.js for
 //  what each field means. Years BC are negative: -58 is 58 BC.
@@ -38,6 +39,13 @@ Object.assign(EFFECTS, {
     text: 'While the invaders are in the country, raids are four times as likely.',
     endNote: 'The invaders have moved on.',
   },
+  // Northern China overrun by the peoples of the steppe (304-439): the
+  // Sixteen Kingdoms.
+  steppeWars: {
+    name: 'Horsemen from the steppe', chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
+    text: 'While the horsemen are in the country, raids are three times as likely.',
+    endNote: 'The horsemen have ridden away, for now.',
+  },
 });
 
 Object.assign(EVENTS, {
@@ -59,13 +67,44 @@ Object.assign(EVENTS, {
   // The pestilence: only while the pestilence effect is on (it makes this 3%
   // a day; there's no chance without it). Probably smallpox.
   romanPestilence: {
-    places: { europe: 1 },
+    places: { europe: 1, asia: 1 },   // (the Han empire too: see hanPestilence)
     run: 'startOutbreak', effects: ['pestilence'], seasons: ['Spring', 'Summer', 'Autumn'],
     chancePerDay: 0.01, disease: 'smallpox', firstSick: 1,
     title: 'The pestilence',
     text: 'One of your people burns with fever, and now red spots are coming out on the face and hands. ' +
       'It is the pestilence the travelers spoke of.\n\nIt passes easily to those close by. Those who have had it ' +
       'and lived are safe from it.',
+  },
+
+  // ----- THE SECOND PUNIC WAR -----
+  // Hannibal crosses southern Gaul on his way to Italy (autumn 218 BC): he
+  // crosses the Rhône with his elephants, buying his way through the tribes
+  // with silver where he can.
+  hannibal: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: -218, season: 'Autumn', day: 1 },
+    title: 'Hannibal\'s elephants',
+    text: 'An army from Carthage, in Africa, has crossed the mountains from Spain and is marching across the south ' +
+      'of Gaul towards Italy, to make war on Rome: tens of thousands of men, horses, and even elephants, great grey ' +
+      'beasts as tall as a house. Its general, Hannibal, pays the tribes in silver to let him pass, and fights ' +
+      'those who will not.',
+    effect: 'armyNearby', effectDays: 15,
+  },
+  // While his army is near, his officers ask for men and food.
+  hannibalRecruits: {
+    places: { europe: 1 },
+    run: 'showChoice', once: true, after: 'hannibal', fromYear: -218, toYear: -218,
+    effects: ['armyNearby'], people: 'men', chancePerDay: 0.2,
+    title: 'Hannibal\'s officers',
+    text: 'Officers from the Carthaginian army have come to the village with an interpreter. The army needs food, ' +
+      'and young men to fight the Romans. Those who join will be paid in silver, they say, and share in the ' +
+      'plunder of Italy.',
+    choices: [
+      { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
+      { label: 'Give them food', outcomes: [{ takeShare: { food: 0.25 } }] },
+      { label: 'Refuse', outcomes: [{ raid: { who: 'Hannibal\'s foragers', size: 1.5 } }] },
+    ],
   },
 
   // Caesar's war in Gaul (58-51 BC): it begins with the Helvetii on the move
@@ -102,6 +141,37 @@ Object.assign(EVENTS, {
       'and cattle for the army. A whole village a day\'s walk away has been sold as slaves.',
     effect: 'warNearby', effectDays: 40,
   },
+  // The legions forage while the war is close: grain and firewood, from
+  // friend and enemy alike.
+  legionsForage: {
+    places: { europe: 1 },
+    run: 'demandDues', effects: ['warNearby'], years: [[-58, -51]],
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
+    take: { food: 0.2, wood: 0.2 },
+    title: 'Roman foragers',
+    text: 'A party of legionaries has come with carts and mules. Caesar\'s army must eat and keep warm, and its ' +
+      'foragers take grain and firewood from every village on their way, friend or enemy.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'If you refuse, they will take it by force.',
+    refuseRaid: { who: 'The Roman foragers', size: 1.5 },
+    nothing: 'They search the village, find nothing worth taking, and march on.',
+  },
+  // The tribes raise war bands, for Caesar or against him (Vercingetorix
+  // called up every tribe in 52 BC). About once in four years of the war.
+  gallicLevy: {
+    places: { europe: 1 },
+    run: 'showChoice', years: [[-58, -51]], people: 'men',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
+    title: 'The levy',
+    text: 'Riders have come from the chief of the tribe. The war needs every man who can hold a spear, and the ' +
+      'village must send two of its young men to the war band. Whether they fight for Caesar or against him ' +
+      'depends on what the chiefs decide this year.',
+    choices: [
+      { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
+      { label: 'Send grain instead', outcomes: [{ takeShare: { food: 0.3 } }] },
+      { label: 'Hide them in the woods', outcomes: [{ raid: { who: 'The chief\'s warriors', size: 1 } }] },
+    ],
+  },
   // The Antonine plague (from 165-166): brought back by the army from the
   // war in the East, it spread across the whole Empire.
   antoninePlague: {
@@ -112,6 +182,18 @@ Object.assign(EVENTS, {
     text: 'The legions have come back from their war in Parthia, and they have brought something with them: ' +
       'a pestilence, with fever and red sores, that is killing soldiers and townspeople by the thousand. ' +
       'It is in Rome, and travelers say it is coming north up the Rhône.',
+    effect: 'pestilence', effectDays: 40,
+  },
+  // The same years in Han China: great epidemics in 161, 171, 173, 179, 182
+  // and 185, perhaps the same disease.
+  hanPestilence: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 171, season: 'Spring', day: 4 },
+    title: 'A great pestilence',
+    text: 'A great pestilence is spreading through the empire, with fever and sores. The court has sent physicians ' +
+      'and offered prayers, but in the towns along the river the dead are carried out every day.\n\n' +
+      'It is the second time in ten years. People whisper that Heaven is angry with the Han.',
     effect: 'pestilence', effectDays: 40,
   },
   // The martyrs of Lyon (177): Christians killed in the amphitheatre,
@@ -147,6 +229,17 @@ Object.assign(EVENTS, {
     text: 'Another pestilence is moving through the Empire, from Africa to the Rhine. In some towns, they say, ' +
       'half the people are dead, and there are not enough living to bury them.',
     effect: 'pestilence', effectDays: 40,
+  },
+  // The plague of Cyprian, as news across the desert: it was said to have
+  // come out of Ethiopia, and it struck Carthage and Alexandria.
+  cyprianAfrica: {
+    places: { africa: 1 },
+    run: 'showNews', once: true,
+    date: { year: 252, season: 'Summer', day: 2 },
+    title: 'A sickness in the north',
+    text: 'Traders from across the desert say a sickness is killing people in the great cities by the northern sea, ' +
+      'Carthage and Alexandria: fever, bleeding eyes, and death within days. Some say it came out of the lands ' +
+      'south of Egypt.\n\nThe desert is wide. Perhaps it will not cross.',
   },
   // Raids from across the Rhine in the crisis of the third century
   // (253-276) and in the 350s. A few times in those years.
@@ -204,6 +297,57 @@ Object.assign(EVENTS, {
     text: 'The young Caesar Julian, with only thirteen thousand men, has beaten a great host of the Alamanni ' +
       'at Strasbourg, and taken their king prisoner. The raids from across the Rhine may be over for a while.',
   },
+  // The Huns drive the Goths across the Danube into the Empire (376): news
+  // here, decades before the Huns reach Gaul.
+  hunsGoths: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 376, season: 'Autumn', day: 4 },
+    memory: 'badNews', about: 'the Huns',
+    title: 'A people from the steppe',
+    text: 'News from the far east of the Empire: a whole people, the Goths, has come to the Danube begging to be ' +
+      'let in. They are fleeing a new people from the steppe, the Huns, horsemen who never seem to get off their ' +
+      'horses and have beaten everyone who stood against them.\n\n' +
+      'The Emperor has let the Goths cross. People wonder where the Huns will stop.',
+  },
+  // ----- NORTHERN CHINA AND THE STEPPE (304-439) -----
+  // The Xiongnu take the capital, Luoyang (311): the north falls to the
+  // peoples of the steppe, and families flee south across the Yangtze.
+  luoyangSacked: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 311, season: 'Summer', day: 6 },
+    memory: 'badNews', about: 'Luoyang burned',
+    title: 'Luoyang has fallen',
+    text: 'The capital, Luoyang, has fallen to the Xiongnu, horsemen from the northern steppe who once served the ' +
+      'emperors as soldiers. The city has been burned, the emperor taken prisoner, and tens of thousands killed.\n\n' +
+      'All across the north, families are packing what they can carry and fleeing south, across the Yangtze.',
+    effect: 'steppeWars', effectDays: 40,
+  },
+  // The kingdoms of the steppe peoples at war in the north, now and then
+  // until the Northern Wei unite it (439).
+  steppeWarsNear: {
+    places: { asia: 1 },
+    run: 'showNews', years: [[304, 439]],
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.005, notDuring: ['steppeWars'],
+    title: 'Horsemen in the north',
+    text: 'The kingdoms of the northern peoples are at war again, with each other and with everyone else: Xiongnu, ' +
+      'Xianbei, Jie, Di... Their horsemen are in the country, burning and taking what they want.',
+    effect: 'steppeWars', effectDays: 40,
+  },
+  // While the horsemen are near, a family may flee south for good.
+  fleeSouth: {
+    places: { asia: 1 },
+    run: 'showChoice', effects: ['steppeWars'], people: 'families',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.02,
+    title: 'Flee south?',
+    text: 'With the horsemen in the country, one family wants to do what so many have done: leave everything and go ' +
+      'south across the Yangtze, where the old dynasty still rules and the land is safe.',
+    choices: [
+      { label: 'Let them go', outcomes: [{ sendAway: 'newLand', who: 'families', count: 1 }] },
+      { label: 'Persuade them to stay (15 power)', needs: { power: 15 }, outcomes: [{ power: -15 }] },
+    ],
+  },
   // The Rhine crossing (31 December 406): Vandals, Alans and Suebi cross
   // the frozen Rhine and plunder Gaul for three years.
   rhineCrossing: {
@@ -238,6 +382,25 @@ Object.assign(EVENTS, {
       'of the East. Metz has been burned, and its people killed in the streets. Paris is ready to flee, but a young ' +
       'woman called Genevieve tells them to stay and pray.',
     effect: 'invasion', effectDays: 20,
+  },
+  // While the Huns are in Gaul, their horsemen burn the fields and take the
+  // grain (seed too). Hide, or fight.
+  hunsBurnFields: {
+    places: { europe: 1 },
+    run: 'showChoice', once: true, after: 'attila', fromYear: 451, toYear: 451,
+    effects: ['invasion'], seasons: ['Spring', 'Summer'], chancePerDay: 0.1,
+    title: 'The Huns are coming',
+    text: 'Hun horsemen have been seen on the road, burning every farm they pass. There are too many to fight, ' +
+      'say some: run for the woods with the children and what can be carried, and leave the fields to the Huns. ' +
+      'Others want to stand and fight for the harvest.',
+    choices: [
+      { label: 'Hide in the woods', outcomes: [
+        { sendAway: 'fled', who: 'families', count: 2 },
+        { burnFields: 0.6 },
+        { takeShare: { crops: 0.5 } },
+      ] },
+      { label: 'Stand and fight', outcomes: [{ raid: { who: 'Hun horsemen', size: 2 } }] },
+    ],
   },
   // ...and is stopped on the Catalaunian Plains (20 June 451) by Aetius,
   // the Romans and the Visigoths.

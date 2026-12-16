@@ -1,5 +1,7 @@
 // data/events-middle-ages.js - part of Historia (see DESIGN.md for how the files fit together).
-//  History of the Middle Ages after the Black Death (1349-1453).
+//  History of the Middle Ages (476-1499): the plague of Justinian, the
+//  Vikings, the Norse voyages to Vinland, the Mongols, the plague waves after
+//  the Black Death (1349-1453 in France), Mali's decline and the Inca.
 //  Added to EFFECTS and EVENTS (data/events.js, loaded before this file), the
 //  same way the colony scene's files add methods to it. See events.js for
 //  what each field means.
@@ -31,18 +33,213 @@ Object.assign(EFFECTS, {
     text: 'For a while, raids are twice as likely, even if your village had no part in it.',
     endNote: 'The lords\' anger has cooled.',
   },
+  // The Mongol conquest of the Jin in northern China (1211-1234).
+  mongolWar: {
+    name: 'The Mongols nearby', chance: { raid: 3 }, raiders: 'Mongol horsemen',
+    text: 'While the Mongols are in the country, raids are three times as likely.',
+    endNote: 'The Mongol horsemen have ridden on.',
+  },
 });
 
 Object.assign(EVENTS, {
+  // ----- THE PLAGUE OF JUSTINIAN (541-549) -----
+  // From Egypt (541) and Constantinople (542) it reached Gaul in 543: Arles
+  // and the Auvergne (Gregory of Tours).
+  justinianPlague: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 543, season: 'Summer', day: 3 },
+    memory: 'badNews', about: 'the pestilence',
+    title: 'The pestilence in Gaul',
+    text: 'A pestilence has come up from the ports of the south. In Arles and in the Auvergne, people fall sick with ' +
+      'fever and swellings in the groin, and die within three days. The churches cannot hold the dead, and they are ' +
+      'buried ten at a time.\n\nIt is the same sickness, travelers say, that emptied Constantinople last year.',
+    effect: 'plagueNearby', effectDays: 30,
+  },
+  // As news along the Silk Road...
+  justinianAsia: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 543, season: 'Autumn', day: 2 },
+    title: 'A sickness in the west',
+    text: 'Merchants who came along the long road from the west tell of a great sickness in the lands of the ' +
+      'Persians and the Romans, so terrible that whole cities lie empty and there is no one left to bring in the harvest.',
+  },
+  // ...and across the desert.
+  justinianAfrica: {
+    places: { africa: 1 },
+    run: 'showNews', once: true,
+    date: { year: 542, season: 'Summer', day: 4 },
+    title: 'A great dying in Egypt',
+    text: 'Traders from across the desert say a great dying has struck Egypt and the cities by the northern sea. ' +
+      'People fall sick with fever and black swellings and die in a few days, so many that they are thrown into the ' +
+      'sea for want of graves.\n\nThe desert is wide. Perhaps it will not cross.',
+  },
+
+  // ----- THE VIKINGS (799-911) -----
+  // The first raids on the coast of Aquitaine (799)...
+  vikingsFirst: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 799, season: 'Summer', day: 5 },
+    title: 'Northmen on the coast',
+    text: 'Pirates from the north have come out of the sea in long ships and plundered the monasteries on the islands ' +
+      'off Aquitaine. The monks call them Northmen, pagans who fear nothing. The Emperor Charles has ordered ' +
+      'watch kept along the coasts.',
+  },
+  // ...then raids up the rivers until Normandy is granted to Rollo (911).
+  // They take people too, to sell as slaves.
+  vikingRaid: {
+    places: { europe: 1 },
+    run: 'checkRaid', years: [[799, 911]], seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
+    chancePerDay: 0.008, size: 1.2, captives: 1, who: 'Northmen',
+    title: 'Northmen!',
+    text: '{who} have come up the river in their long ships: {count} {raiders}, after your stockpile. They carry ' +
+      'people off too, to sell as slaves.\n\nDraft your villagers (R) to fight them off. If any of them get away, ' +
+      'they may take someone with them. Villagers who aren\'t drafted will run.',
+  },
+  // Ragnar sacks Paris on Easter Sunday, 845, and is paid 7,000 pounds of silver.
+  parisSacked: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 845, season: 'Spring', day: 2 },
+    memory: 'badNews', about: 'Paris sacked',
+    title: 'Paris sacked',
+    text: 'On Easter Sunday, a fleet of Northmen under a chief called Ragnar sailed up the Seine and took Paris. ' +
+      'King Charles has paid them seven thousand pounds of silver to go away.\n\n' +
+      'People say that paying them only teaches them to come back.',
+  },
+  // The Treaty of Saint-Clair-sur-Epte (911): Rollo gets the land around Rouen.
+  normandyGranted: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 911, season: 'Autumn', day: 5 },
+    memory: 'goodNews', about: 'peace with the Northmen',
+    title: 'Peace with the Northmen',
+    text: 'King Charles the Simple has given Rollo, a chief of the Northmen, the land around Rouen, if he will be ' +
+      'baptised and keep other Northmen out of the Seine. People are already calling it the land of the Northmen: ' +
+      'Normandy.\n\nThe raids may be over at last.',
+  },
+  // ----- THE NORSE VOYAGES TO VINLAND (about 1000-1020) -----
+  // Some young people go along (a gameplay guess: no village in France or the
+  // woodlands really did). They may come back, die there, or stay.
+  norseVoyage: {
+    places: { europe: 1 },
+    run: 'showChoice', once: true, years: [[1000, 1020]], seasons: ['Spring'], chancePerDay: 0.02, people: 'workers',
+    title: 'A voyage to the west',
+    text: 'Norse sailors have stopped at the river mouth with a great ship. Their captain is looking for strong arms ' +
+      'for a voyage far to the west, past Iceland and Greenland, to a land of wild grapes and tall timber they call ' +
+      'Vinland.\n\nTwo of your young people want to go.',
+    choices: [
+      { label: 'Let them go', outcomes: [{ sendAway: 'voyage', who: 'workers', count: 2 }] },
+      { label: 'Keep them home', outcomes: [] },
+    ],
+  },
+  norseVoyageNA: {
+    places: { northAmerica: 1 },
+    run: 'showChoice', once: true, years: [[1000, 1020]], seasons: ['Spring'], chancePerDay: 0.02, people: 'workers',
+    title: 'Strangers from the sea',
+    text: 'Bearded strangers with pale skin and iron weapons have come ashore on the coast far to the north-east, in ' +
+      'great wooden boats with a beast\'s head on the prow. They trade cloth for furs, and they want guides and strong ' +
+      'arms for their voyages along the coast.\n\nTwo of your young people want to go with them.',
+    choices: [
+      { label: 'Let them go', outcomes: [{ sendAway: 'voyage', who: 'workers', count: 2 }] },
+      { label: 'Keep them home', outcomes: [] },
+    ],
+  },
+
+  // ----- THE MONGOLS (1211-1241) -----
+  // Genghis Khan invades the Jin empire of northern China (1211)...
+  mongolsInvade: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1211, season: 'Autumn', day: 2 },
+    memory: 'badNews', about: 'the Mongols',
+    title: 'The Mongols',
+    text: 'Genghis Khan, the great khan of the Mongols, has come over the wall with his horsemen and destroyed the ' +
+      'Jin emperor\'s armies at Badger Mouth. His riders are everywhere in the north, burning towns that resist and ' +
+      'driving off the herds.',
+    effect: 'mongolWar', effectDays: 40,
+  },
+  // ...and takes the Jin capital, Zhongdu (today's Beijing), in 1215.
+  zhongduFalls: {
+    places: { asia: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1215, season: 'Summer', day: 5 },
+    memory: 'badNews', about: 'Zhongdu burned',
+    title: 'Zhongdu has fallen',
+    text: 'After a long siege, the Jin capital, Zhongdu, has fallen to the Mongols. The emperor fled south before the end. ' +
+      'Travelers say the city has been burning for a month, and the bones of the dead lie in heaps outside the walls.',
+  },
+  // The war comes close now and then until the Jin fall (1234).
+  mongolsNear: {
+    places: { asia: 1 },
+    run: 'showNews', years: [[1211, 1234]],
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01, notDuring: ['mongolWar'],
+    title: 'Mongol horsemen',
+    text: 'Mongol horsemen are in the country again. Towns that open their gates are spared; those that don\'t ' +
+      'are burned. Villages give what is asked, and pray it will be enough.',
+    effect: 'mongolWar', effectDays: 40,
+  },
+  // While they are near, they take food (grain and herds: here, food)...
+  mongolForage: {
+    places: { asia: 1 },
+    run: 'demandDues', effects: ['mongolWar'], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
+    take: { food: 0.25 },
+    title: 'The Mongols want food',
+    text: 'A troop of Mongol horsemen has ridden into the village. Their officer, through an interpreter, wants grain ' +
+      'and animals for the army. They are not asking.',
+    pay: 'Give them food', refuse: 'Refuse',
+    refuseText: 'If you refuse, they will take it, and more.',
+    refuseRaid: { who: 'The Mongol horsemen', size: 1.5 },
+    nothing: 'They find nothing worth taking, and ride on, laughing.',
+  },
+  // ...and men: to fight, and to work their siege engines.
+  mongolLevy: {
+    places: { asia: 1 },
+    run: 'showChoice', effects: ['mongolWar'], people: 'men',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
+    title: 'The Mongols want men',
+    text: 'The Mongols take men from every village they conquer: to fight, to haul their siege engines, and to go ' +
+      'first against the walls of the next city. They want two of your young men.',
+    choices: [
+      { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
+      { label: 'Hide them', outcomes: [{ raid: { who: 'The Mongol horsemen', size: 1.5 } }] },
+    ],
+  },
+  // News in France: the Mongols ("Tartars") destroy the armies of Poland and
+  // Hungary at Legnica and Mohi (April 1241). They never came further west.
+  mongolsEurope: {
+    places: { europe: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1241, season: 'Summer', day: 2 },
+    memory: 'badNews', about: 'the Tartars',
+    title: 'The Tartars',
+    text: 'Terrifying news from the east. A people called the Tartars, horsemen from the end of the world, have ' +
+      'destroyed the armies of Poland and Hungary in two battles in the same week. King Louis has told his mother ' +
+      'that if they come, he will send them back to Tartarus, where they came from.\n\nPeople pray they will turn back.',
+  },
+
   // The plague comes back: only while news of a new wave has started the
   // plagueNearby effect (it makes this 3% a day; there's no chance without it).
   plagueReturns: {
-    places: { europe: 1 },
+    places: { europe: 1, asia: 0.8, africa: 0.7 },   // (Asia and Africa: see plagueWave)
     run: 'startOutbreak', effects: ['plagueNearby'], seasons: ['Spring', 'Summer', 'Autumn'],
     chancePerDay: 0.01, disease: 'plague', firstSick: 1,
     title: 'The plague is back',
     text: 'One of your people has fallen sick with fever and the dark swellings everyone knows and dreads.\n\n' +
       'The sickness passes to those who stay close. Those who had it before and lived are safe from it.',
+  },
+  // Plague waves in Asia and Africa after the Black Death, now and then
+  // (France has its own, with dates: plagueAgain, plague1374...).
+  plagueWave: {
+    places: { asia: 0.8, africa: 0.7 },
+    run: 'showNews', years: [[1350, 1450]],
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.0015, notDuring: ['plagueNearby'],
+    title: 'The pestilence again',
+    text: 'Travelers say the pestilence has broken out again in the towns along the trade roads. Those who lived ' +
+      'through the great dying remember it too well.',
+    effect: 'plagueNearby', effectDays: 20,
   },
   // The flagellants came into northern France in the summer of 1349, until
   // the Pope and the king forbade them (October 1349).
@@ -303,6 +500,70 @@ Object.assign(EVENTS, {
       'their great captain, is dead. Normandy was won back three years ago, and Bordeaux cannot hold out for long.\n\n' +
       'Soon the English will keep only Calais. After more than a hundred years, the war is over.',
   },
+  // ----- THE SAHEL: MALI'S DECLINE (1433-1468) -----
+  // The Tuareg take Timbuktu from Mali (1433), until Songhai takes it (1468).
+  timbuktuFalls: {
+    places: { africa: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1433, season: 'Spring', day: 6 },
+    memory: 'badNews', about: 'Timbuktu lost',
+    title: 'Timbuktu has fallen',
+    text: 'The Tuareg of the desert have taken Timbuktu, and the Mansa of Mali sent no army to stop them. The great ' +
+      'empire that Mansa Musa ruled is falling apart: its provinces break away, and raiders from the desert find ' +
+      'the roads open.',
+  },
+  // With the empire breaking up, families leave for safer lands.
+  maliDeclines: {
+    places: { africa: 1 },
+    run: 'showChoice', years: [[1433, 1468]], people: 'families',
+    seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.004,
+    title: 'Leaving for safer lands',
+    text: 'With the empire falling apart and the roads unsafe, one family wants to leave for the lands downriver, ' +
+      'where the new power of Songhai keeps order.',
+    choices: [
+      { label: 'Let them go', outcomes: [{ sendAway: 'newLand', who: 'families', count: 1 }] },
+      { label: 'Persuade them to stay (15 power)', needs: { power: 15 }, outcomes: [{ power: -15 }] },
+    ],
+  },
+
+  // ----- THE INCA (1470-1532) -----
+  // Topa Inca's conquests bring the central Andes under Cusco (1460s-70s).
+  incaArrive: {
+    places: { southAmerica: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1470, season: 'Spring', day: 5 },
+    title: 'The Inca',
+    text: 'Messengers have come from Cusco. The Sapa Inca, Son of the Sun, now rules this valley as he rules a hundred ' +
+      'others. His officials will count every household with their knotted cords, and every village will owe him ' +
+      'its share of work and harvest.\n\nIn return, the Inca\'s storehouses will feed the valley in hungry years.',
+  },
+  // The mita: every year, a village's turn of labour for the state (roads,
+  // terraces, the army).
+  mita: {
+    places: { southAmerica: 1 },
+    run: 'showChoice', years: [[1471, 1532]], seasons: ['Spring'], day: 6, people: 'workers',
+    title: 'The mita',
+    text: 'The Inca\'s official has come for the village\'s mita, its turn of labour for the state. Two workers must ' +
+      'go to build roads and terraces far from home, and come back when their turn is done.',
+    choices: [
+      { label: 'Send two workers', outcomes: [{ sendAway: 'labour', who: 'workers', count: 2 }] },
+      { label: 'Refuse', outcomes: [{ raid: { who: 'Inca soldiers', size: 1.5 } }] },
+    ],
+  },
+  // A share of the harvest for the storehouses of the Inca and of the Sun.
+  incaShare: {
+    places: { southAmerica: 1 },
+    run: 'demandDues', seasons: ['Autumn'], day: 4, fromYear: 1471, toYear: 1532,
+    take: { crops: 0.15 },
+    title: 'The Inca\'s share',
+    text: 'The Inca\'s officials have come with their khipu, the knotted cords, to count the harvest. A share goes ' +
+      'to the storehouses of the Inca and of the Sun.',
+    pay: 'Hand it over', refuse: 'Refuse',
+    refuseText: 'Refusing the Son of the Sun is rebellion. His soldiers will come.',
+    refuseRaid: { who: 'Inca soldiers', size: 1.5 },
+    nothing: 'They count the empty storehouses, knot their cords, and go away.',
+  },
+
   // Refugees in the later war years (see refugees above; the same choice).
   refugeesLater: {
     places: { europe: 1 },

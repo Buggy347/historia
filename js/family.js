@@ -146,6 +146,8 @@ Object.assign(ColonyScene.prototype, {
   // ----- COUPLES -----
   // villager.partnerId: the id of their partner, or null (saved). The partner
   // may have died or left: partnerOf then gives null, so they count as single.
+  // A partner who is away (see away.js) is still their partner: partnerOf
+  // gives null, but they can't pair with someone else (see canPair).
 
   // Their partner (a living villager), or null.
   partnerOf(villager) {
@@ -161,6 +163,7 @@ Object.assign(ColonyScene.prototype, {
     const ageA = this.ageOf(a);
     const ageB = this.ageOf(b);
     return a.sex !== b.sex && !this.partnerOf(a) && !this.partnerOf(b) &&
+      !this.partnerAway(a) && !this.partnerAway(b) &&
       ageA >= FAMILY.coupleMinAge && ageB >= FAMILY.coupleMinAge &&
       Math.abs(ageA - ageB) <= FAMILY.coupleMaxGap &&
       this.moodLevel(a) !== 'unhappy' && this.moodLevel(b) !== 'unhappy';
@@ -253,10 +256,11 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Room for one more in the village? Children on the way count too.
+  // Room for one more in the village? Children on the way, and villagers
+  // away (see away.js), count too.
   villageHasRoom() {
     const expected = this.villagers.filter((v) => v.pregnant).length;
-    return this.villagers.length + expected < MAX_VILLAGERS;
+    return this.headcount() + expected < MAX_VILLAGERS;
   },
 
   // Could she start expecting a child? A woman of the right age (FAMILY),
