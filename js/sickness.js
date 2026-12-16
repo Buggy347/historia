@@ -13,7 +13,8 @@ Object.assign(ColonyScene.prototype, {
   // A villager catches a disease (a key of DISEASES). How long it lasts and
   // how hard it hits them is rolled now, so it's different for everyone.
   // Returns true if they caught it (not if they're already sick or immune).
-  makeSick(villager, diseaseKey) {
+  // why: optional, said in the alert ("from eating raw rye").
+  makeSick(villager, diseaseKey, why) {
     const disease = DISEASES[diseaseKey];
     if (villager.dead || this.isSick(villager) || villager.immune.includes(diseaseKey)) {
       return false;
@@ -26,7 +27,7 @@ Object.assign(ColonyScene.prototype, {
         this.traitFactor(villager, 'sickDamage'),   // (sickly: worse, see TRAITS)
     };
     this.floatText(villager, 'sick', '#cddf6c');
-    this.alert(villager.name + ' has caught ' + disease.cause, villager);
+    this.alert(villager.name + ' has caught ' + disease.cause + (why ? ' ' + why : ''), villager);
     // Drafted: they leave the fight to rest. (On purpose, the player may draft
     // them again: then they fight while sick, see toggleDraft and nextAction.)
     if (villager.drafted) {

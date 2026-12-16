@@ -1094,3 +1094,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - A new Stockpile panel tab (Z), "Gain & use": food's days left (as on the top bar), then each item with its gain and use a day, averaged over the last 5 days, and how many days it lasts, soonest gone first; red when it runs out within 5 days (`STOCK_FLOW` in `data/items.js`). Every change through `addStock` counts (deliveries, meals, spoiling, dues...).
 - The stockpile code moved from `map.js` to a new `stockpile.js` (unchanged). Saved (save version 23).
 - To test: play a few days, press Z, open Gain & use: wood and food show +gain / -use; with little food, it turns red.
+
+**Bad food** (done)
+- After a meal, raw grain or food going off may give the eater the flux (`BAD_FOOD` in `data/items.js`, `checkBadFood` in eating.js): raw grain 2% a meal; other food by how fast it spoils (faster in summer, half under a roof); bread (`safe: true`) never. The alert says why ("from eating raw rye"). A hint the first time.
+- Dev tools, Stock: Bad food (Always / normal).
+- To test: dev tools > Stock > Bad food: Always. Remove the bread, wait for a villager to eat: they catch the flux "from eating raw ...". Switch back to normal.

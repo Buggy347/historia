@@ -52,6 +52,8 @@ const HINTS = [
     text: 'Pick an action in the panel below, then drag a box over the map. Idle villagers do the work. Esc leaves.' },
   { id: 'build', on: 'panel:build',
     text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag removes plans.' },
+  { id: 'badFood', on: 'badFood',
+    text: 'Raw grain and food going off can make villagers sick. Bake bread (a mill and an oven), and keep the stockpile under a roof.' },
   { id: 'zone', on: 'panel:zone',
     text: 'Drag a box to add stockpile area. Under a roof, food keeps longer. Draw graveyard: where the dead are laid to rest.' },
   { id: 'farm', on: 'panel:farm',

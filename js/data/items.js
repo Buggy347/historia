@@ -15,6 +15,7 @@
 //           where it sits next to the villager's middle)
 //   food:   true = villagers eat it (what spoils fastest first, but not the
 //           seed kept back for the fields, see eatMeal)
+//   safe:   true: eating it never makes anyone sick (see BAD_FOOD)
 //   spoils: the share of it that rots each day in the stockpile (0.1 = a
 //           tenth a day; left out = it keeps). See SPOIL.
 //   group:  a kind it belongs to, that a recipe can ask for ("any grain")
@@ -56,7 +57,7 @@ const ITEMS = {
   // Bread (see RECIPES): a brown loaf with cuts on top. It goes stale fast,
   // so it's eaten first. Eating it is a happy memory ("memory", see MOOD_CAUSES).
   bread: {
-    name: 'Bread', unit: 'bread', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.12, memory: 'ateBread',
+    name: 'Bread', unit: 'bread', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.12, memory: 'ateBread', safe: true,
     icon: [
       { shape: 'circle', x: -4, y: 1, r: 6, color: 0xe6904e, outline: 0x4c3e24 },
       { shape: 'circle', x: 4,  y: 1, r: 6, color: 0xe6904e, outline: 0x4c3e24 },
@@ -203,6 +204,19 @@ const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
 const SPOIL = {
   season: [1, 1.5, 1, 0.25],   // spring, summer (heat: faster), autumn, winter (cold: slower)
   underRoof: 0.5,              // stockpile tiles inside a room spoil half as fast
+};
+
+// Bad food: a meal of raw grain, or of food going off, may give the eater a
+// sickness (see checkBadFood in eating.js). Baked bread and food kept under a
+// roof are safer, so baking and good storage matter. Per meal, the chance is
+// the highest of what was eaten:
+const BAD_FOOD = {
+  disease: 'flux',   // what they catch (a key of DISEASES)
+  raw: 0.02,         // raw grain (items with group 'grain')
+  // Other food: its "spoils" share (ITEMS) times the season and the roof
+  // (as in SPOIL) times this. Berries in summer, out in the open: 0.15 x 0.1.
+  // Items with "safe: true" (bread) never make anyone sick.
+  perSpoil: 0.1,
 };
 
 // Gain and use: how much of each item comes into the stockpile and goes out

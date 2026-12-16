@@ -372,6 +372,9 @@ Object.assign(UIScene.prototype, {
 
       // One row per item (see ITEMS), A-Z, with the amount in the stockpile.
       Stock: [
+        // Bad food (see BAD_FOOD): every meal that isn't bread makes the eater sick.
+        { label: 'Bad food', buttons: [['Always / normal', () => { colony.devBadFood = !colony.devBadFood; }]],
+          status: () => colony.devBadFood ? 'every meal but bread makes the eater sick' : 'normal chances' },
         ...ITEM_ORDER.filter((item) => !ITEMS[item].record)   // (books: Research tab)
           .sort((a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name)).map((item) => ({
           label: ITEMS[item].name,

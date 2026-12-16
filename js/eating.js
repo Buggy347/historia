@@ -65,9 +65,33 @@ Object.assign(ColonyScene.prototype, {
           this.addMemory(villager, ITEMS[item].memory);
         }
       }
+      this.checkBadFood(villager, eaten);
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // Raw grain or food going off may make the eater sick (see BAD_FOOD):
+  // the chance is the highest of the kinds eaten. Food going off: its
+  // "spoils" share, faster in summer, slower under a roof (as in spoilFood).
+  checkBadFood(villager, eaten) {
+    const roofed = this.stockUnderRoof();
+    const going = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof);
+    let worst = 0;
+    let why = '';
+    for (const item of eaten) {
+      const it = ITEMS[item];
+      if (it.safe) continue;
+      const raw = it.group === 'grain' ? BAD_FOOD.raw : 0;
+      const off = (it.spoils || 0) * going * BAD_FOOD.perSpoil;
+      if (Math.max(raw, off) > worst) {
+        worst = Math.max(raw, off);
+        why = raw >= off ? 'from eating raw ' + it.name.toLowerCase() : 'from ' + it.name.toLowerCase() + ' going off';
+      }
+    }
+    if (worst > 0 && (this.devBadFood || Math.random() < worst) && this.makeSick(villager, BAD_FOOD.disease, why)) {
+      this.hint('badFood');
+    }
   },
 
   // All the food in the stockpile (every item with "food" in ITEMS).
