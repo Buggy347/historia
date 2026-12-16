@@ -52,12 +52,6 @@ const EFFECTS = {
     name: 'Defied the king\'s men', chance: { raid: 2 },
     endNote: 'The king\'s men seem to have forgotten the village.',
   },
-  // The "Eat the seed corn" decision (DECISIONS): while it lasts, the hungry
-  // may eat the seed kept back for the fields (see eatableFood in eating.js).
-  eatingSeedCorn: {
-    name: 'Eating the seed corn',
-    endNote: 'The village stops eating its seed corn.',
-  },
 };
 
 // ----- STORYTELLERS -----

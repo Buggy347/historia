@@ -232,12 +232,11 @@ Object.assign(UIScene.prototype, {
         if (colony.hasPolicy(key)) {
           colony.repealPolicy(key);
         } else if (!colony.enactPolicy(key)) {
-          this.showNote('Not enough political power');
+          this.showNote(colony.whyNotPolicy(key) || 'Not possible now');
         }
       });
       // (Greyed: why it can't be enacted.)
-      this.addTooltip(button, () => (!this.colony.hasPolicy(key) && !this.colony.canEnactPolicy(key)
-        ? 'Not enough political power (needs ' + policy.cost + ')' : ''));
+      this.addTooltip(button, () => this.colony.whyNotPolicy(key));
       panel.container.add([name, text, costs, button]);
       return { key: key, name: name, costs: costs, button: button, parts: [name, text, costs, button], place: (y) => {
         name.setY(y);
@@ -256,7 +255,7 @@ Object.assign(UIScene.prototype, {
       const policy = POLICIES[block.key];
       const on = colony.hasPolicy(block.key);
       block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
-      block.costs.setText(this.policyCostsText(policy, on));
+      block.costs.setText(this.policyCostsText(policy, on) + (policy.when ? ' Crisis policy: ' + policy.whenText : ''));
       block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')');
       paintButton(block.button, on || colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
     }

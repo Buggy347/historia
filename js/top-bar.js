@@ -187,9 +187,9 @@ Object.assign(UIScene.prototype, {
     const seed = Object.keys(needs).reduce((sum, item) => sum + Math.min(needs[item], colony.stock[item] || 0), 0);
     if (seed > 0) {
       lines.push('Kept back as seed: ' + seed);
-      lines.push(colony.hasEffect('eatingSeedCorn')
-        ? '  (the village is eating its seed corn)'
-        : '  (not eaten, unless you decide to eat the seed corn: Politics, P)');
+      lines.push(colony.eatingSeedCorn()
+        ? '  (the village is eating its seed grain)'
+        : '  (not eaten, unless in famine you eat the seed grain: Politics, P)');
     }
     lines.push('');
     const perDay = colony.foodPerDay();

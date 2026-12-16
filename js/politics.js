@@ -100,6 +100,7 @@ Object.assign(ColonyScene.prototype, {
     const today = this.todayNumber();
     this.villageMemories = this.villageMemories.filter((m) => m.until > today);
     this.endSpirits();
+    this.checkCrisisPolicies();
     const target = this.stabilityTarget();
     const step = STABILITY.perDay;
     this.stability = this.stability < target
@@ -353,14 +354,57 @@ Object.assign(ColonyScene.prototype, {
     return this.policies.includes(key);
   },
 
-  // Can the village enact this policy now? (Enough political power.)
+  // Can the village enact this policy now? (Enough political power, and
+  // for a crisis policy, the crisis is on: see "when" in POLICIES.)
   canEnactPolicy(key) {
-    return !this.hasPolicy(key) && this.power >= POLICIES[key].cost;
+    return !this.whyNotPolicy(key);
+  },
+
+  // Why this policy can't be enacted now, or '' if it can.
+  whyNotPolicy(key) {
+    const p = POLICIES[key];
+    if (this.hasPolicy(key)) return '';
+    if (p.when && !this.policyCrisisOn(key)) return p.whenText || 'Not possible now';
+    if (this.power < p.cost) return 'Not enough political power (needs ' + p.cost + ')';
+    return '';
+  },
+
+  // Is a crisis policy's crisis on? (Always true for other policies.)
+  policyCrisisOn(key) {
+    const when = POLICIES[key].when;
+    return !when || (typeof this[when] === 'function' && this[when]());
+  },
+
+  // Once a day (see updateStability): a crisis policy whose crisis is over
+  // is repealed by itself, with a note.
+  checkCrisisPolicies() {
+    for (const key of this.policies.filter((k) => !this.policyCrisisOn(k))) {
+      this.repealPolicy(key);
+      this.scene.get('UI').showNote('The crisis is over: ' + POLICIES[key].name + ' is repealed.');
+    }
+  },
+
+  // Does a policy in force let the hungry eat the seed? (See eatableFood.)
+  eatingSeedCorn() {
+    return this.policies.some((key) => POLICIES[key].seedCorn);
+  },
+
+  // ----- CRISES (see "when" in POLICIES) -----
+  // A sickness that spreads is in the village.
+  crisisOutbreak() {
+    return this.villagers.some((v) => this.isSick(v) && DISEASES[v.sickness.disease].spreadChance > 0);
+  },
+  // Famine: little food besides the seed, or someone starving; and some
+  // seed kept back to eat. (Spare food only, so eating the seed doesn't end it.)
+  crisisFamine() {
+    const perDay = this.foodPerDay();
+    const short = this.villagers.length > 0 && perDay > 0 && this.spareFood() / perDay < STABILITY_FOOD.shortDays;
+    return (short || this.powerStarvingCount() > 0) && this.decisionSeedKept();
   },
 
   // Enact a policy: pay its cost; it's in force from now on.
   enactPolicy(key) {
-    if (!this.canEnactPolicy(key)) {
+    if (this.hasPolicy(key) || !this.canEnactPolicy(key)) {
       return false;
     }
     this.power -= POLICIES[key].cost;
@@ -459,7 +503,7 @@ Object.assign(ColonyScene.prototype, {
 
   // (see "when" in DECISIONS)
   decisionRoomForVillager() { return this.headcount() < MAX_VILLAGERS; },
-  // Some seed is kept back in the stockpile (see seedNeeds in farming.js).
+  // Some seed is kept back (also for the famine, see crisisFamine) in the stockpile (see seedNeeds in farming.js).
   decisionSeedKept() {
     const needs = this.seedNeeds();
     return Object.keys(needs).some((item) => (this.stock[item] || 0) > 0);

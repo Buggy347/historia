@@ -125,7 +125,7 @@ Object.assign(ColonyScene.prototype, {
         const distance = Math.abs(to.tileX - from.tileX) + Math.abs(to.tileY - from.tileY);
         if (to !== from && !this.isSick(to) && distance <= disease.spreadRange
             && (room === undefined || this.roomOf(to.tileX, to.tileY) === room)
-            && Math.random() < disease.spreadChance * this.traitFactor(to, 'catchChance') * this.spiritFactor('catchChance')) {
+            && Math.random() < disease.spreadChance * this.traitFactor(to, 'catchChance') * this.spiritFactor('catchChance') * this.policyFactor('catchChance')) {
           this.makeSick(to, from.sickness.disease);
         }
       }

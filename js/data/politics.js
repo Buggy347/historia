@@ -71,6 +71,15 @@ const POWER_CAUSES = {
 //                 work:   how long jobs take (0.9 = 10% faster)
 //                 meal:   how much stored food a meal uses
 //                 tiring: how fast villagers tire while awake
+//                 catchChance: how easily villagers catch a sickness
+//                 newcomers: 0 = no newcomers or refugees ask to join
+//   seedCorn:   optional, true: the hungry may eat the seed kept back for
+//               the fields (see eatableFood in eating.js)
+//   when:       optional, a crisis policy: the name of a colony method (in
+//               politics.js) that says whether the crisis is on (true /
+//               false). It can only be enacted then, and is repealed by
+//               itself when the crisis ends (see checkCrisisPolicies).
+//   whenText:   ...and what the crisis is, for the panel
 // A new policy is one more entry here (a new kind of modifier also needs
 // the line of code that uses it).
 const POLICIES = {
@@ -85,6 +94,19 @@ const POLICIES = {
   dayOfRest: {
     name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
     cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
+  },
+  // Crisis policies (see "when").
+  closeVillage: {
+    name: 'Close the village', text: 'No one comes in or goes out: no newcomers or refugees, and sickness spreads 30% less.',
+    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0 },
+    when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
+  },
+  // Free: power drains while villagers starve, and this must stay possible then.
+  eatSeedGrain: {
+    name: 'Eat the seed grain', text: 'The hungry may eat the seed kept back for the fields. Fields left without seed stay empty.',
+    cost: 0, upkeep: 0, stability: -5, modifiers: {}, seedCorn: true,
+    when: 'crisisFamine', whenText: 'Only in famine: less than ' + STABILITY_FOOD.shortDays +
+      ' days of food besides the seed, or someone starving, and some seed kept back.',
   },
 };
 
@@ -153,12 +175,6 @@ const DECISIONS = {
     name: 'Raise a shrine', text: 'The village raises a shrine and keeps its holy days: it becomes Pious for 20 years ' +
       '(stability +5, work 5% slower).',
     cost: 60, cooldown: 400, outcomes: [{ spirit: 'pious', years: 20 }],
-  },
-  // Free: power drains while villagers starve, and this must stay possible then.
-  eatSeedCorn: {
-    name: 'Eat the seed corn', text: 'For 5 days the hungry may eat the seed kept back for the fields. ' +
-      'Fields left without seed stay empty. Stability -5.',
-    cost: 0, cooldown: 5, when: 'decisionSeedKept', outcomes: [{ effect: 'eatingSeedCorn', days: 5 }, { stability: -5 }],
   },
 };
 

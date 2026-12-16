@@ -91,9 +91,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The food villagers may eat: never the seed kept back for the fields,
-  // unless the village decided to eat the seed corn (DECISIONS.eatSeedCorn).
+  // unless the village eats its seed grain (a policy, POLICIES.eatSeedGrain).
   eatableFood() {
-    return this.hasEffect('eatingSeedCorn') ? this.foodInStock() : this.spareFood();
+    return this.eatingSeedCorn() ? this.foodInStock() : this.spareFood();
   },
 
   // Food beyond the seed the fields need (see seedNeeds in farming.js): what
@@ -111,14 +111,14 @@ Object.assign(ColonyScene.prototype, {
 
   // Use up one meal (mealSize) from the stockpile, one bite at a time.
   // Never the seed kept back for the fields, unless the village is eating
-  // its seed corn (then only when nothing else is left); of the rest, what
+  // its seed grain (then only when nothing else is left); of the rest, what
   // spoils fastest first (see "spoils" in ITEMS), then whatever there's most
   // of. Returns the kinds of food eaten: ['bread', 'peas'].
   eatMeal() {
     const needs = this.seedNeeds();
     const spare = (item) => this.stock[item] - (needs[item] || 0);
     const spoils = (item) => ITEMS[item].spoils || 0;
-    const seedToo = this.hasEffect('eatingSeedCorn');
+    const seedToo = this.eatingSeedCorn();
     const eaten = [];
     for (let bite = 0; bite < this.mealSize(); bite++) {
       const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0 && (seedToo || spare(item) > 0));

@@ -1084,3 +1084,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Given by any event (`spirit`, `spiritYears`) or outcome (`{ spirit: 'pious', years: 20 }`); 0 years = for good. Their stability shows among the causes. Chronicle entries when one comes and fades. Saved (save version 22).
 - Dev tools, Politics: Spirits: one button per spirit (gives it, or takes it away).
 - To test: Politics (P) > Decisions > Raise a shrine (dev tools > Politics > Power +50 first); the Spirits tab shows Pious (20 more years), Overview shows "Spirit: Pious +5".
+
+**Crisis policies** (done)
+- Policies with `when` (a colony method) can only be enacted during a crisis, and are repealed by themselves (with a note) when it ends. Close the village (only during an outbreak that spreads: no newcomers or refugees, sickness spreads 30% less, stability -4, 20 power). Eat the seed grain (only in famine: under 5 days of food besides the seed, or someone starving; free, stability -5) replaces the "Eat the seed corn" decision.
+- No save change (an old save eating its seed corn just stops).
+- To test: dev tools > sickness: make a villager sick with a spreading disease; Politics (P) > Policies: Close the village can be enacted (before, its tooltip says why not). Cure everyone: next morning it's repealed with a note.
