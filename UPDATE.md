@@ -2,7 +2,7 @@
 
 ## 1. Date and last feature
 
-15 December 2026. Last feature finished: **the storyteller (Gentle, Steady, Cruel)**.
+16 December 2026. Last feature finished: **villager traits**.
 
 ## 2. What changed
 
@@ -35,6 +35,10 @@ Since burials and graves (12 December):
   - After each disaster comes a quiet spell with no other disaster: 20 days (Gentle), 10 (Steady) or 3 (Cruel). A year is 40 days.
   - Dated history (like the Black Death) and the yearly tithe never change.
   - Older saves play as Steady.
+- **Villager traits:** every villager has one or two traits, shown in the info window (I, Overview).
+  - Hard-working: works faster. Glutton: gets hungry sooner and is unhappy when hungry. Night owl: goes to bed later and tires slower.
+  - Brave: runs only when enemies are close, and hits harder. Sickly: catches sickness more easily and suffers more. Cheerful: in a better mood.
+  - Children may take after a parent. Villagers in older saves get random traits.
 
 ## 3. Bugs fixed
 
@@ -46,7 +50,7 @@ Since burials and graves (12 December):
 
 ## 4. Corrections
 
-- **Save version:** 20, up from 16. Older saves still load.
+- **Save version:** 21, up from 16. Older saves still load.
 - **Controls:** Q / E turn a bed before placing it. In build mode, keys 1–9 follow the Build panel's order.
 - **History dates:** a few events in your list use their real dates: the Second Punic War in 218 BC (not 175 BC), the Vikings in France from 799 (not 725), the Qing conquest in 1644 (not 1675), and Peru's independence wars in 1820–24 (not 1825). The Black Death stays on its fixed date in 1348.
 - **Africa:** the game's Africa is the Sahel. Three events from far away were swapped for the Sahel's own history of the same time, with the same effects: Mali's decline for Great Zimbabwe, Ségou's wars for the Ashanti, and the Fulani jihad for the Zulu.
@@ -78,12 +82,13 @@ Every continent now has some real history. Where an event really hit that land, 
 
 ## 7. What to playtest next
 
-1. **Each storyteller for a few years.** Does Gentle feel calm enough, and Cruel hard but fair? Are the quiet spells the right length? Does the start screen look right at all three UI sizes?
-2. **A long game outside Europe** (Asia or Africa). Do the history events feel right? Too many or too few?
-3. **Villagers away over a few years.** Does losing men to the army hurt too much? Is the mita every spring too heavy in South America?
-4. **Raids that take captives.** Is it fair? Does drafting everyone stop it?
-5. **Farming with the seed rule** over a few years. Is about 20–25 field tiles per villager right?
-6. **The new interface** at all three UI sizes.
+1. **Traits.** Does each one feel noticeable but not too strong? Is Hard-working (jobs 20% quicker) or Cheerful (+8 mood) too good?
+2. **Each storyteller for a few years.** Does Gentle feel calm enough, and Cruel hard but fair? Are the quiet spells the right length? Does the start screen look right at all three UI sizes?
+3. **A long game outside Europe** (Asia or Africa). Do the history events feel right? Too many or too few?
+4. **Villagers away over a few years.** Does losing men to the army hurt too much? Is the mita every spring too heavy in South America?
+5. **Raids that take captives.** Is it fair? Does drafting everyone stop it?
+6. **Farming with the seed rule** over a few years. Is about 20–25 field tiles per villager right?
+7. **The new interface** at all three UI sizes.
 
 ## 8. Open questions
 
@@ -91,3 +96,4 @@ Every continent now has some real history. Where an event really hit that land, 
 2. Should villagers back from the army bring something home, or come back changed?
 3. Should newcomers bring back knowledge the village has lost, or should lost knowledge stay lost?
 4. Should the storyteller also change how often bad harvests come? Should you see it during a game (for example in the chronicle) and be able to change it?
+5. Should traits show in the Villagers table? Should there be bad traits too (lazy, cowardly), and traits that can't go together?
