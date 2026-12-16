@@ -12,7 +12,7 @@
   - **DESIGN.md:** the idea, a summary of what's built, the code layout (every file), the plans (High priority, Next step, Later ideas), the decision log and the rules. Read it first.
   - **HISTORY.md:** every step in detail, each with a "To test" line.
   - **CLAUDE.md:** read DESIGN.md every session, keep docs short, save usage.
-  - **UPDATE.md:** a short, plain-language update for the user: what changed since the game summary, bugs fixed, known problems, what to playtest, open questions. (Not yet updated for the UI overhaul.)
+  - **UPDATE.md:** a short, plain-language update for the user: what changed since the game summary, bugs fixed, known problems, what to playtest, open questions. (Updated 15 Dec, after the history for every era and continent.)
   - **PLAN-UI.md:** the UI overhaul plan, all 7 steps done; its "shared rules" (order never changes in game data, sorting only on copies) still hold.
 - **REVIEW.md** (removed on 12 Dec 2026; its fixes are done): a full code review with fix IDs like S1, C1, H5, which some notes below still mention. To read it: `git show 518ef2f:REVIEW.md`.
 - **Size:** 69 script files in `js/` and `js/data/`, about 21,100 lines, with lots of beginner-friendly comments. Plus `tools/` (screenshots, sprite packing).
@@ -94,7 +94,7 @@ Since the last update (7 Dec, after the file splits):
   2. **Raid captives:** `captives` on a raid (event, `raid` outcome, `refuseRaid`) is kept in `this.raid` (saved); `checkRaidOver` (combat.js) takes up to min(captives, escaped) villagers who weren't drafted, for good, and names them.
   3. **The events:** new `data/events-prehistory.js` and `data/events-modern.js`, and additions to the Classical, Middle Ages and Early Modern files (see HISTORY.md for the full list). Left out on purpose: the Bronze Age collapse in Asia and Africa (no news could reach them); Hannibal in Africa. The Black Death keeps its fixed 1348 date.
 
-**Next:** the user's choice (DESIGN.md). History now has long gaps (for example Europe 912–1344, Asia after 1650, Oceania before 1851) that could be filled. UPDATE.md is still not updated for the UI overhaul or the new history. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise an area from the Later ideas. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
+**Next:** the user's choice (DESIGN.md). History now has long gaps (for example Europe 912–1344, Asia after 1650, Oceania before 1851) that could be filled. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise an area from the Later ideas. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
 
 ## Technical notes (not written down elsewhere)
 

@@ -2,72 +2,82 @@
 
 ## 1. Date and last feature
 
-12 December 2026. Last feature finished: **burials and graves**.
+15 December 2026. Last feature finished: **history for every era and continent, with villagers sent away**.
 
 ## 2. What changed
 
-Since stone walls and rocks (7 December):
+Since burials and graves (12 December):
 
-- **Doors in stone walls.**
-- **Chronicle (C):** a dated record of the village's story.
-- **Continents:** six places instead of France (see section 5).
-- **Better movement:** diagonal steps, one villager per tile, new routes round new walls.
-- **Interface:** clickable alerts, tooltips, a food counter in days, sounds, a Settings menu, tutorial hints and a help screen (H).
-- **Village names and surnames.**
-- **Choice events:** events with buttons, like a travelling peddler.
-- **Quarantine and Smithing work:** the sick stay in bed; iron spears.
-- **Hills with iron ore** replace scattered rocks.
-- **Fleeing children outrun raiders.**
-- **New look:** a new colour palette and hand-drawn sprites.
-- **Politics (P):** a stability number sets work speed. Political power pays for policies (Rationing, Long workdays, Day of rest) and decisions (a feast, a call for settlers). In deep unrest, families leave and villagers strike.
-- **Top bar:** speed, date, stability, power and food.
-- **Burials and graves:** the dead leave bodies. Draw a graveyard in the Stockpile panel (Z), and villagers bury the dead there. The grave depends on the era: a mound, a pyre (it costs wood), or a churchyard cross. Hover a grave to see who lies there. Burials go in the chronicle. Unburied bodies lower mood and spread sickness. Raiders get graves too, without names.
+- **Playtest fixes:** a wider villager list, a top bar that fits, and a path line that reaches the tree.
+- **Doors turn to fit their wall; beds turn with Q / E.**
+- **The inside of hills is hidden** until mining comes close.
+- **Questions survive a save:** a question on screen comes back after loading.
+- **Sick villagers leave the fight:** a drafted villager who falls sick is undrafted.
+- **Research tree (T):** a tab per era, and it scrolls.
+- **New interface, the same look everywhere:**
+  - Every panel has a close X.
+  - Build and Actions show their choices in groups.
+  - Politics, Stockpile and the villager window have tabs.
+  - The Villagers table and the chronicle sort and filter.
+  - The dev tools are in A–Z order.
+- **Seed corn:** villagers never eat the seed kept for the fields. A free decision, "Eat the seed corn", lets the hungry eat it for 5 days.
+- **History for every continent and era** (see section 5).
+- **Villagers away:** events can send villagers away.
+  - Who goes: conscripts, workers, people who flee, people on voyages, gold seekers.
+  - Coming back: after a while they walk back in, or die away, or stay where they went.
+  - Gone for good: families who leave for new land.
+  - While they're away, the village loses what only they know. The top left shows who is away and for how long.
+  - At least 2 grown-ups always stay home. Usually you choose first: send them, pay instead, refuse and face a raid, or spend power.
+- **Raids that carry people off:** Vikings and slave raiders take villagers who weren't drafted, if any raider gets away.
 
 ## 3. Bugs fixed
 
-All three review fixes are done, and the code has them:
-
-- **Cleaning saves on load:** done. Unknown names are dropped instead of crashing.
-- **Drafted villagers sleeping and warming up:** done, when no enemies are on the map.
-- **Autosave before events:** done for autosaves. A manual save made while a question is on screen still loses the question.
-
-Also fixed: strikers still tend wounds and refuel hearths, and the Politics panel fits the screen. Long hover labels (on a grave, for example) no longer run off the screen.
+- **A manual save lost an open question:** fixed. Questions come back after loading.
+- **Drafted villagers kept fighting when sick:** fixed.
+- **The research tree only fit three rows:** fixed. It scrolls and has a tab per era.
+- **Villagers ate the seed corn, so farming died after a year:** fixed.
+- **Too-long code file:** the dev tools file was split.
 
 ## 4. Corrections
 
-- **Places:** France is now "Europe", one of six continents. Old saves load as Europe.
-- **Work speed:** stability sets it, not mood.
-- **Controls:** new keys H, C and P. The Esc menu has Settings. Speed and date moved to the top bar. Z now also draws the graveyard.
-- **Eras:** still five, but start dates depend on the continent.
-- **Save version:** 16, up from 6.
+- **Save version:** 19, up from 16. Older saves still load.
+- **Controls:** Q / E turn a bed before placing it. In build mode, keys 1–9 follow the Build panel's order.
+- **History dates:** a few events in your list use their real dates: the Second Punic War in 218 BC (not 175 BC), the Vikings in France from 799 (not 725), the Qing conquest in 1644 (not 1675), and Peru's independence wars in 1820–24 (not 1825). The Black Death stays on its fixed date in 1348.
+- **Africa:** the game's Africa is the Sahel. Three events from far away were swapped for the Sahel's own history of the same time, with the same effects: Mali's decline for Great Zimbabwe, Ségou's wars for the Ashanti, and the Fulani jihad for the Zulu.
+- **Livestock:** the game has no animals yet, so armies and raiders take food instead.
 
 ## 5. Continents
 
-Yes, the places tags are added. Events, crops, techs and books say where they happen.
+Every continent now has some real history. Where an event really hit that land, it has full effects. Where it didn't, it comes as news only.
 
-France is no longer the only place. There are six continents, each with its own land, era dates, names, raiders and crops. But only Europe has real history. The others get everyday events, plus the Black Death in Asia and Africa.
+- **Europe (France):** the Bronze Age collapse; Hannibal; Caesar's foragers and levies; the Huns and Attila burning the fields; the plague of Justinian; the Vikings; a Norse voyage to Vinland; the Mongols as news; then the Hundred Years' War and Early Modern France as before. The Modern era adds the Revolution and Napoleon.
+- **Asia (northern China):** the Han pestilence; the steppe peoples (304–439); the Mongols (1211–1234); plague waves after 1348; the Qing conquest (1644).
+- **Africa (the Sahel):** farmers moving on; news of Persia in Egypt and of two plagues; plague waves after 1348; Mali's decline; slave raids (1550–1850); Ségou; the Fulani jihad.
+- **North America (eastern woodlands):** a Norse voyage; slave raids (1670–1715); the American Revolution; Haiti and Mexico as news; the gold rush.
+- **South America (an Andes valley):** the Inca (the mita every spring, and a share of the harvest); news of the slave trade; the independence wars in Peru.
+- **Oceania:** the gold rush (1851–60).
 
 ## 6. Known problems
 
-- No history outside Europe. In Europe, none for Prehistory, 476–1344, 1454–1561 or Modern.
-- A manual save loses an open question.
-- Uprisings aren't built yet. They wait until combat is unpaused.
-- Graves can't be removed or moved yet. Outside Europe there are only mounds and plain graves.
-- The grass sprite is only a test.
-- Some event text may sound medieval in other eras or places.
-- Drafted villagers keep fighting when sick.
-- The research tree only fits three rows.
-- Two code files are too long and should be split.
+- **History has long gaps,** for example Europe 912–1344, Asia after 1650, and Oceania before 1851.
+- **Uprisings aren't built yet.** They wait until combat is unpaused.
+- **Graves can't be removed or moved yet.** Outside Europe there are only mounds and plain graves.
+- **The grass sprite is only a test.**
+- **Some event text may sound medieval** in other eras or places.
+- **Away shortcuts:** a pregnancy pauses while the mother is away. If nobody is left at home, the game ends, even with villagers still away.
+- **The PAUSED sign** covers the end of a very long place name at the Normal UI size.
+- **One code file (the map) is nearly too long** and should be split soon.
 
 ## 7. What to playtest next
 
-1. **A full unrest cycle.** Lower stability in the dev tools. Watch a strike, try each answer, then watch a family leave.
-2. **Politics over a few years.** Does power build up at a fair rate? Is each policy worth its cost?
-3. **A start outside Europe.** Do the land, crops and names feel right? Is it too quiet without history?
-4. **Burials.** Let a few villagers die without a graveyard, then draw one. Do the mood and sickness from unburied bodies feel fair? Try the pyre in Classical Europe.
+1. **A long game outside Europe** (Asia or Africa). Do the history events feel right? Too many or too few?
+2. **Villagers away over a few years.** Does losing men to the army hurt too much? Is the mita every spring too heavy in South America?
+3. **Raids that take captives.** Is it fair? Does drafting everyone stop it?
+4. **Farming with the seed rule** over a few years. Is about 20–25 field tiles per villager right?
+5. **The new interface** at all three UI sizes.
 
 ## 8. Open questions
 
-1. What comes next: history for a new place or era, or another area from the later ideas?
-2. If history, which first: another continent, or a missing era in Europe?
+1. What comes next: filling the history gaps, or another area from the later ideas?
+2. Should villagers back from the army bring something home, or come back changed?
 3. Should newcomers bring back knowledge the village has lost, or should lost knowledge stay lost?
