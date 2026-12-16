@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 22;
+const SAVE_VERSION = 23;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -179,6 +179,11 @@ const SAVE_MIGRATIONS = {
   // 21 -> 22: village spirits (see SPIRITS). Older saves: none.
   21: (save) => {
     if (!Array.isArray(save.spirits)) save.spirits = [];
+  },
+  // 22 -> 23: the gain and use of each item per day (see STOCK_FLOW). Older
+  // saves: nothing counted yet.
+  22: (save) => {
+    if (!save.stockFlow) save.stockFlow = { today: {}, days: [] };
   },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
@@ -521,6 +526,8 @@ Object.assign(ColonyScene.prototype, {
       decisionReady: { ...this.decisionReady },
       // Village spirits: [{ key, until: a day number or null (for good) }]. Version 21 saves: none.
       spirits: this.spirits.map((s) => ({ key: s.key, until: s.until })),
+      // The gain and use of each item per day: { today, days } (see stockpile.js). Version 22 saves: none.
+      stockFlow: JSON.parse(JSON.stringify(this.stockFlow)),
       // Research (see research.js): the project, points per tech. (What's
       // known is with each villager, "knows". Version 2 saves had "known",
       // the whole village's: see SAVE_MIGRATIONS.)

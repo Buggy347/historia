@@ -198,11 +198,19 @@ function itemsInGroup(group) {
 // The items villagers eat.
 const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
 
-// Food spoiling in the stockpile (see spoilFood in map.js), once a day: each
+// Food spoiling in the stockpile (see spoilFood in stockpile.js), once a day: each
 // item loses its "spoils" share (ITEMS), times these.
 const SPOIL = {
   season: [1, 1.5, 1, 0.25],   // spring, summer (heat: faster), autumn, winter (cold: slower)
   underRoof: 0.5,              // stockpile tiles inside a room spoil half as fast
+};
+
+// Gain and use: how much of each item comes into the stockpile and goes out
+// of it each day, on average over the last few days (see stockpile.js and
+// the Stockpile panel's "Gain & use" tab).
+const STOCK_FLOW = {
+  days: 5,       // the average is over this many days
+  warnDays: 5,   // running out within this many days: shown in red
 };
 
 // The name of an item's number in the registry (the shared notebook): the

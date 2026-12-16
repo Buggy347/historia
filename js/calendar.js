@@ -21,7 +21,9 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('date', this.dateText());   // the UI shows it
 
     // Crops in the fields grow (or die when winter comes), see farming.js,
-    // and food in the stockpile spoils (see spoilFood in map.js).
+    // and food in the stockpile spoils (see spoilFood in stockpile.js).
+    // Yesterday's gain and use of each item are kept first (see rollStockFlow).
+    this.rollStockFlow();
     this.growCrops();
     this.spoilFood();
 

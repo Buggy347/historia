@@ -214,6 +214,7 @@ class ColonyScene extends Phaser.Scene {
     for (const item of ITEM_ORDER) {
       this.setStock(item, saved[item] || 0);
     }
+    this.makeStockFlow(save);   // the gain and use of each item per day (see stockpile.js)
     // Planted saplings growing (see growLater).
     this.growing = save && save.growing ? save.growing.map((g) => ({ x: g.x, y: g.y, plant: g.plant, timeLeft: g.timeLeft })) : [];
 

@@ -43,6 +43,7 @@ const ZONE_TABS = [
   { key: 'areas', label: 'Areas' },            // draw or remove stockpile and graveyard
   { key: 'targets', label: 'Stock targets' },  // how much villagers make (RECIPES)
   { key: 'stock', label: 'In stock' },         // what the stockpile holds
+  { key: 'flow', label: 'Gain & use' },        // what comes in and goes out each day (STOCK_FLOW)
 ];
 
 Object.assign(UIScene.prototype, {
@@ -459,6 +460,57 @@ Object.assign(UIScene.prototype, {
     }
     panel.fillStock = fillStock;   // (also when the panel opens, see refreshZonePanel)
 
+    // Gain & use (see STOCK_FLOW): food's days left first (as on the top
+    // bar), then each item that is in stock or came and went lately, with
+    // its gain and use a day and the days it lasts, in two columns, soonest
+    // gone first. Red when it runs out within STOCK_FLOW.warnDays.
+    const flowColumns = 2;
+    const flowWidth = Math.floor((width - 20) / flowColumns);
+    const foodLine = uiText(this, 10, top, '', 'body', { fontStyle: 'bold' });
+    const flowNote = uiText(this, 10, top + 22, '', 'small', { color: THEME.color.dim });
+    const flowTop = top + 42;
+    const flowTexts = ITEM_ORDER.map(() => uiText(this, 0, 0, '', 'small'));
+    pages.flow = { parts: [foodLine, flowNote, ...flowTexts], bottom: flowTop + 30 };
+    const perDay = (n) => (n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10));
+    const daysText = (d) => (d === Infinity ? 'not running out' : Math.floor(d) + (Math.floor(d) === 1 ? ' day left' : ' days left'));
+    const fillFlow = () => {
+      if (panel.tab !== 'flow' || this.openPanel !== 'zone') {
+        return;
+      }
+      const colony = this.colony;
+      const foodDays = colony.foodDaysLeft();
+      foodLine.setText('Food: ' + daysText(foodDays))
+        .setColor(foodDays < STOCK_FLOW.warnDays ? COLORS.danger : THEME.color.text);
+      const counted = colony.stockFlow.days.length;
+      flowNote.setText(counted === 0 ? 'Gain and use show after the first day.'
+        : 'A day, on average over the last ' + (counted === 1 ? 'day' : counted + ' days') + ' (spoiling and dues count as use).');
+      const moved = (item) => colony.stockFlow.days.some((d) => d[item]);
+      const items = ITEM_ORDER.filter((item) => colony.stock[item] > 0 || moved(item))
+        .sort((a, b) => colony.stockDaysLeft(a) - colony.stockDaysLeft(b) || ITEMS[a].name.localeCompare(ITEMS[b].name));
+      flowTexts.forEach((text, i) => {
+        const item = items[i];
+        text.setVisible(!!item);
+        if (!item) {
+          return;
+        }
+        const flow = colony.stockFlowOf(item);
+        const days = colony.stockDaysLeft(item);
+        const rates = flow ? ': +' + perDay(flow.gain) + ' / -' + perDay(flow.use) + ', ' + daysText(days) : '';
+        fitText(text, ITEMS[item].name + ' ' + Math.floor(colony.stock[item]) + rates, flowWidth - 8)
+          .setColor(days < STOCK_FLOW.warnDays ? COLORS.danger : THEME.color.text)
+          .setPosition(10 + (i % flowColumns) * flowWidth, flowTop + Math.floor(i / flowColumns) * 18);
+      });
+      pages.flow.bottom = flowTop + Math.max(1, Math.ceil(items.length / flowColumns)) * 18 + 10;
+      if (panel.area.height !== pages.flow.bottom) {
+        this.setPanelHeight(panel, pages.flow.bottom);
+      }
+    };
+    for (const item of ITEM_ORDER) {
+      this.listen(stockKey(item), fillFlow);
+    }
+    this.listen('stockFlowDay', fillFlow);
+    panel.fillFlow = fillFlow;   // (also when the panel opens)
+
     // Show one tab (by its key or label; screenshots: "zone:stock").
     panel.showTab = (name) => {
       const tab = ZONE_TABS.find((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
@@ -472,6 +524,7 @@ Object.assign(UIScene.prototype, {
       }
       this.setPanelHeight(panel, pages[tab.key].bottom);
       fillStock();
+      fillFlow();
     };
     for (const page of Object.values(pages)) {
       panel.container.add(page.parts);
@@ -485,6 +538,7 @@ Object.assign(UIScene.prototype, {
   refreshZonePanel() {
     if (this.zonePanel) {
       this.zonePanel.fillStock();
+      this.zonePanel.fillFlow();
     }
   },
 
