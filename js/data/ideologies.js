@@ -1,0 +1,86 @@
+// data/ideologies.js - part of Historia (see DESIGN.md for how the files fit together).
+//  Ideologies: how the village is run (see ideology.js). The village follows
+//  one at a time. Every ideology that fits (its era, place and needs) has
+//  support among the villagers, which grows or shrinks a little each day;
+//  one that passes IDEOLOGY.switchAt can take over.
+
+// The numbers.
+const IDEOLOGY = {
+  switchAt: 50,      // support (%) at which another ideology can take over
+  perDay: 1,         // the most an ideology's support moves in a day
+  leaderPull: 20,    // pull added to the ideology the leader leans to
+  // Stable villages hold on to the ideology they follow, unrest turns them
+  // against it: the current one gets (stability - 50) x inertia pull.
+  inertia: 0.5,
+  // Promote (the Ideology tab): pay power, the ideology gains support.
+  promote: { cost: 25, amount: 10, cooldown: 30 },
+  // Resist a takeover (the banner): pay power, it loses support.
+  resist: { power: 40, drop: 20 },
+};
+
+// The ideologies. Each entry:
+//   name, text:  shown in the Politics panel (P)
+//   title:       what the leader is called while the village follows it
+//   succession:  how a new leader is found (a key of SUCCESSION in data/leaders.js)
+//   eras:        [first era, last era] when it can be followed (keys of ERAS)
+//   places:      optional, where it can be followed ({ europe: 1 }; none = everywhere)
+//   needs:       optional, what the village must have:
+//                  techs:      [tech keys] known (see TECHS)
+//                  population: at least this many villagers (away ones too)
+//                  stability:  at least this stability
+//                  history:    { events: [once-event keys], spirits: [keys] }:
+//                              lived through any one of these events, or has
+//                              any one of these spirits (see SPIRITS)
+//                  historyText: what "history" means, for the panel
+//   pull:        how strongly it draws support (see updateIdeology)
+//   stability:   how much it adds to (or takes from) stability's target
+//   power:       political power it adds (or takes) each day
+//   factors:     what it changes, as factors (see villageFactor in politics.js):
+//                  work, meal, tiring, catchChance, and the job groups
+//                  build, farm, gather, research, craft (see JOB_GROUPS)
+// A new ideology is one more entry here. Broken entries are listed in the
+// console and never shown (see checkIdeologyTable).
+const IDEOLOGIES = {
+  eldersCouncil: {
+    name: 'Council of elders', title: 'Elder', succession: 'elders', eras: ['prehistory', 'modern'],
+    text: 'The old heads of the families meet and decide together, slowly.',
+    pull: 30, stability: 5, factors: { work: 1.05 },
+  },
+  chiefdom: {
+    name: 'Chiefdom', title: 'Chief', succession: 'heir', eras: ['prehistory', 'classical'],
+    text: 'One strong family rules, and its eldest child after it.',
+    needs: { population: 8 },
+    pull: 30, stability: -3, power: 0.5, factors: { build: 0.85 },
+  },
+  lordship: {
+    name: 'Lordship', title: 'Lord', succession: 'heir', eras: ['medieval', 'earlyModern'],
+    text: 'A lord holds the land; the villagers owe work and obedience.',
+    needs: { population: 10, techs: ['carpentry'] },
+    pull: 30, stability: -6, power: 1, factors: { work: 0.9 },
+  },
+  freeCommune: {
+    name: 'Free commune', title: 'Mayor', succession: 'election', eras: ['medieval', 'modern'],
+    text: 'The villagers keep their own charter and choose their own head.',
+    needs: { population: 12, techs: ['writing'] },
+    pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9 },
+  },
+  ruleOfTheFaithful: {
+    name: 'Rule of the faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],
+    text: 'After the great dying, the village turns to its priests for guidance.',
+    needs: {
+      history: {
+        events: ['antoninePlague', 'plagueCyprian', 'justinianPlague', 'blackDeath', 'plagueAgain', 'plague1374',
+          'plague1400', 'plagueLyon', 'plagueProvence', 'plagueMarseille'],
+        spirits: ['plagueScarred', 'pious'],
+      },
+      historyText: 'a great plague lived through, or a Pious or Plague-scarred village',
+    },
+    pull: 25, stability: 8, factors: { research: 1.15, catchChance: 0.85 },
+  },
+  republic: {
+    name: 'Republic', title: 'Mayor', succession: 'election', eras: ['modern', 'modern'],
+    text: 'Citizens with equal rights, newspapers and votes.',
+    needs: { population: 15, techs: ['printing'] },
+    pull: 30, stability: -2, factors: { research: 0.85 },
+  },
+};

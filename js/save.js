@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 24;
+const SAVE_VERSION = 26;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -188,6 +188,14 @@ const SAVE_MIGRATIONS = {
   // 23 -> 24: mood breaks (see MOOD_BREAKS). Older saves: nothing to change,
   // villagers without them get none in makeVillager.
   23: (save) => {},
+  // 24 -> 25: the village's leader (see leader.js). Older saves: none, so a
+  // succession starts when the game is loaded.
+  24: (save) => {
+    if (save.leader === undefined) save.leader = null;
+  },
+  // 25 -> 26: ideologies (see ideology.js). Older saves: none, so the village
+  // starts with the one that fits best, and the leader's leaning is rolled.
+  25: (save) => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -530,6 +538,15 @@ Object.assign(ColonyScene.prototype, {
       decisionReady: { ...this.decisionReady },
       // Village spirits: [{ key, until: a day number or null (for good) }]. Version 21 saves: none.
       spirits: this.spirits.map((s) => ({ key: s.key, until: s.until })),
+      // The leader: { id, name, traits, since } or null, and the last one's id (for an heir). Version 24 saves: none.
+      leader: this.leader ? { id: this.leader.id, name: this.leader.name, traits: [...this.leader.traits], since: this.leader.since,
+        leaning: this.leader.leaning || null } : null,
+      // The ideology (a key of IDEOLOGIES), the support of each (%), and the
+      // day each can be promoted again. Version 25 saves: none.
+      ideology: this.ideology,
+      ideologySupport: { ...this.ideologySupport },
+      ideologyPromoteReady: { ...this.ideologyPromoteReady },
+      lastLeaderId: this.lastLeaderId == null ? null : this.lastLeaderId,
       // The gain and use of each item per day: { today, days } (see stockpile.js). Version 22 saves: none.
       stockFlow: JSON.parse(JSON.stringify(this.stockFlow)),
       // Research (see research.js): the project, points per tech. (What's

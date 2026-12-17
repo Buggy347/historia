@@ -67,6 +67,9 @@ Object.assign(ColonyScene.prototype, {
         continue;
       }
       const going = group.families ? this.familyOf(v).filter((m) => !chosen.includes(m)) : [v];
+      if (going.some((m) => this.isLeader(m))) {
+        continue;   // the leader stays (see leader.js)
+      }
       const grownUps = going.filter((m) => !this.isChild(m)).length;
       if (grownUpsLeft - grownUps < AWAY.keepHome) {
         continue;   // the village can't spare them

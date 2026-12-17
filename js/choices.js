@@ -124,6 +124,18 @@ const CHOICE_OUTCOMES = {
       this.addSpirit(spirit, outcome.years);
     },
   },
+  // { support: { freeCommune: 10 } }: ideologies gain (or lose) support
+  // (IDEOLOGIES in data/ideologies.js; only one the village supports already).
+  support: {
+    check: (support) => typeof support === 'object'
+      ? Object.keys(support).filter((key) => !IDEOLOGIES[key]).map((key) => 'no ideology ' + key)
+      : ['support must be { ideology: amount }'],
+    run(support) {
+      for (const [key, amount] of Object.entries(support)) {
+        this.addSupport(key, amount);
+      }
+    },
+  },
   // { burnFields: 0.6 }: this share of the sown field tiles is burned (see
   // farming.js). More where it's stronger.
   burnFields: {
@@ -217,6 +229,32 @@ const ASKS = {
       ...(this.power >= STRIKE.breakPower
         ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
       { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '', 'village') },
+    ];
+  },
+  // A new leader (startSuccession, leader.js): one button per candidate still
+  // here, with the leader traits rolled for them. Someone gone by the time of
+  // the click: the succession starts over. { kind: 'leader', candidates: [{ id, traits }] }
+  leader(ask) {
+    return (ask.candidates || []).map((c) => ({ c: c, v: this.villagers.find((v) => v.id === c.id && !v.dead) }))
+      .filter((x) => x.v).map(({ c, v }) => ({
+        label: this.candidateLabel(v, c.traits),
+        action: () => {
+          if (!this.crownLeader(c.id, c.traits, 'Chosen by the village', c.leaning)) {
+            this.checkLeader();
+          }
+        },
+      }));
+  },
+  // Another ideology has the support to take over (checkTakeover,
+  // ideology.js): embrace it, or resist (if there's the power for it).
+  // { kind: 'ideology', key }
+  ideology(ask) {
+    const e = IDEOLOGIES[ask.key];
+    if (!e || ask.key === this.ideology) return [];
+    return [
+      { label: 'Embrace ' + e.name, action: () => this.switchIdeology(ask.key) },
+      ...(this.power >= IDEOLOGY.resist.power
+        ? [{ label: 'Resist (' + IDEOLOGY.resist.power + ' power)', action: () => this.resistIdeology(ask.key) }] : []),
     ];
   },
 };

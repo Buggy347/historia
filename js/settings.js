@@ -979,6 +979,28 @@ const JOBS = {
           going: 'Carrying the dead', doing: 'Laying to rest' },
 };
 
+// Job groups: kinds of work that policies, spirits and leader traits can
+// speed up or slow down together ("factors": { build: 0.8 } = building 20%
+// faster; see villageFactor in politics.js). Each job here gets its "group".
+// (Recipe jobs are 'craft', see data/recipes.js.) A job in no group is only
+// changed by "work".
+const JOB_GROUPS = {
+  build: ['build', 'deconstruct', 'buildDoor', 'convertDoor', 'convertStoneDoor', 'deconstructDoor',
+    'buildStoneWall', 'deconstructStoneWall', 'buildBed', 'deconstructBed', 'buildResearchTable',
+    'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
+    'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth'],
+  farm: ['plow', 'sow', 'reap'],
+  gather: ['chop', 'harvest', 'uproot', 'mine', 'plant'],
+  research: ['research', 'teach', 'write', 'read'],
+  craft: [],
+};
+for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
+  for (const job of jobs) {
+    if (JOBS[job]) JOBS[job].group = group;
+    else console.warn('JOB_GROUPS.' + group + ': no job ' + job);
+  }
+}
+
 // ----- MENU GROUPS -----
 // The Build and Actions panels show their choices in groups (one button per
 // group, see makeGroupedChoices in bottom-bar.js). "groups" is the table of

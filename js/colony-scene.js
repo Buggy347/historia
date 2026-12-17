@@ -232,9 +232,12 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('harvest', this.harvest);
     this.showEffects();   // the effects going on, for the UI (see calendar.js)
     this.makeStability(save);   // the village's stability (see politics.js)
+    this.makeLeader(save);      // the village's leader (see leader.js)
 
     // What the village knows, and what it's researching (see research.js).
     this.makeResearch(save);
+    // The village's ideology and its support (see ideology.js; after research: its needs ask what's known).
+    this.makeIdeology(save);
     // The stock targets for flour, bread... (see crafting.js).
     this.makeCrafting(save);
     // The wood in each hearth (see warmth.js).

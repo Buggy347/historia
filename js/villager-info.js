@@ -188,6 +188,7 @@ Object.assign(UIScene.prototype, {
     const age = this.colony.ageOf(v);
     const born = SEASONS[v.born.season] + ' ' + formatYear(v.born.year);
     const lines = [SEX_NAMES[v.sex] + ', ' + age + ' year' + (age === 1 ? '' : 's') + ' old (born ' + born + ')'];
+    if (this.colony.isLeader(v)) lines.push('Leader of the village (' + this.colony.leaderTitle() + ')');   // (see leader.js)
     if (age >= AGE.oldAt) lines.push('Old: may die of old age');
     if (this.colony.isChild(v)) lines.push('Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
     const partner = this.colony.partnerOf(v);

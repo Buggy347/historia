@@ -263,7 +263,8 @@ Object.assign(ColonyScene.prototype, {
       // (A job can bring its own time, like writing a book: see RECORDS.)
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor() *
-        this.traitFactor(villager, 'work'),   // (hard-working: faster, see TRAITS)
+        this.traitFactor(villager, 'work') *   // (hard-working: faster, see TRAITS)
+        (jobInfo.group ? this.villageFactor(jobInfo.group) : 1),   // (building faster... see JOB_GROUPS)
       onComplete: () => this.finishJob(villager),
     });
   },

@@ -89,7 +89,7 @@ Object.assign(ColonyScene.prototype, {
   // title and text, {name}, {age}, {She}, {she}, {him} and {his} are filled
   // in. food: how fed they arrive (0 to 100). (The buttons: ASKS.newcomer.)
   offerNewcomer(storyKey) {
-    if (this.policyFactor('newcomers') === 0) {
+    if (this.villageFactor('newcomers') === 0) {
       return;   // the village is closed (see POLICIES.closeVillage)
     }
     const p = this.makeStranger();

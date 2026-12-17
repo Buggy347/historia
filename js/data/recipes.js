@@ -43,7 +43,7 @@ const RECIPE_KEEP_STEP = 5;
 // One job per recipe, done next to its station (see finishCraft in crafting.js).
 for (const [key, r] of Object.entries(RECIPES)) {
   JOBS[r.job] = {
-    tile: r.station, recipe: key, done: 'finishCraft', sameMap: true,
+    tile: r.station, recipe: key, done: 'finishCraft', sameMap: true, group: 'craft',
     duration: r.time, going: r.going, doing: r.doing,
   };
 }

@@ -1105,3 +1105,21 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved (save version 24).
 - Dev tools, Village: Mood break: one button per kind for the selected villager, and End.
 - To test: build a small room, select a villager next to it; dev tools > Village > Mood break > Kicking the walls: they walk to a wall and kick it (damage numbers, red bar). End: they go back to work, with "Let it all out" in their Mood tab (I).
+
+**The leader** (done)
+- One grown-up leads the village (`LEADER`, `LEADER_TRAITS`, `SUCCESSION` in `data/leaders.js`, code in leader.js). Their title follows the era (Elder, Headman, Reeve, Syndic, Mayor). Each leader has 1–2 leader traits that change the whole village (Builder: building 20% faster, stability -3; Taskmaster, Pious, Shrewd, Kindly, Frugal, Healer); the villager's own traits make some likelier.
+- When the leader is gone (died, left, carried off), or in a new game, a new one is found the era's way: a council of elders (the 3 oldest) or an election (the 3 best-liked). A banner lets the player choose, showing each candidate's leader traits; an heir (for later) leads at once. No leader: stability -5. The leader is never sent away.
+- Politics panel (P): a Leader tab. Villager info: "Leader of the village". The traits show in the stability and power causes.
+- Clean-up: one `villageFactor(kind)` (policies × spirits × leader) everywhere; job groups (`JOB_GROUPS` in settings.js: build, farm, gather, research, craft) so factors can speed up one kind of work.
+- Saved (save version 25; older saves ask for a leader when loaded).
+- Dev tools, Politics: Make selected leader, Remove leader, Leader traits on and off.
+- To test: start a new game: a banner asks who leads. Open P > Leader. Dev tools > Politics > Remove leader: a new banner. Save with the banner open, load: it asks again.
+
+**Ideologies** (done)
+- How the village is run (`IDEOLOGY`, `IDEOLOGIES` in `data/ideologies.js`, code in ideology.js). Each has an era range, optional places and needs (techs, population, stability, history: a once-event lived through or a spirit; `whyNotNeeds` in politics.js), and tradeoffs (stability, power a day, factors). Six to start: Council of elders (any era), Chiefdom, Lordship, Free commune, Rule of the faithful (after a great plague, or a Pious village), Republic.
+- The village follows one. Every fitting one has support (%) that moves up to 1 a day toward its pull; the leader's leaning (+20) helps one, and stability holds on to the one followed now (unrest turns against it). One reaching 50% takes over: at once in unrest (an upheaval), otherwise a banner: Embrace or Resist (40 power, -20 support). A switch: stability -10 for 20 days. Promote (25 power, +10 support, every 30 days).
+- The ideology sets the leader's title (Lord, Mayor...) and the way of succession (heir, elders, election). Each new leader leans to a fitting ideology (shown in the succession banner and the Ideology tab).
+- Politics panel (P): an Ideology tab (support bars, needs, Promote); the Overview shows the ideology. New outcome `{ support: { freeCommune: 10 } }` for events and decisions.
+- Saved (save version 26; older saves start with the best fitting one).
+- Dev tools, Politics: Ideology (follow one now), Support +20, Promote: All ready.
+- To test: P > Ideology shows the Council of elders at 100%. Dev tools > Politics > Support +20 on freeCommune (or Ideology to switch): past 50% a banner asks Embrace or Resist; with stability set to 10, it takes over at once. After a switch the leader's title changes.

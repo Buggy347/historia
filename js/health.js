@@ -167,6 +167,12 @@ Object.assign(ColonyScene.prototype, {
     }
     this.drawMap();   // their bed is free now: no owner dot, someone else may take it
 
+    // The leader is gone: a new one is found soon (see leader.js), once the
+    // game runs again (after the banner that says what happened).
+    if (this.isLeader(villager)) {
+      this.time.delayedCall(1, () => this.checkLeader());
+    }
+
     // What only they knew is lost (see research.js).
     const lost = this.updateKnown();
     this.researchChanged();

@@ -128,6 +128,15 @@ class UIScene extends Phaser.Scene {
       }
     }
     this.colony.savedBanners = [];
+    // A village with no leader (a new game, an older save) asks for one now
+    // (see leader.js), after the banners above. (Screenshot mode: the eldest
+    // leads at once, so no banner covers the screen.)
+    if (SHOT && !colony.leader && colony.eldersCandidates().length > 0) {
+      const v = colony.eldersCandidates()[0];
+      colony.crownLeader(v.id, colony.rollLeaderTraits(v));
+    } else {
+      colony.checkLeader();
+    }
     runShot(this);   // screenshot mode only (shots.js)
   }
 
@@ -302,6 +311,12 @@ class UIScene extends Phaser.Scene {
       ? [this.bannerNow, ...this.bannerQueue] : [...(this.bannerQueue || [])];
     return list.filter((b) => !b.unsaved && !b.final)
       .map((b) => ({ title: b.title, text: b.text, ask: b.ask || null }));
+  }
+
+  // Is a banner showing or waiting that asks this kind of question (see ASKS)?
+  hasAskBanner(kind) {
+    const list = this.banner && this.banner.visible && this.bannerNow ? [this.bannerNow] : [];
+    return [...list, ...(this.bannerQueue || [])].some((b) => b.ask && b.ask.kind === kind);
   }
 
   // A choice button was clicked: do what it says, then carry on (like OK).

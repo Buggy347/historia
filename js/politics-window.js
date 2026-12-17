@@ -18,6 +18,8 @@ const POLITICS_TABS = [
   { key: 'policies', label: 'Policies', make: 'makePoliticsPolicies', fill: 'fillPoliticsPolicies' },
   { key: 'decisions', label: 'Decisions', make: 'makePoliticsDecisions', fill: 'fillPoliticsDecisions' },
   { key: 'spirits', label: 'Spirits', make: 'makePoliticsSpirits', fill: 'fillPoliticsSpirits' },
+  { key: 'leader', label: 'Leader', make: 'makePoliticsLeader', fill: 'fillPoliticsLeader' },
+  { key: 'ideology', label: 'Ideology', make: 'makePoliticsIdeology', fill: 'fillPoliticsIdeology' },
 ];
 
 Object.assign(UIScene.prototype, {
@@ -37,7 +39,7 @@ Object.assign(UIScene.prototype, {
     panel.tab = POLITICS_TABS[0].key;   // the tab showing
     panel.scroll = {};                  // per tab: how many blocks are scrolled past
     panel.tabs = uiTabs(this, panel.container, 10, L.tabsY, POLITICS_TABS.map((t) => t.label),
-      (i) => this.showPoliticsTab(POLITICS_TABS[i].key));
+      (i) => this.showPoliticsTab(POLITICS_TABS[i].key), { width: width - 20 });   // (more lines when they don't fit)
     panel.top = L.tabsY + panel.tabs.height + 10;   // where the blocks start
     panel.blocks = {};
     for (const t of POLITICS_TABS) {
@@ -186,7 +188,8 @@ Object.assign(UIScene.prototype, {
       unrest: 'Unrest: work ' + percent(STABILITY.work.unrest) + ' slower.' +
         (value < LEAVING.below ? ' The unhappiest may leave!' : ''),
     };
-    panel.effect.setText(effects[level]);
+    const ideology = colony.ideologyNow();
+    panel.effect.setText(effects[level] + (ideology ? '\nIdeology: ' + ideology.name + ' (see the Ideology tab).' : ''));
 
     // The average mood first, then the causes, best first.
     const causes = colony.stabilityCauses().sort((a, b) => b.value - a.value);
@@ -325,7 +328,7 @@ Object.assign(UIScene.prototype, {
       const icon = uiText(this, 26, 0, spirit.icon, 'body', { fontStyle: 'bold' }).setOrigin(0.5);
       const name = uiText(this, textX, 0, spirit.name, 'body', { fontStyle: 'bold' });
       const text = uiText(this, textX, 0, spirit.text, 'small', wrap);
-      const does = uiText(this, textX, 0, this.spiritDoesText(spirit), 'small', { ...wrap, color: THEME.color.dim });
+      const does = uiText(this, textX, 0, this.politicsDoesText(spirit), 'small', { ...wrap, color: THEME.color.dim });
       panel.container.add([badge, icon, name, text, does]);
       return { key: key, name: name, hidden: true, parts: [badge, icon, name, text, does], place: (y) => {
         badge.setY(y + 16);
@@ -339,18 +342,26 @@ Object.assign(UIScene.prototype, {
     return [panel.spiritsNone, ...blocks];
   },
 
-  // What a spirit does, for the panel: "Stability +5. Work 5% slower."
-  spiritDoesText(spirit) {
+  // What a spirit or leader trait does, for the panel: "Stability +5. Work
+  // 5% slower." (Its stability, power each day, and factors.)
+  politicsDoesText(spirit) {
     const percent = (f) => Math.round(Math.abs(1 - f) * 100) + '%';
+    const jobs = (name) => (f) => name + ' ' + percent(f) + (f > 1 ? ' slower' : ' faster');
     const words = {
-      work: (f) => 'Work ' + percent(f) + (f > 1 ? ' slower' : ' faster'),
+      work: jobs('Work'),
+      build: jobs('Building'), farm: jobs('Farming'), gather: jobs('Gathering'),
+      research: jobs('Research'), craft: jobs('Crafting'),   // (see JOB_GROUPS)
       meal: (f) => 'Meals use ' + percent(f) + (f > 1 ? ' more' : ' less') + ' food',
       tiring: (f) => 'Villagers tire ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       catchChance: (f) => 'Sickness spreads ' + percent(f) + (f > 1 ? ' more' : ' less') + ' easily',
+      newcomers: (f) => f === 0 ? 'No newcomers' : 'Newcomers ' + percent(f) + (f > 1 ? ' more' : ' less') + ' likely',
     };
     const parts = [];
     if (spirit.stability) {
       parts.push('Stability ' + (spirit.stability > 0 ? '+' : '') + spirit.stability);
+    }
+    if (spirit.power) {
+      parts.push('Political power ' + (spirit.power > 0 ? '+' : '') + spirit.power + ' a day');
     }
     for (const [kind, f] of Object.entries(spirit.factors || {})) {
       parts.push(words[kind] ? words[kind](f) : kind + ' x' + f);
@@ -374,5 +385,137 @@ Object.assign(UIScene.prototype, {
       }
     }
     panel.spiritsNone.hidden = any;
+  },
+
+  // ----- LEADER -----
+  // One block: the leader's title and name, age and years in charge, their
+  // leader traits and what they do; then the way of succession.
+  makePoliticsLeader(panel) {
+    const wrap = { wordWrap: { width: panel.textWidth } };
+    const name = uiText(this, 10, 0, '', 'big', { fontStyle: 'bold' });
+    const about = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.soft });
+    const traits = uiText(this, 10, 0, '', 'small', { ...wrap, lineSpacing: 4 });
+    const way = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.dim });
+    panel.container.add([name, about, traits, way]);
+    panel.leader = { name: name, about: about, traits: traits, way: way };
+    return [{ parts: [name, about, traits, way], place: (y) => {
+      name.setY(y);
+      about.setY(y + 24);
+      traits.setY(about.y + about.height + 10);
+      way.setY(traits.y + traits.height + 12);
+      return way.y + way.height - y + 4;
+    } }];
+  },
+
+  fillPoliticsLeader(panel) {
+    const colony = this.colony;
+    const L = panel.leader;
+    const v = colony.leaderVillager();
+    const title = colony.leaderTitle();
+    const way = SUCCESSION[colony.successionWay()];
+    L.way.setText('When the ' + title.toLowerCase() + ' is gone: ' + way.name + '. ' + way.text);
+    if (!v) {
+      L.name.setText('No ' + title.toLowerCase()).setColor(COLORS.danger);
+      L.about.setText('No one leads the village (stability -5). A new ' + title.toLowerCase() + ' is chosen soon.');
+      L.traits.setText('');
+      return;
+    }
+    const years = Math.floor((colony.todayNumber() - colony.leader.since) / DAYS_PER_YEAR);
+    L.name.setText(title + ' ' + v.name).setColor(THEME.color.text);
+    L.about.setText(colony.ageOf(v) + ' years old. ' + (years < 1 ? 'Leads since this year.'
+      : 'Has led for ' + years + (years === 1 ? ' year.' : ' years.')));
+    L.traits.setText(colony.leader.traits.length === 0 ? 'No leader traits.'
+      : colony.leader.traits.map((t) => LEADER_TRAITS[t].name + ': ' + LEADER_TRAITS[t].text + ' ' +
+        this.politicsDoesText(LEADER_TRAITS[t])).join('\n'));
+  },
+
+  // ----- IDEOLOGY -----
+  // First the ideology followed now: its name, the leader's title and the
+  // way of succession, what it is and what it does. Then one block per
+  // ideology (see IDEOLOGIES): its name and support, a bar (with a mark
+  // where it can take over), what it does, what it still needs or who
+  // leans to it, and a Promote button. Hidden when it isn't its time or
+  // place (and it has no support).
+  makePoliticsIdeology(panel) {
+    const wrap = { wordWrap: { width: panel.textWidth } };
+    const dim = { ...wrap, color: THEME.color.dim };
+    const name = uiText(this, 10, 0, '', 'big', { fontStyle: 'bold' });
+    const about = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.soft });
+    const does = uiText(this, 10, 0, '', 'small', dim);
+    panel.container.add([name, about, does]);
+    panel.ideology = { name: name, about: about, does: does };
+    const head = { parts: [name, about, does], place: (y) => {
+      name.setY(y);
+      about.setY(y + 24);
+      does.setY(about.y + about.height + 2);
+      return does.y + does.height - y + 16;
+    } };
+    const barWidth = panel.textWidth;
+    const blocks = this.colony.ideologyKeys().map((key) => {
+      const e = IDEOLOGIES[key];
+      const title = uiText(this, 10, 0, e.name, 'body', { fontStyle: 'bold' });
+      const back = this.add.rectangle(10, 0, barWidth, 6, colorNumber(THEME.paint.normal.bg)).setOrigin(0, 0);
+      const fill = this.add.rectangle(10, 0, 0, 6, colorNumber(COLORS.good)).setOrigin(0, 0);
+      const mark = this.add.rectangle(10 + barWidth * IDEOLOGY.switchAt / 100, 0, 2, 10, colorNumber(THEME.color.text)).setOrigin(0.5, 0);
+      const text = uiText(this, 10, 0, e.text + ' ' + this.politicsDoesText(e) + ' Leader: ' + e.title + ', ' +
+        SUCCESSION[e.succession].name.toLowerCase() + '.', 'small', wrap);
+      const status = uiText(this, 10, 0, '', 'small', dim);
+      const button = this.politicsButton(panel, () => {
+        const why = this.colony.promoteIdeology(key);
+        this.showNote(why || e.name + ' gains support');
+      });
+      this.addTooltip(button, () => this.colony.whyNotPromote(key));
+      const parts = [title, back, fill, mark, text, status, button];
+      panel.container.add(parts);
+      return { key: key, title: title, fill: fill, status: status, button: button, parts: parts, place: (y) => {
+        title.setY(y);
+        button.setY(y);
+        back.setY(y + 24);
+        fill.setY(y + 24);
+        mark.setY(y + 22);
+        text.setY(y + 36);
+        status.setY(text.y + text.height + 2);
+        return 36 + text.height + 2 + status.height + 12;
+      } };
+    });
+    return [head, ...blocks];
+  },
+
+  fillPoliticsIdeology(panel) {
+    const colony = this.colony;
+    const I = panel.ideology;
+    const now = colony.ideologyNow();
+    if (now) {
+      I.name.setText(now.name).setColor(THEME.color.text);
+      I.about.setText('The village follows it now. Leader: ' + now.title + ' (' + SUCCESSION[now.succession].name.toLowerCase() +
+        '). Support grows each day toward each ideology\'s pull: stability holds on to this one, unrest turns against it, ' +
+        'and the leader\'s leaning helps another. One that reaches ' + IDEOLOGY.switchAt + '% can take over.');
+      I.does.setText(this.politicsDoesText(now));
+    } else {
+      I.name.setText('No ideology yet').setColor(COLORS.danger);
+      I.about.setText('None fits the village now.');
+      I.does.setText('');
+    }
+    const leaning = colony.leader ? colony.leader.leaning : null;
+    for (const block of panel.blocks.ideology) {
+      if (!block.key) continue;
+      const key = block.key;
+      const support = colony.ideologySupport[key];
+      const current = key === colony.ideology;
+      block.hidden = !current && support === undefined && !colony.ideologyInEra(key);
+      if (block.hidden) continue;
+      const fits = colony.ideologyFits(key);
+      block.title.setText(IDEOLOGIES[key].name + (current ? ' (followed now)' : '') + ': ' + Math.round(support || 0) + '%')
+        .setColor(current ? COLORS.good : fits ? THEME.color.text : THEME.color.dim);
+      block.fill.setSize(panel.textWidth * Math.min(100, support || 0) / 100, 6);
+      const lines = [];
+      const missing = colony.ideologyMissing(key);
+      if (missing.length > 0) lines.push('Needs: ' + missing.join(', ') + '.');
+      if (leaning === key) lines.push('The ' + colony.leaderTitle().toLowerCase() + ' leans to it (+' + IDEOLOGY.leaderPull + ' pull).');
+      block.status.setText(lines.join(' '));
+      const days = colony.promoteDaysLeft(key);
+      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Promote (' + IDEOLOGY.promote.cost + ')');
+      paintButton(block.button, colony.whyNotPromote(key) ? 'locked' : 'normal');
+    }
   },
 });

@@ -32,10 +32,14 @@ const STABILITY_CAUSES = {
   // Safety
   raidersHere: { text: 'Raiders in the village', value: -10, check: 'stabilityRaidersHere' },
   raided:      { text: 'Raided not long ago', value: -8, lasts: 10 },
+  // A new ideology (see ideology.js)
+  upheaval:    { text: 'A new order in the village', value: -10, lasts: 20 },
   // Plague fear
   sickness:    { text: 'Sickness in the village', value: -3, most: -15, check: 'stabilitySickCount' },
   // Work
   overwork:    { text: 'Villagers worn out', value: -2, most: -10, check: 'stabilityExhaustedCount' },
+  // The leader (see leader.js)
+  noLeader:    { text: 'No one leads the village', value: -5, check: 'stabilityNoLeader' },
 };
 // (How many days of food count as plenty, and as running out.)
 const STABILITY_FOOD = { plentyDays: 20, shortDays: 5 };

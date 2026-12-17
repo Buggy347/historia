@@ -61,6 +61,8 @@ Object.assign(ColonyScene.prototype, {
         list.push({ text: 'Spirit: ' + SPIRITS[s.key].name, value: SPIRITS[s.key].stability });
       }
     }
+    list.push(...this.leaderCauses('stability'));   // the leader's traits (see leader.js)
+    list.push(...this.ideologyCauses('stability'));   // the ideology (see ideology.js)
     for (const memory of this.villageMemories) {
       const cause = STABILITY_CAUSES[memory.key];
       list.push({ text: cause.text, value: cause.value });
@@ -107,7 +109,9 @@ Object.assign(ColonyScene.prototype, {
       ? Math.min(target, this.stability + step)
       : Math.max(target, this.stability - step);
     this.updatePower();
+    this.updateIdeology();   // support moves, maybe a new ideology (see ideology.js)
     this.showStability();
+    this.checkLeader();   // a new leader if the old one is gone (see leader.js)
     this.checkLeaving();
     this.checkStrike();
   },
@@ -237,6 +241,8 @@ Object.assign(ColonyScene.prototype, {
     const level = this.stabilityLevel();
     return [{ text: 'From stability (' + STABILITY.names[level] + ')', value: POWER.gain[level] },
       ...this.causesThatFit(POWER_CAUSES),
+      ...this.leaderCauses('power'),   // the leader's traits (see leader.js)
+      ...this.ideologyCauses('power'),   // the ideology (see ideology.js)
       ...this.policies.map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -POLICIES[key].upkeep }))];
   },
 
@@ -274,7 +280,37 @@ Object.assign(ColonyScene.prototype, {
   // startJob in jobs.js): shorter when the village is stable, longer in
   // unrest, or with worn-out tools (an effect's "work", see EFFECTS).
   stabilityWorkFactor() {
-    return STABILITY.work[this.stabilityLevel()] * this.policyFactor('work') * this.effectFactor('work') * this.spiritFactor('work');
+    return STABILITY.work[this.stabilityLevel()] * this.villageFactor('work') * this.effectFactor('work');
+  },
+
+  // One kind of factor ('work', 'meal', 'tiring', 'catchChance', 'newcomers',
+  // or a job group: 'build', 'farm'... see JOB_GROUPS) from everything that
+  // changes the whole village: policies, spirits, the leader's traits and
+  // the ideology, multiplied together (1 = no change).
+  villageFactor(kind) {
+    return this.policyFactor(kind) * this.spiritFactor(kind) * this.leaderFactor(kind) * this.ideologyFactor(kind);
+  },
+
+  // What the village still lacks of a "needs" (see IDEOLOGIES): a list of
+  // short texts ("Writing", "12 villagers"), empty if it has it all.
+  //   techs: known (see knows); population: villagers, away ones too;
+  //   stability: at least; history: { events, spirits }: lived through any
+  //   one of these once-events, or has any one of these spirits.
+  whyNotNeeds(needs) {
+    const missing = [];
+    if (!needs) {
+      return missing;
+    }
+    for (const tech of needs.techs || []) {
+      if (!this.knows(tech)) missing.push(TECHS[tech] ? TECHS[tech].name : tech);
+    }
+    if (needs.population && this.headcount() < needs.population) missing.push(needs.population + ' villagers');
+    if (needs.stability !== undefined && this.stability < needs.stability) missing.push('stability ' + needs.stability);
+    const h = needs.history;
+    if (h && !(h.events || []).some((key) => this.eventsDone.includes(key)) && !(h.spirits || []).some((key) => this.hasSpirit(key))) {
+      missing.push(needs.historyText || 'something in its past');
+    }
+    return missing;
   },
 
   // ----- VILLAGE SPIRITS (see SPIRITS in data/politics.js) -----

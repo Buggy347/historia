@@ -501,6 +501,21 @@ Object.assign(UIScene.prototype, {
         // Village spirits on and off (see SPIRITS).
         { label: 'Spirits', buttons: Object.keys(SPIRITS).sort().map((key) => [key, () => colony.devToggleSpirit(key)]),
           status: () => colony.spirits.map((s) => s.key + (s.until === null ? '' : ' ' + colony.spiritYearsLeft(s) + 'y')).join(', ') || 'none' },
+        // The leader (see leader.js): the selected villager leads, no leader
+        // (a succession starts), leader traits on and off.
+        { label: 'Leader', buttons: [
+          ['Make selected leader', withNote(() => colony.devMakeLeader())],
+          ['Remove leader', withNote(() => colony.devRemoveLeader())],
+        ], status: () => colony.leader ? colony.leaderTitle() + ' ' + colony.leader.name : 'none' },
+        { label: 'Leader traits', buttons: Object.keys(LEADER_TRAITS).sort().map((key) => [key, withNote(() => colony.devToggleLeaderTrait(key))]),
+          status: () => (colony.leader && colony.leader.traits.join(', ')) || 'none' },
+        // Ideologies (see IDEOLOGIES): follow one now, +20 support for one,
+        // Promote ready again.
+        { label: 'Ideology', buttons: Object.keys(IDEOLOGIES).sort().map((key) => [key, withNote(() => colony.devSetIdeology(key))]),
+          status: () => colony.ideology || 'none' },
+        { label: 'Support +20', buttons: Object.keys(IDEOLOGIES).sort().map((key) => [key, withNote(() => colony.devAddSupport(key))]),
+          status: () => Object.entries(colony.ideologySupport).map(([k, v]) => k + ' ' + Math.round(v) + '%').join(', ') || 'none' },
+        { label: 'Promote', buttons: [['All ready', withNote(() => colony.devResetPromote())]] },
         // Decisions (see DECISIONS): all ready again.
         { label: 'Leaving', buttons: [['Someone leaves', () => colony.devSomeoneLeaves()]],
           status: () => (colony.stability < LEAVING.below ? 'may happen (stability below ' : 'not now (needs stability below ') + LEAVING.below + ')' },
