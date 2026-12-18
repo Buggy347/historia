@@ -1173,3 +1173,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The panel shows the era's date and the line. Pointing at an entry shows the exact date, the banner's words and numbers, and the answer picked (an answer no longer adds an entry of its own). Copy gives the whole sentences ("In the year of Our Lord 1348, in summer, the great pestilence came to the village.").
 - Saved (save version 31: old entries keep their title as their line, dated from their old date).
 - To test: start a Middle Ages Europe village, press C: "The village of ... was founded by ..., with God's help." Dev tools > Events: run a raid, a peddler (pick a trade), the Black Death; point at their entries for the numbers and the choice; press Copy and paste it somewhere. Try a Prehistory and a Modern village to hear the other voices.
+
+## Naming newborns
+
+- The "A child is born" banner has a name box with the name the game offers, in grey. Type another name (up to `FAMILY.nameLength`, 16) and press Enter or "Name her" / "Name him"; nothing typed keeps the offered name. The new name goes to the villager list, the parents' memory and the birth's chronicle entry. The game's keys are off while the box shows (typing "b" doesn't open Build). A question banner (`ASKS.nameChild`), so it's saved like the others.
+- The text box is now one maker, `uiTextBox` (ui-kit.js), used by the start screen's village name too.
+- To test: dev tools > Village > Give birth now (select a pregnant woman); type a name, press Enter: check the list, the info window (I) and the Chronicle (C). Again without typing: the offered name stays. Check the start screen's name box still works.

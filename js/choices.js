@@ -255,6 +255,15 @@ const ASKS = {
         ? [{ label: 'Resist (' + IDEOLOGY.resist.power + ' power)', action: () => this.resistIdeology(ask.key) }] : []),
     ];
   },
+  // A child is born (giveBirth, family.js): the banner shows a name box with
+  // the name offered (ask.name, see showBanner in ui-scene.js); the button
+  // gives the child the name typed (or the one offered).
+  // { kind: 'nameChild', childId, name }
+  nameChild(ask) {
+    const child = this.villagers.find((v) => v.id === ask.childId && !v.dead);
+    if (!child) return [];
+    return [{ label: child.sex === 'f' ? 'Name her' : 'Name him', action: (typed) => this.nameChild(child.id, typed) }];
+  },
 };
 
 Object.assign(ColonyScene.prototype, {
@@ -264,9 +273,9 @@ Object.assign(ColonyScene.prototype, {
   // (see noteChoice), whatever the question.
   askChoices(ask, title) {
     const choices = ask && ASKS[ask.kind] ? ASKS[ask.kind].call(this, ask) : [];
-    return choices.map((c) => ({ ...c, action: () => {
+    return choices.map((c) => ({ ...c, action: (typed) => {
       this.noteChoice(title, c.label);
-      c.action();
+      c.action(typed);   // (typed: the banner's name box, see ASKS.nameChild)
     } }));
   },
 

@@ -213,6 +213,13 @@ class UIScene extends Phaser.Scene {
     this.bannerChoices = [];
     this.bannerChoiceButtons = [];
 
+    // A box to type a name in (a newborn's), shown for questions with a name
+    // to offer (ask.name, see ASKS.nameChild). Enter = the first answer.
+    this.bannerNameBox = uiTextBox(this, { x: width / 2, width: 260, maxLength: FAMILY.nameLength,
+      onEnter: () => { if (this.bannerChoices.length > 0) this.chooseBanner(0); } });
+    this.bannerNameBox.setVisible(false);
+    this.banner.add(this.bannerNameBox.objects);
+
     // Banners that are waiting their turn (when two events happen at once),
     // and the one showing: plain data { title, text, final, ask, unsaved },
     // so they can be saved (see bannersToSave).
@@ -257,6 +264,7 @@ class UIScene extends Phaser.Scene {
     this.bannerOk.setVisible(!banner.final && !asking);
     this.bannerChoiceButtons.forEach((button) => button.setVisible(false));
     this.bannerChoices.forEach((choice, i) => this.bannerButton(i, choice.label).setVisible(true));
+    this.showBannerNameBox(asking && banner.ask && banner.ask.name ? banner.ask.name : null);
     this.fitBanner();
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
@@ -279,6 +287,21 @@ class UIScene extends Phaser.Scene {
     return button;
   }
 
+  // Show the banner's name box with this name offered (empty, ready to type),
+  // or hide it (null). While it shows, the colony's keys are off, so typing
+  // a "b" doesn't open the Build panel.
+  showBannerNameBox(name) {
+    const box = this.bannerNameBox;
+    box.clear();
+    box.setSuggestion(name || '');
+    box.setVisible(!!name);
+    const keys = this.colony.input.keyboard;
+    if (!name && !keys.enabled) {
+      keys.resetKeys();   // (no key left "held down" from before)
+    }
+    keys.enabled = !name;
+  }
+
   // Make the banner tall enough for its text (220 at least), still in the
   // middle of the screen, with the buttons at its bottom: in a row if they
   // fit side by side, else one under the other.
@@ -292,7 +315,11 @@ class UIScene extends Phaser.Scene {
     const extra = stacked ? (buttons.length - 1) * (buttonHeight + 8) : 0;
     // The text starts under the title (62 for a one-line title).
     this.bannerText.y = Math.max(62, Math.ceil(this.bannerTitle.y + this.bannerTitle.height + 14));
-    const height = Math.max(220, Math.ceil(this.bannerText.y + this.bannerText.height + 60 + extra));
+    // The name box (if showing) goes under the text.
+    const nameBox = this.bannerNameBox;
+    const boxRoom = nameBox.box.visible ? nameBox.height + 14 : 0;
+    nameBox.at(Math.ceil(this.bannerText.y + this.bannerText.height + 14));
+    const height = Math.max(220, Math.ceil(this.bannerText.y + this.bannerText.height + boxRoom + 60 + extra));
     this.bannerWindow.resize(width, height);
     this.bannerOk.y = height - 22;
     let x = width / 2 - rowWidth / 2;
@@ -332,7 +359,7 @@ class UIScene extends Phaser.Scene {
     }
     this.colony.choicePending = false;   // the question is answered
     this.bannerChoices = [];
-    choice.action();
+    choice.action(this.bannerNameBox.value());   // (the name typed, for a question with a name box)
     this.colony.setSpeed(this.colony.lastSpeed);
   }
 
@@ -342,6 +369,7 @@ class UIScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.bannerArea.hidden = true;
     this.bannerNow = null;
+    this.showBannerNameBox(null);   // (the colony's keys back on)
     if (this.bannerQueue.length > 0) {
       this.showBanner(this.bannerQueue.shift());
       this.colony.setSpeed(0);

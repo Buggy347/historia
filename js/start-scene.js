@@ -121,56 +121,19 @@ class StartScene extends Phaser.Scene {
     this.registry.set('place', this.chosenPlace);
     this.registry.set('era', this.chosenEra);
     this.registry.set('storyteller', this.chosenStoryteller);
-    this.registry.set('villageName', this.villageName.trim() || this.suggestedName);
+    this.registry.set('villageName', this.nameBox.value());
     // scene.start closes this scene and starts the colony.
     this.scene.start('Colony');
   }
 
-  // The "Name your village" box: the player types the name (letters, digits,
-  // spaces, ' - and .; Backspace; up to VILLAGE_NAME_LENGTH). While it's empty
-  // it shows a grey suggestion that fits the place and era (see showChoices).
-  // Enter starts the game. Returns it as a block for create's stack.
+  // The "Name your village" box (uiTextBox, ui-kit.js; up to
+  // VILLAGE_NAME_LENGTH). While it's empty it shows a grey suggestion that
+  // fits the place and era (see showChoices). Enter starts the game. It is
+  // also a block for create's stack (height, at).
   makeNameBox(centerX) {
-    this.villageName = '';
-    const box = this.add.rectangle(centerX, 0, 300, 32, 0x313638).setStrokeStyle(2, THEME.color.windowEdge);
-    this.nameText = uiText(this, centerX, 0, '', 'section', { fontFamily: THEME.titleFont, fontStyle: 'normal' })
-      .setOrigin(0.5);
-    let caretOn = true;
-    this.time.addEvent({ delay: 500, loop: true, callback: () => {
-      caretOn = !caretOn;
-      this.showName(caretOn);
-    } });
-    this.input.keyboard.on('keydown', (event) => {
-      if (event.key === 'Enter') {
-        this.startGame();
-        return;
-      }
-      if (event.key === 'Backspace') {
-        this.villageName = this.villageName.slice(0, -1);
-      } else if (event.key.length === 1 && /[\p{L}\p{N} '\-.]/u.test(event.key)
-        && this.villageName.length < VILLAGE_NAME_LENGTH) {
-        this.villageName += event.key;
-      } else {
-        return;
-      }
-      event.preventDefault();
-      caretOn = true;
-      this.showName(true);
-    });
-    return { height: 32, at: (y) => {
-      box.setY(y + 16);
-      this.nameText.setY(y + 16);
-    } };
-  }
-
-  // Show the typed name with a caret, or the grey suggestion when empty.
-  showName(caretOn) {
-    if (!this.nameText) return;
-    if (this.villageName.length === 0) {
-      this.nameText.setText((caretOn ? '|' : ' ') + this.suggestedName).setColor(THEME.color.faint);
-    } else {
-      this.nameText.setText(this.villageName + (caretOn ? '|' : ' ')).setColor(THEME.color.text);
-    }
+    this.nameBox = uiTextBox(this, { x: centerX, width: 300, maxLength: VILLAGE_NAME_LENGTH,
+      suggestion: this.suggestedName || '', onEnter: () => this.startGame() });
+    return this.nameBox;
   }
 
   // The Settings window: a window over a dark layer (uiModal, ui-kit.js)
@@ -246,6 +209,8 @@ class StartScene extends Phaser.Scene {
     this.eraDescription.setText(eraData(this.chosenPlace, this.chosenEra).description);
     // A new suggested village name for this place and era (see makeNameBox).
     this.suggestedName = randomVillageName(this.chosenPlace, this.chosenEra);
-    this.showName(true);
+    if (this.nameBox) {
+      this.nameBox.setSuggestion(this.suggestedName);
+    }
   }
 }

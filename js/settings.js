@@ -567,6 +567,7 @@ const FAMILY = {
   pregnancyDays: 30,
   cradleAge: 6,
   smallestBody: 0.55,         // a newborn's size (1 = grown up), see bodyScale
+  nameLength: 16,             // the longest name you can give a newborn (the birth banner's box)
 };
 
 // Turn a year number into text: 1200 -> "1200 AD", -500 -> "500 BC".

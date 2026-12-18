@@ -295,6 +295,65 @@ function uiModal(scene, opts) {
   return win;
 }
 
+// A box to type a name in (the village's name, a newborn's): the player types
+// (letters, digits, spaces, ' - and .; Backspace; up to maxLength) and a caret
+// blinks. While it's empty it shows a grey suggestion. Enter calls onEnter.
+// Keys only count while it's visible (setVisible). opts: x (its centre),
+// width, maxLength, suggestion, onEnter. Returns { box, label, objects (to put
+// in a container), height, value() (the typed text, or the suggestion if
+// none), setSuggestion(text), clear(), at(y) (its top), setVisible(on) }.
+function uiTextBox(scene, opts) {
+  const o = Object.assign({ x: 0, width: 300, maxLength: 24, suggestion: '' }, opts);
+  const height = 32;
+  const box = scene.add.rectangle(o.x, 0, o.width, height, 0x313638).setStrokeStyle(2, THEME.color.windowEdge);
+  const label = uiText(scene, o.x, 0, '', 'section', { fontFamily: THEME.titleFont, fontStyle: 'normal' })
+    .setOrigin(0.5);
+  let typed = '';
+  let suggestion = o.suggestion;
+  let caretOn = true;
+  let visible = true;
+  const show = () => {
+    if (typed.length === 0) {
+      label.setText((caretOn ? '|' : ' ') + suggestion).setColor(THEME.color.faint);
+    } else {
+      label.setText(typed + (caretOn ? '|' : ' ')).setColor(THEME.color.text);
+    }
+  };
+  scene.time.addEvent({ delay: 500, loop: true, callback: () => {
+    caretOn = !caretOn;
+    show();
+  } });
+  const onKey = (event) => {
+    if (!visible) return;
+    if (event.key === 'Enter') {
+      if (o.onEnter) o.onEnter();
+      return;
+    }
+    if (event.key === 'Backspace') {
+      typed = typed.slice(0, -1);
+    } else if (event.key.length === 1 && /[\p{L}\p{N} '\-.]/u.test(event.key) && typed.length < o.maxLength) {
+      typed += event.key;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    caretOn = true;
+    show();
+  };
+  scene.input.keyboard.on('keydown', onKey);
+  // (Keyboard listeners outlive a scene restart: take it off.)
+  scene.events.once('shutdown', () => scene.input.keyboard.off('keydown', onKey));
+  show();
+  return {
+    box: box, label: label, objects: [box, label], height: height,
+    value: () => typed.trim() || suggestion,
+    setSuggestion: (text) => { suggestion = text; show(); },
+    clear: () => { typed = ''; caretOn = true; show(); },
+    at: (y) => { box.setY(y + height / 2); label.setY(y + height / 2); },
+    setVisible: (on) => { visible = on; box.setVisible(on); label.setVisible(on); },
+  };
+}
+
 // Is (x, y) inside the rectangle { x, y, width, height }?
 function rectContains(rect, x, y) {
   return !!rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;

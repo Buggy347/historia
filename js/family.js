@@ -310,8 +310,36 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent('A child is born',
       who + (father ? ' have' : ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.\n\n' +
       'Children don\'t work or fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
-      ', and grow up at ' + AGE.adult + '.', false, null, 'people',
+      ', and grow up at ' + AGE.adult + '.\n\nGive the child a name, or keep the one offered.', false,
+      { kind: 'nameChild', childId: child.id, name: child.firstName }, 'people',
       this.lineFor('born', { child: name, parents: who, son: sex === 'f' ? 'daughter' : 'son' }));
+  },
+
+  // The player names a newborn (the birth banner's name box, ASKS.nameChild
+  // in choices.js): the child's first name becomes "typed" (nothing typed, or
+  // the same: it stays). The parents' memory of the birth and the birth's
+  // chronicle entry take the new name too.
+  nameChild(id, typed) {
+    const child = this.villagers.find((v) => v.id === id);
+    const firstName = String(typed || '').trim().slice(0, FAMILY.nameLength);
+    if (!child || !firstName || firstName === child.firstName) {
+      return;
+    }
+    const oldName = child.name;
+    child.firstName = firstName;
+    child.name = fullName(firstName, child.surname, this.placeKey);
+    for (const v of this.villagers) {
+      for (const m of v.memories || []) {
+        if (m.key === 'newChild' && m.about === oldName) m.about = child.name;
+      }
+    }
+    const entry = [...this.chronicle].reverse().find((e) => e.title === 'A child is born' && e.text.includes(oldName));
+    if (entry) {
+      entry.text = entry.text.split(oldName).join(child.name);
+      entry.line = entry.line.split(oldName).join(child.name);
+      this.registry.set('chronicleCount', this.chronicle.length);   // the panel refreshes
+    }
+    this.scene.get('UI').rebuildVillagerPanel();
   },
 
   // A child's color: halfway between the parents' (a little to one side or
