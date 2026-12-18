@@ -117,6 +117,39 @@ function uiButton(scene, x, y, label, onClick, opts = {}) {
   return paintButton(button, opts.paint || 'normal');
 }
 
+// A picture from UI_ICONS (data/icons.js; a key, or a list of shapes) with
+// its middle at (x, y): a Graphics, so it can be moved and hidden.
+function uiIcon(scene, x, y, icon) {
+  const g = scene.add.graphics({ x: x, y: y });
+  drawShapes(g, typeof icon === 'string' ? UI_ICONS[icon] : icon, 0, 0);
+  return g;
+}
+
+// A square button with a picture (see uiIcon) instead of a word: give it a
+// tooltip with its name (addTooltip). opts: width, height, origin, paint.
+// Painted like any button (paintButton); button.icon is the picture, kept
+// in the button's middle by button.placeIcon() (call it after moving it).
+function uiIconButton(scene, x, y, icon, onClick, opts = {}) {
+  const width = opts.width || 32;
+  const height = opts.height || 26;
+  const button = scene.add.text(x, y, ' ', uiStyle('body', { fixedWidth: width, fixedHeight: height }))
+    .setInteractive({ useHandCursor: true });
+  if (opts.origin) {
+    button.setOrigin(opts.origin[0], opts.origin[1]);
+  }
+  if (onClick) {
+    button.on('pointerdown', onClick);
+  }
+  paintButton(button, opts.paint || 'normal');
+  button.icon = uiIcon(scene, 0, 0, icon);
+  button.placeIcon = () => {
+    const c = button.getCenter();
+    button.icon.setPosition(Math.round(c.x), Math.round(c.y));
+    return button;
+  };
+  return button.placeIcon();
+}
+
 // Colour a button for its state: 'normal', 'picked', 'locked', 'danger',
 // 'go', 'pale', 'tab', 'tabOn' or 'devTab' (see THEME.paint). Only redraws when the state changes, so
 // it can be called every frame.

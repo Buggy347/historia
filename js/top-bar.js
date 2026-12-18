@@ -3,6 +3,9 @@
 //  speed buttons and the date; on the right the stability, the political
 //  power and how many days the food lasts. Methods of the UI scene.
 
+// Room on the left of a top-bar number for its picture (see makeTopBarRight).
+const TOP_ICON_ROOM = 24;
+
 Object.assign(UIScene.prototype, {
 
   // Make the bar and everything on it.
@@ -21,31 +24,32 @@ Object.assign(UIScene.prototype, {
 
   // ----- MENU AND SPEED BUTTONS (left) -----
   // The Menu button (the same as Esc), then five speed buttons: Pause, 1x,
-  // 2x, 3x, 10x. The current one is yellow. (10x is for letting years go
-  // by: villagers grow up and grow old.) Returns where the row ends.
+  // 2x, 3x, 10x, as pictures (UI_ICONS) with their names in tooltips. The
+  // current one is yellow. (10x is for letting years go by: villagers grow
+  // up and grow old.) Returns where the row ends.
   makeSpeedControls() {
     const choices = [
-      { label: 'Pause', speed: 0 },
-      { label: '1×', speed: 1 },
-      { label: '2×', speed: 2 },
-      { label: '3×', speed: 3 },
-      { label: '10×', speed: 10 },
+      { icon: 'pause', speed: 0, name: 'Pause (Space)' },
+      { icon: 'speed1', speed: 1, name: 'Normal speed (1×)' },
+      { icon: 'speed2', speed: 2, name: 'Fast (2×)' },
+      { icon: 'speed3', speed: 3, name: 'Faster (3×)' },
+      { icon: 'speed10', speed: 10, name: 'Fastest (10×): let the years go by' },
     ];
-    const look = { size: 'big', bold: false, pad: { x: 6, y: 4 }, origin: [0, 0.5] };
+    const look = { width: 30, height: TOP_BAR_HEIGHT - 6, origin: [0, 0.5] };
     const y = TOP_BAR_HEIGHT / 2;
 
     // Menu: Save, Load, Controls, Settings and Quit are in it.
-    const menuButton = uiButton(this, 8, y, '≡ Menu', () => this.openMenu(), look);
-    this.addTooltip(menuButton, () => 'Save, Load, Controls, Settings, Quit (Esc)');
+    const menuButton = uiIconButton(this, 8, y, 'menu', () => this.openMenu(), look);
+    this.addTooltip(menuButton, () => 'Menu (Esc)\nSave, Load, Controls, Settings, Quit');
 
     // The speed buttons in a row, to the right of the Menu button.
     let x = 8 + menuButton.width + 8;
     this.speedButtons = choices.map((choice) => {
-      const button = uiButton(this, x, y, choice.label, () => this.colony.setSpeed(choice.speed), look);
+      const button = uiIconButton(this, x, y, choice.icon, () => this.colony.setSpeed(choice.speed), look);
+      this.addTooltip(button, () => choice.name);
       x += button.width + THEME.gap;   // the next button goes to the right of this one
       return { button: button, speed: choice.speed };
     });
-    this.addTooltip(this.speedButtons[0].button, () => 'Pause (Space)');
 
     // A "PAUSED" sign just below the bar, shown only while paused. (Short, so
     // it fits between the cards on the left and the villager list.)
@@ -85,16 +89,18 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- STABILITY, POWER AND FOOD (right) -----
-  // Short texts; hover one for the details. Clicking the stability or the
-  // power opens the Politics panel.
+  // A picture (UI_ICONS) and a short number each; hover one for its name and
+  // the details. Clicking the stability or the power opens the Politics panel.
+  // (Each text has room on its left for its picture: see layoutTopBarRight.)
   makeTopBarRight() {
-    const style = uiStyle('big', { fontStyle: 'bold' });
+    const style = uiStyle('big', { fontStyle: 'bold', padding: { left: TOP_ICON_ROOM } });
     const y = TOP_BAR_HEIGHT / 2;
     const stabilityText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const powerText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const foodText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     // Left to right as they show (placed right to left by layoutTopBarRight).
     this.topBarRight = [stabilityText, powerText, foodText];
+    this.topBarIcons = ['stability', 'power', 'food'].map((icon) => uiIcon(this, 0, y, icon));
 
     // The village's stability (see politics.js): green when stable, red in
     // unrest, with an arrow when it's rising or falling. Then the political
@@ -103,10 +109,10 @@ Object.assign(UIScene.prototype, {
       if (!s) return;
       const arrow = s.trend > 0 ? ' ↑' : s.trend < 0 ? ' ↓' : '';
       const colors = { stable: COLORS.good, uneasy: THEME.color.text, unrest: COLORS.danger };
-      stabilityText.setText('Stability ' + s.value + arrow).setColor(colors[s.level]);
+      stabilityText.setText(s.value + arrow).setColor(colors[s.level]);
       // (Short, without the change a day, if the bar is too full: see layoutTopBarRight.)
-      this.powerTexts = { full: 'Power ' + s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + ')',
-        short: 'Power ' + s.power };
+      this.powerTexts = { full: s.power + ' (' + (s.perDay >= 0 ? '+' : '') + s.perDay + ')',
+        short: String(s.power) };
       powerText.setText(this.powerTexts.full);
       this.layoutTopBarRight();
     };
@@ -133,7 +139,7 @@ Object.assign(UIScene.prototype, {
     // eating.js); red when it's running low. Hover it for the details.
     const showFood = () => {
       const days = this.colony.foodDaysLeft();
-      foodText.setText(days === Infinity ? 'Food ' + this.colony.foodInStock() : 'Food ~' + Math.floor(days) + ' days')
+      foodText.setText(days === Infinity ? String(this.colony.foodInStock()) : '~' + Math.floor(days) + ' days')
         .setColor(days < FOOD_LOW_DAYS ? COLORS.danger : THEME.color.text);
       this.layoutTopBarRight();
     };
@@ -157,6 +163,7 @@ Object.assign(UIScene.prototype, {
       for (let i = this.topBarRight.length - 1; i >= 0; i--) {
         const text = this.topBarRight[i];
         text.setX(x);
+        this.topBarIcons[i].setX(Math.round(x - text.width + TOP_ICON_ROOM / 2 - 1));   // in the text's left padding
         x -= text.width + 14;
       }
       return x + 14;   // the left edge of the first one

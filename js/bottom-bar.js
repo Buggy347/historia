@@ -7,7 +7,8 @@
 
 // The bottom bar's panels, left to right. A new panel is one more line:
 //   key:     its name (ui.panels[key], togglePanel(key))
-//   label:   the bar button's word
+//   label:   its name (in the bar button's tooltip)
+//   icon:    the bar button's picture (a key of UI_ICONS, data/icons.js)
 //   hotkey:  its key, for the button's tooltip (the key itself is in input.js)
 //   about:   the button's tooltip
 //   make:    the UI scene method that makes it (returns a panel, see makePanelFrame)
@@ -16,21 +17,21 @@
 //            colony's field and registry key, set the method that switches
 //            it. The panel opens and closes with the mode.
 const BOTTOM_PANELS = [
-  { key: 'villagers', label: 'Villagers', about: 'Every villager: what they do, food, health, Find and Follow',
+  { key: 'villagers', label: 'Villagers', icon: 'villagers', about: 'Every villager: what they do, food, health, Find and Follow',
     make: 'makeVillagersPanel', refresh: 'updateVillagersPanel' },
-  { key: 'build', label: 'Build', hotkey: 'B', about: 'Walls, doors, beds and workplaces',
+  { key: 'build', label: 'Build', icon: 'build', hotkey: 'B', about: 'Walls, doors, beds and workplaces',
     make: 'makeBuildPanel', mode: { flag: 'buildMode', set: 'setBuildMode' } },
-  { key: 'gather', label: 'Actions', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
+  { key: 'gather', label: 'Actions', icon: 'gather', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
     make: 'makeGatherPanel', mode: { flag: 'gatherMode', set: 'setGatherMode' } },
-  { key: 'zone', label: 'Stockpile', hotkey: 'Z', about: 'Stockpile and graveyard areas, stock targets',
+  { key: 'zone', label: 'Stockpile', icon: 'zone', hotkey: 'Z', about: 'Stockpile and graveyard areas, stock targets',
     make: 'makeZonePanel', refresh: 'refreshZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
-  { key: 'farm', label: 'Farm', hotkey: 'F', about: 'Fields and their crops',
+  { key: 'farm', label: 'Farm', icon: 'farm', hotkey: 'F', about: 'Fields and their crops',
     make: 'makeFarmPanel', mode: { flag: 'farmMode', set: 'setFarmMode' } },
-  { key: 'research', label: 'Research', hotkey: 'T', about: 'The research tree',
+  { key: 'research', label: 'Research', icon: 'research', hotkey: 'T', about: 'The research tree',
     make: 'makeResearchPanel', refresh: 'refreshResearchPanel' },
-  { key: 'chronicle', label: 'Chronicle', hotkey: 'C', about: 'The village\'s story',
+  { key: 'chronicle', label: 'Chronicle', icon: 'chronicle', hotkey: 'C', about: 'The village\'s story',
     make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
-  { key: 'politics', label: 'Politics', hotkey: 'P', about: 'Stability, political power and policies',
+  { key: 'politics', label: 'Politics', icon: 'politics', hotkey: 'P', about: 'Stability, political power and policies',
     make: 'makePoliticsPanel', refresh: 'refreshPoliticsPanel' },
 ];
 
@@ -60,15 +61,16 @@ Object.assign(UIScene.prototype, {
       .setInteractive();
     this.uiAreas.push({ x: 0, y: barY, width: VIEW_WIDTH, height: BOTTOM_BAR_HEIGHT });
 
-    // The buttons, left to right, and the panels, just above the bar (hidden
-    // until opened), each with a close X in its top right corner.
+    // The buttons (pictures, their names in tooltips), left to right, and the
+    // panels, just above the bar (hidden until opened), each with a close X
+    // in its top right corner.
     this.barButtons = {};
     this.panels = {};
     let x = 8;
     for (const entry of BOTTOM_PANELS) {
-      const button = uiButton(this, x, barY + BOTTOM_BAR_HEIGHT / 2, entry.label, () => this.togglePanel(entry.key),
-        { size: 'big', origin: [0, 0.5] });
-      this.addTooltip(button, () => entry.about + (entry.hotkey ? '   (' + entry.hotkey + ')' : ''));
+      const button = uiIconButton(this, x, barY + BOTTOM_BAR_HEIGHT / 2, entry.icon, () => this.togglePanel(entry.key),
+        { width: 36, height: BOTTOM_BAR_HEIGHT - 6, origin: [0, 0.5] });
+      this.addTooltip(button, () => entry.label + (entry.hotkey ? '  (' + entry.hotkey + ')' : '') + '\n' + entry.about);
       this.barButtons[entry.key] = button;
       x += button.width + THEME.gap;
       const panel = this[entry.make](barY);

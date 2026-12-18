@@ -260,7 +260,8 @@ function stockKey(item) {
 //   { shape: 'rect', x, y, w, h }      a rectangle
 //   { shape: 'circle', x, y, r }       a circle
 //   { shape: 'line', x1, y1, x2, y2 }  a line
-// A rectangle or circle is filled if it has a "color" (with "alpha" for
+//   { shape: 'poly', points: [[x, y], ...] }  a shape with straight sides
+// A rectangle, circle or poly is filled if it has a "color" (with "alpha" for
 // see-through, 0 to 1), and has an edge if it has an "outline" color. "width"
 // is the width of lines and edges (1 if not given). A color can also be a
 // name, looked up in "names" (for example 'leaf' is the place's leaf color).
@@ -284,6 +285,10 @@ function drawShapes(g, shapes, ox, oy, names) {
     } else if (s.shape === 'circle') {
       if (s.color !== undefined) g.fillCircle(ox + s.x, oy + s.y, s.r);
       if (s.outline !== undefined) g.strokeCircle(ox + s.x, oy + s.y, s.r);
+    } else if (s.shape === 'poly') {
+      const points = s.points.map(([x, y]) => ({ x: ox + x, y: oy + y }));
+      if (s.color !== undefined) g.fillPoints(points, true);
+      if (s.outline !== undefined) g.strokePoints(points, true);
     }
   }
 }
@@ -326,6 +331,8 @@ function turnShapeOnce(s) {
     t.w = s.h; t.h = s.w;
   } else if (s.shape === 'circle') {
     t.x = S - s.y; t.y = s.x;
+  } else if (s.shape === 'poly') {
+    t.points = s.points.map(([x, y]) => [S - y, x]);
   }
   return t;
 }

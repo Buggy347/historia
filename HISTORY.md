@@ -1179,3 +1179,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The "A child is born" banner has a name box with the name the game offers, in grey. Type another name (up to `FAMILY.nameLength`, 16) and press Enter or "Name her" / "Name him"; nothing typed keeps the offered name. The new name goes to the villager list, the parents' memory and the birth's chronicle entry. The game's keys are off while the box shows (typing "b" doesn't open Build). A question banner (`ASKS.nameChild`), so it's saved like the others.
 - The text box is now one maker, `uiTextBox` (ui-kit.js), used by the start screen's village name too.
 - To test: dev tools > Village > Give birth now (select a pregnant woman); type a name, press Enter: check the list, the info window (I) and the Chronicle (C). Again without typing: the offered name stays. Check the start screen's name box still works.
+
+## Icons on the bars
+
+- The top and bottom bars show pictures instead of words, drawn in code (`UI_ICONS` in the new `data/icons.js`; a new icon is one entry). Hover one for its name: Menu, Pause and the speeds (play arrows; 10× has a bar), stability (scales), power (a crown) and food (bread) with their numbers; Villagers, Build (hammer), Actions (axe), Stockpile (crate), Farm (sheaf), Research (book), Chronicle (scroll) and Politics (banner), with their keys in the tooltip.
+- New in the UI kit: `uiIcon` and `uiIconButton` (ui-kit.js); `drawShapes` can draw `poly` shapes (a list of points).
+- To test: start a game and hover every picture on both bars: each names itself; click them (the panels, speeds and Menu work as before, the open panel and current speed turn yellow). Try the three UI sizes.
