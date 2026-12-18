@@ -329,7 +329,7 @@ Object.assign(ColonyScene.prototype, {
       } else if (job.type === 'harvest') {
         this.map[job.y][job.x] = 'emptyBush';  // the bush stays, the berries are gone
         this.addCarried(villager, 'berries', this.berriesPerBush()); // ...and now the villager carries them
-        this.regrowLater(job.x, job.y);
+        // (They grow back next summer, see regrowBerries.)
         this.clearGatherMark(job.x, job.y);    // harvested once: the mark goes away
       } else if (BUILD_PLANS[JOBS[job.type].tile]) {
         // A wall or a door: the plan becomes the real thing...

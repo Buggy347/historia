@@ -58,7 +58,7 @@ Object.assign(UIScene.prototype, {
     const names = Object.keys(tabs).sort();
     this.devTabNames = names;
     this.devTabRow = uiTabs(this, this.devPanel, 10, 32, names, (i) => this.showDevTab(i),
-      { width: width - 20, picked: 'dev' });
+      { width: width - 20, picked: 'devTab' });
     this.devTop = 32 + this.devTabRow.height + 12;   // the rows start under the tabs
 
     // Each tab's pages (containers), and the page each tab shows.
@@ -424,6 +424,7 @@ Object.assign(UIScene.prototype, {
         { heading: 'Fighters' },
         { label: 'Raiders', buttons: [
           ['Spawn ' + DEV_RAIDER_GROUP, withNote(() => colony.devSpawnRaiders())],
+          ['Captive raid', withNote(() => colony.devCaptiveRaid())],
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
         ] },
@@ -433,7 +434,7 @@ Object.assign(UIScene.prototype, {
           ['Fists for all', () => colony.devSetWeapons(null)],
         ], status: () => colony.heldCount('spear') + ' spears, ' + colony.heldCount('ironSpear') +
           ' iron spears held (' + colony.villagers.length + ' villagers)' },
-        { note: 'Spawned raiders come without a banner. Hurt all three times kills them. ' +
+        { note: 'Spawned raiders come without a banner. Captive raid: a real raid whose raiders may grab up to 2 villagers who aren\'t drafted. Hurt all three times kills them. ' +
           'A real raid, with its banner: Events > raid > Run.' },
         { heading: 'Burials' },
         { label: 'Bodies', buttons: [
@@ -495,9 +496,11 @@ Object.assign(UIScene.prototype, {
           ['Set 0', () => colony.devSetPower(0)],
           ['Set max', () => colony.devSetPower(POWER.max)],
         ], status: () => Math.floor(colony.power) + ', ' + Math.round(colony.powerPerDay() * 100) / 100 + ' a day' },
-        // Policies on and off for free (see POLICIES).
+        // A policy in force for free (again: its group's default; see POLICIES),
+        // and every policy 5 years older (Holy days: Pious, see checkPolicySpirits).
         { label: 'Policies', buttons: Object.keys(POLICIES).sort().map((key) => [key, () => colony.devTogglePolicy(key)]),
-          status: () => colony.policies.join(', ') || 'none' },
+          status: () => colony.policies.join(', ') },
+        { label: 'Policy years', buttons: [['+5 years', () => colony.devAgePolicies(5)]] },
         // Village spirits on and off (see SPIRITS).
         { label: 'Spirits', buttons: Object.keys(SPIRITS).sort().map((key) => [key, () => colony.devToggleSpirit(key)]),
           status: () => colony.spirits.map((s) => s.key + (s.until === null ? '' : ' ' + colony.spiritYearsLeft(s) + 'y')).join(', ') || 'none' },
@@ -516,20 +519,17 @@ Object.assign(UIScene.prototype, {
         { label: 'Support +20', buttons: Object.keys(IDEOLOGIES).sort().map((key) => [key, withNote(() => colony.devAddSupport(key))]),
           status: () => Object.entries(colony.ideologySupport).map(([k, v]) => k + ' ' + Math.round(v) + '%').join(', ') || 'none' },
         { label: 'Promote', buttons: [['All ready', withNote(() => colony.devResetPromote())]] },
-        // Decisions (see DECISIONS): all ready again.
         { label: 'Leaving', buttons: [['Someone leaves', () => colony.devSomeoneLeaves()]],
           status: () => (colony.stability < LEAVING.below ? 'may happen (stability below ' : 'not now (needs stability below ') + LEAVING.below + ')' },
         { label: 'Strike', buttons: [['Start / end', () => colony.devToggleStrike()]],
           status: () => (colony.isStrike() ? 'on strike' : 'none') + ' (may start below stability ' + STRIKE.below + ')' },
-        { label: 'Decisions', buttons: [['All ready', () => colony.devResetDecisions()]],
-          status: () => colony.decisionKeys().map((key) => key + ' ' + colony.decisionDaysLeft(key) + 'd').join(', ') },
         { label: 'Memories', buttons: [
           ...Object.keys(STABILITY_CAUSES).filter((key) => STABILITY_CAUSES[key].lasts).sort()
             .map((key) => [key, () => colony.devAddVillageMemory(key)]),
           ['Clear', () => colony.devClearVillageMemories()],
         ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
         { note: "A day's move: stability moves toward its target and power changes, as they do each morning. " +
-          'Policies turn one on or off without paying. Spirits give one (for its own years) or take it away. All ready ends every decision\'s wait. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
+          'Policies put one in force without paying (click again: back to its group\'s default). +5 years: as if every policy was adopted 5 years earlier (Holy days then makes the village Pious the next morning). Spirits give one (for its own years) or take it away. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
       ],
     };
   },

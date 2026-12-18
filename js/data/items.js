@@ -89,6 +89,11 @@ const ITEMS = {
       { shape: 'line', x1: 3, y1: 8, x2: 6, y2: -4, color: 0x91db69, width: 2 },
     ],
     dot: cropDot(0xf9c22b) },
+  // Fonio (Africa: the fastest grain) and quinoa (the Andes: it stands frost).
+  fonio:   { name: 'Fonio', unit: 'fonio', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: sheafIcon(0xa2a947, 0xfdcbb0), dot: cropDot(0xfdcbb0) },
+  quinoa:  { name: 'Quinoa', unit: 'quinoa', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: sheafIcon(0x9e4539, 0xe6904e), dot: cropDot(0xe6904e) },
   // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
   peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
     icon: pileIcon(0x91db69, 0x676633, 3.5), dot: cropDot(0x91db69) },
@@ -115,6 +120,22 @@ const ITEMS = {
   // Taro (Oceania): a brown root, it keeps a while.
   taro:    { name: 'Taro', unit: 'taro', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
     icon: pileIcon(0xab947a, 0x4c3e24, 5), dot: cropDot(0xab947a) },
+  // The fast crops and the ones that last the winter of the other continents
+  // (see CROPS): roots and squash keep a while in store.
+  yams:        { name: 'Yams', unit: 'yams', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
+    icon: pileIcon(0x6e2727, 0x4c3e24, 5), dot: cropDot(0x6e2727) },
+  squash:      { name: 'Squash', unit: 'squash', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
+    icon: [
+      { shape: 'circle', x: 0, y: 1, r: 7, color: 0xf79617, outline: 0x9e4539 },
+      { shape: 'line', x1: 0, y1: -6, x2: 2, y2: -9, color: 0x239063, width: 2 },
+    ],
+    dot: cropDot(0xf79617) },
+  sunchokes:   { name: 'Sunchokes', unit: 'sunchokes', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+    icon: pileIcon(0xfdcbb0, 0xab947a, 4), dot: cropDot(0xfdcbb0) },
+  potatoes:    { name: 'Potatoes', unit: 'potatoes', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
+    icon: pileIcon(0xab947a, 0x676633, 4.5), dot: cropDot(0xab947a) },
+  sweetPotato: { name: 'Sweet potatoes', unit: 'sweet potatoes', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+    icon: pileIcon(0xcd683d, 0x9e4539, 4.5), dot: cropDot(0xcd683d) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
     name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end',
@@ -191,7 +212,7 @@ const ITEMS = {
 };
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'taro', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

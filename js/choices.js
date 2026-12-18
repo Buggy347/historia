@@ -162,10 +162,9 @@ const ASKS = {
     return e.choices.filter((c) => this.canAffordChoice(c)).map((c) => ({
       label: c.label,
       action: () => {
-        this.addChronicle(e.title + ': ' + c.label, '');
         this.runOutcomes(c.outcomes, ask.key);
         if (c.then) {
-          this.showEvent(e.title, c.then);
+          this.showEvent(e.title, c.then, false, null, null, false);   // (no second chronicle entry)
         }
       },
     }));
@@ -223,12 +222,11 @@ const ASKS = {
   // A strike (startStrike, politics.js): give in, break it (if there's the
   // power for it) or wait it out. { kind: 'strike' }
   strike() {
-    const title = 'The villagers are on strike';
     return [
       { label: 'Give in', action: () => this.giveInToStrike() },
       ...(this.power >= STRIKE.breakPower
         ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
-      { label: 'Wait it out', action: () => this.addChronicle(title + ': Wait it out', '', 'village') },
+      { label: 'Wait it out', action: () => {} },
     ];
   },
   // A new leader (startSuccession, leader.js): one button per candidate still
@@ -262,8 +260,14 @@ const ASKS = {
 Object.assign(ColonyScene.prototype, {
 
   // The buttons of a question banner (see ASKS): [] if it has none.
-  askChoices(ask) {
-    return ask && ASKS[ask.kind] ? ASKS[ask.kind].call(this, ask) : [];
+  // title: the banner's, so the chronicle notes the answer on its entry
+  // (see noteChoice), whatever the question.
+  askChoices(ask, title) {
+    const choices = ask && ASKS[ask.kind] ? ASKS[ask.kind].call(this, ask) : [];
+    return choices.map((c) => ({ ...c, action: () => {
+      this.noteChoice(title, c.label);
+      c.action();
+    } }));
   },
 
   // A choice event (see EVENTS, run: 'showChoice'): a banner with one button
@@ -276,7 +280,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Make a list of outcomes happen (see CHOICE_OUTCOMES). key: the event's
-  // key, for its severity (none for a decision: as written).
+  // key, for its severity (none, like the strike's: as written).
   runOutcomes(outcomes, key) {
     for (const outcome of outcomes) {
       const kind = Object.keys(outcome).find((k) => CHOICE_OUTCOMES[k]);
@@ -284,8 +288,8 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // What's wrong with a list of outcomes (for checkChoiceEvent and
-  // checkDecisionTable): a list of short texts, empty if it's fine.
+  // What's wrong with a list of outcomes (for checkChoiceEvent): a list of
+  // short texts, empty if it's fine.
   checkOutcomes(outcomes) {
     if (!Array.isArray(outcomes)) {
       return ['outcomes must be a list'];

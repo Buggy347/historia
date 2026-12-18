@@ -41,7 +41,7 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Check the IDEOLOGIES table once (like checkDecisionTable): a broken
+  // Check the IDEOLOGIES table once (like checkEventTable): a broken
   // entry is listed in the console and never shown. Returns { key: 'what is wrong' }.
   checkIdeologyTable() {
     const problems = {};
@@ -231,12 +231,13 @@ Object.assign(ColonyScene.prototype, {
     if (this.stability < STABILITY.unrestAt) {
       this.switchIdeology(rival, true);
       this.showEvent('Upheaval: ' + e.name, 'In the unrest, the villagers throw off the ' + (old ? old.name.toLowerCase() : 'old ways') +
-        '. The village now follows ' + e.name + ': ' + e.text + '\n\n' + this.ideologyChangeText(rival), false, null, 'village');
+        '. The village now follows ' + e.name + ': ' + e.text + '\n\n' + this.ideologyChangeText(rival), false, null, 'village',
+        this.lineFor('upheaval', { ideology: e.name }));
       return;
     }
     this.showEvent('Calls for ' + e.name, Math.round(this.ideologySupport[rival]) + '% of the villagers want ' + e.name +
       ' instead of the ' + (old ? old.name.toLowerCase() : 'old ways') + ': ' + e.text + '\n\n' + this.ideologyChangeText(rival),
-      false, { kind: 'ideology', key: rival }, 'village');
+      false, { kind: 'ideology', key: rival }, 'village', this.lineFor('callsFor', { ideology: e.name }));
   },
 
   // What changes with an ideology, for its banners.
@@ -260,7 +261,8 @@ Object.assign(ColonyScene.prototype, {
     }
     this.addVillageMemory('upheaval');
     if (!quiet) {
-      this.addChronicle('The village turns to ' + IDEOLOGIES[key].name, IDEOLOGIES[key].text, 'village');
+      this.addChronicle('The village turns to ' + IDEOLOGIES[key].name, IDEOLOGIES[key].text, 'village',
+        this.lineFor('ideology', { ideology: IDEOLOGIES[key].name }));
     }
     this.showStability();
   },
@@ -272,7 +274,8 @@ Object.assign(ColonyScene.prototype, {
     }
     this.power -= IDEOLOGY.resist.power;
     this.addSupport(key, -IDEOLOGY.resist.drop);
-    this.addChronicle('The calls for ' + IDEOLOGIES[key].name + ' are put down', '', 'village');
+    this.addChronicle('The calls for ' + IDEOLOGIES[key].name + ' are put down', '', 'village',
+      this.lineFor('putDown', { ideology: IDEOLOGIES[key].name }));
     this.showStability();
   },
 
@@ -302,7 +305,7 @@ Object.assign(ColonyScene.prototype, {
     this.power -= IDEOLOGY.promote.cost;
     this.ideologyPromoteReady[key] = this.todayNumber() + IDEOLOGY.promote.cooldown;
     this.addSupport(key, IDEOLOGY.promote.amount);
-    this.addChronicle('Promoted: ' + IDEOLOGIES[key].name, '', 'village');
+    this.addChronicle('Promoted: ' + IDEOLOGIES[key].name, '', 'village', this.lineFor('promoted', { ideology: IDEOLOGIES[key].name }));
     this.showStability();
     this.checkTakeover();
     return '';

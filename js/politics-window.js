@@ -2,8 +2,7 @@
 //  The Politics panel (P, or Politics on the bottom bar), in tabs
 //  (POLITICS_TABS): Overview (the village's stability, what it does, and every
 //  cause behind it, best first; then the political power and what changes it
-//  each day), Policies (POLICIES: enact or repeal) and Decisions (DECISIONS:
-//  take one) and Spirits (SPIRITS: the village's lasting traits). Stability and power are the colony's (see politics.js).
+//  each day), Policies (POLICIES, by group: adopt one) and Spirits (SPIRITS: the village's lasting traits). Stability and power are the colony's (see politics.js).
 //  Methods of the UI scene.
 
 // Where things go in the panel, in pixels. The panel fits left of the
@@ -16,7 +15,6 @@ const POLITICS_PANEL = { width: 520, tabsY: 28, rowHeight: 17, valueX: 44, textX
 const POLITICS_TABS = [
   { key: 'overview', label: 'Overview', make: 'makePoliticsOverview', fill: 'fillPoliticsOverview' },
   { key: 'policies', label: 'Policies', make: 'makePoliticsPolicies', fill: 'fillPoliticsPolicies' },
-  { key: 'decisions', label: 'Decisions', make: 'makePoliticsDecisions', fill: 'fillPoliticsDecisions' },
   { key: 'spirits', label: 'Spirits', make: 'makePoliticsSpirits', fill: 'fillPoliticsSpirits' },
   { key: 'leader', label: 'Leader', make: 'makePoliticsLeader', fill: 'fillPoliticsLeader' },
   { key: 'ideology', label: 'Ideology', make: 'makePoliticsIdeology', fill: 'fillPoliticsIdeology' },
@@ -219,93 +217,72 @@ Object.assign(UIScene.prototype, {
       }
     });
     panel.note.setText('Each day stability moves up to ' + STABILITY.perDay + ' toward where it\'s heading. ' +
-      'Political power pays for policies and decisions (see their tabs).');
+      'Political power pays for policies (see the Policies tab).');
   },
 
   // ----- POLICIES -----
-  // One block per policy: its name and button, what it does, what it costs.
+  // By group (POLICY_GROUPS): a heading block (its name, what it's about),
+  // then one block per policy of the group: its name and button, what it
+  // does, what it costs. One policy of each group is in force (green).
   makePoliticsPolicies(panel) {
     const wrap = { wordWrap: { width: panel.textWidth } };
-    return Object.entries(POLICIES).map(([key, policy]) => {
-      const name = uiText(this, 10, 0, policy.name, 'body', { fontStyle: 'bold' });
-      const text = uiText(this, 10, 0, policy.text, 'small', wrap);
-      const costs = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.dim });
-      const button = this.politicsButton(panel, () => {
-        const colony = this.colony;
-        if (colony.hasPolicy(key)) {
-          colony.repealPolicy(key);
-        } else if (!colony.enactPolicy(key)) {
-          this.showNote(colony.whyNotPolicy(key) || 'Not possible now');
-        }
-      });
-      // (Greyed: why it can't be enacted.)
-      this.addTooltip(button, () => this.colony.whyNotPolicy(key));
-      panel.container.add([name, text, costs, button]);
-      return { key: key, name: name, costs: costs, button: button, parts: [name, text, costs, button], place: (y) => {
-        name.setY(y);
-        button.setY(y);
-        text.setY(y + 20);
-        costs.setY(text.y + text.height + 2);
-        return 20 + text.height + 2 + costs.height + 12;
-      } };
-    });
+    const blocks = [];
+    for (const [group, info] of Object.entries(POLICY_GROUPS)) {
+      const title = uiText(this, 10, 0, info.name.toUpperCase(), 'body', { fontStyle: 'bold', color: THEME.color.title });
+      const about = uiText(this, 10, 0, info.text, 'small', { ...wrap, color: THEME.color.dim });
+      panel.container.add([title, about]);
+      blocks.push({ parts: [title, about], place: (y) => {
+        title.setY(y + 4);
+        about.setY(y + 22);
+        return 22 + about.height + 6;
+      } });
+      for (const [key, policy] of Object.entries(POLICIES).filter(([, p]) => p.group === group)) {
+        const name = uiText(this, 20, 0, policy.name, 'body', { fontStyle: 'bold' });
+        const text = uiText(this, 20, 0, policy.text, 'small', { wordWrap: { width: panel.textWidth - 10 } });
+        const costs = uiText(this, 20, 0, '', 'small', { wordWrap: { width: panel.textWidth - 10 }, color: THEME.color.dim });
+        const button = this.politicsButton(panel, () => {
+          const colony = this.colony;
+          if (!colony.hasPolicy(key) && !colony.enactPolicy(key)) {
+            this.showNote(colony.whyNotPolicy(key) || 'Not possible now');
+          }
+        });
+        // (Greyed: why it can't be adopted.)
+        this.addTooltip(button, () => this.colony.whyNotPolicy(key));
+        panel.container.add([name, text, costs, button]);
+        blocks.push({ key: key, name: name, costs: costs, button: button, parts: [name, text, costs, button], place: (y) => {
+          name.setY(y);
+          button.setY(y);
+          text.setY(y + 20);
+          costs.setY(text.y + text.height + 2);
+          return 20 + text.height + 2 + costs.height + 10;
+        } });
+      }
+    }
+    return blocks;
   },
 
   // In force (green) or not, the costs, and the button.
   fillPoliticsPolicies(panel) {
     const colony = this.colony;
-    for (const block of panel.blocks.policies) {
+    for (const block of panel.blocks.policies.filter((b) => b.key)) {
       const policy = POLICIES[block.key];
       const on = colony.hasPolicy(block.key);
       block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
       block.costs.setText(this.policyCostsText(policy, on) + (policy.when ? ' Crisis policy: ' + policy.whenText : ''));
-      block.button.setText(on ? 'Repeal' : 'Enact (' + policy.cost + ')');
-      paintButton(block.button, on || colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
+      block.button.setText(on ? 'In force' : policy.cost > 0 ? 'Adopt (' + policy.cost + ')' : 'Adopt (free)');
+      paintButton(block.button, on ? 'picked' : colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
     }
   },
 
-  // A policy's costs, for the panel (on: in force, so no cost to enact).
+  // A policy's costs, for the panel (on: in force, so no cost to adopt).
   policyCostsText(policy, on) {
-    return (on ? '' : 'Costs ' + policy.cost + ' power, then ') + policy.upkeep + ' power a day. Stability ' +
-      (policy.stability > 0 ? '+' : '') + policy.stability + '.';
-  },
-
-  // ----- DECISIONS -----
-  // One block per decision: its name and button, what it does, what it costs.
-  makePoliticsDecisions(panel) {
-    const wrap = { wordWrap: { width: panel.textWidth } };
-    return this.colony.decisionKeys().map((key) => {
-      const decision = DECISIONS[key];
-      const name = uiText(this, 10, 0, decision.name, 'body', { fontStyle: 'bold' });
-      const text = uiText(this, 10, 0, decision.text, 'small', wrap);
-      const needs = Object.entries(decision.needs || {}).map(([item, n]) => ' and ' + n + ' ' + ITEMS[item].name.toLowerCase());
-      const costs = uiText(this, 10, 0, 'Costs ' + decision.cost + ' power' + needs.join('') + '. Then it waits ' +
-        decision.cooldown + ' days.', 'small', { ...wrap, color: THEME.color.dim });
-      const button = this.politicsButton(panel, () => {
-        const why = this.colony.takeDecision(key);
-        this.showNote(why || decision.name + ': done');
-      });
-      // (Greyed: why it can't be taken now.)
-      this.addTooltip(button, () => this.colony.whyNotDecision(key));
-      panel.container.add([name, text, costs, button]);
-      return { key: key, button: button, parts: [name, text, costs, button], place: (y) => {
-        name.setY(y);
-        button.setY(y);
-        text.setY(y + 20);
-        costs.setY(text.y + text.height + 2);
-        return 20 + text.height + 2 + costs.height + 12;
-      } };
-    });
-  },
-
-  // The cost, or how long until it can be taken again (greyed when it can't).
-  fillPoliticsDecisions(panel) {
-    const colony = this.colony;
-    for (const block of panel.blocks.decisions) {
-      const days = colony.decisionDaysLeft(block.key);
-      block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Take (' + DECISIONS[block.key].cost + ')');
-      paintButton(block.button, colony.whyNotDecision(block.key) ? 'locked' : 'normal');
-    }
+    const parts = [];
+    if (!on && policy.cost > 0) parts.push('Costs ' + policy.cost + ' power');
+    if (policy.upkeep) parts.push((parts.length ? 'then ' : '') + policy.upkeep + ' power a day');
+    if (policy.stability) parts.push('stability ' + (policy.stability > 0 ? '+' : '') + policy.stability);
+    if (parts.length === 0) return policy.default ? 'The usual way: free.' : 'Free.';
+    const text = parts.join(', ');
+    return text.charAt(0).toUpperCase() + text.slice(1) + '.';
   },
 
   // ----- SPIRITS -----
@@ -316,7 +293,7 @@ Object.assign(UIScene.prototype, {
     const textX = 48;
     const wrap = { wordWrap: { width: panel.textWidth - textX + 10 } };
     const none = uiText(this, 10, 0, 'The village has no spirits yet. History leaves them: plagues, great winters, ' +
-      'choices and decisions (like Raise a shrine).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
+      'choices and policies (like Holy days).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
     panel.container.add(none);
     panel.spiritsNone = { parts: [none], place: (y) => {
       none.setY(y);

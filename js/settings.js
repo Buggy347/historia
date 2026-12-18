@@ -517,7 +517,7 @@ const CHRONICLE = {
   kinds: {
     event: 'Events',          // banners from EVENTS: harvests, raids, sickness...
     people: 'People',         // births, couples, deaths, newcomers, leaving
-    village: 'Village',       // the founding, policies, decisions, strikes
+    village: 'Village',       // the founding, policies, strikes
     building: 'Buildings',    // the first of each building
     burial: 'Burials',
     knowledge: 'Knowledge',   // research
@@ -600,8 +600,8 @@ const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
 const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
 const CLEAR_BUSH_TIME = 3000; // ms it takes to dig up a berry bush for good (Actions: Clear bushes)
-const BERRIES_PER_BUSH = 5;   // food you get from each bush in a normal year
-const GOOD_HARVEST_BERRIES = 8;   // ...in a good harvest year
+const BERRIES_PER_BUSH = 3;   // food you get from each bush in a normal year (once a year: see BERRY_SEASON)
+const GOOD_HARVEST_BERRIES = 5;   // ...in a good harvest year
 // (In a bad year it depends on the place: see badBerries in EVENTS.harvest.)
 
 // Building. Walls are planned as blueprints; idle villagers build them.
@@ -719,10 +719,9 @@ const REAP_TIME = 2000;   // ms to reap one ripe tile
 const STOCKPILE_SIZE = 4;     // 4 x 4 tiles
 const STACK_SIZE = 10;        // how many items fit on one stockpile tile
 
-// After a bush is harvested, its berries grow back after a random wait
-// somewhere between these two times.
-const REGROW_MIN_TIME = 30000;  // ms: 30 seconds
-const REGROW_MAX_TIME = 90000;  // ms: 90 seconds
+// Berries come once a year: a picked bush has berries again on the first
+// day of this season (see regrowBerries in map.js). Wild bushes start full.
+const BERRY_SEASON = 'Summer';
 
 // Food goes from 100 (full) to 0 (starving). This is how long that takes.
 const HUNGER_DRAIN_TIME = 180000;  // ms: 180000 = 3 minutes
@@ -1055,7 +1054,7 @@ const ACTIONS = {
   },
   harvest: {
     label: 'Harvest berries', color: 0xf04f78, group: 'plants',
-    about: 'Villagers pick the berries of the marked bushes (and wait for them to regrow).',
+    about: 'Villagers pick the berries of the marked bushes (a picked bush has berries again next summer).',
     tiles: {
       bush:      { job: 'harvest', hover: 'marked to harvest' },
       emptyBush: { hover: 'marked to harvest' },
@@ -1202,6 +1201,9 @@ const RAID = {
   carry: 10,            // how much one raider can carry away
   engageRange: 3,       // tiles: raiders fight villagers this close, and ignore the rest
   fleeHealth: 30,       // a raider hurt down to this health gives up and runs
+  // Raids that take captives (see "captives" on a raid event, combat.js):
+  grabChance: 0.5,      // the chance a raider next to a villager grabs them instead of hitting
+  carrySlowdown: 1.6,   // a raider carrying someone walks this many times slower (time to catch them)
 };
 
 // ----- DISEASES -----

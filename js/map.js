@@ -63,28 +63,6 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Take back a wall or door plan at (x, y). A door planned on a wall goes
-  // back to being a plain wall. (Anyone on their way to build it will notice
-  // it's gone and give up; see continueBuild.)
-  removeBlueprint(x, y) {
-    const tile = this.tileInfo(x, y);
-    if (tile && tile.cancelTo) {
-      this.map[y][x] = tile.cancelTo;
-      this.drawMap();
-    }
-  },
-
-  // Mark a finished wall or door at (x, y) to be taken down. It stays what
-  // it is (a wall still blocks walking, a door can still be walked through)
-  // until an idle villager takes it down: see findDeconstructWork.
-  markWallForRemoval(x, y) {
-    const tile = this.tileInfo(x, y);
-    if (tile && tile.removeAs) {
-      this.map[y][x] = tile.removeAs;
-      this.drawMap();
-    }
-  },
-
   // ----- GATHER MARKS (gather mode) -----
   // Mark a tree or berry bush at (x, y) for an idle villager to chop or
   // harvest (see findGatherWork). A picked bush can be marked too: it's
@@ -167,12 +145,46 @@ Object.assign(ColonyScene.prototype, {
     return parts.join(', ');
   },
 
-  // Changed your mind: a marked wall or door goes back to normal.
-  // (Anyone on their way to take it down notices and does something else.)
-  unmarkWall(x, y) {
+  // A right-drag box in build mode (see startGatherBox): the tile that
+  // (x, y) becomes, or undefined if it stays as it is. "how":
+  //   'cancel'   plans are taken back and marks to take down taken off
+  //   'takeDown' plans are taken back and finished buildings marked to take down
+  //   'unmark'   marks to take down are taken off
+  // A building marked to take down stays what it is until an idle villager
+  // takes it down (see findDeconstructWork). Anyone on their way to build a
+  // plan taken back, or take down a building unmarked, gives up (see
+  // continueBuild). A door planned on a wall goes back to a plain wall.
+  buildBoxChange(x, y, how) {
     const tile = this.tileInfo(x, y);
-    if (tile && tile.restoreTo) {
-      this.map[y][x] = tile.restoreTo;
+    if (!tile) {
+      return undefined;
+    }
+    if (tile.cancelTo && how !== 'unmark') {
+      return tile.cancelTo;
+    }
+    if (tile.restoreTo && how !== 'takeDown') {
+      return tile.restoreTo;
+    }
+    if (tile.removeAs && how === 'takeDown') {
+      return tile.removeAs;
+    }
+    return undefined;
+  },
+
+  // Do a build box over the area { left, top, right, bottom }: change every
+  // tile in it (see buildBoxChange), and redraw the map once.
+  applyBuildBox(area, how) {
+    let changed = false;
+    for (let y = area.top; y <= area.bottom; y++) {
+      for (let x = area.left; x <= area.right; x++) {
+        const after = this.buildBoxChange(x, y, how);
+        if (after !== undefined) {
+          this.map[y][x] = after;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
       this.drawMap();
     }
   },
@@ -186,10 +198,12 @@ Object.assign(ColonyScene.prototype, {
   drawMap() {
     const g = this.mapGraphics;
     g.clear();
-    // The map changed: the damage bars on walls and doors too (see combat.js).
+    // The map changed: the damage bars on walls and doors too (see combat.js),
+    // and the numbers on plans (a plan built or taken back loses its own).
     if (this.tileDamageGraphics) {
       this.drawTileDamage();
     }
+    this.drawBuildOrder();
     // ...and maybe the rooms and beds: work them out again (see rooms.js).
     this.findRooms();
     this.updateHomes();
@@ -568,33 +582,19 @@ Object.assign(ColonyScene.prototype, {
     return this.findPathToAny(villager.tileX, villager.tileY, goals);
   },
 
-  // After a random wait, the berries on bush (x, y) grow back. The wait is
-  // kept as plain data in this.regrowing (so it can be saved), and
-  // updateRegrowing() counts it down every frame.
-  regrowLater(x, y) {
-    const waitTime = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
-    this.regrowing.push({ x: x, y: y, timeLeft: waitTime });
-  },
-
-  // Every frame: count down each picked bush's wait, at the game speed.
-  // When a wait runs out, the berries grow back. Nothing grows in winter:
-  // then the bush just gets a new random wait, and tries again later.
-  updateRegrowing(delta) {
+  // Berries come once a year: a picked bush stays bare until the first day
+  // of BERRY_SEASON (summer), when every bare bush has berries again (see
+  // nextDay). So wild berries run out, and fields have to feed the village.
+  regrowBerries() {
     let changed = false;
-    const stillWaiting = [];
-    for (const r of this.regrowing) {
-      r.timeLeft -= delta * this.speed;
-      if (r.timeLeft > 0) {
-        stillWaiting.push(r);                   // not yet
-      } else if (this.isWinter()) {
-        r.timeLeft = Phaser.Math.Between(REGROW_MIN_TIME, REGROW_MAX_TIME);
-        stillWaiting.push(r);                   // winter: wait again
-      } else if (this.isTile(r.x, r.y, 'emptyBush')) {
-        this.map[r.y][r.x] = 'bush';            // berries again!
-        changed = true;
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        if (this.map[y][x] === 'emptyBush') {
+          this.map[y][x] = 'bush';   // berries again!
+          changed = true;
+        }
       }
     }
-    this.regrowing = stillWaiting;
     if (changed) {
       this.drawMap();
     }
@@ -603,7 +603,7 @@ Object.assign(ColonyScene.prototype, {
   // ----- GROWING (planted saplings) -----
   // A sapling at (x, y) grows into "plant" (a key of PLANTS) after a random
   // wait. Kept as plain data in this.growing so it can be saved, and counted
-  // down by updateGrowing() like the berry regrowth above.
+  // down by updateGrowing().
   growLater(x, y, plant) {
     const info = PLANTS[plant];
     this.growing.push({ x: x, y: y, plant: plant, timeLeft: Phaser.Math.Between(info.growMin, info.growMax) });

@@ -31,7 +31,7 @@ const SHOTS = [
   'zone', 'zone:targets', 'zone:stock', 'farm',
   'research', 'research:prehistory', 'research:classical', 'research:medieval',
   'research:earlyModern', 'research:modern',
-  'chronicle', 'chronicle:people', 'politics', 'politics:policies', 'politics:decisions',
+  'chronicle', 'chronicle:people', 'politics', 'politics:policies',
   'info', 'info:home', 'info:knows',
   'menu', 'menu:load', 'menu:controls', 'menu:settings', 'menu:quit',
   'banner',

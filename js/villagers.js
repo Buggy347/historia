@@ -98,7 +98,7 @@ Object.assign(ColonyScene.prototype, {
     const values = { name: p.name, age: p.age, She: f ? 'She' : 'He', she: f ? 'she' : 'he',
       him: f ? 'her' : 'him', his: f ? 'her' : 'his' };
     this.showEvent(fillIn(s.title, values), fillIn(s.text, values), false,
-      { kind: 'newcomer', story: storyKey || null, stranger: p }, 'people');
+      { kind: 'newcomer', story: storyKey || null, stranger: p }, 'people', this.voiced(s.chronicle, values));
   },
 
   // The refugees event (see EVENTS.refugees): someone fleeing the war asks
@@ -132,18 +132,19 @@ Object.assign(ColonyScene.prototype, {
       food: 80, health: 100,
       sex: sex, born: age != null ? this.birthDateForAge(age) : null,
       knows: this.commonKnowledge(this.calendar.year),   // what people know these days (see research.js)
-    }, edge, ' joins the village');
+    }, edge, ' joins the village', 'joins');
   },
 
   // Someone walks into the village from the edge of the map (a newcomer, or
   // a villager back from away, see away.js): make them from plain data "s"
   // at edge.start (see edgeStart), give them a row in the panel, a free bed
   // and their knowledge, and send them to the stockpile. "joins": the
-  // chronicle's words after their name. Returns the villager.
-  walkIn(s, edge, joins) {
+  // chronicle's title after their name; lineKey: the chronicler's words
+  // (a key of CHRONICLE_LINES, with their {name}). Returns the villager.
+  walkIn(s, edge, joins, lineKey) {
     const villager = this.makeVillager({ ...s, tileX: edge.start.x, tileY: edge.start.y });
     this.villagers.push(villager);
-    this.addChronicle(villager.name + joins, '', 'people');   // (also counts the peak, see chronicle.js)
+    this.addChronicle(villager.name + joins, '', 'people', this.lineFor(lineKey, { name: villager.name }));   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
     this.updateKnown();    // they may bring knowledge the village had lost
@@ -350,8 +351,8 @@ Object.assign(ColonyScene.prototype, {
   // "What should I do now?" - asked after every step and after an order.
   // The checks go in order of importance: the first one that fits wins.
   nextAction(villager) {
-    if (villager.dead) {
-      return;   // (just in case a timer was already on its way)
+    if (villager.dead || villager.carriedBy) {
+      return;   // (just in case a timer was already on its way; or being carried off, see combat.js)
     }
     // Asleep until now? They wake up to decide, and may go straight back to
     // sleep (see wantsSleep in sleep.js).
@@ -540,8 +541,8 @@ Object.assign(ColonyScene.prototype, {
   // Take ONE step: the next tile of an order if there is one,
   // otherwise a random neighboring open tile (straight or diagonal).
   takeStep(villager) {
-    if (villager.dead) {
-      return;
+    if (villager.dead || villager.carriedBy) {
+      return;   // (being carried off: they don't walk, see CAPTIVES in combat.js)
     }
     let nextTile;
     let duration;

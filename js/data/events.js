@@ -97,23 +97,27 @@ const STORYTELLER_BAD_RUNS = ['checkRaid', 'startOutbreak', 'demandDues'];
 //     stayChance: the chance each one who lives never comes back (settled
 //                 elsewhere); optional
 //     died, stayed: the banners' texts ({name}); back: the note when they return
+//     chronicle: the chronicle's words when they go ({names}, {was}; see data/chronicle.js)
 const AWAY = {
   keepHome: 2,
   kinds: {
     army: {
       name: 'With the army', title: 'Gone to the army', days: [40, 120], dieChance: 0.25,
+      chronicle: '{names} went off to the wars.',
       went: '{names} {has} gone to serve in the army. Soldiers come home after a year or more, if they come home at all.',
       died: '{name} died while serving in the army, far from home. The news came with a man from the same company.',
       back: '{name} is back from the army.',
     },
     militia: {
       name: 'With the militia', title: 'Called up', days: [10, 40], dieChance: 0.1,
+      chronicle: '{names} marched off with the militia.',
       went: '{names} {has} marched off with the militia. Their turn of service should be over in a season or so.',
       died: '{name} was killed while serving with the militia.',
       back: '{name} is back from the militia.',
     },
     labour: {
       name: 'At labour service', title: 'Gone to work for the state', days: [10, 20], dieChance: 0.05,
+      chronicle: '{names} went to do the village\'s labour service.',
       went: '{names} {has} gone to do the village\'s turn of labour, building roads and terraces far away. ' +
         'They should be back in a season or two.',
       died: '{name} died far from home, worn out by the labour service.',
@@ -121,12 +125,14 @@ const AWAY = {
     },
     fled: {
       name: 'Hiding in the wild', title: 'Fled', days: [6, 15], dieChance: 0.05,
+      chronicle: '{names} fled to hide in the wild.',
       went: '{names} {has} fled to hide in the wild until the danger has passed.',
       died: '{name} never came back from hiding. The others found no trace of them.',
       back: '{name} is back from hiding.',
     },
     voyage: {
       name: 'On a voyage', title: 'Gone on a voyage', days: [40, 80], dieChance: 0.25, stayChance: 0.15,
+      chronicle: '{names} sailed away on a voyage across the sea.',
       went: '{names} {has} gone on a voyage across the sea. Such voyages last a year or two, and not every ship comes back.',
       died: 'The ship came back without {name}. They died in the land across the sea.',
       stayed: '{name} has stayed in the land across the sea, and will not come back.',
@@ -134,6 +140,7 @@ const AWAY = {
     },
     goldfields: {
       name: 'At the goldfields', title: 'Gone for gold', days: [40, 160], dieChance: 0.1, stayChance: 0.3,
+      chronicle: '{names} went off to dig for gold.',
       went: '{names} {has} gone to dig for gold. Some get rich, most come home poorer, and some never come home at all.',
       died: '{name} died at the goldfields, of fever or a fall in the diggings.',
       stayed: 'A letter came from {name}: they have settled near the goldfields, and will not come back.',
@@ -142,10 +149,12 @@ const AWAY = {
     // Gone for good (no days):
     newLand: {
       title: 'Gone to find new land',
+      chronicle: '{names} left to find new land far away.',
       went: '{names} {has} packed up and left to clear new land far away. They will not come back.',
     },
     captive: {
       title: 'Carried off',
+      chronicle: '{names} {was} carried off.',
       went: '{names} {has} been carried off. They will not come back.',
     },
   },
@@ -184,6 +193,11 @@ const AWAY_GROUPS = {
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
 //   notFirstYear: never in the year the village was founded
 //   chancePerDay: a random chance on each day that fits
+//   chronicle:    the chronicle's words when it happens, one sentence (by era
+//                 and place if wanted, see data/chronicle.js; {name} and the
+//                 like as in its banner). Every event should have one.
+//   factor:       its chance is also times this village factor (see
+//                 villageFactor in politics.js: 'newcomers' for the policies)
 //   bad:          true = a bad event for the storyteller (see STORYTELLERS),
 //                 false = not one, even if its run would make it one
 //   once:         never again after it has happened (remembered in the save)
@@ -232,9 +246,10 @@ const AWAY_GROUPS = {
 // effect days scale with the severity.
 
 // The banner when a new era begins (see checkNewEra): {era} = its name,
-// {year} = the year it began.
+// {year} = the year it began. chronicle: the chronicle's words.
 const NEW_ERA = {
   title: 'A new era: {era}',
+  chronicle: 'A new age began: {era}.',
   text: 'The years have moved on, and the world around your village has changed with them.\n\n' +
     'Your village now lives in a new era: {era}, from {year}.',
 };
@@ -249,6 +264,7 @@ const EVENTS = {
     run: 'showNews', seasons: ['Spring'], day: 4, fromYear: 500,
     memory: 'feast', about: 'Easter',
     title: 'Easter',
+    chronicle: 'The village kept Easter, and broke the Lenten fast together.',
     text: 'The bells ring out for Easter. Lent is over: after forty days without meat, eggs or butter, ' +
       'the village goes to Mass in its best clothes and breaks its fast together.',
   },
@@ -257,6 +273,7 @@ const EVENTS = {
     run: 'showNews', seasons: ['Summer'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Saint John\'s Eve',
     title: 'Saint John\'s Eve',
+    chronicle: 'The fires of Saint John were lit, and the young people danced.',
     text: 'Midsummer. The young people have gathered wood all day for the fires of Saint John. ' +
       'Tonight the village dances around the flames, and leaps over the embers for luck.',
   },
@@ -265,6 +282,7 @@ const EVENTS = {
     run: 'showNews', seasons: ['Autumn'], day: 8, fromYear: 500,
     memory: 'feast', about: 'Martinmas',
     title: 'Martinmas',
+    chronicle: 'Martinmas was kept, and the new wine tasted.',
     text: 'The Feast of Saint Martin. The autumn work is done and the new wine is tasted. ' +
       'Before the long winter, the village eats well one last time.',
   },
@@ -273,6 +291,7 @@ const EVENTS = {
     run: 'showNews', seasons: ['Winter'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Christmas',
     title: 'Christmas',
+    chronicle: 'Christmas was kept, and what could be spared was shared.',
     text: 'The village walks through the cold to the midnight Mass. ' +
       'The twelve days of Christmas begin: little work, and what food can be spared is shared.',
   },
@@ -282,11 +301,32 @@ const EVENTS = {
   //   goodCrop / badCrop: field crops give this many times their yield (see CROPS)
   //   good / normal / bad: the message shown for each kind of year
   //   titles: the banner's title for each kind of year
+  //   chronicle: the chronicle's words for each kind of year (see data/chronicle.js)
   harvest: {
     places: everywhere(),
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
-    goodChance: 0.25, badChance: 0.25, badBerries: 2, goodCrop: 1.5, badCrop: 0.5,
+    goodChance: 0.25, badChance: 0.25, badBerries: 1, goodCrop: 1.5, badCrop: 0.5,
     titles: { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' },
+    chronicle: {
+      good: {
+        prehistory: 'The earth gave plenty.',
+        classical: 'A rich harvest.',
+        medieval: { europe: 'By God\'s grace, a rich harvest.', any: 'A rich harvest.' },
+        earlyModern: 'A plentiful harvest. Bread was cheap.',
+        modern: 'An excellent harvest.',
+      },
+      normal: {
+        prehistory: 'The earth gave what it always gives.',
+        medieval: 'A middling harvest.',
+        any: 'An ordinary harvest.',
+      },
+      bad: {
+        prehistory: 'The earth gave little, and the people went hungry.',
+        medieval: { europe: 'The harvest failed. The Lord tries us.', any: 'The harvest failed.' },
+        earlyModern: 'A poor harvest. The price of bread rose.',
+        any: 'The harvest failed.',
+      },
+    },
     good: 'A mild spring and good rain. The bushes are heavy with berries and the grain stands tall.',
     normal: 'An ordinary year. The bushes and fields give what they usually give.',
     bad: 'A cold, wet summer. Most of the berries rot on the bushes, and the grain lies flat in the mud.',
@@ -298,8 +338,16 @@ const EVENTS = {
   //                (also for refugees, unless their entry has its own)
   newcomer: {
     places: everywhere(),
-    run: 'checkNewcomer', seasons: ['Spring', 'Summer', 'Autumn'], day: 1,
+    // (About once a season on average; the Newcomers policies change it.)
+    run: 'checkNewcomer', seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.1, bad: false, factor: 'newcomers',
     title: '{name} asks to join',
+    chronicle: {
+      prehistory: 'A wanderer, {name}, came to our fires.',
+      classical: 'A stranger, {name}, asked to settle.',
+      medieval: 'A stranger named {name} came asking to live among us.',
+      earlyModern: 'A stranger, {name}, asked to settle in the village.',
+      modern: '{name}, a traveller, asked to settle here.',
+    },
     text: 'A traveler has heard that your village has food to spare, and asks to live with you. ' +
       '{She} is {age} years old.\n\nOne more pair of hands, and one more mouth to feed.',
     welcome: 'Welcome', turnAway: 'Turn away',
@@ -316,6 +364,13 @@ const EVENTS = {
     run: 'checkRaid', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
     chancePerDay: 0.044, size: 1,
     title: 'Raiders!',
+    chronicle: {
+      prehistory: '{who} came for our stores.',
+      classical: '{who} fell upon the village.',
+      medieval: '{who} came to rob us.',
+      earlyModern: '{who} came to plunder the village.',
+      modern: '{who} raided the stores.',
+    },
     text: '{who} are coming: {count} {raiders}, after your stockpile.\n\nDraft your villagers (R) to fight them off, ' +
       'or let them take what they can carry. Villagers who aren\'t drafted will run.',
   },
@@ -325,6 +380,11 @@ const EVENTS = {
     places: everywhere(),
     run: 'showChoice', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true, chancePerDay: 0.008,
     title: 'A peddler',
+    chronicle: {
+      prehistory: 'A trader came with goods from far away.',
+      classical: 'A trader came with his pack.',
+      any: 'A peddler came by with his pack.',
+    },
     text: 'A peddler has come up the road with a heavy pack, and opens it by the stockpile. ' +
       'He has bread, and a good spear, and he wants wood and stone in return.',
     choices: [
@@ -348,6 +408,7 @@ const EVENTS = {
     run: 'offerRefugee', effects: ['warNearby', 'armyNearby'], fromYear: 1341, toYear: 1364,
     chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
+    chronicle: 'A refugee, {name}, came begging shelter from the Breton war.',
     text: '{name} has come down the road with a bundle and nothing else. Soldiers burned {his} village ' +
       'and drove off the animals, and {his} family is scattered or dead. English or French, Montfort or Blois: ' +
       'to {him} they were all the same. {She} is {age} years old.\n\n' +
@@ -361,6 +422,11 @@ const EVENTS = {
     places: everywhere(),
     run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'], bad: true,
     title: 'Rain, and more rain',
+    chronicle: {
+      prehistory: 'The rains would not stop, and the young grain grew thin.',
+      classical: 'Rain for weeks. The young grain thin.',
+      any: 'It rained for weeks, and the young grain grew thin.',
+    },
     text: 'It has rained for weeks. The fields are mud, the young grain is yellow and thin, ' +
       'and the old people shake their heads and remember the hungry years of their childhood.',
     effect: 'wetYear', effectDays: 20,
@@ -369,6 +435,11 @@ const EVENTS = {
     places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 0.5 },   // (no frost in the Sahel or the islands)
     run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2, bad: true,
     title: 'A hard winter coming',
+    chronicle: {
+      prehistory: 'The geese flew south early. The old ones foretold a hard winter.',
+      classical: 'Early frost. A hard winter foretold.',
+      any: 'The first frost came early, and a hard winter was foretold.',
+    },
     text: 'The geese flew south early, the first frost came weeks early, and the wind ' +
       'from the north has an edge to it. Everyone says the winter will be a hard one.',
     effect: 'hardWinter', effectDays: 12,
@@ -391,6 +462,7 @@ const EVENTS = {
     run: 'demandDues', seasons: ['Autumn'], day: 2, fromYear: 779, toYear: 1790,
     take: { crops: 0.1 },
     title: 'The tithe',
+    chronicle: 'The priest\'s man came for the tithe.',
     text: 'It is Michaelmas, and the priest\'s man has come with his cart for the tithe: ' +
       'one sheaf in ten of everything the fields gave, for the Church.',
     pay: 'Pay the tithe', refuse: 'Hold it back',
@@ -407,6 +479,7 @@ const EVENTS = {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     take: { food: 0.15, wood: 0.15 },
     title: 'The king\'s purveyors',
+    chronicle: 'The king\'s purveyors came for food and wood.',
     text: 'Royal sergeants have come with carts. The king\'s garrisons and armies must be fed, ' +
       'and they have a list of what each village owes.',
     pay: 'Hand it over', refuse: 'Refuse',
@@ -426,6 +499,7 @@ const EVENTS = {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.03,
     take: { food: 0.25 },
     title: 'Soldiers on the road',
+    chronicle: 'Soldiers came demanding food for their protection.',
     text: 'A band of soldiers has stopped at the edge of the village: a garrison\'s men, English foragers or ' +
       'men-at-arms of the Breton war, who can tell? Their captain wants food for his men, ' +
       '"for the protection of the village", he says. They are armed, and in no mood to be refused.',
@@ -446,6 +520,7 @@ const EVENTS = {
     run: 'showNews', years: [[1345, 1347], [1355, 1360], [1369, 1380], [1411, 1444]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Fighting nearby',
+    chronicle: 'There was fighting in the country, and villages nearby were burned.',
     text: 'Armed men are in the country: a garrison raiding its neighbours, a lord\'s war, or a company ' +
       'of routiers between masters. Villages a day\'s walk away have been burned.',
     effect: 'warNearby', effectDays: 40,
@@ -457,6 +532,7 @@ const EVENTS = {
     run: 'showNews', fromYear: 1346, toYear: 1346,
     seasons: ['Summer'], chancePerDay: 0.05, once: true, notDuring: ['armyNearby'],
     title: 'An army on the road',
+    chronicle: 'A great army passed near, burning as it went.',
     text: 'A great army is marching through the country, burning villages as it goes and driving off the cattle. ' +
       'Get the harvest in and keep your people close.',
     effect: 'armyNearby', effectDays: 15,
@@ -470,6 +546,7 @@ const EVENTS = {
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Summer', day: 2 },
     title: 'War in Brittany',
+    chronicle: 'War broke out again in Brittany, over who should be duke.',
     text: 'The war over who shall be Duke of Brittany flares up again. John of Montfort has escaped from the ' +
       'French king\'s prison and come back with an English army, and English soldiers under Thomas Dagworth ' +
       'have beaten Charles of Blois at Cadoret.\n\nThe war over Brittany will go on for years, with English ' +
@@ -482,6 +559,7 @@ const EVENTS = {
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Autumn', day: 6 },
     title: 'War in Gascony',
+    chronicle: 'The English took Bergerac and routed the French at Auberoche.',
     text: 'Bad news from the southwest. An English army under the Earl of Derby has taken the town of Bergerac, ' +
       'and then, at Auberoche in the Périgord, surprised a great French army with a much smaller force and routed it. ' +
       'Many lords were killed or taken for ransom.\n\n' +
@@ -494,6 +572,7 @@ const EVENTS = {
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 6 },
     title: 'The English in Normandy',
+    chronicle: 'King Edward of England landed in Normandy with a great army.',
     text: 'Alarming news from the north: King Edward of England has landed in the Cotentin with a great army. ' +
       'His soldiers are marching through Normandy, burning as they go, and people say they are coming up ' +
       'the Seine towards Paris.',
@@ -504,6 +583,7 @@ const EVENTS = {
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 10 },
     title: 'Disaster at Crécy',
+    chronicle: 'The French host was destroyed by the English at Crécy.',
     text: 'Terrible news: King Philip\'s army has been destroyed by the English at Crécy, in Ponthieu. ' +
       'The English archers shot down the French knights in heaps, and the blind King of Bohemia and many ' +
       'great lords lie dead.\n\nKing Edward is marching north, towards Calais.',
@@ -516,6 +596,7 @@ const EVENTS = {
     run: 'showNews', once: true,
     date: { year: 1347, season: 'Summer', day: 8 },
     title: 'A pestilence in the East',
+    chronicle: 'Merchants told of a great pestilence in the East.',
     text: 'Merchants coming up from the south tell strange stories. A great sickness has broken out ' +
       'in the lands of the Tartars and at Constantinople, and they say whole towns lie empty.\n\n' +
       'It is very far away. Most people cross themselves and go back to work.',
@@ -525,6 +606,7 @@ const EVENTS = {
     run: 'showNews', once: true, after: 'plagueRumours',
     date: { year: 1347, season: 'Autumn', day: 9 },
     title: 'The pestilence at Marseille',
+    chronicle: 'The pestilence came by sea to Marseille.',
     text: 'The news is worse now. Galleys from the East brought the sickness to Sicily, ' +
       'and now to the port of Marseille. People there fall ill with fever and black swellings, ' +
       'and most of them die within days.\n\nTravelers on the roads are looked at with fear.',
@@ -536,6 +618,11 @@ const EVENTS = {
     run: 'startOutbreak', seasons: ['Summer', 'Autumn'], chancePerDay: 0.006,
     disease: 'flux', firstSick: 1,
     title: 'The bloody flux',
+    chronicle: {
+      prehistory: 'The bloody sickness of the bowels came among us.',
+      classical: 'The bloody flux in the village.',
+      any: 'The bloody flux broke out in the village.',
+    },
     text: 'One of your people has the bloody flux: cramps, fever, and blood in the stool. ' +
       'It passes by dirty hands and fouled water to those who live close by.\n\n' +
       'The sick cannot work. Most get better in a few days, but the weak may not.',
@@ -554,6 +641,7 @@ const EVENTS = {
     harvest: 'bad', inStock: 'rye', chancePerDay: 0.03,
     disease: 'ergotism', firstSick: 2,
     title: 'Saint Anthony\'s fire',
+    chronicle: 'Saint Anthony\'s fire struck the village, from the bad rye.',
     text: 'Two of your people burn with a fire no one can see: their hands and feet tingle and burn, ' +
       'and one cries out at visions in the night. The priest calls it Saint Anthony\'s fire. ' +
       'The old women blame the black, swollen grains in this year\'s wet rye.\n\n' +
@@ -573,6 +661,7 @@ const EVENTS = {
     disease: 'plague', firstSick: 1,
     spirit: 'plagueScarred',   // (for 40 years: two generations remember it)
     title: 'The Black Death',
+    chronicle: 'The great pestilence came to the village.',
     text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +
       'Now it has reached the village: one of your people has fallen sick with fever and dark swellings.\n\n' +
       'The sickness passes to those who stay close. The sick cannot work, and many will not recover.',

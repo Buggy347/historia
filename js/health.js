@@ -95,6 +95,9 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     this.chronicleStats.deaths++;   // for the chronicle's summary
+    const f = villager.sex === 'f';
+    const line = this.lineFor('died', { name: villager.name, cause: cause, age: this.ageOf(villager),
+      He: f ? 'She' : 'He', his: f ? 'her' : 'his' });
     const lost = this.removeVillager(villager);
     this.addBody(villager, cause);   // their body stays where they fell (see burial.js)
 
@@ -119,9 +122,10 @@ Object.assign(ColonyScene.prototype, {
       this.gameOver = true;
       this.showEvent(this.villageName + ' is gone',
         message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
-        + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village');
+        + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village',
+        line + ' ' + this.lineFor('villageGone'));
     } else {
-      this.showEvent(villager.name + ' has died', message, false, null, 'people');
+      this.showEvent(villager.name + ' has died', message, false, null, 'people', line);
     }
   },
 

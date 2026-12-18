@@ -5,7 +5,7 @@
 //    changes how fast all villagers work.
 //  - Political power (POWER, POWER_CAUSES): earned each day from stability,
 //    lost to crises left alone.
-//  - Policies (POLICIES) and decisions (DECISIONS), paid for with power.
+//  - Policies (POLICIES, in POLICY_GROUPS: one in force per group), paid for with power.
 //  - Village spirits (SPIRITS): lasting traits left by history.
 //  - In deep unrest: leaving (LEAVING) and strikes (STRIKE).
 //  Methods of the colony scene.
@@ -22,16 +22,20 @@ Object.assign(ColonyScene.prototype, {
         .map((m) => ({ key: m.key, until: m.until }))
       : [];
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
-    // The policies in force (keys of POLICIES). One no longer in the table is dropped.
-    this.policies = save && Array.isArray(save.policies) ? save.policies.filter((key) => POLICIES[key]) : [];
-    // Decisions: the day each can be taken again ({ holdFeast: a day number }).
-    this.decisionReady = {};
-    for (const [key, day] of Object.entries((save && save.decisionReady) || {})) {
-      if (DECISIONS[key] && typeof day === 'number') {
-        this.decisionReady[key] = day;
+    // The policies in force (keys of POLICIES): one per group of
+    // POLICY_GROUPS, in that order. A group with none saved (or one no longer
+    // in the table) is on its default.
+    const saved = save && Array.isArray(save.policies) ? save.policies : [];
+    this.policies = Object.keys(POLICY_GROUPS).map((group) =>
+      saved.find((key) => POLICIES[key] && POLICIES[key].group === group) || defaultPolicy(group));
+    // The day each group's policy was adopted ({ work: a day number }), for
+    // a policy's "spirit". Older saves: none (counted from now).
+    this.policySince = {};
+    for (const [group, day] of Object.entries((save && save.policySince) || {})) {
+      if (POLICY_GROUPS[group] && typeof day === 'number') {
+        this.policySince[group] = day;
       }
     }
-    this.decisionProblems = this.checkDecisionTable();
     // Village spirits (see SPIRITS): [{ key, until }], until = a day number,
     // or null for good. Older saves: none; one no longer in the table is dropped.
     this.spirits = save && Array.isArray(save.spirits)
@@ -53,7 +57,7 @@ Object.assign(ColonyScene.prototype, {
   // the list: see stabilityTarget.)
   stabilityCauses() {
     const list = this.causesThatFit(STABILITY_CAUSES);
-    for (const key of this.policies) {
+    for (const key of this.policies.filter((k) => POLICIES[k].stability)) {
       list.push({ text: 'Policy: ' + POLICIES[key].name, value: POLICIES[key].stability });
     }
     for (const s of this.spirits || []) {
@@ -103,6 +107,7 @@ Object.assign(ColonyScene.prototype, {
     this.villageMemories = this.villageMemories.filter((m) => m.until > today);
     this.endSpirits();
     this.checkCrisisPolicies();
+    this.checkPolicySpirits();
     const target = this.stabilityTarget();
     const step = STABILITY.perDay;
     this.stability = this.stability < target
@@ -130,13 +135,15 @@ Object.assign(ColonyScene.prototype, {
 
   // Once a day (from updateStability): in unrest, maybe a strike starts.
   checkStrike() {
-    if (this.gameOver || this.isStrike() || this.stability >= STRIKE.below || Math.random() >= STRIKE.chancePerDay) {
+    if (this.gameOver || this.isStrike() || this.stability >= STRIKE.below ||
+        Math.random() >= STRIKE.chancePerDay * this.villageFactor('strike')) {   // (Strict rule: less likely)
       return;
     }
     this.startStrike();
   },
 
-  // The policies a strike wants gone: those that lower stability.
+  // The policies a strike wants gone: those that lower stability (they go
+  // back to their group's default if the village gives in).
   strikePolicies() {
     return this.policies.filter((key) => POLICIES[key].stability < 0);
   },
@@ -155,13 +162,13 @@ Object.assign(ColonyScene.prototype, {
       'Their demands: ' + demands.join('; ') + '.\n\n' +
       'Give in: their demands are met and stability rises by ' + STRIKE.giveIn.find((o) => o.stability).stability + '. ' +
       'Break the strike: it costs political power and stability falls. ' +
-      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, { kind: 'strike' }, 'village');
+      'Wait it out: it lasts ' + STRIKE.days + ' days, and costs political power each day.', false, { kind: 'strike' }, 'village',
+      this.lineFor('strike'));
   },
 
   // Give in to the strike: the harsh policies go, the outcomes happen, and
-  // everyone goes back to work.
+  // everyone goes back to work. (The chronicle notes the answer, see noteChoice.)
   giveInToStrike() {
-    this.addChronicle('The villagers are on strike: Give in', '', 'village');
     for (const key of this.strikePolicies()) {
       this.repealPolicy(key);
     }
@@ -172,7 +179,6 @@ Object.assign(ColonyScene.prototype, {
 
   // Break the strike: it costs political power, and stability falls.
   breakStrike() {
-    this.addChronicle('The villagers are on strike: Break the strike', '', 'village');
     this.power = Math.max(0, this.power - STRIKE.breakPower);
     this.runOutcomes(STRIKE.breakOutcomes);
     this.endEffect('strike');
@@ -184,7 +190,8 @@ Object.assign(ColonyScene.prototype, {
   // Once a day (from updateStability): in deep unrest, maybe the unhappiest
   // grown-up leaves with their family.
   checkLeaving() {
-    if (this.gameOver || this.stability >= LEAVING.below || Math.random() >= LEAVING.chancePerDay) {
+    if (this.gameOver || this.stability >= LEAVING.below ||
+        Math.random() >= LEAVING.chancePerDay * this.villageFactor('leaving')) {   // (Strict rule: less likely)
       return;
     }
     const leaver = this.unhappiestLeaver();
@@ -230,7 +237,7 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent(villager.name + ' has left',
       'Unhappy with how things are in ' + this.villageName + ', ' + villager.name + ' has packed up and gone' + withText +
       '. They won\'t come back.\n\nWhile stability stays below ' + LEAVING.below + ', more may follow.' +
-      this.knowledgeLostText(lost), false, null, 'people');
+      this.knowledgeLostText(lost), false, null, 'people', this.lineFor('left', { name: villager.name, with: withText }));
   },
 
   // ----- POLITICAL POWER -----
@@ -243,7 +250,8 @@ Object.assign(ColonyScene.prototype, {
       ...this.causesThatFit(POWER_CAUSES),
       ...this.leaderCauses('power'),   // the leader's traits (see leader.js)
       ...this.ideologyCauses('power'),   // the ideology (see ideology.js)
-      ...this.policies.map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -POLICIES[key].upkeep }))];
+      ...this.policies.filter((key) => POLICIES[key].upkeep)
+        .map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -POLICIES[key].upkeep }))];
   },
 
   // How much political power changes in a day.
@@ -284,7 +292,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // One kind of factor ('work', 'meal', 'tiring', 'catchChance', 'newcomers',
-  // or a job group: 'build', 'farm'... see JOB_GROUPS) from everything that
+  // 'raidSize', 'strike', 'leaving', or a job group: 'build', 'farm'... see JOB_GROUPS) from everything that
   // changes the whole village: policies, spirits, the leader's traits and
   // the ideology, multiplied together (1 = no change).
   villageFactor(kind) {
@@ -339,7 +347,7 @@ Object.assign(ColonyScene.prototype, {
     } else {
       this.spirits.push({ key: key, until: until });
       const spirit = SPIRITS[key];
-      this.addChronicle('A new village spirit: ' + spirit.name, spirit.text, 'village');
+      this.addChronicle('A new village spirit: ' + spirit.name, spirit.text, 'village', this.lineFor('spirit', { spirit: spirit.name }));
       this.scene.get('UI').showNote('Village spirit: ' + spirit.name + ' (see Politics, P)');
     }
     this.showStability();
@@ -351,7 +359,8 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     this.spirits = this.spirits.filter((s) => s.key !== key);
-    this.addChronicle('A village spirit fades: ' + SPIRITS[key].name, 'The village is no longer ' + SPIRITS[key].name + '.', 'village');
+    this.addChronicle('A village spirit fades: ' + SPIRITS[key].name, 'The village is no longer ' + SPIRITS[key].name + '.', 'village',
+      this.lineFor('spiritFades', { spirit: SPIRITS[key].name }));
     this.scene.get('UI').showNote(SPIRITS[key].name + ' has faded from the village.');
     this.showStability();
   },
@@ -378,9 +387,9 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // ----- POLICIES (see POLICIES in data/politics.js) -----
+  // ----- POLICIES (see POLICIES and POLICY_GROUPS in data/politics.js) -----
 
-  // One kind of modifier ('work', 'meal', 'tiring') from every policy in
+  // One kind of modifier ('work', 'meal', 'tiring'...) from every policy in
   // force, multiplied together (1 = no change).
   policyFactor(kind) {
     return (this.policies || []).reduce((f, key) => f * (POLICIES[key].modifiers[kind] || 1), 1);
@@ -390,13 +399,18 @@ Object.assign(ColonyScene.prototype, {
     return this.policies.includes(key);
   },
 
-  // Can the village enact this policy now? (Enough political power, and
-  // for a crisis policy, the crisis is on: see "when" in POLICIES.)
+  // The policy in force in a group (a key of POLICY_GROUPS).
+  policyIn(group) {
+    return this.policies.find((key) => POLICIES[key].group === group) || defaultPolicy(group);
+  },
+
+  // Can the village adopt this policy now? (Enough political power, and for
+  // a crisis policy, the crisis is on: see "when" in POLICIES.)
   canEnactPolicy(key) {
     return !this.whyNotPolicy(key);
   },
 
-  // Why this policy can't be enacted now, or '' if it can.
+  // Why this policy can't be adopted now, or '' if it can.
   whyNotPolicy(key) {
     const p = POLICIES[key];
     if (this.hasPolicy(key)) return '';
@@ -412,11 +426,24 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Once a day (see updateStability): a crisis policy whose crisis is over
-  // is repealed by itself, with a note.
+  // goes back to its group's default by itself, with a note.
   checkCrisisPolicies() {
     for (const key of this.policies.filter((k) => !this.policyCrisisOn(k))) {
       this.repealPolicy(key);
       this.scene.get('UI').showNote('The crisis is over: ' + POLICIES[key].name + ' is repealed.');
+    }
+  },
+
+  // Once a day (see updateStability): a policy with a "spirit" that has been
+  // in force long enough gives the village that spirit (Holy days: Pious).
+  checkPolicySpirits() {
+    for (const key of this.policies) {
+      const spirit = POLICIES[key].spirit;
+      const since = this.policySince[POLICIES[key].group];
+      if (spirit && typeof since === 'number' && !this.hasSpirit(spirit.key) &&
+          this.todayNumber() - since >= spirit.afterYears * DAYS_PER_YEAR) {
+        this.addSpirit(spirit.key);
+      }
     }
   },
 
@@ -435,29 +462,46 @@ Object.assign(ColonyScene.prototype, {
   crisisFamine() {
     const perDay = this.foodPerDay();
     const short = this.villagers.length > 0 && perDay > 0 && this.spareFood() / perDay < STABILITY_FOOD.shortDays;
-    return (short || this.powerStarvingCount() > 0) && this.decisionSeedKept();
+    return (short || this.powerStarvingCount() > 0) && this.seedKept();
+  },
+  // Some seed is kept back in the stockpile (see seedNeeds in farming.js).
+  seedKept() {
+    const needs = this.seedNeeds();
+    return Object.keys(needs).some((item) => (this.stock[item] || 0) > 0);
   },
 
-  // Enact a policy: pay its cost; it's in force from now on.
+  // Adopt a policy: pay its cost; it replaces the one in force in its group.
+  // Returns false if it can't be adopted now.
   enactPolicy(key) {
     if (this.hasPolicy(key) || !this.canEnactPolicy(key)) {
       return false;
     }
     this.power -= POLICIES[key].cost;
-    this.policies.push(key);
-    this.addChronicle('Policy enacted: ' + POLICIES[key].name, POLICIES[key].text, 'village');
+    const old = this.setPolicy(key);
+    this.addChronicle('Policy: ' + POLICIES[key].name, POLICIES[key].text +
+      (POLICIES[old].default ? '' : ' (Instead of ' + POLICIES[old].name + '.)'), 'village', this.lineFor('policy', { policy: POLICIES[key].name }));
     this.showStability();
     return true;
   },
 
-  // Repeal a policy (free; what it cost is not given back).
+  // A policy goes: its group goes back to the default (free; what it cost
+  // is not given back). The strike and the end of a crisis do this.
   repealPolicy(key) {
-    if (!this.hasPolicy(key)) {
+    if (!this.hasPolicy(key) || POLICIES[key].default) {
       return;
     }
-    this.policies = this.policies.filter((k) => k !== key);
-    this.addChronicle('Policy repealed: ' + POLICIES[key].name, '', 'village');
+    this.setPolicy(defaultPolicy(POLICIES[key].group));
+    this.addChronicle('Policy repealed: ' + POLICIES[key].name, '', 'village', this.lineFor('policyEnds', { policy: POLICIES[key].name }));
     this.showStability();
+  },
+
+  // Put a policy in force in its group, from today. Returns the one it replaced.
+  setPolicy(key) {
+    const group = POLICIES[key].group;
+    const old = this.policyIn(group);
+    this.policies = Object.keys(POLICY_GROUPS).map((g) => (g === group ? key : this.policyIn(g)));
+    this.policySince[group] = this.todayNumber();
+    return old;
   },
 
   // A village memory: something that happened and weighs on everyone for a
@@ -477,72 +521,6 @@ Object.assign(ColonyScene.prototype, {
     const trend = target > this.stability ? 1 : target < this.stability ? -1 : 0;
     this.registry.set('stability', { value: Math.round(this.stability), level: this.stabilityLevel(), trend: trend,
       power: Math.floor(this.power), perDay: Math.round(this.powerPerDay() * 100) / 100 });
-  },
-
-  // ----- DECISIONS (see DECISIONS in data/politics.js) -----
-
-  // Check the DECISIONS table once (like checkEventTable): a broken entry is
-  // listed in the console and never shown. Returns { key: 'what is wrong' }.
-  checkDecisionTable() {
-    const problems = {};
-    for (const [key, d] of Object.entries(DECISIONS)) {
-      const wrong = this.checkOutcomes(d.outcomes);
-      if (typeof d.cost !== 'number' || typeof d.cooldown !== 'number') wrong.push('cost and cooldown must be numbers');
-      if (d.when !== undefined && typeof this[d.when] !== 'function') wrong.push('no method ' + d.when);
-      for (const item of Object.keys(d.needs || {})) {
-        if (!ITEMS[item]) wrong.push('no item ' + item);
-      }
-      if (wrong.length > 0) {
-        problems[key] = wrong.join('; ');
-        console.warn('Decision ' + key + ' is broken: ' + problems[key]);
-      }
-    }
-    return problems;
-  },
-
-  // The decisions that can be shown (not broken), in table order.
-  decisionKeys() {
-    return Object.keys(DECISIONS).filter((key) => !this.decisionProblems[key]);
-  },
-
-  // Days until a decision can be taken again (0 = now).
-  decisionDaysLeft(key) {
-    return Math.max(0, (this.decisionReady[key] || 0) - this.todayNumber());
-  },
-
-  // Why this decision can't be taken now, or '' if it can.
-  whyNotDecision(key) {
-    const d = DECISIONS[key];
-    const days = this.decisionDaysLeft(key);
-    if (days > 0) return 'Again in ' + days + (days === 1 ? ' day' : ' days');
-    if (this.power < d.cost) return 'Not enough political power';
-    if (!this.canAffordChoice(d)) return 'Not enough in the stockpile';
-    if (d.when && !this[d.when]()) return 'Not possible now';
-    return '';
-  },
-
-  // Take a decision: pay its cost, its outcomes happen, and it waits its
-  // cooldown. Returns '' if it was taken, otherwise why not.
-  takeDecision(key) {
-    const why = this.whyNotDecision(key);
-    if (why) {
-      return why;
-    }
-    const d = DECISIONS[key];
-    this.power -= d.cost;
-    this.decisionReady[key] = this.todayNumber() + d.cooldown;
-    this.addChronicle('Decision: ' + d.name, d.text, 'village');
-    this.runOutcomes(d.outcomes);
-    this.showStability();
-    return '';
-  },
-
-  // (see "when" in DECISIONS)
-  decisionRoomForVillager() { return this.headcount() < MAX_VILLAGERS; },
-  // Some seed is kept back (also for the famine, see crisisFamine) in the stockpile (see seedNeeds in farming.js).
-  decisionSeedKept() {
-    const needs = this.seedNeeds();
-    return Object.keys(needs).some((item) => (this.stock[item] || 0) > 0);
   },
 
   // ----- THE CHECKS (see "check" in STABILITY_CAUSES) -----
@@ -565,15 +543,17 @@ Object.assign(ColonyScene.prototype, {
     this.power = Phaser.Math.Clamp(value, 0, POWER.max);
     this.showStability();
   },
-  // A policy on or off, free (no power paid, no chronicle entry).
+  // A policy in force now, free (no power paid, no chronicle entry); again:
+  // back to its group's default.
   devTogglePolicy(key) {
-    this.policies = this.hasPolicy(key) ? this.policies.filter((k) => k !== key) : [...this.policies, key];
+    this.setPolicy(this.hasPolicy(key) ? defaultPolicy(POLICIES[key].group) : key);
     this.showStability();
   },
-  // Every decision ready again (no cooldowns).
-  devResetDecisions() {
-    this.decisionReady = {};
-    this.showStability();
+  // Every group's policy as if adopted years ago (for "spirit": Holy days).
+  devAgePolicies(years) {
+    for (const group of Object.keys(this.policySince)) {
+      this.policySince[group] -= years * DAYS_PER_YEAR;
+    }
   },
   // The unhappiest grown-up leaves now (whatever the stability and mood),
   // if anyone could without emptying the village.

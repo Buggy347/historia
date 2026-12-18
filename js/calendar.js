@@ -26,6 +26,10 @@ Object.assign(ColonyScene.prototype, {
     this.rollStockFlow();
     this.growCrops();
     this.spoilFood();
+    // The first day of summer: picked bushes have berries again (see regrowBerries).
+    if (c.day === 1 && SEASONS[c.season] === BERRY_SEASON) {
+      this.regrowBerries();
+    }
 
     // The old may die of old age; two villagers may become a couple (see family.js).
     if (!this.gameOver) {
@@ -89,7 +93,8 @@ Object.assign(ColonyScene.prototype, {
     if (eraOfYear(this.placeKey, lastYear) !== eraOfYear(this.placeKey, c.year)) {
       const era = this.eraNow();
       const values = { era: era.name, year: formatYear(era.fromYear) };
-      this.showEvent(fillIn(NEW_ERA.title, values), fillIn(NEW_ERA.text, values));   // (see NEW_ERA)
+      this.showEvent(fillIn(NEW_ERA.title, values), fillIn(NEW_ERA.text, values), false, null, null,
+        this.voiced(NEW_ERA.chronicle, values));   // (see NEW_ERA)
     }
   },
 
@@ -109,11 +114,22 @@ Object.assign(ColonyScene.prototype, {
           // A disaster: a quiet spell follows (see STORYTELLERS). Saved.
           this.quietUntil = this.todayNumber() + this.storyteller().quietDays;
         }
-        this[EVENTS[key].run](key);
+        this.startEvent(key);
         if (EVENTS[key].spirit) {
           this.addSpirit(EVENTS[key].spirit, EVENTS[key].spiritYears);   // a lasting mark (see SPIRITS)
         }
       }
+    }
+  },
+
+  // Start an event: its method runs, and a banner it shows goes into the
+  // chronicle in the event's own words (its "chronicle", see showEvent).
+  startEvent(key) {
+    this.eventKey = key;
+    try {
+      this[EVENTS[key].run](key);
+    } finally {
+      this.eventKey = null;
     }
   },
 
@@ -166,6 +182,8 @@ Object.assign(ColonyScene.prototype, {
         problems[key] = wrong.join(', ');
         console.error('EVENTS.' + key + ' is broken: ' + problems[key]);
       }
+      // (Not broken, but its chronicle entry would only be its title.)
+      if (!e.chronicle) console.warn('EVENTS.' + key + ' has no chronicle words (see data/chronicle.js)');
     }
     // Effects that change the chance of an event that isn't there.
     for (const [key, effect] of Object.entries(EFFECTS)) {
@@ -225,7 +243,8 @@ Object.assign(ColonyScene.prototype, {
     const e = EVENTS[key];
     if (e.chancePerDay === undefined) return undefined;
     const storyteller = this.isBadEvent(key) ? this.storyteller().badChance : 1;
-    return e.chancePerDay * this.effectChance(key) * this.eventSeverity(key) * storyteller;
+    const factor = e.factor ? this.villageFactor(e.factor) : 1;   // (the Newcomers policies, see POLICIES)
+    return e.chancePerDay * this.effectChance(key) * this.eventSeverity(key) * storyteller * factor;
   },
 
   // ----- THE STORYTELLER -----
@@ -246,7 +265,7 @@ Object.assign(ColonyScene.prototype, {
   // How strong the event is in this village's place (see placeSeverity):
   // 1 = as written, 0 = it doesn't happen here. It scales the chance, the
   // number who fall sick, the dues, the raiders and the days of an effect.
-  // (No event, like a decision's outcomes: 1.)
+  // (No event, like the strike's outcomes: 1.)
   eventSeverity(key) {
     return EVENTS[key] ? placeSeverity(EVENTS[key], this.placeKey) : 1;
   },
@@ -401,7 +420,7 @@ Object.assign(ColonyScene.prototype, {
     if (!this.gameOver && !this.raid) {
       // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
       this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
-        who: e.who, title: e.title, text: e.text,
+        who: e.who, title: e.title, text: e.text, chronicle: e.chronicle,
         captives: e.captives });
     }
   },
@@ -413,7 +432,7 @@ Object.assign(ColonyScene.prototype, {
     const era = this.eraNow();
     const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      (era.raidSize || 1) * (times || 1);
+      (era.raidSize || 1) * (times || 1) * this.villageFactor('raidSize');   // (Watchmen: smaller)
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
@@ -422,8 +441,9 @@ Object.assign(ColonyScene.prototype, {
   // "options" (optional, from the event, see checkRaid and refuseRaid in demandDues):
   //   who: who they are, for the banner; size: times the number of raiders;
   //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders};
-  //   captives: if any raiders get away, they carry off up to this many
-  //   villagers for good (see checkRaidOver in combat.js).
+  //   chronicle: the chronicle's words (else EVENTS.raid's), with {who};
+  //   captives: raiders may grab up to this many villagers and carry them
+  //   off for good if they get away (see CAPTIVES in combat.js).
   startRaid(options) {
     const o = options || {};
     const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
@@ -435,13 +455,14 @@ Object.assign(ColonyScene.prototype, {
     }
     this.alert('Raiders spotted', this.fighters[this.fighters.length - count]);
     // How it goes, for the banner at the end (see checkRaidOver).
-    this.raid = { killed: 0, escaped: 0, stolen: {}, captives: o.captives || 0 };
+    this.raid = { killed: 0, escaped: 0, stolen: {}, captives: o.captives || 0, taken: [], lost: [] };
     this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     // Who: the event's, else an effect's (like the Great Companies), else the era's.
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
     const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';
     const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };
-    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values));
+    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values), false, null, null,
+      this.voiced(o.chronicle || EVENTS.raid.chronicle, values));
   },
 
   // ----- THE HARVEST -----
@@ -487,7 +508,8 @@ Object.assign(ColonyScene.prototype, {
     // Field crops too (see CROPS): "Per field tile: barley 5, oats 6, ..."
     const crops = 'Per field tile: ' + this.cropsHere().map((crop) =>
       CROPS[crop].name.toLowerCase() + ' ' + this.cropYield(crop)).join(', ') + '.';
-    this.showEvent(h.titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops);
+    this.showEvent(h.titles[this.harvest], h[this.harvest] + '\n\n' + berries + '\n' + crops, false, null, null,
+      this.voiced(h.chronicle[this.harvest]));
   },
 
   // How many berries one bush gives right now, depending on the harvest.
@@ -509,14 +531,19 @@ Object.assign(ColonyScene.prototype, {
   // It's plain data, like { kind: 'newcomer', ... }, and ASKS[kind] (see
   // choices.js) makes its buttons, so a saved game can ask it again.
   // Every banner also goes into the chronicle (see chronicle.js), as an
-  // entry of "kind" (optional, a key of CHRONICLE.kinds; none: 'event').
-  showEvent(title, text, final, ask, kind) {
-    this.addChronicle(title, text, kind);
+  // entry of "kind" (optional, a key of CHRONICLE.kinds; none: 'event'),
+  // in the chronicler's words "line" (optional; none: the words of the
+  // event being started, see startEvent, else the title; false: no entry).
+  showEvent(title, text, final, ask, kind, line) {
+    if (line !== false) {
+      const own = this.eventKey && EVENTS[this.eventKey] ? this.voiced(EVENTS[this.eventKey].chronicle) : '';
+      this.addChronicle(title, text, kind, line || own);
+    }
     this.setSpeed(0);
     this.scene.get('UI').showBanner({ title: title, text: text, final: !!final, ask: ask || null });
   },
 
-  // Is it winter right now? (Then berries don't grow back.)
+  // Is it winter right now?
   isWinter() {
     return SEASONS[this.calendar.season] === 'Winter';
   },

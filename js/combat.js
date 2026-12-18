@@ -43,14 +43,22 @@ Object.assign(ColonyScene.prototype, {
       goal: s.goal || 'fight',
       fleeing: s.fleeing || false,   // running off the map (see leaveStep)
       loot: s.loot ? { ...s.loot } : {},   // what they stole: { berries: 6, wood: 4 }
+      captiveId: s.captiveId != null ? s.captiveId : null,   // the villager they carry off (see CAPTIVES)
       dead: false,
     };
   },
 
   // Start every fighter's fight routine (after making them, or after a load).
-  // A short random delay, so a group doesn't move in lockstep.
+  // A short random delay, so a group doesn't move in lockstep. (After a
+  // load: whoever they were carrying off is held again, see holdCaptive.)
   startFighters(fighters) {
     for (const fighter of fighters) {
+      const captive = this.captiveOf(fighter);
+      if (captive) {
+        this.holdCaptive(captive, fighter);
+      } else {
+        fighter.captiveId = null;
+      }
       this.fightLater(fighter, Phaser.Math.Between(0, COMBAT.thinkTime));
     }
   },
@@ -123,11 +131,12 @@ Object.assign(ColonyScene.prototype, {
     return true;
   },
 
-  // Everyone alive on a different side.
+  // Everyone alive on a different side. (Not a villager being carried off:
+  // they can't fight, or run.)
   enemiesOf(who) {
     const side = this.sideOf(who);
     return [...this.villagers, ...this.fighters]
-      .filter((other) => !other.dead && this.sideOf(other) !== side);
+      .filter((other) => !other.dead && !other.carriedBy && this.sideOf(other) !== side);
   },
 
   // The nearest enemy, as the crow flies (or null if there's none).
@@ -182,6 +191,11 @@ Object.assign(ColonyScene.prototype, {
     }
     if (!enemy) {
       this.fightLater(fighter, COMBAT.thinkTime);   // nobody to fight: wait
+      return;
+    }
+    if (this.tilesApart(fighter, enemy) <= 1 && this.canCarryOff(fighter, enemy) && Math.random() < RAID.grabChance) {
+      this.grabCaptive(fighter, enemy);   // grab them instead of hitting (see CAPTIVES)
+      this.fightLater(fighter, COMBAT.thinkTime);
       return;
     }
     const result = this.fightAction(fighter, enemy, () => this.fightStep(fighter));
@@ -250,6 +264,7 @@ Object.assign(ColonyScene.prototype, {
     if (x === 0 || y === 0 || x === MAP_WIDTH - 1 || y === MAP_HEIGHT - 1) {
       const loot = this.lootText(fighter);
       this.alert('A raider got away' + (loot ? ' with ' + loot : ''), { tileX: x, tileY: y }, ALERTS.warning);
+      this.carryOffCaptive(fighter);   // whoever they carry is gone for good
       if (this.raid && fighter.goal === 'raid') {
         this.raid.escaped += 1;
         for (const item of Object.keys(fighter.loot)) {
@@ -277,10 +292,8 @@ Object.assign(ColonyScene.prototype, {
     this.checkRaidOver();
   },
 
-  // Once the last raider of a raid is dead or gone: a banner with how it went.
-  // Raiders who take captives (see startRaid) carry off villagers who
-  // weren't drafted, if any of them got away: one captive per raider who
-  // escaped, up to the raid's captives (never the last grown-ups, see AWAY).
+  // Once the last raider of a raid is dead or gone: a banner with how it
+  // went, and who was carried off (see CAPTIVES).
   checkRaidOver() {
     if (!this.raid || this.fighters.some((f) => f.goal === 'raid')) {
       return;
@@ -291,18 +304,131 @@ Object.assign(ColonyScene.prototype, {
     let text = r.killed + ' raider' + (r.killed === 1 ? '' : 's') + ' killed, ' +
       r.escaped + ' got away.';
     text += lost ? '\n\nThey took ' + lost + ' with them.' : '\n\nThey took nothing.';
-    const captives = r.captives > 0 && r.escaped > 0 ? this.pickAway('anyone', Math.min(r.captives, r.escaped)) : [];
-    if (captives.length > 0) {
+    // The chronicler's words: beaten off or not, and who was carried off.
+    let line = r.killed > 0 ? this.lineFor('raidBeaten', { killed: r.killed }) : this.lineFor('raidGone');
+    if (r.taken.length > 0) {
+      line += ' ' + this.lineFor('carriedOff', { names: this.namesText(r.taken), was: r.taken.length === 1 ? 'was' : 'were' });
       const kind = AWAY.kinds.captive;
-      const names = captives.map((v) => v.name);
-      const forgotten = this.takeAway(captives, 'captive');
-      for (const v of this.villagers) {
-        for (const name of names) this.addMemory(v, 'mourning', name);
-      }
-      text += '\n\n' + fillIn(kind.went, { names: this.namesText(names), has: names.length === 1 ? 'has' : 'have' }) +
-        this.awayKnowledgeText(forgotten, kind);
+      text += '\n\n' + fillIn(kind.went, { names: this.namesText(r.taken), has: r.taken.length === 1 ? 'has' : 'have' }) +
+        this.awayKnowledgeText(r.lost.filter((key) => !this.knows(key)), kind);
     }
-    this.showEvent('The raid is over', text);
+    this.showEvent('The raid is over', text, false, null, null, line);
+  },
+
+  // ----- CAPTIVES -----
+  // Raids with "captives" (see startRaid: Vikings, slave raiders) carry
+  // villagers off for real: a raider next to a villager who isn't drafted
+  // may grab them (RAID.grabChance) instead of hitting, then runs for the
+  // edge with them, slower (RAID.carrySlowdown). The villager rides along
+  // (villager.carriedBy = the raider's id; fighter.captiveId = the
+  // villager's id, saved) and does nothing else. If the raider gets away,
+  // the villager is gone for good (AWAY.kinds.captive); if the raider is
+  // killed first, they're free. At most raid.captives are grabbed, never
+  // the leader or the last grown-ups (AWAY.keepHome).
+
+  // The villager this fighter is carrying off, or null.
+  captiveOf(fighter) {
+    if (fighter.captiveId == null) {
+      return null;
+    }
+    return this.villagers.find((v) => v.id === fighter.captiveId && !v.dead) || null;
+  },
+
+  // Can this raider grab this villager? Only on a raid with captives left
+  // to take, with their hands free; a villager who isn't drafted or already
+  // carried, not the leader, and not one of the last grown-ups.
+  canCarryOff(fighter, v) {
+    if (!this.raid || this.raid.captives <= 0 || fighter.goal !== 'raid' || fighter.captiveId != null ||
+        v.side || v.carriedBy || !this.inAwayGroup(v, AWAY_GROUPS.anyone) || this.isLeader(v)) {
+      return false;
+    }
+    if (this.isChild(v)) {
+      return true;
+    }
+    const grownUps = this.villagers.filter((o) => !o.dead && !o.carriedBy && !this.isChild(o)).length;
+    return grownUps - 1 >= AWAY.keepHome;
+  },
+
+  // The raider grabs the villager and runs for the edge.
+  grabCaptive(fighter, v) {
+    this.raid.captives -= 1;
+    fighter.captiveId = v.id;
+    fighter.fleeing = true;
+    this.holdCaptive(v, fighter);
+    this.alert(v.name + ' is being carried off!', fighter, ALERTS.danger);
+  },
+
+  // Stop everything this villager was doing (work, a step, a rest): they're
+  // carried now (see updateCaptives), and nextAction leaves them alone.
+  holdCaptive(v, fighter) {
+    this.dropEverything(v);
+    this.stopWorkBar(v);
+    if (v.waitTimer) {
+      v.waitTimer.remove();
+      v.waitTimer = null;
+    }
+    this.tweens.killTweensOf(v.circle);
+    v.sleeping = null;
+    v.warming = false;
+    v.carriedBy = fighter.id;
+    v.task = 'Being carried off';
+  },
+
+  // Every frame (from update): a villager being carried stays on their
+  // raider's tile, drawn a little above them. A raider whose captive died
+  // on the way has empty hands again.
+  updateCaptives() {
+    for (const fighter of this.fighters) {
+      if (fighter.captiveId == null) {
+        continue;
+      }
+      const v = this.captiveOf(fighter);
+      if (!v) {
+        fighter.captiveId = null;
+        continue;
+      }
+      v.tileX = fighter.tileX;
+      v.tileY = fighter.tileY;
+      v.circle.setPosition(fighter.circle.x, fighter.circle.y - 10);
+    }
+  },
+
+  // The raider was killed (or removed): whoever they carried is free, on
+  // the raider's tile, and goes back to their life.
+  freeCaptive(fighter) {
+    const v = this.captiveOf(fighter);
+    fighter.captiveId = null;
+    if (!v) {
+      return;
+    }
+    v.carriedBy = null;
+    v.tileX = fighter.tileX;
+    v.tileY = fighter.tileY;
+    v.circle.setPosition(this.tileCenter(v.tileX), this.tileCenter(v.tileY));
+    v.task = '';
+    this.alert(v.name + ' is free!', v);
+    this.nextAction(v);
+  },
+
+  // The raider got away: whoever they carried is gone for good (see
+  // takeAway), everyone mourns them, and the raid's banner will say so.
+  carryOffCaptive(fighter) {
+    const v = this.captiveOf(fighter);
+    fighter.captiveId = null;
+    if (!v) {
+      return;
+    }
+    const name = v.name;
+    v.carriedBy = null;
+    const lost = this.takeAway([v], 'captive');
+    for (const other of this.villagers) {
+      this.addMemory(other, other.partnerId === v.id ? 'lostPartner' : 'mourning', name);
+    }
+    this.alert(name + ' has been carried off', { tileX: fighter.tileX, tileY: fighter.tileY }, ALERTS.danger);
+    if (this.raid) {
+      this.raid.taken.push(name);
+      this.raid.lost.push(...lost.filter((key) => !this.raid.lost.includes(key)));
+    }
   },
 
   // No way to the goal tiles (walls and closed doors in between): find the
@@ -483,7 +609,7 @@ Object.assign(ColonyScene.prototype, {
   // villagers walk as fast as on an order (slower when starving).
   fightStepTime(who) {
     if (who.side) {
-      return COMBAT.stepTime;
+      return COMBAT.stepTime * (who.captiveId != null ? RAID.carrySlowdown : 1);   // (carrying someone: slower)
     }
     return ORDER_STEP_TIME * (this.isStarving(who) ? STARVING_SLOWDOWN : 1);
   },
@@ -711,6 +837,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     fighter.dead = true;
+    this.freeCaptive(fighter);   // whoever they were carrying off is free
     this.removeFighterShapes(fighter);
     this.fighters.splice(this.fighters.indexOf(fighter), 1);
     this.addBody(fighter, cause);   // their body stays where they fell (see burial.js)

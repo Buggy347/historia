@@ -38,9 +38,14 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
-    // ...closest first (as the crow flies). Take the first one we can reach.
+    // ...the numbered ones first (see BUILD ORDER below), lowest number
+    // first, then the closest (as the crow flies). Take the first one we
+    // can reach.
+    const order = {};
+    this.buildOrderNow().forEach((t, i) => { order[t.x + ',' + t.y] = i + 1; });
+    const number = (b) => order[b.x + ',' + b.y] || Infinity;
     const distance = (b) => Math.abs(b.x - villager.tileX) + Math.abs(b.y - villager.tileY);
-    free.sort((a, b) => distance(a) - distance(b));
+    free.sort((a, b) => (number(a) - number(b)) || (distance(a) - distance(b)));
     for (const blueprint of free) {
       if (this.shortestPath(villager, this.sidesOf(blueprint.x, blueprint.y)) !== null) {
         villager.buildTarget = blueprint;
@@ -49,6 +54,62 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return false;
+  },
+
+  // ----- BUILD ORDER -----
+  // The player can number plans (Shift + click in build mode) to have them
+  // built first, in that order: this.buildOrder, a list of { x, y }, number
+  // 1 first (saved). Builders take the lowest number they can pay for and
+  // reach (see findBuildWork); Build comes before most work in WORK.
+
+  // The numbered plans, leaving out any built or taken back since.
+  buildOrderNow() {
+    this.buildOrder = this.buildOrder.filter((t) => BUILD_PLANS[this.map[t.y][t.x]]);
+    return this.buildOrder;
+  },
+
+  // The number of the plan at (x, y) (1 = built first), or 0 if it has none.
+  buildNumber(x, y) {
+    return this.buildOrderNow().findIndex((t) => t.x === x && t.y === y) + 1;
+  },
+
+  // Shift + click in build mode: the plan at (x, y) gets the next number,
+  // or, if it has one, loses it (the ones after it move up). Returns false
+  // if there's no plan there.
+  toggleBuildOrder(x, y) {
+    if (!BUILD_PLANS[this.map[y][x]]) {
+      return false;
+    }
+    const list = this.buildOrderNow();
+    const i = list.findIndex((t) => t.x === x && t.y === y);
+    if (i >= 0) {
+      list.splice(i, 1);
+    } else {
+      list.push({ x: x, y: y });
+    }
+    playSound(this, 'place');
+    this.drawBuildOrder();
+    return true;
+  },
+
+  // The numbers on the plans: one small label each (made as needed and
+  // reused; see drawMap, which calls this whenever the map changes).
+  drawBuildOrder() {
+    const list = this.buildOrderNow();
+    const labels = this.buildOrderLabels;
+    while (labels.length < list.length) {
+      labels.push(this.add.text(0, 0, '', {
+        fontFamily: 'Arial', fontSize: '14px', color: '#f9c22b', fontStyle: 'bold',
+        stroke: '#2e222f', strokeThickness: 3,
+      }).setOrigin(0.5, 0.5).setDepth(4.6));   // (over the plans, under the villagers)
+    }
+    labels.forEach((label, i) => {
+      const t = list[i];
+      label.setVisible(t !== undefined);
+      if (t) {
+        label.setText(String(i + 1)).setPosition(this.tileCenter(t.x), this.tileCenter(t.y));
+      }
+    });
   },
 
   // The next part of building a wall: first fetch wood from the stockpile,

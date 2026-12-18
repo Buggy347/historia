@@ -73,7 +73,8 @@ Object.assign(ColonyScene.prototype, {
       lastId = this.leader.id;
       this.leader = null;
       this.lastLeaderId = lastId;   // (for the heir)
-      this.addChronicle('The village has lost its leader', name + ' no longer leads ' + this.villageName + '.', 'village');
+      this.addChronicle('The village has lost its leader', name + ' no longer leads ' + this.villageName + '.', 'village',
+        this.lineFor('leaderGone', { name: name }));
       this.showStability();
     }
     if (!this.leader && !this.scene.get('UI').hasAskBanner('leader')) {
@@ -115,7 +116,7 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent('A new ' + title.toLowerCase(), 'The village needs a ' + title.toLowerCase() + '. ' +
       SUCCESSION[way].text + (leanings.length ? '\n\n' + leanings.join('\n') : '') +
       '\n\nWho will lead ' + this.villageName + '?',
-      false, { kind: 'leader', candidates: candidates }, 'village');
+      false, { kind: 'leader', candidates: candidates }, 'village', this.lineFor('succession', { title: title.toLowerCase() }));
   },
 
   // A candidate's button label: "Ada Smith, 54: Builder, Shrewd".
@@ -176,7 +177,7 @@ Object.assign(ColonyScene.prototype, {
     const title = this.leaderTitle();
     const traitText = this.leader.traits.map((t) => LEADER_TRAITS[t].name).join(', ');
     this.addChronicle(v.name + ' becomes ' + title.toLowerCase(), (how ? how + '. ' : '') +
-      (traitText ? 'As leader: ' + traitText + '.' : ''), 'village');
+      (traitText ? 'As leader: ' + traitText + '.' : ''), 'village', this.lineFor('leader', { name: v.name, title: title.toLowerCase() }));
     this.scene.get('UI').showNote(v.name + ' is the new ' + title.toLowerCase() + '.');
     this.showStability();
     return true;
@@ -195,7 +196,8 @@ Object.assign(ColonyScene.prototype, {
   devRemoveLeader() {
     if (!this.leader) return 'There is no leader';
     this.lastLeaderId = this.leader.id;
-    this.addChronicle('The village has lost its leader', this.leader.name + ' steps down (dev tools).', 'village');
+    this.addChronicle('The village has lost its leader', this.leader.name + ' steps down (dev tools).', 'village',
+      this.lineFor('leaderGone', { name: this.leader.name }));
     this.leader = null;
     this.showStability();
     this.checkLeader();

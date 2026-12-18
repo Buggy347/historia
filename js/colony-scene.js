@@ -26,9 +26,6 @@ class ColonyScene extends Phaser.Scene {
     this.pendingEvent = null;   // a banner to show once the UI is ready
     this.choicePending = false; // true while a banner asks a question (Welcome / Turn away)
     this.nextVillagerId = save ? save.nextVillagerId : 1;
-    // Picked bushes counting down to growing their berries back: a plain
-    // list like [{ x: 5, y: 3, timeLeft: 42000 }] (see regrowLater).
-    this.regrowing = save ? save.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })) : [];
     // Tiles marked in gather mode, for idle villagers to do something with:
     // { '12,30': 'chop', '14,30': 'clear', '5,7': 'plant' } (tile x,y, and
     // a key of ACTIONS). Saved as a list of {x, y, kind}. An older save has
@@ -45,6 +42,11 @@ class ColonyScene extends Phaser.Scene {
       this.tileTurns[t.x + ',' + t.y] = t.turns;
     }
     this.buildTurn = 0;   // the turn build mode places with (Q / E)
+    // Plans numbered to be built first (Shift + click in build mode): a list
+    // of { x, y }, number 1 first (see BUILD ORDER in building.js), and the
+    // numbers' labels on the map. Version 26 saves: none.
+    this.buildOrder = ((save && save.buildOrder) || []).map((t) => ({ x: t.x, y: t.y }));
+    this.buildOrderLabels = [];
     // Banners that were showing or waiting when the game was saved (questions
     // too): the UI shows them again after "Game loaded" (see bannersToSave).
     this.savedBanners = (save && save.banners) || [];
@@ -198,7 +200,8 @@ class ColonyScene extends Phaser.Scene {
       ? save.away.filter((e) => e && e.villager && AWAY.kinds[e.kind]).map((e) => JSON.parse(JSON.stringify(e)))
       : [];
     this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
-      captives: save.raid.captives || 0 } : null;
+      captives: save.raid.captives || 0,
+      taken: [...(save.raid.taken || [])], lost: [...(save.raid.lost || [])] } : null;   // (version 27 saves: nobody taken yet)
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
     // The village's wood and stored food. We write them in the "registry",
@@ -336,8 +339,7 @@ class ColonyScene extends Phaser.Scene {
       this.nextDay();
     }
 
-    // Picked bushes count down to growing their berries back.
-    this.updateRegrowing(delta);
+    // Planted trees and bushes grow (berries come back each summer: see regrowBerries).
     this.updateGrowing(delta);
     this.burnHearths(delta);      // fires use up wood and warm their rooms (see warmth.js)
 
@@ -347,6 +349,7 @@ class ColonyScene extends Phaser.Scene {
     // during this loop, and that removes them from the real list.)
     this.spreadSickness(delta);   // sick villagers may pass it on (see sickness.js)
     this.updateMoods(delta);      // moods drift, memories fade (see mood.js)
+    this.updateCaptives();        // villagers being carried off ride with their raider (see combat.js)
     for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)

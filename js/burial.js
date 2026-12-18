@@ -385,7 +385,8 @@ Object.assign(ColonyScene.prototype, {
     if (!body.side) {
       const days = this.todayNumber() - body.diedDay;
       const when = days <= 0 ? ' the day they died, of ' : ', ' + days + (days === 1 ? ' day' : ' days') + ' after dying of ';
-      this.addChronicle('Laid to rest: ' + body.name, body.name + ' was ' + BURIAL_STYLES[style].laid + when + body.cause + '.', 'burial');
+      const laid = body.name + ' was ' + BURIAL_STYLES[style].laid + when + body.cause + '.';
+      this.addChronicle('Laid to rest: ' + body.name, laid, 'burial', laid);
       this.chronicleStats.buried = (this.chronicleStats.buried || 0) + 1;
     }
     this.drawMap();

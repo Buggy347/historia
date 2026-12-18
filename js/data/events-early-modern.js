@@ -32,6 +32,7 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.002,
     disease: 'smallpox', firstSick: 1,
     title: 'Smallpox',
+    chronicle: 'Smallpox in the village.',
     text: 'One of your people has a high fever and terrible pains in the back, and now red spots are coming out ' +
       'on the face and hands. It is the small pox.\n\nIt passes easily to those close by. Those who have had it ' +
       'before, and carry the scars, are safe.',
@@ -44,6 +45,7 @@ Object.assign(EVENTS, {
     date: { year: 1562, season: 'Spring', day: 1 },
     memory: 'badNews', about: 'war between Catholics and Huguenots',
     title: 'Massacre at Wassy',
+    chronicle: 'Protestants massacred at Wassy. The wars of religion began.',
     text: 'The Duke of Guise\'s men have fallen on the Protestants of Wassy as they sang their psalms in a barn, ' +
       'and killed dozens of them. The Huguenots, as people call the Protestants, are taking up arms.\n\n' +
       'Catholic against Protestant, neighbour against neighbour: France is going to war with itself.',
@@ -56,6 +58,7 @@ Object.assign(EVENTS, {
     date: { year: 1572, season: 'Summer', day: 10 },
     memory: 'badNews', about: 'the massacre in Paris',
     title: 'Saint Bartholomew\'s Day',
+    chronicle: 'The Huguenots murdered in Paris on Saint Bartholomew\'s Day.',
     text: 'Horrible news from Paris. The Huguenot lords came to the capital for the wedding of the king\'s sister ' +
       'to their prince, Henri of Navarre. On Saint Bartholomew\'s Day, at dawn, the bells rang and the killing began. ' +
       'Thousands of Protestants have been murdered in the streets, and the killing is spreading to other towns.',
@@ -67,6 +70,7 @@ Object.assign(EVENTS, {
     date: { year: 1598, season: 'Spring', day: 5 },
     memory: 'goodNews', about: 'peace',
     title: 'The Edict of Nantes',
+    chronicle: 'The Edict of Nantes signed. Peace between the religions.',
     text: 'King Henri has signed an edict at Nantes: the Huguenots may worship in their own way, in their own ' +
       'places, and live in peace. After thirty-six years, the wars of religion are over.\n\n' +
       'They say the king wants every peasant to have a chicken in the pot on Sundays.',
@@ -78,6 +82,7 @@ Object.assign(EVENTS, {
     run: 'showNews', years: [[1562, 1598], [1648, 1653]],
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Soldiers in the country',
+    chronicle: 'Soldiers plundered villages nearby.',
     text: 'Armed men are in the country. Whose side they are on hardly matters: unpaid soldiers live off ' +
       'the villages they pass, and villages a day\'s walk away have been plundered.',
     effect: 'warNearby', effectDays: 40,
@@ -88,6 +93,7 @@ Object.assign(EVENTS, {
     run: 'offerRefugee', effects: ['warNearby', 'armyNearby'],
     years: [[1562, 1598], [1635, 1659]], chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
+    chronicle: 'A refugee, {name}, came from a plundered village.',
     text: '{name} has come down the road with a bundle and nothing else. Soldiers plundered {his} village ' +
       'and drove off the animals, and {his} family is scattered or dead. Catholic or Huguenot, the king\'s men ' +
       'or the enemy\'s: to {him} they were all the same. {She} is {age} years old.\n\n' +
@@ -100,6 +106,7 @@ Object.assign(EVENTS, {
     date: { year: 1610, season: 'Spring', day: 9 },
     memory: 'badNews', about: 'the good king killed',
     title: 'The king is murdered',
+    chronicle: 'King Henri murdered in Paris.',
     text: 'King Henri is dead. His coach was stuck in a narrow street in Paris when a man jumped onto the wheel ' +
       'and stabbed him with a knife. The new king, Louis, is eight years old.\n\nThe village mourns the good king.',
   },
@@ -109,6 +116,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1628, season: 'Summer', day: 9 },
     title: 'Plague at Lyon',
+    chronicle: 'Plague at Lyon, brought by soldiers from Italy.',
     text: 'The plague has broken out at Lyon, brought by soldiers coming back from Italy, and it is spreading ' +
       'from town to town. The towns are shutting their gates and burning the houses of the sick.',
     effect: 'plagueNearby', effectDays: 40,
@@ -120,6 +128,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1628, season: 'Autumn', day: 7 },
     title: 'La Rochelle has fallen',
+    chronicle: 'La Rochelle surrendered to the king after fourteen months.',
     text: 'After fourteen months of siege, La Rochelle has surrendered to the king and Cardinal Richelieu. Of the ' +
       'town\'s people, four in five died of hunger. The Huguenots keep their faith, but no longer their towns or soldiers.',
   },
@@ -130,6 +139,7 @@ Object.assign(EVENTS, {
     date: { year: 1635, season: 'Spring', day: 9 },
     memory: 'badNews', about: 'war with Spain',
     title: 'War with Spain',
+    chronicle: 'War declared on the King of Spain.',
     text: 'A herald has declared war on the King of Spain. Cardinal Richelieu means to break the power of the ' +
       'Habsburgs, and France is joining the great war that has burned Germany for seventeen years.\n\n' +
       'There will be soldiers on the roads, and soldiers must be fed and housed somewhere.',
@@ -142,6 +152,7 @@ Object.assign(EVENTS, {
     run: 'showNews', fromYear: 1636, toYear: 1636,
     seasons: ['Summer'], chancePerDay: 0.05, once: true, notDuring: ['armyNearby'],
     title: 'The Spaniards are coming',
+    chronicle: 'The Spaniards took Corbie. Their horsemen burned far to the south.',
     text: 'A Spanish army has come out of the Netherlands and taken Corbie, on the Somme. Its Croat horsemen ' +
       'are burning villages far to the south, and in Paris people are packing their carts.',
     effect: 'armyNearby', effectDays: 15,
@@ -154,6 +165,7 @@ Object.assign(EVENTS, {
     seasons: ['Autumn', 'Winter'], chancePerDay: 0.015,
     take: { food: 0.2, wood: 0.1 },
     title: 'Soldiers billeted',
+    chronicle: 'Soldiers billeted on the village for the winter.',
     text: 'A company of the king\'s soldiers has arrived with an order: they are to spend the winter in the village. ' +
       'They will eat your food and burn your wood, and their officers make it clear that the order is not a request.',
     pay: 'Feed them', refuse: 'Bar the doors',
@@ -168,6 +180,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1648, season: 'Summer', day: 10 },
     title: 'Barricades in Paris',
+    chronicle: 'Barricades in Paris against Cardinal Mazarin.',
     text: 'Paris has risen against Cardinal Mazarin, who rules for the young King Louis and his mother. ' +
       'The streets are full of barricades, and the great princes are choosing sides.\n\n' +
       'People call it the Fronde, after the slings that the boys of Paris use against the watch. ' +
@@ -180,6 +193,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1661, season: 'Spring', day: 3 },
     title: 'A cold, wet spring',
+    chronicle: 'Rain since autumn. The grain rotted, and bread doubled in price.',
     text: 'The rain has not stopped since the autumn. The grain is rotting in the fields, the price of bread ' +
       'has doubled, and in the towns the poor are already queuing at the convents for soup.',
     effect: 'famineYear', effectDays: 20,
@@ -191,6 +205,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1685, season: 'Autumn', day: 6 },
     title: 'The Edict of Nantes revoked',
+    chronicle: 'The Edict of Nantes revoked by King Louis.',
     text: 'King Louis has revoked his grandfather\'s Edict of Nantes. The Protestant religion is forbidden in France: ' +
       'its temples are to be pulled down and its ministers banished. Dragoons are billeted in Huguenot houses ' +
       'until the families convert.\n\nMany Huguenots are leaving in secret for Holland, England or Prussia.',
@@ -203,6 +218,7 @@ Object.assign(EVENTS, {
     date: { year: 1693, season: 'Spring', day: 5 },
     memory: 'badNews', about: 'the famine',
     title: 'The great famine',
+    chronicle: 'The great famine. People ate bread of bran and nettles.',
     text: 'Last year\'s harvest was poor, and this spring is cold and wet again. There is no grain left in the ' +
       'markets, and people are eating bread made of bran, ferns and nettles. In the towns, the dead lie in the streets.',
     effect: 'famineYear', effectDays: 20,
@@ -215,6 +231,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1708, season: 'Winter', day: 5 },
     title: 'The Great Frost',
+    chronicle: 'The Great Frost. The wine froze in the barrels.',
     text: 'On the night after Epiphany the cold came down like nothing anyone has ever known. The wine is freezing ' +
       'in the barrels, birds fall dead out of the sky, and travellers are found frozen on the roads.',
     effect: 'greatFrost', effectDays: 5,
@@ -226,6 +243,7 @@ Object.assign(EVENTS, {
     date: { year: 1709, season: 'Spring', day: 2 },
     memory: 'badNews', about: 'the frozen wheat',
     title: 'The wheat is dead',
+    chronicle: 'The winter wheat found dead under the snow.',
     text: 'The snow has melted, and underneath it the winter wheat is black. The frost killed it in the ground. ' +
       'Many are sowing barley in its place, but it will not be enough.',
     effect: 'famineYear', effectDays: 20,
@@ -239,6 +257,7 @@ Object.assign(EVENTS, {
     date: { year: 1720, season: 'Summer', day: 5 },
     memory: 'badNews', about: 'the plague at Marseille',
     title: 'Plague at Marseille',
+    chronicle: 'Plague at Marseille. Provence closed off.',
     text: 'A ship from the East has brought the plague to Marseille, and half the city is dying. The king has sent ' +
       'soldiers to close off Provence: no one may leave, on pain of death, and there is talk of a wall across ' +
       'the hills to keep it in.\n\nPeople pray that it holds.',
@@ -249,6 +268,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1740, season: 'Spring', day: 2 },
     title: 'A late spring',
+    chronicle: 'A late spring. The autumn sowing died.',
     text: 'The winter would not end. Snow lay into April, the autumn sowing has died, and what is coming up ' +
       'is thin and late. The price of bread is climbing every week.',
     effect: 'famineYear', effectDays: 20,
@@ -260,6 +280,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1775, season: 'Spring', day: 7 },
     title: 'The Flour War',
+    chronicle: 'Crowds seized grain in the markets: the Flour War.',
     text: 'The price of bread has doubled since the king set the grain trade free. In the markets around Paris, ' +
       'crowds are seizing grain and flour and selling it at what they call a fair price. The king has sent soldiers, ' +
       'and two of the rioters have been hanged.',
@@ -273,6 +294,7 @@ Object.assign(EVENTS, {
     date: { year: 1788, season: 'Spring', day: 10 },
     memory: 'badNews', about: 'the hailstorm',
     title: 'Hail',
+    chronicle: 'Hail as big as eggs flattened the grain.',
     text: 'A storm came out of the west with hailstones as big as eggs. In an hour it flattened the grain, ' +
       'stripped the vines and killed animals in the fields, from the Loire almost to Flanders.\n\n' +
       'There will be little harvest this year, and people are angry. They say the king must do something.',
@@ -288,6 +310,7 @@ Object.assign(EVENTS, {
     run: 'checkRaid', years: [[1550, 1850]], seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
     chancePerDay: 0.006, size: 1, captives: 2, who: 'Slave raiders',
     title: 'Slave raiders!',
+    chronicle: 'Slave raiders came hunting people.',
     text: '{who} are coming: {count} armed {raiders}, hunting people to sell to the traders on the coast and ' +
       'across the desert.\n\nDraft your villagers (R) to fight them off. Anyone they catch will be chained and ' +
       'marched away, never to come back. Villagers who aren\'t drafted will run.',
@@ -300,6 +323,7 @@ Object.assign(EVENTS, {
     run: 'checkRaid', years: [[1670, 1715]], seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true,
     chancePerDay: 0.006, size: 1, captives: 2, who: 'Slave raiders',
     title: 'Slave raiders!',
+    chronicle: 'Slave raiders came hunting people, armed with English guns.',
     text: '{who} are coming: {count} {raiders}, armed with guns bought from the English of Carolina. They hunt ' +
       'people to sell to the traders, who ship them to the sugar islands.\n\nDraft your villagers (R) to fight them ' +
       'off. Anyone they catch will never come back. Villagers who aren\'t drafted will run.',
@@ -310,6 +334,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1560, season: 'Summer', day: 3 },
     title: 'Ships from Africa',
+    chronicle: 'Muleteers told of Africans brought in chains by the Spanish.',
     text: 'Muleteers from the coast say the Spanish have brought thousands of Africans across the sea in chains, to ' +
       'work in their houses, their sugar fields and their mines. In Lima, they say, there are now as many Africans ' +
       'as Spaniards, and some have run away into the hills.',
@@ -325,6 +350,7 @@ Object.assign(EVENTS, {
     date: { year: 1644, season: 'Summer', day: 2 },
     memory: 'badNews', about: 'the fall of the Ming',
     title: 'The fall of the Ming',
+    chronicle: 'The Ming fell. The Manchus took Beijing.',
     text: 'Rebels under Li Zicheng took Beijing this spring, and the last Ming emperor hanged himself on the hill ' +
       'behind the palace. Then the general guarding the Great Wall opened the gate to the Manchus, and their horsemen ' +
       'have taken Beijing in turn.\n\nA new dynasty, the Qing, says it rules now. Its armies are marching south.',
@@ -336,6 +362,7 @@ Object.assign(EVENTS, {
     run: 'demandDues', years: [[1644, 1650]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     take: { food: 0.2, wood: 0.1 },
     title: 'Banner soldiers',
+    chronicle: 'Banner soldiers came for grain.',
     text: 'Banner soldiers of the new dynasty have come to the village. The armies going south must be fed, and they ' +
       'have a list of what each village owes.',
     pay: 'Hand it over', refuse: 'Refuse',
@@ -350,6 +377,7 @@ Object.assign(EVENTS, {
     run: 'showChoice', years: [[1644, 1650]], people: 'men',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
     title: 'Soldiers for the Qing',
+    chronicle: 'The Qing demanded two young men for their army.',
     text: 'The new rulers are raising Chinese soldiers, the Green Standard army, to finish the conquest of the south. ' +
       'The village must send two young men.',
     choices: [
@@ -366,6 +394,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1712, season: 'Spring', day: 4 },
     title: 'A king at Ségou',
+    chronicle: 'Biton Coulibaly made himself king at Ségou.',
     text: 'Upriver, at Ségou, a hunter named Biton Coulibaly has made himself king. His army, the tonjon, made of ' +
       'captives and young men sworn to him, is raiding every village that will not pay him tribute, and his war ' +
       'canoes rule the river.',
@@ -376,6 +405,7 @@ Object.assign(EVENTS, {
     run: 'showChoice', years: [[1712, 1755]], people: 'men',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
     title: 'Ségou wants men',
+    chronicle: 'Ségou\'s messengers came for young men.',
     text: 'Messengers from Ségou have come. The king is at war again, and the tonjon needs young men: two from this ' +
       'village. Others have paid in grain instead.',
     choices: [
@@ -390,6 +420,7 @@ Object.assign(EVENTS, {
     run: 'demandDues', years: [[1712, 1755]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     take: { food: 0.15 },
     title: 'Tribute for Ségou',
+    chronicle: 'The king of Ségou\'s men came for tribute.',
     text: 'The king of Ségou\'s men have come for tribute: grain for the army, as every village along the river must pay.',
     pay: 'Pay the tribute', refuse: 'Refuse',
     refuseText: 'If you refuse, the tonjon will come and take it.',
@@ -405,6 +436,7 @@ Object.assign(EVENTS, {
     date: { year: 1775, season: 'Spring', day: 7 },
     memory: 'badNews', about: 'war in the colonies',
     title: 'War in the colonies',
+    chronicle: 'The colonists fought the King\'s soldiers at Lexington.',
     text: 'At Lexington and Concord, near Boston, the colonists\' militia has fought the King\'s soldiers, and chased ' +
       'them all the way back to the city. The colonies are rising against the King.\n\nBoth sides will want men and ' +
       'food, and whoever comes to the village first will ask.',
@@ -416,6 +448,7 @@ Object.assign(EVENTS, {
     run: 'showChoice', years: [[1775, 1783]], people: 'men',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     title: 'The militia',
+    chronicle: 'A militia captain came with a drum, looking for men.',
     text: 'A militia captain has come with a drum and a list. The war needs men for a season\'s service, and he wants ' +
       'two from this village.',
     choices: [
@@ -429,6 +462,7 @@ Object.assign(EVENTS, {
     run: 'demandDues', years: [[1775, 1783]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     take: { food: 0.2 },
     title: 'Army foragers',
+    chronicle: 'Army foragers took cattle and grain for paper money.',
     text: 'Foragers from one of the armies have come with wagons, driving off cattle and taking grain. They offer paper ' +
       'money for it, which no one trusts.',
     pay: 'Hand it over', refuse: 'Refuse',
@@ -442,6 +476,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1778, season: 'Spring', day: 3 },
     title: 'An alliance with the Americans',
+    chronicle: 'The King made an alliance with the American rebels.',
     text: 'The King has signed an alliance with the American rebels, who are fighting the King of England for their ' +
       'freedom. France is at war with England again, and the sailors of the coast are being called to the fleet.\n\n' +
       'In the village, people wonder what freedom across the sea will cost in taxes here.',

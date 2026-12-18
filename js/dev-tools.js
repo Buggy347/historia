@@ -29,6 +29,15 @@ Object.assign(ColonyScene.prototype, {
   // season is a number: 0 = Spring ... 3 = Winter.
   devGoToDate(year, season, day) {
     const c = this.calendar;
+    // Jumping forward over the first day of summer: the berries come back,
+    // as they would have (see regrowBerries).
+    const before = dateNumber(c);
+    const after = dateNumber({ year: year, season: season, day: day });
+    const berryDay = (y) => dateNumber({ year: y, season: SEASONS.indexOf(BERRY_SEASON), day: 1 });
+    if (after > before && (after - before >= DAYS_PER_YEAR ||
+        [c.year, year].some((y) => berryDay(y) > before && berryDay(y) <= after))) {
+      this.regrowBerries();
+    }
     c.year = year;
     c.season = season;
     c.day = day;
@@ -64,7 +73,7 @@ Object.assign(ColonyScene.prototype, {
     if (EVENTS[key].once && !this.eventsDone.includes(key)) {
       this.eventsDone.push(key);
     }
-    this[EVENTS[key].run](key);
+    this.startEvent(key);
   },
 
   // Forget which once-only events have happened, so they can happen again.
@@ -396,10 +405,9 @@ Object.assign(ColonyScene.prototype, {
     return added > 0 ? 'Added a hill of ' + added + ' rocks' : 'No room for a hill';
   },
 
-  // Every picked bush gets its berries back right now (and nobody is
-  // waiting to regrow any more).
+  // Every picked bush gets its berries back right now (as on the first
+  // day of summer, see regrowBerries).
   devRegrowAll() {
-    this.regrowing = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         if (this.map[y][x] === 'emptyBush') {
@@ -538,6 +546,16 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
+  // A raid that takes captives, like the Vikings' (with its banner): to
+  // test raiders grabbing villagers and carrying them off (see CAPTIVES).
+  devCaptiveRaid() {
+    if (this.raid) {
+      return 'A raid is already going on';
+    }
+    this.startRaid({ captives: 2, who: 'Slavers' });
+    return this.raid ? null : 'No edge with a way to the stockpile';
+  },
+
   // Hurt every fighter, through the normal hurt(), so the third click kills them.
   devHurtFighters() {
     for (const f of [...this.fighters]) {
@@ -548,6 +566,7 @@ Object.assign(ColonyScene.prototype, {
   // Remove every fighter at once, without notes.
   devRemoveAllFighters() {
     for (const fighter of this.fighters) {
+      this.freeCaptive(fighter);   // (anyone being carried off is let go)
       fighter.dead = true;
       this.removeFighterShapes(fighter);
     }

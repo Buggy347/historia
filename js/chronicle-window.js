@@ -1,9 +1,11 @@
 // chronicle-window.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Chronicle panel (C, or Chronicle on the bottom bar): the summary of
 //  the run at the top, filter buttons (one per kind of entry, see
-//  CHRONICLE.kinds) and Newest / Oldest first, then the village's story.
-//  The mouse wheel scrolls it; pointing at an entry shows all of it; Copy
-//  puts the whole chronicle on the clipboard. The chronicle itself is the
+//  CHRONICLE.kinds) and Newest / Oldest first, then the village's story,
+//  dated and told in the voice of each entry's era (see data/chronicle.js).
+//  The mouse wheel scrolls it; pointing at an entry shows all of it (the
+//  exact date, the banner's words and numbers, the choice made); Copy puts
+//  the whole chronicle on the clipboard, as the chronicler's sentences. The chronicle itself is the
 //  colony's (see chronicle.js). Methods of the UI scene.
 
 // Where things go in the panel, in pixels. (Its width and height come from
@@ -53,8 +55,8 @@ Object.assign(UIScene.prototype, {
     const listTop = L.filtersY + filters.height + 8;
     panel.rowCount = Math.floor((height - listTop - 26) / L.rowHeight);
 
-    // One row per line: the date and the entry. Pointing at a row shows the
-    // whole entry (see refreshChroniclePanel for row.entry).
+    // One row per line: the chronicler's date and words. Pointing at a row
+    // shows the whole entry (see refreshChroniclePanel for row.entry).
     panel.rows = [];
     for (let i = 0; i < panel.rowCount; i++) {
       const y = listTop + i * L.rowHeight;
@@ -64,8 +66,7 @@ Object.assign(UIScene.prototype, {
         hover: this.add.zone(L.dateX, y, width - 20, L.rowHeight).setOrigin(0, 0),
         entry: null,
       };
-      this.addTooltip(row.hover, () => (row.entry
-        ? row.entry.date + '\n' + row.entry.title + (row.entry.text ? ': ' + row.entry.text : '') : ''));
+      this.addTooltip(row.hover, () => (row.entry ? this.colony.chronicleDetails(row.entry) : ''));
       panel.container.add([row.date, row.text, row.hover]);
       panel.rows.push(row);
     }
@@ -100,8 +101,8 @@ Object.assign(UIScene.prototype, {
       const at = panel.newestFirst ? entries.length - 1 - panel.scroll - i : panel.scroll + i;
       const e = entries[at] || null;
       row.entry = e;
-      row.date.setText(e ? e.date : '');
-      fitText(row.text, e ? e.title + (e.text ? ': ' + e.text : '') : '', panel.textWidth);
+      row.date.setText(e ? colony.chronicleDate(e) : '');
+      fitText(row.text, e ? e.line : '', panel.textWidth);
     });
     panel.scrollText.setText(entries.length > panel.rowCount
       ? 'Entries ' + scrollLabel(panel.scroll, panel.rowCount, entries.length)

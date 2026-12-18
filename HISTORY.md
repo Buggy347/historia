@@ -1123,3 +1123,53 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved (save version 26; older saves start with the best fitting one).
 - Dev tools, Politics: Ideology (follow one now), Support +20, Promote: All ready.
 - To test: P > Ideology shows the Council of elders at 100%. Dev tools > Politics > Support +20 on freeCommune (or Ideology to switch): past 50% a banner asks Embrace or Resist; with stability set to 10, it takes over at once. After a switch the leader's title changes.
+
+**Long banner titles wrap** (done)
+- A banner title that is too wide (two full names: "... and ... are a couple") wraps onto a second line, and the text below moves down (`makeBanner`, `fitBanner` in ui-scene.js).
+- To test: select a man and a woman, Dev tools > Village > Couple > Pair the 2 selected: the long title stays inside the box.
+
+**Tabs look like tabs** (done)
+- Tabs no longer look like the yellow choices under them: a tab not picked is dark, the picked one has no fill, yellow text and a yellow line under it (`tab`, `tabOn` in `THEME.paint`; `uiTabs`, `uiTabLine`, `placeTabLine` in ui-kit.js). Choices (Draw stockpile, a wall...) keep the yellow fill. The Build and Actions groups (the open one is the picked tab) and the research era tabs look like tabs too; the dev tools' tabs use orange.
+- To test: Z (Stockpile): the picked tab is underlined, "Draw stockpile" under it is filled yellow. B: open a group, it's underlined, the picked wall is yellow. Also P, T, C, I, the Villagers table filters and the dev tools.
+
+**Cancel by dragging in build mode** (done)
+- A right-drag in build mode is a red box, like in the Actions, Stockpile and Farm modes (they already removed with a right-drag box). The tile it starts on says what it does: anywhere else, it cancels plans and take-down marks; on a finished building, it marks buildings to take down (and cancels plans); on a building marked to take down, it unmarks them. A label shows what letting go will do ("Cancel 3 plans", "Take down 4: +32 wood"). (`startGatherBox` kind 'build', `showBuildBoxLabel` in modes.js; `buildBoxChange`, `applyBuildBox` in map.js.)
+- To test: B, plan some walls, right-drag a box over them from open ground: the plans go. Right-drag from a finished wall: walls in the box get marked to take down; right-drag again from a marked one: they're kept.
+
+**Build order** (done)
+- Shift + click a plan in build mode to number it (1, 2, 3...); Shift + click it again to take the number off (the ones after move up). Builders take the lowest number they can pay for and reach, then the closest plan as before. Build already comes before most work (after tending and burials, see `WORK`). The numbers show on the plans and go when a plan is built or cancelled. (`buildOrder`, `toggleBuildOrder`, `drawBuildOrder` in building.js.)
+- Saved (save version 27; older saves: no numbers).
+- To test: B, plan walls in two places, Shift + click the far ones to number them: villagers build those first, in number order.
+
+**Raiders really carry villagers off** (done)
+- On raids with `captives` (Vikings, slave raiders), a raider next to a villager who isn't drafted may grab them (`RAID.grabChance`) instead of hitting, and runs for the edge with them, slower (`RAID.carrySlowdown`). The villager rides along above the raider and does nothing else. Kill the raider before the edge and the villager is free; if the raider gets away, the villager is gone for good. No more villagers vanishing at the end of the raid: the banner names who was really carried off. Never the leader or the last grown-ups. (CAPTIVES in combat.js.)
+- Saved (save version 28: the raider's captive, and who was taken).
+- Dev tools, World > Fighters: Captive raid (a real raid that may take 2).
+- To test: dev tools > Captive raid, don't draft anyone: a raider grabs someone ("... is being carried off!") and walks off with them. Draft villagers and kill that raider: the villager is free. Let one get away: the raid banner says who was carried off.
+
+**Farming balance 1: berries once a year** (done)
+- Wild berries run out: a picked bush stays bare until the first day of summer (`BERRY_SEASON`, `regrowBerries` in map.js), when every bare bush has berries again. Wild bushes start full. 3 berries a bush (5 in a good year, 1 in a bad one). So berries carry a new village through its first months, and after that fields must feed it.
+- Field hover: "growing, 40%, ripe in 6 days", with "(the frost comes first!)" for a crop that won't ripen before winter, or "(after the winter)" for a hardy one (`growingDaysLeft` in farming.js).
+- Saved (save version 29: the old regrowth timers are dropped; bushes picked in an old save grow back next summer).
+- To test: pick some bushes: they stay bare (hover: "berries again next summer"). Dev tools > Time > Next season until summer (or a date past the first day of summer): they have berries again. Hover a sown field: "ripe in N days".
+
+**Farming balance 2: new crops** (done)
+- A fast crop (ripe in 10 days or less) and one that lasts the winter for the continents that had none: Africa fonio (8 days, a grain) and yams (hardy); North America squash (9 days) and sunchokes (hardy); South America potatoes (10 days) and quinoa (a grain, hardy, sown in spring or autumn); Oceania sweet potatoes (10 days). Each is a line in `CROPS` (data/crops.js) and its item in `ITEMS` (data/items.js). Fonio and quinoa are grains: the mill grinds them.
+- A new game starts with their seed. An old save has none: Dev tools > Stock to add some.
+- To test: start a game in Africa, North America, South America or Oceania: the Farm panel (F) shows the new crops; sow one and hover the field for "ripe in N days".
+
+**Policies in groups (decisions folded in)** (done)
+- Policies come in 4 groups (`POLICY_GROUPS` in data/politics.js), like Hearts of Iron 4's laws: Food (Ordinary meals, Rationing, Feast days, Eat the seed grain), Work (Ordinary days, Long workdays, Day of rest, Holy days), Newcomers (Open to all, Welcome settlers, Wary of strangers, Close the village) and Order (Leave it to custom, Village assemblies, Watchmen, Strict rule). One policy is always in force per group; each group starts on its free default; adopting another replaces it (power cost, then upkeep). Crisis policies still only during their crisis, and the group goes back to its default when it ends; the strike's "give in" sends harsh ones back to the default.
+- The decisions are gone, folded into policies: feast → Feast days, appeal for calm → Village assemblies, call for settlers → Welcome settlers, shrine → Holy days (the village becomes Pious after 5 years of it, `checkPolicySpirits`).
+- New village factors: `newcomers` now scales a daily chance (the newcomer event is now about once a season on average, `factor` on an event), `raidSize` (Watchmen), `strike` and `leaving` (Strict rule).
+- Politics panel (P): the Policies tab by group, with Adopt buttons; the Decisions tab is gone. Saved (save version 30: an old village keeps the first of its policies in each group, the rest on the default; decision waits are dropped).
+- Dev tools, Politics: Policies (put one in force free; again: back to the default), Policy years +5 (to test Holy days → Pious).
+- To test: P > Policies: each group shows one green "(in force)"; Adopt Rationing: Feast days or Ordinary meals stop being in force. Adopt Holy days, then Dev tools > Politics > Policy years +5 and wait a morning: the village becomes Pious.
+
+## One chronicle voice
+
+- The chronicle is written like a chronicler would write it, in the voice of each era: told in Prehistory ("3rd summer": years counted from the founding), annals in Classical ("52 BC, autumn"), a monk's annals in the Middle Ages ("A.D. 1348, summer"; "Our Lord" only in Europe), the parish register in Early Modern ("Anno 1612", Europe), a journal in Modern ("Spring 1851"). `CHRONICLE_VOICES` and `CHRONICLE_LINES` in the new `data/chronicle.js`.
+- Every event has its own line (`chronicle` in its entry, by era where it happens in many: raids, harvests, newcomers...). Births, deaths, couples, raids, leaders, policies, research and the rest have theirs in `CHRONICLE_LINES`. An event without one warns in the console.
+- The panel shows the era's date and the line. Pointing at an entry shows the exact date, the banner's words and numbers, and the answer picked (an answer no longer adds an entry of its own). Copy gives the whole sentences ("In the year of Our Lord 1348, in summer, the great pestilence came to the village.").
+- Saved (save version 31: old entries keep their title as their line, dated from their old date).
+- To test: start a Middle Ages Europe village, press C: "The village of ... was founded by ..., with God's help." Dev tools > Events: run a raid, a peddler (pick a trade), the Black Death; point at their entries for the numbers and the choice; press Copy and paste it somewhere. Try a Prehistory and a Modern village to hear the other voices.

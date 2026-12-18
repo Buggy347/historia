@@ -15,6 +15,12 @@ Object.assign(ColonyScene.prototype, {
     if (!on && this.wallLine) {
       this.cancelWallLine();   // leaving build mode in the middle of a drag
     }
+    if (!on && this.gatherBox && this.gatherBox.kind === 'build') {
+      // ...or of a right-drag box: forget it.
+      this.gatherBox = null;
+      this.gatherBoxGraphics.clear();
+      this.wallLineLabel.setVisible(false);
+    }
     this.drawBuildGhost(this.input.activePointer);   // (or take it away)
   },
 
@@ -45,8 +51,8 @@ Object.assign(ColonyScene.prototype, {
   // turns, its plan drawn under the mouse the way it will be placed.
   drawBuildGhost(pointer) {
     const g = this.wallLineGraphics;
-    if (this.wallLine || !g) {
-      return;   // the line's preview is showing (see drawWallLine), or not made yet
+    if (this.wallLine || this.gatherBox || !g) {
+      return;   // a line or box is being dragged (see drawWallLine), or not made yet
     }
     g.clear();
     if (!this.buildMode || !this.buildTurns() || !pointer ||
@@ -252,10 +258,11 @@ Object.assign(ColonyScene.prototype, {
     };
   },
 
-  // The mouse button went down in gather or stockpile mode: start a box on
-  // that tile. "kind" says which: 'gather' (mark trees and bushes) or 'zone'
-  // (stockpile tiles). The left button makes a "mark"/"add" box, the right
-  // button an "unmark"/"remove" box.
+  // The mouse button went down in gather, stockpile or farm mode (or the
+  // right button in build mode): start a box on that tile. "kind" says
+  // which: 'gather' (mark trees and bushes), 'zone' (stockpile tiles),
+  // 'field' or 'build' (take plans back). The left button makes a
+  // "mark"/"add" box, the right button an "unmark"/"remove" box.
   startGatherBox(pointer, kind) {
     const tile = this.tileUnderPointer(pointer);
     this.gatherBox = {
@@ -270,7 +277,57 @@ Object.assign(ColonyScene.prototype, {
       // (Stockpile mode: the stockpile, or the graveyard.)
       graveyard: kind === 'zone' && this.isGraveyardChoice(),
     };
+    if (kind === 'build') {
+      // Build mode (a right-drag): the tile it starts on says what the box
+      // does (see buildBoxChange). On a building marked to be taken down:
+      // keep them; on a finished building: take them down; anywhere else:
+      // cancel plans and take-down marks. (Plans are taken back in both.)
+      const start = this.tileInfo(tile.x, tile.y);
+      this.gatherBox.how = start && start.restoreTo ? 'unmark' : start && start.removeAs ? 'takeDown' : 'cancel';
+      this.wallLineGraphics.clear();   // (the bed under the mouse, see drawBuildGhost)
+    }
     this.drawGatherBox();
+  },
+
+  // A build box's label at the mouse: what letting go will do, like
+  // "Cancel 3 plans" or "Take down 4: +32 wood".
+  showBuildBoxLabel(area) {
+    const how = this.gatherBox.how;
+    let plans = 0;
+    let marks = 0;
+    const refund = {};
+    for (let y = area.top; y <= area.bottom; y++) {
+      for (let x = area.left; x <= area.right; x++) {
+        const after = this.buildBoxChange(x, y, how);
+        if (after === undefined) {
+          continue;
+        }
+        if (this.tileInfo(x, y).cancelTo) {
+          plans++;
+        } else {
+          marks++;
+          if (how === 'takeDown' && TAKE_DOWN[after]) {
+            const item = TAKE_DOWN[after].item || 'wood';
+            refund[item] = (refund[item] || 0) + TAKE_DOWN[after].refund;
+          }
+        }
+      }
+    }
+    const parts = [];
+    if (plans > 0) {
+      parts.push('Cancel ' + plans + (plans === 1 ? ' plan' : ' plans'));
+    }
+    if (marks > 0 && how === 'takeDown') {
+      const back = this.itemsText(refund);
+      parts.push('Take down ' + marks + (back ? ': +' + back.replace(/, /g, ', +') : ''));
+    } else if (marks > 0) {
+      parts.push('Keep ' + marks + (marks === 1 ? ' building' : ' buildings'));
+    }
+    const b = this.gatherBox;
+    this.wallLineLabel
+      .setText(parts.join('  \u00b7  ') || 'Nothing to remove')
+      .setPosition(this.tileCenter(b.endX), b.endY * TILE_SIZE - 2)
+      .setVisible(true);
   },
 
   // The mouse moved while dragging: the box's far corner follows it.
@@ -310,6 +367,9 @@ Object.assign(ColonyScene.prototype, {
     g.fillRect(x, y, width, height);
     g.lineStyle(2, color, 0.9);
     g.strokeRect(x, y, width, height);
+    if (kind === 'build') {
+      this.showBuildBoxLabel(area);
+    }
   },
 
   // The mouse button was let go: mark (or unmark) everything in the box, or
@@ -319,10 +379,15 @@ Object.assign(ColonyScene.prototype, {
     const mark = !this.gatherBox.unmark;
     const kind = this.gatherBox.kind;
     const graveyard = this.gatherBox.graveyard;
+    const how = this.gatherBox.how;   // (a build box, see startGatherBox)
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
     playSound(this, 'place');
-    if (kind === 'field') {
+    if (kind === 'build') {
+      this.applyBuildBox(area, how);
+      this.wallLineLabel.setVisible(false);
+      this.drawBuildGhost(this.input.activePointer);
+    } else if (kind === 'field') {
       this.setFieldArea(area.left, area.top, area.right, area.bottom, mark ? this.farmChoice : null);
     } else if (graveyard) {
       this.setGraveyardArea(area.left, area.top, area.right, area.bottom, mark);
@@ -333,45 +398,6 @@ Object.assign(ColonyScene.prototype, {
       }
     } else {
       this.markGatherArea(area.left, area.top, area.right, area.bottom, mark, this.actionChoice);
-    }
-  },
-
-  // In build mode: the left button places a wall blueprint on the tile under
-  // the mouse. The right button removes a blueprint, or marks a finished
-  // wall to be taken down, or unmarks a marked wall.
-  // "isStart" is true when the button has just gone down (not while
-  // dragging). The FIRST tile of a right-drag decides what the whole drag
-  // does: starting on a marked wall unmarks walls, anything else marks them.
-  // (Otherwise wiggling the mouse inside one tile would flip it back and forth.)
-  buildModeClick(pointer, isStart) {
-    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const tileX = Math.floor(world.x / TILE_SIZE);
-    const tileY = Math.floor(world.y / TILE_SIZE);
-    if (pointer.rightButtonDown()) {
-      if (isStart) {
-        const tile = this.tileInfo(tileX, tileY);
-        this.dragUnmark = tile !== undefined && tile.restoreTo !== undefined;   // a marked tile
-        this.dragRefund = {};   // what the tiles marked in this drag will give back: { wood: 8 }
-      }
-      if (this.dragUnmark) {
-        this.unmarkWall(tileX, tileY);
-      } else {
-        this.removeBlueprint(tileX, tileY);
-        const before = this.map[tileY] ? this.map[tileY][tileX] : undefined;   // (undefined: off the map)
-        this.markWallForRemoval(tileX, tileY);
-        const after = before && this.map[tileY][tileX];
-        if (after && after !== before && TAKE_DOWN[after]) {
-          // Just marked: show what comes back, like "Take down: +8 wood, +3 stone".
-          const item = TAKE_DOWN[after].item || 'wood';
-          this.dragRefund[item] = (this.dragRefund[item] || 0) + TAKE_DOWN[after].refund;
-          this.wallLineLabel
-            .setText('Take down: +' + this.itemsText(this.dragRefund).replace(/, /g, ', +'))
-            .setPosition(this.tileCenter(tileX), tileY * TILE_SIZE - 2)
-            .setVisible(true);
-        }
-      }
-    } else {
-      this.placeBlueprint(tileX, tileY);
     }
   },
 });

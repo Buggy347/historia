@@ -120,7 +120,8 @@ Object.assign(ColonyScene.prototype, {
     const names = this.namesText(people.map((v) => v.name));
     const lost = this.takeAway(people, kindKey);
     const text = fillIn(kind.went, { names: names, has: people.length === 1 ? 'has' : 'have' });
-    this.showEvent(kind.title, text + this.awayKnowledgeText(lost, kind), false, null, 'people');
+    this.showEvent(kind.title, text + this.awayKnowledgeText(lost, kind), false, null, 'people',
+      this.voiced(kind.chronicle, { names: names, was: people.length === 1 ? 'was' : 'were' }));
   },
 
   // "Aro", "Aro and Bren", "Aro, Bren and Cora".
@@ -202,7 +203,8 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.freePartnerOf(s);
-    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }), false, null, 'people');
+    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }), false, null, 'people',
+      this.lineFor('diedAway', { name: s.name }));
   },
 
   // They settled where they went, and won't come back.
@@ -212,7 +214,8 @@ Object.assign(ColonyScene.prototype, {
     this.endAway(entry);
     this.chronicleStats.left++;
     this.freePartnerOf(s);
-    this.showEvent(s.name + ' will not come back', fillIn(kind.stayed, { name: s.name }), false, null, 'people');
+    this.showEvent(s.name + ' will not come back', fillIn(kind.stayed, { name: s.name }), false, null, 'people',
+      this.lineFor('stayedAway', { name: s.name }));
   },
 
   // They come home: they walk in from the edge of the map (see walkIn). With
@@ -232,7 +235,7 @@ Object.assign(ColonyScene.prototype, {
       buildTarget: null, plantTarget: null, craftTarget: null, buryTarget: null,
       carried: {}, bed: null, held: false, drafted: false, attackTargetId: null,
       food: Math.max(s.food || 0, 60),
-    }, edge, ' comes back to the village');
+    }, edge, ' comes back to the village', 'cameBack');
     this.scene.get('UI').showNote(fillIn(kind.back, { name: s.name }));
   },
 

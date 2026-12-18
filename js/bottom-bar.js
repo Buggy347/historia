@@ -30,7 +30,7 @@ const BOTTOM_PANELS = [
     make: 'makeResearchPanel', refresh: 'refreshResearchPanel' },
   { key: 'chronicle', label: 'Chronicle', hotkey: 'C', about: 'The village\'s story',
     make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
-  { key: 'politics', label: 'Politics', hotkey: 'P', about: 'Stability, political power, policies and decisions',
+  { key: 'politics', label: 'Politics', hotkey: 'P', about: 'Stability, political power and policies',
     make: 'makePoliticsPanel', refresh: 'refreshPoliticsPanel' },
 ];
 
@@ -202,8 +202,9 @@ Object.assign(UIScene.prototype, {
   // Grouped choice buttons for a panel (the Build and Actions panels): one
   // button per group of "menu" (made by menuGroups in settings.js). Clicking
   // a group shows its choices in a row underneath; clicking it again hides
-  // them. Only one group is open at a time. The group holding the picked
-  // choice is yellow. Under the buttons, a grey line (the "hint").
+  // them. Only one group is open at a time: it looks like a picked tab (see
+  // uiTabs: yellow text, a yellow line under it). Under the buttons, a grey
+  // line (the "hint").
   //   opts: text(name): a choice button's text; pick(name): it was clicked;
   //   picked(): the picked name; locked(name): it needs research first;
   //   tooltip(name): its tooltip; hint(): the grey line.
@@ -224,7 +225,10 @@ Object.assign(UIScene.prototype, {
       }
     }
     const hint = uiText(this, 10, 0, '', 'small', { color: THEME.color.dim });
-    panel.container.add([...Object.values(groupButtons), ...Object.values(buttons), hint]);
+    // The groups look like tabs (see uiTabs): the line is under the open one.
+    const line = uiTabLine(this, null, THEME.paint.tabOn.text);
+    const placeLine = () => placeTabLine(line, openKey ? groupButtons[openKey] : null);
+    panel.container.add([...Object.values(groupButtons), ...Object.values(buttons), hint, line]);
     // The groups in a row, the open group's choices (a little to the right)
     // under them, then the grey line; the panel fits around them.
     const layout = () => {
@@ -238,6 +242,7 @@ Object.assign(UIScene.prototype, {
       }
       hint.y = y + 9;
       this.setPanelHeight(panel, hint.y + hint.height + 9);
+      placeLine();
     };
     const grouped = {
       buttons: buttons,
@@ -257,10 +262,11 @@ Object.assign(UIScene.prototype, {
         for (const group of menu) {
           // (▾ open, ▸ closed.)
           groupButtons[group.key].setText(group.label + (group.key === openKey ? '  \u25be' : '  \u25b8'));
-          paintButton(groupButtons[group.key], group.items.includes(picked) ? 'picked' : 'normal');
+          paintButton(groupButtons[group.key], group.key === openKey ? 'tabOn' : 'tab');
         }
         this.highlightChoice(buttons, picked, opts.locked);
         hint.setText(opts.hint());
+        placeLine();
       },
     };
     grouped.open(null);
@@ -297,8 +303,9 @@ Object.assign(UIScene.prototype, {
       picked: () => this.registry.get('buildChoice'),
       locked: (name) => !this.colony.isUnlocked(TILES[name].build.tech),
       tooltip: (name) => this.buildTooltip(name),
-      hint: () => 'Left-drag: place  \u00b7  Right-drag: remove' +
-        (TILES[TILES[this.registry.get('buildChoice')].build.plan].turns === 'player' ? '  \u00b7  Q / E: turn' : ''),
+      hint: () => 'Left-drag: place  \u00b7  Right-drag: cancel or take down' +
+        (TILES[TILES[this.registry.get('buildChoice')].build.plan].turns === 'player' ? '  \u00b7  Q / E: turn' : '') +
+        '\nShift + click a plan: build it first (1, 2, 3...; again: no number)',
     });
     this.listen('buildChoice', grouped.refresh);
     this.listen('known', grouped.refresh);

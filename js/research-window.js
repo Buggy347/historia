@@ -125,6 +125,7 @@ Object.assign(UIScene.prototype, {
       panel.tabButtons[era] = button;
       panel.tabs.add(button);
     }
+    panel.tabLine = uiTabLine(this, panel.tabs, THEME.paint.tabOn.text);   // (they look like tabs, see uiTabs)
     panel.scrollNote = uiText(this, width - 10, TREE.tabsY + 4, 'Mouse wheel: scroll (Shift: sideways)', 'tiny')
       .setOrigin(1, 0);
     panel.tabs.add(panel.scrollNote);
@@ -312,8 +313,9 @@ Object.assign(UIScene.prototype, {
     this.showTechDetails(null);
   },
 
-  // The tabs' words ("Classical 2/2": known of all), the open one yellow,
-  // side by side; and the scroll note when the tab is bigger than the window.
+  // The tabs' words ("Classical 2/2": known of all), side by side, the open
+  // one with yellow text and a line under it (like uiTabs); and the scroll
+  // note when the tab is bigger than the window.
   refreshResearchTabs() {
     const panel = this.researchPanel;
     let x = 10;
@@ -323,7 +325,10 @@ Object.assign(UIScene.prototype, {
       button.setText(eraData(this.colony.placeKey, era).name + '  ' + known + '/' + keys.length).setX(x);
       x += button.width + 6;
     }
-    this.highlightChoice(panel.tabButtons, panel.tab);
+    for (const [era, button] of Object.entries(panel.tabButtons)) {
+      paintButton(button, era === panel.tab ? 'tabOn' : 'tab');
+    }
+    placeTabLine(panel.tabLine, panel.tabButtons[panel.tab] || null);
     const a = panel.treeArea;
     panel.scrollNote.setVisible(panel.treeWidth > a.width || panel.treeHeight > a.height);
   },

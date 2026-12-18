@@ -194,6 +194,9 @@ class UIScene extends Phaser.Scene {
     this.banner = win.container;
     this.bannerWindow = win;
     this.bannerTitle = win.title;
+    // Long titles (two full names: "... and ... are a couple") wrap onto a
+    // second line instead of running off the box (see fitBanner).
+    this.bannerTitle.setWordWrapWidth(width - 40).setAlign('center');
     this.bannerText = uiText(this, width / 2, 62, '', 'heading', {
       fontStyle: 'normal', align: 'center',
       wordWrap: { width: width - 40 },   // wrap long lines inside the box
@@ -248,7 +251,7 @@ class UIScene extends Phaser.Scene {
     this.bannerNow = banner;
     this.bannerTitle.setText(banner.title);
     this.bannerText.setText(banner.text);
-    this.bannerChoices = this.colony.askChoices(banner.ask);
+    this.bannerChoices = this.colony.askChoices(banner.ask, banner.title);
     const asking = this.bannerChoices.length > 0;
     this.colony.choicePending = asking;
     this.bannerOk.setVisible(!banner.final && !asking);
@@ -287,7 +290,9 @@ class UIScene extends Phaser.Scene {
     const stacked = rowWidth > width - 40;
     const buttonHeight = buttons.length > 0 ? buttons[0].height : 0;
     const extra = stacked ? (buttons.length - 1) * (buttonHeight + 8) : 0;
-    const height = Math.max(220, Math.ceil(62 + this.bannerText.height + 60 + extra));
+    // The text starts under the title (62 for a one-line title).
+    this.bannerText.y = Math.max(62, Math.ceil(this.bannerTitle.y + this.bannerTitle.height + 14));
+    const height = Math.max(220, Math.ceil(this.bannerText.y + this.bannerText.height + 60 + extra));
     this.bannerWindow.resize(width, height);
     this.bannerOk.y = height - 22;
     let x = width / 2 - rowWidth / 2;

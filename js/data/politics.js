@@ -1,6 +1,6 @@
 // data/politics.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The village as a whole (see politics.js): its stability, political
-//  power, policies and decisions, and what happens in deep unrest (leaving,
+//  power, policies (in groups), and what happens in deep unrest (leaving,
 //  strikes).
 
 // Stability: how settled and content the village is, from 0 to 100. Each
@@ -45,7 +45,7 @@ const STABILITY_CAUSES = {
 const STABILITY_FOOD = { plentyDays: 20, shortDays: 5 };
 
 // Political power: what the village's leaders can spend (later on policies
-// and decisions). Each morning it goes up by the gain for the stability
+// and choices). Each morning it goes up by the gain for the stability
 // level, plus every cause in POWER_CAUSES that fits (see politics.js).
 const POWER = {
   start: 0,         // a new village
@@ -62,13 +62,18 @@ const POWER_CAUSES = {
   strike:   { text: 'Villagers on strike', value: -1, check: 'isStrike' },
 };
 
-// Policies: standing rules the village lives by (the Politics panel, P).
-// Enacting one costs political power once; while it's on it costs "upkeep"
-// power each day and changes stability. Repealing is free (the cost is
-// lost). Each entry:
+// Policies: standing rules the village lives by (the Politics panel, P),
+// like the laws of Hearts of Iron 4. They come in groups (POLICY_GROUPS):
+// each group always has exactly one policy in force, and starts on its
+// default (free, no upkeep, no change). Adopting another policy of the
+// group replaces the one in force: it costs political power once, then
+// "upkeep" power each day, and changes stability. Going back to the default
+// is free. Each entry:
+//   group:      its group (a key of POLICY_GROUPS)
+//   default:    true for the group's default (exactly one per group)
 //   name, text: shown in the panel
-//   cost:       political power to enact it
-//   upkeep:     political power it costs each day while it's on
+//   cost:       political power to adopt it
+//   upkeep:     political power it costs each day while it's in force
 //   stability:  how much it adds to (or takes from) stability's target
 //   modifiers:  what it changes, as factors (1 = no change; several
 //               policies multiply), see policyFactor in politics.js:
@@ -76,48 +81,120 @@ const POWER_CAUSES = {
 //                 meal:   how much stored food a meal uses
 //                 tiring: how fast villagers tire while awake
 //                 catchChance: how easily villagers catch a sickness
-//                 newcomers: 0 = no newcomers or refugees ask to join
+//                 newcomers: how often newcomers ask to join (0 = never,
+//                   no refugees either)
+//                 raidSize: how many raiders come
+//                 strike, leaving: the chance of a strike, of someone leaving
 //   seedCorn:   optional, true: the hungry may eat the seed kept back for
 //               the fields (see eatableFood in eating.js)
+//   spirit:     optional, { key, afterYears }: in force this long, the
+//               village gets this spirit (see SPIRITS)
 //   when:       optional, a crisis policy: the name of a colony method (in
 //               politics.js) that says whether the crisis is on (true /
-//               false). It can only be enacted then, and is repealed by
-//               itself when the crisis ends (see checkCrisisPolicies).
+//               false). It can only be adopted then, and the group goes back
+//               to its default by itself when the crisis ends (see
+//               checkCrisisPolicies).
 //   whenText:   ...and what the crisis is, for the panel
 // A new policy is one more entry here (a new kind of modifier also needs
-// the line of code that uses it).
+// the line of code that uses it); a new group is one more line in
+// POLICY_GROUPS and its policies.
+const POLICY_GROUPS = {
+  food:      { name: 'Food', text: 'How the village shares out its stores.' },
+  work:      { name: 'Work', text: 'How long and how hard the village works.' },
+  newcomers: { name: 'Newcomers', text: 'Who may come to live in the village.' },
+  order:     { name: 'Order', text: 'How the village keeps the peace.' },
+};
 const POLICIES = {
+  // Food.
+  ordinaryMeals: {
+    group: 'food', default: true, name: 'Ordinary meals', text: 'Everyone eats as usual.',
+    cost: 0, upkeep: 0, stability: 0, modifiers: {},
+  },
   rationing: {
-    name: 'Rationing', text: 'Smaller meals: each meal uses 40% less stored food.',
+    group: 'food', name: 'Rationing', text: 'Smaller meals: each meal uses 40% less stored food.',
     cost: 20, upkeep: 0.25, stability: -8, modifiers: { meal: 0.6 },
   },
-  longWorkdays: {
-    name: 'Long workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
-    cost: 25, upkeep: 0.25, stability: -6, modifiers: { work: 0.85, tiring: 1.3 },
-  },
-  dayOfRest: {
-    name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
-    cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
-  },
-  // Crisis policies (see "when").
-  closeVillage: {
-    name: 'Close the village', text: 'No one comes in or goes out: no newcomers or refugees, and sickness spreads 30% less.',
-    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0 },
-    when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
+  feastDays: {
+    group: 'food', name: 'Feast days', text: 'Good meals on the feast days: meals use 20% more stored food.',
+    cost: 20, upkeep: 0.25, stability: 6, modifiers: { meal: 1.2 },
   },
   // Free: power drains while villagers starve, and this must stay possible then.
   eatSeedGrain: {
-    name: 'Eat the seed grain', text: 'The hungry may eat the seed kept back for the fields. Fields left without seed stay empty.',
+    group: 'food', name: 'Eat the seed grain', text: 'The hungry may eat the seed kept back for the fields. Fields left without seed stay empty.',
     cost: 0, upkeep: 0, stability: -5, modifiers: {}, seedCorn: true,
     when: 'crisisFamine', whenText: 'Only in famine: less than ' + STABILITY_FOOD.shortDays +
       ' days of food besides the seed, or someone starving, and some seed kept back.',
   },
+  // Work.
+  ordinaryDays: {
+    group: 'work', default: true, name: 'Ordinary days', text: 'Work from dawn to dusk, as always.',
+    cost: 0, upkeep: 0, stability: 0, modifiers: {},
+  },
+  longWorkdays: {
+    group: 'work', name: 'Long workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
+    cost: 25, upkeep: 0.25, stability: -6, modifiers: { work: 0.85, tiring: 1.3 },
+  },
+  dayOfRest: {
+    group: 'work', name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
+    cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
+  },
+  holyDays: {
+    group: 'work', name: 'Holy days', text: 'The village keeps its holy days: work 5% slower. After 5 years the village becomes Pious.',
+    cost: 30, upkeep: 0.25, stability: 4, modifiers: { work: 1.05 }, spirit: { key: 'pious', afterYears: 5 },
+  },
+  // Newcomers.
+  openToAll: {
+    group: 'newcomers', default: true, name: 'Open to all', text: 'Travelers may ask to join when there is food to spare.',
+    cost: 0, upkeep: 0, stability: 0, modifiers: {},
+  },
+  welcomeSettlers: {
+    group: 'newcomers', name: 'Welcome settlers', text: 'Word goes out that the village wants hands: newcomers ask twice as often.',
+    cost: 25, upkeep: 0.25, stability: 0, modifiers: { newcomers: 2 },
+  },
+  waryOfStrangers: {
+    group: 'newcomers', name: 'Wary of strangers', text: 'Strangers are kept at the edge of the village: newcomers ask half as often, and sickness spreads 15% less.',
+    cost: 15, upkeep: 0, stability: 0, modifiers: { newcomers: 0.5, catchChance: 0.85 },
+  },
+  closeVillage: {
+    group: 'newcomers', name: 'Close the village', text: 'No one comes in or goes out: no newcomers or refugees, and sickness spreads 30% less.',
+    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0 },
+    when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
+  },
+  // Order.
+  custom: {
+    group: 'order', default: true, name: 'Leave it to custom', text: 'Quarrels are settled the old way, among neighbours.',
+    cost: 0, upkeep: 0, stability: 0, modifiers: {},
+  },
+  assemblies: {
+    group: 'order', name: 'Village assemblies', text: 'The village meets to talk things over.',
+    cost: 20, upkeep: 1, stability: 5, modifiers: {},
+  },
+  watchmen: {
+    group: 'order', name: 'Watchmen', text: 'Villagers take turns keeping watch: raids are 20% smaller, work 5% slower.',
+    cost: 20, upkeep: 0.25, stability: 0, modifiers: { raidSize: 0.8, work: 1.05 },
+  },
+  strictRule: {
+    group: 'order', name: 'Strict rule', text: 'Troublemakers are punished: strikes and leaving the village are much less likely.',
+    cost: 30, upkeep: 0.5, stability: -4, modifiers: { strike: 0.3, leaving: 0.3 },
+  },
 };
+// The default policy of a group (see "default" above).
+function defaultPolicy(group) {
+  return Object.keys(POLICIES).find((key) => POLICIES[key].group === group && POLICIES[key].default);
+}
+// Every group must have exactly one default, and every policy a known group.
+for (const group of Object.keys(POLICY_GROUPS)) {
+  const defaults = Object.keys(POLICIES).filter((key) => POLICIES[key].group === group && POLICIES[key].default);
+  if (defaults.length !== 1) console.error('Policy group ' + group + ' needs exactly one default policy');
+}
+for (const [key, p] of Object.entries(POLICIES)) {
+  if (!POLICY_GROUPS[p.group]) console.error('Policy ' + key + ' has no known group');
+}
 
 // Village spirits: lasting traits of the village, left by history (the
 // Spirits tab of the Politics panel, P). Given by events ("spirit" and
-// "spiritYears" on an EVENTS entry), by choices and decisions (the outcome
-// { spirit: 'pious', years: 20 }, see CHOICE_OUTCOMES), and kept for years,
+// "spiritYears" on an EVENTS entry), by choices (the outcome
+// { spirit: 'pious', years: 20 }, see CHOICE_OUTCOMES) and policies (Holy days), and kept for years,
 // or for good. Getting one the village already has makes it last longer.
 // Saved (see spirits in politics.js). Each entry:
 //   name, text: shown in the panel
@@ -148,40 +225,6 @@ const SPIRITS = {
   },
 };
 
-// Decisions: one-off acts the leaders can take (the Politics panel, P).
-// Each costs political power, then can't be taken again for a while. Each
-// entry:
-//   name, text: shown in the panel
-//   cost:       political power it costs
-//   cooldown:   days before it can be taken again
-//   outcomes:   what happens, a list like a choice event's (see
-//               CHOICE_OUTCOMES in choices.js: items, a share taken, a
-//               memory, an effect, a villager joins, power, stability...)
-//   needs:      optional, items the stockpile must hold: { wood: 20 }
-//   when:       optional, the name of a colony method (in politics.js) that
-//               says whether it can be taken now (true / false)
-// A new decision is one more entry here. Broken entries are listed in the
-// console and never shown (see checkDecisionTable).
-const DECISIONS = {
-  holdFeast: {
-    name: 'Hold a feast', text: 'A tenth of the food is shared out; everyone is in good spirits.',
-    cost: 25, cooldown: 60, outcomes: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'a feast' }],
-  },
-  appealForCalm: {
-    name: 'Appeal for calm', text: 'The leaders speak to the village: stability +10 at once.',
-    cost: 30, cooldown: 30, outcomes: [{ stability: 10 }],
-  },
-  callForSettlers: {
-    name: 'Call for settlers', text: 'Word is sent out, and a newcomer arrives to join the village.',
-    cost: 40, cooldown: 90, when: 'decisionRoomForVillager', outcomes: [{ addVillager: { food: 60 } }],
-  },
-  raiseShrine: {
-    name: 'Raise a shrine', text: 'The village raises a shrine and keeps its holy days: it becomes Pious for 20 years ' +
-      '(stability +5, work 5% slower).',
-    cost: 60, cooldown: 400, outcomes: [{ spirit: 'pious', years: 20 }],
-  },
-};
-
 // Leaving: when stability is very low, the unhappiest grown-up may give up
 // on the village and leave for good, with their partner and their children
 // (see checkLeaving in politics.js). Checked once a day.
@@ -201,7 +244,7 @@ const STRIKE = {
   below: 30,            // stability below this: a strike may start
   chancePerDay: 0.1,    // the chance each day that one does
   days: 5,              // how long it lasts if the village waits it out
-  // Give in: every policy that lowers stability is repealed, and these
+  // Give in: every policy that lowers stability goes back to its group's default, and these
   // outcomes happen (see CHOICE_OUTCOMES).
   giveIn: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'the end of the strike' }, { stability: 10 }],
   giveInText: 'share out a tenth of the food',

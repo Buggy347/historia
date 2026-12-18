@@ -110,7 +110,11 @@ Object.assign(ColonyScene.prototype, {
       // In build mode, clicks place or remove wall blueprints instead.
       if (this.buildMode) {
         if (pointer.rightButtonDown()) {
-          this.buildModeClick(pointer, true);   // true: the button just went down
+          this.startGatherBox(pointer, 'build');   // right: a box that takes plans back
+        } else if (pointer.event.shiftKey) {
+          // Shift + click a plan: number it to be built first (see building.js).
+          const tile = this.tileUnderPointer(pointer);
+          this.toggleBuildOrder(tile.x, tile.y);
         } else {
           this.startWallLine(pointer);          // left: drag a line of walls
         }
@@ -277,9 +281,9 @@ Object.assign(ColonyScene.prototype, {
       }
     });
 
-    // Dragging: while a mouse button is held down in build mode, every tile
-    // the mouse moves over gets a blueprint (or loses one). In gather mode,
-    // the box being dragged grows to wherever the mouse is.
+    // Dragging: the box being dragged (gather, stockpile, farm mode, or a
+    // right-drag in build mode) grows to wherever the mouse is; in build
+    // mode a left-drag stretches the line of walls.
     this.input.on('pointermove', (pointer) => {
       if (this.selectBox) {
         this.updateSelectBox(pointer);
@@ -295,12 +299,6 @@ Object.assign(ColonyScene.prototype, {
       }
       if (this.buildMode) {
         this.drawBuildGhost(pointer);   // a bed under the mouse, turned (see modes.js)
-      }
-      if (!pointer.isDown || this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
-        return;
-      }
-      if (this.buildMode && pointer.rightButtonDown()) {
-        this.buildModeClick(pointer);   // right-drag: remove plans, mark walls
       }
     });
 

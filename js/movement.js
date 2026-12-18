@@ -19,7 +19,9 @@ Object.assign(ColonyScene.prototype, {
     }
     for (const list of [this.villagers, this.fighters]) {
       for (const other of list) {
-        if (other !== who && !other.dead && other.tileX === x && other.tileY === y) {
+        // (Someone being carried off is in their raider's arms: the raider
+        // stands there, see CAPTIVES in combat.js.)
+        if (other !== who && !other.dead && !other.carriedBy && other.tileX === x && other.tileY === y) {
           return other;
         }
       }

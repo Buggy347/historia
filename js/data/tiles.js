@@ -85,7 +85,7 @@ const TILES = {
   },
   // A harvested bush: the same bush, but no berries (yet).
   emptyBush: {
-    name: 'Berry bush (regrowing)', winterName: 'Berry bush (waiting for spring)',
+    name: 'Berry bush (picked: berries again next summer)',
     letter: 'e', walkable: false,
     art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c }],
   },

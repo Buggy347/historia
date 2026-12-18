@@ -280,12 +280,26 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.cropStage(field) === 'ripe') {
       state = 'ripe, to reap';
     } else {
+      // "ripe in 6 days", and a warning if the frost comes first.
+      const left = crop.growDays - field.growth;
+      let when = ', ripe in ' + left + (left === 1 ? ' day' : ' days');
+      if (left > this.growingDaysLeft()) {
+        when += crop.winterHardy ? ' (after the winter)' : ' (the frost comes first!)';
+      }
       state = 'growing, ' + Math.floor(100 * field.growth / crop.growDays) + '%' +
-        (this.isWinter() ? ', waiting for spring' : '');
+        (this.isWinter() ? ', waiting for spring' : when);
     }
     const next = field.next ? '; then ' + this.cropName(field.next).toLowerCase() : '';
     const soil = '; soil ' + Math.floor(field.soil) + '%' + (field.last ? ', last: ' + CROPS[field.last].name.toLowerCase() : '');
     return ' (' + this.cropName(field.crop) + ' field: ' + state + next + soil + ')';
+  },
+
+  // How many more days crops grow before winter comes (0 in winter): each
+  // new day until the end of autumn is one day of growth (see growCrops).
+  growingDaysLeft() {
+    const winter = SEASONS.indexOf('Winter');
+    const c = this.calendar;
+    return c.season >= winter ? 0 : (winter - c.season) * DAYS_PER_SEASON - c.day;
   },
 
   // A short description of a crop, for the Farm panel:

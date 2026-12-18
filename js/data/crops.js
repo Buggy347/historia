@@ -125,6 +125,29 @@ const CROPS = {
   // Taro: a root of the island gardens. It can stay in the ground through the winter.
   taro:    { places: { oceania: 1 }, startSeed: 40, name: 'Taro', seed: 'taro', item: 'taro', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 20, winterHardy: true, soil: -10, yield: 6,
     art: headArt(0x239063, 0x165a4c) },
+  // A fast crop (ripe in 10 days or less) and one that lasts the winter for
+  // the continents that had none.
+  // Africa: fonio, the fastest grain of the Sahel, that stands a dry year;
+  // yams, that keep in the ground.
+  fonio:   { places: { africa: 1 }, startSeed: 15, name: 'Fonio', seed: 'fonio', item: 'fonio', sowSeasons: ['Spring', 'Summer'], growDays: 8, soil: -10, yield: 4, badYear: 0.8,
+    art: grainArt(0xa2a947, 0xfdcbb0) },
+  yams:    { places: { africa: 1 }, startSeed: 15, name: 'Yams', seed: 'yams', item: 'yams', sowSeasons: ['Spring', 'Summer'], growDays: 20, winterHardy: true, soil: -15, yield: 7,
+    art: rootArt(0x6e2727, 0x4c3e24) },
+  // North America: squash, one of the "Three Sisters" with maize and beans;
+  // sunchokes, a native root that waits in the frozen ground.
+  squash:  { places: { northAmerica: 1 }, startSeed: 15, name: 'Squash', seed: 'squash', item: 'squash', sowSeasons: ['Spring', 'Summer'], growDays: 9, soil: -10, yield: 5,
+    art: headArt(0xf79617, 0x9e4539) },
+  sunchokes: { places: { northAmerica: 1 }, startSeed: 15, name: 'Sunchokes', seed: 'sunchokes', item: 'sunchokes', sowSeasons: ['Spring', 'Summer'], growDays: 18, winterHardy: true, soil: -10, yield: 6,
+    art: rootArt(0xfdcbb0, 0xab947a) },
+  // South America: potatoes, the root of the Andes; quinoa, a grain that
+  // stands frost and a bad year.
+  potatoes: { places: { southAmerica: 1 }, startSeed: 20, name: 'Potatoes', seed: 'potatoes', item: 'potatoes', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -15, yield: 7,
+    art: rootArt(0xab947a, 0x676633) },
+  quinoa:  { places: { southAmerica: 1 }, startSeed: 15, name: 'Quinoa', seed: 'quinoa', item: 'quinoa', sowSeasons: ['Spring', 'Autumn'], growDays: 16, winterHardy: true, soil: -15, yield: 5, badYear: 0.8,
+    art: grainArt(0x9e4539, 0xe6904e) },
+  // Oceania: sweet potatoes (kumara), quick in the island gardens.
+  sweetPotato: { places: { oceania: 1 }, startSeed: 20, name: 'Sweet potatoes', seed: 'sweetPotato', item: 'sweetPotato', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -10, yield: 6,
+    art: rootArt(0xcd683d, 0x9e4539) },
 };
 // Every place must have a crop to grow (or a village there could never farm).
 for (const [key, place] of Object.entries(PLACES)) {

@@ -35,7 +35,11 @@ const THEME = {
     danger: { bg: '#b33831', text: '#ffffff' },   // drafted
     go:     { bg: '#1ebc73', text: '#2e222f' },   // the first answer of a banner
     pale:   { bg: '#9babb2', text: '#2e222f' },   // the other answers
-    dev:    { bg: '#f79617', text: '#2e222f' },   // the dev tools' open tab
+    // Tabs (see uiTabs): dark when not picked; the picked one has no fill
+    // (it merges into the panel), coloured text and a line under it.
+    tab:    { bg: '#3e3546', text: '#c7dcd0' },
+    tabOn:  { bg: null, text: '#f9c22b' },
+    devTab: { bg: null, text: '#f79617' },        // the dev tools' open tab
   },
   // Button sizes (see uiButton): text size, padding, bold.
   button: {
@@ -114,7 +118,7 @@ function uiButton(scene, x, y, label, onClick, opts = {}) {
 }
 
 // Colour a button for its state: 'normal', 'picked', 'locked', 'danger',
-// 'go' or 'pale' (see THEME.paint). Only redraws when the state changes, so
+// 'go', 'pale', 'tab', 'tabOn' or 'devTab' (see THEME.paint). Only redraws when the state changes, so
 // it can be called every frame.
 function paintButton(button, state) {
   if (button.paintState === state) {
@@ -158,17 +162,43 @@ function layoutFlow(items, { x = 0, y = 0, width = Infinity, gap = THEME.gap, ro
   return items.length > 0 ? top + rowHeight - y : 0;
 }
 
+// The line under the picked tab: a thin bar in "color", hidden until
+// placeTabLine puts it under a button (added to "container", if given).
+function uiTabLine(scene, container, color) {
+  const line = scene.add.rectangle(0, 0, 1, 2, colorNumber(color))
+    .setOrigin(0, 0).setVisible(false);
+  if (container) {
+    container.add(line);
+  }
+  return line;
+}
+
+// Put the tab line under this button (origin at its top left), or hide it
+// (no button, or a hidden one).
+function placeTabLine(line, button) {
+  const shown = !!button && button.visible;
+  line.setVisible(shown);
+  if (shown) {
+    line.setPosition(button.x, button.y + button.height - 2).setSize(button.width, 2);
+  }
+}
+
 // A row of tabs: one button per label (added to "container", if given).
-// Clicking one picks it (yellow) and calls onPick(index, label).
-// opts (optional): width (the row wraps past it), picked (the picked tab's
-// look, see paintButton; 'picked' if not given), and the buttons' look
-// (size, textSize, bold, pad: see uiButton).
+// Clicking one picks it (no fill, yellow text, a yellow line under it: so
+// tabs never look like the yellow choices under them) and calls
+// onPick(index, label). opts (optional): width (the row wraps past it),
+// picked (the picked tab's look, see paintButton; 'tabOn' if not given, the
+// line takes its text colour), and the buttons' look (size, textSize, bold,
+// pad: see uiButton).
 // Returns { buttons, select(index), picked, height }.
 function uiTabs(scene, container, x, y, labels, onPick, opts = {}) {
   const tabs = { buttons: [], picked: -1, height: 0 };
+  const pickedPaint = opts.picked || 'tabOn';
+  const line = uiTabLine(scene, null, THEME.paint[pickedPaint].text);
   tabs.select = (index) => {
     tabs.picked = index;
-    tabs.buttons.forEach((b, i) => paintButton(b, i === index ? opts.picked || 'picked' : 'normal'));
+    tabs.buttons.forEach((b, i) => paintButton(b, i === index ? pickedPaint : 'tab'));
+    placeTabLine(line, tabs.buttons[index]);
   };
   const look = Object.assign({}, opts);
   delete look.width;
@@ -179,9 +209,10 @@ function uiTabs(scene, container, x, y, labels, onPick, opts = {}) {
       onPick(i, label);
     }
   }, look));
+  tabs.buttons.forEach((b) => paintButton(b, 'tab'));
   tabs.height = layoutFlow(tabs.buttons, { x, y, gap: 6, width: opts.width || Infinity });
   if (container) {
-    container.add(tabs.buttons);
+    container.add([...tabs.buttons, line]);
   }
   return tabs;
 }

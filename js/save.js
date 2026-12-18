@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 26;
+const SAVE_VERSION = 31;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -196,6 +196,47 @@ const SAVE_MIGRATIONS = {
   // 25 -> 26: ideologies (see ideology.js). Older saves: none, so the village
   // starts with the one that fits best, and the leader's leaning is rolled.
   25: (save) => {},
+  // 26 -> 27: plans numbered to be built first (see BUILD ORDER in
+  // building.js). Older saves: none.
+  26: (save) => {
+    if (!Array.isArray(save.buildOrder)) save.buildOrder = [];
+  },
+  // 27 -> 28: raiders carry villagers off for real (see CAPTIVES in
+  // combat.js). Older saves: nobody being carried, nobody taken yet.
+  27: (save) => {
+    if (save.raid) {
+      if (!Array.isArray(save.raid.taken)) save.raid.taken = [];
+      if (!Array.isArray(save.raid.lost)) save.raid.lost = [];
+    }
+  },
+  // 28 -> 29: berries come back once a year, on the first day of summer
+  // (see regrowBerries): the picked bushes' timers are dropped.
+  28: (save) => {
+    delete save.regrowing;
+  },
+  // 29 -> 30: policies come in groups, one in force per group, and the
+  // decisions are gone (see POLICY_GROUPS). An old village keeps the first
+  // of its policies in each group; the rest of each group is on its default
+  // (see makeStability).
+  29: (save) => {
+    delete save.decisionReady;
+    if (!save.policySince || typeof save.policySince !== 'object') save.policySince = {};
+  },
+  // 30 -> 31: chronicle entries in the chronicler's words (line, see
+  // data/chronicle.js), with their year and season for the era's way of
+  // dating, and the choice made. Old entries: the title as their line, and
+  // the year and season read from their date ("Summer, Day 5, 1348 AD").
+  30: (save) => {
+    for (const e of Array.isArray(save.chronicle) ? save.chronicle : []) {
+      if (!e) continue;
+      if (!e.line) e.line = e.title;
+      const m = /^(\w+), Day \d+, (\d+) (AD|BC)$/.exec(e.date || '');
+      if (m && SEASONS.includes(m[1]) && typeof e.year !== 'number') {
+        e.year = m[3] === 'BC' ? -Number(m[2]) : Number(m[2]);
+        e.season = SEASONS.indexOf(m[1]);
+      }
+    }
+  },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -484,7 +525,6 @@ Object.assign(ColonyScene.prototype, {
       villageName: this.villageName,   // (older saves: one is made up, see SAVE_MIGRATIONS)
       // The map as 60 lines of 80 letters (see TILE_LETTERS).
       map: this.map.map((row) => row.map((kind) => TILE_LETTERS[kind]).join('')),
-      regrowing: this.regrowing.map((r) => ({ x: r.x, y: r.y, timeLeft: r.timeLeft })),
       // What the stockpile holds: { food: 12, wood: 3, seeds: 0 } (see ITEMS).
       // (Older saves have storedFood, wood and seeds instead: see create().)
       stock: { ...this.stock },
@@ -518,11 +558,13 @@ Object.assign(ColonyScene.prototype, {
         tileX: f.tileX, tileY: f.tileY,
         facing: { dx: f.facing.dx, dy: f.facing.dy },
         goal: f.goal, fleeing: f.fleeing, loot: { ...f.loot },   // (older saves: fight, no loot)
+        captiveId: f.captiveId,   // the villager they carry off, by id (version 27 saves: none)
       })),
       // A raid going on: { killed, escaped, stolen, captives }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
-      // The chronicle (see chronicle.js): [{ date, title, text, kind }], and the run's numbers.
-      chronicle: this.chronicle.map((e) => ({ date: e.date, title: e.title, text: e.text, kind: e.kind })),
+      // The chronicle (see chronicle.js): [{ date, year, season, title, text, kind, line, chosen }], and the run's numbers.
+      chronicle: this.chronicle.map((e) => ({ date: e.date, year: e.year, season: e.season, title: e.title, text: e.text,
+        kind: e.kind, line: e.line, ...(e.chosen ? { chosen: e.chosen } : {}) })),
       chronicleStats: { ...this.chronicleStats, firstBuilt: { ...this.chronicleStats.firstBuilt } },
       eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
@@ -532,10 +574,10 @@ Object.assign(ColonyScene.prototype, {
       villageMemories: this.villageMemories.map((m) => ({ key: m.key, until: m.until })),
       // Political power (see politics.js). Version 11 saves: none.
       power: this.power,
-      // The policies in force: keys of POLICIES. Version 12 saves: none.
+      // The policies in force: keys of POLICIES, one per group (version 29 saves: any number).
       policies: [...this.policies],
-      // Decisions: the day each can be taken again. Version 13 saves: none.
-      decisionReady: { ...this.decisionReady },
+      // The day each group's policy was adopted (see checkPolicySpirits). Version 29 saves: none.
+      policySince: { ...this.policySince },
       // Village spirits: [{ key, until: a day number or null (for good) }]. Version 21 saves: none.
       spirits: this.spirits.map((s) => ({ key: s.key, until: s.until })),
       // The leader: { id, name, traits, since } or null, and the last one's id (for an heir). Version 24 saves: none.
@@ -557,7 +599,8 @@ Object.assign(ColonyScene.prototype, {
       hearthFuel: { ...this.hearthFuel },   // wood in each hearth, { "x,y": 4.5 } (see warmth.js). Older saves: none.
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
-        captives: this.raid.captives || 0 } : null,   // (version 18 saves: no captives)
+        captives: this.raid.captives || 0,   // (version 18 saves: no captives)
+        taken: [...this.raid.taken], lost: [...this.raid.lost] } : null,   // who was carried off, and the knowledge with them (see CAPTIVES)
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {
         const [x, y] = key.split(',').map(Number);
@@ -602,6 +645,9 @@ Object.assign(ColonyScene.prototype, {
         const tile = this.tileInfo(t.x, t.y);
         return t.turns && tile && (tile.turns || (tile.like && TILES[tile.like].turns)) === 'player';
       }),
+      // Plans numbered to be built first: [{ x, y }], number 1 first (see
+      // BUILD ORDER in building.js). Version 26 saves: none.
+      buildOrder: this.buildOrderNow().map((t) => ({ x: t.x, y: t.y })),
       // Banners showing or waiting (questions too), as plain data:
       // [{ title, text, final, ask }] (see bannersToSave). Version 16 saves: none.
       banners: this.scene.get('UI').bannersToSave(),
