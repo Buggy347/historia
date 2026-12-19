@@ -271,6 +271,19 @@ Object.assign(UIScene.prototype, {
             return days > 0 ? days + (days === 1 ? ' day left' : ' days left') : 'none';
           },
           statusColor: () => (colony.quietUntil > colony.todayNumber() ? '#fbb954' : THEME.color.faint) },
+        { heading: 'Merchants' },
+        ...Object.keys(MERCHANTS).sort((a, b) => MERCHANTS[a].name.localeCompare(MERCHANTS[b].name))
+          .reduce((rows, key, i) => {   // (3 buttons a row)
+            if (i % 3 === 0) rows.push({ label: i === 0 ? 'Send now' : '', buttons: [] });
+            rows[rows.length - 1].buttons.push([MERCHANTS[key].name, () => colony.devMerchant(key)]);
+            return rows;
+          }, []),
+        { label: 'Here now', text: () => colony.merchantsHere().map((key) => MERCHANTS[key].name).join(', ') },
+        { label: 'Visit chance', text: () => {
+          const chance = colony.eventChanceToday('merchants');
+          return (chance * 100).toFixed(1) + '% a day (in season), x' + colony.villageFactor('trade').toFixed(2) + ' trade';
+        } },
+        { note: 'Send now: that kind walks in at an edge, whatever the place or year (one already here goes).' },
         { heading: 'Every year' },
         ...yearly.map(eventRow),
         { column: true },

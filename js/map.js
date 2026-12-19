@@ -438,6 +438,9 @@ Object.assign(ColonyScene.prototype, {
     }
     // A fighter (a raider...)? Their health is always shown.
     const f = this.fighterNear(worldX, worldY);
+    if (f && f.goal === 'trade') {
+      return this.traderHoverText(f);   // a merchant (see merchants.js)
+    }
     if (f) {
       const loot = this.lootText(f);
       return f.name + ' (health ' + Math.floor(f.health) + '%' +
@@ -464,6 +467,9 @@ Object.assign(ColonyScene.prototype, {
         notes += this.roomOf(tileX, tileY) ? ' (spoils; slower under a roof)' : ' (spoils)';
       } else if (item.food) {
         notes += ' (keeps)';
+      }
+      if (item.supply) {
+        notes += ' (' + item.supply.text + ')';   // salt, cloth (see supplyFactor)
       }
       const seed = Math.min(this.seedNeeds()[stack.type] || 0, this.stock[stack.type]);
       if (seed > 0) {

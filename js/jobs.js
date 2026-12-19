@@ -253,6 +253,10 @@ Object.assign(ColonyScene.prototype, {
   startJob(villager) {
     const job = villager.job;
     const jobInfo = JOBS[job.type];
+    if (job.type === 'trade') {
+      this.arriveToTrade(villager);   // next to the merchant (see merchants.js)
+      return;
+    }
 
     // Someone else may have used up this tree or bush already. Then carry on.
     if (!this.isJobTile(job)) {

@@ -25,7 +25,7 @@ Object.assign(ColonyScene.prototype, {
       .setDepth(5);
     // Eyes, drawn every frame by drawEyes (the same as villagers').
     const eyes = this.add.graphics().setDepth(5.5);
-    return {
+    const fighter = {
       id: s.id,            // their own number (shared counter with villagers,
                            // so a fighter and a villager never have the same id)
       side: s.side,        // a key of SIDES, like 'raiders'
@@ -44,8 +44,25 @@ Object.assign(ColonyScene.prototype, {
       fleeing: s.fleeing || false,   // running off the map (see leaveStep)
       loot: s.loot ? { ...s.loot } : {},   // what they stole: { berries: 6, wood: 4 }
       captiveId: s.captiveId != null ? s.captiveId : null,   // the villager they carry off (see CAPTIVES)
+      // A merchant (goal 'trade', see merchants.js): their kind (a key of
+      // MERCHANTS), the goods they still have, a rare good ({ tech, label }
+      // or null) and how long they still stay (ms of game time).
+      merchant: s.merchant || null,
+      goods: s.goods ? { ...s.goods } : {},
+      rare: s.rare ? { tech: s.rare.tech, label: s.rare.label } : null,
+      stayLeft: s.stayLeft || 0,
       dead: false,
     };
+    // Peaceful ones (merchants) can be clicked: a card with a Trade button.
+    if (side.peaceful) {
+      circle.setInteractive({ useHandCursor: true });
+      circle.on('pointerdown', (pointer) => {
+        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode && !this.zoneMode && !this.farmMode) {
+          this.scene.get('UI').openTraderCard(fighter);
+        }
+      });
+    }
+    return fighter;
   },
 
   // Start every fighter's fight routine (after making them, or after a load).
@@ -72,6 +89,16 @@ Object.assign(ColonyScene.prototype, {
   // Which side someone is on. Villagers are the village's side.
   sideOf(who) {
     return who.side || 'village';
+  },
+
+  // Is this someone nobody fights (a merchant, see "peaceful" in SIDES)?
+  isPeaceful(who) {
+    return !!(who.side && SIDES[who.side] && SIDES[who.side].peaceful);
+  },
+
+  // Is anyone hostile on the map (raiders...; merchants don't count)?
+  hostilesHere() {
+    return this.fighters.some((f) => !this.isPeaceful(f));
   },
 
   // Their weapon (from WEAPONS). A fighter's "weapon" is a key of WEAPONS; a
@@ -132,11 +159,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Everyone alive on a different side. (Not a villager being carried off:
-  // they can't fight, or run.)
+  // they can't fight, or run. Peaceful ones, merchants, have no enemies and
+  // are nobody's enemy.)
   enemiesOf(who) {
+    if (this.isPeaceful(who)) {
+      return [];
+    }
     const side = this.sideOf(who);
     return [...this.villagers, ...this.fighters]
-      .filter((other) => !other.dead && !other.carriedBy && this.sideOf(other) !== side);
+      .filter((other) => !other.dead && !other.carriedBy && this.sideOf(other) !== side && !this.isPeaceful(other));
   },
 
   // The nearest enemy, as the crow flies (or null if there's none).
@@ -175,6 +206,10 @@ Object.assign(ColonyScene.prototype, {
   // within RAID.engageRange; otherwise go for the stockpile (see raidStep).
   fightStep(fighter) {
     if (fighter.dead || this.gameOver) {
+      return;
+    }
+    if (fighter.goal === 'trade') {
+      this.tradeStep(fighter);   // a merchant (see merchants.js)
       return;
     }
     if (fighter.goal === 'raid' && !fighter.fleeing && fighter.health <= RAID.fleeHealth) {
@@ -730,7 +765,7 @@ Object.assign(ColonyScene.prototype, {
   // Should this villager run away? Yes if they aren't drafted, aren't on one
   // of the player's orders, and an enemy is within COMBAT.fleeRange tiles.
   shouldFlee(villager) {
-    if (villager.drafted || villager.hasOrder || this.fighters.length === 0) {
+    if (villager.drafted || villager.hasOrder || !this.hostilesHere()) {
       return false;
     }
     const enemy = this.nearestEnemy(villager);
@@ -775,7 +810,7 @@ Object.assign(ColonyScene.prototype, {
   // doesn't ask "what now?" until that's over, so if an enemy comes close,
   // cut it short so they can flee straight away.
   checkThreats() {
-    if (this.fighters.length === 0) {
+    if (!this.hostilesHere()) {
       return;
     }
     for (const villager of this.villagers) {

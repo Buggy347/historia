@@ -682,6 +682,8 @@ const OVEN_REFUND = 7;
 // Workbenches: one tile each. Villagers make spears at them (see RECIPES).
 const WORKBENCH_COST = 15;
 const WORKBENCH_REFUND = 7;
+const TRADING_POST_COST = 25;   // a trading post (merchants come more often, see data/merchants.js)
+const TRADING_POST_REFUND = 12;
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
 const HEARTH_REFUND = 2;
 const HEARTH = {
@@ -841,6 +843,7 @@ const MOOD_CAUSES = {
   lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
   ateBread:      { text: 'Ate fresh bread',              value: 4,   lasts: DAY_LENGTH },
+  ateTreat:      { text: 'Had a treat with a meal',      value: 3,   lasts: DAY_LENGTH },
   catharsis:     { text: 'Let it all out (a mood break)', value: 10, lasts: 3 * DAY_LENGTH },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
@@ -960,6 +963,8 @@ const JOBS = {
   deconstructOven: { tile: 'ovenRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildWorkbench:       { tile: 'workbenchPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructWorkbench: { tile: 'workbenchRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildTradingPost:       { tile: 'tradingPostPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructTradingPost: { tile: 'tradingPostRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildHearth:      { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // Putting wood on a hearth (see warmth.js and crafting.js).
@@ -997,7 +1002,8 @@ const JOB_GROUPS = {
   build: ['build', 'deconstruct', 'buildDoor', 'convertDoor', 'convertStoneDoor', 'deconstructDoor',
     'buildStoneWall', 'deconstructStoneWall', 'buildBed', 'deconstructBed', 'buildResearchTable',
     'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
-    'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth'],
+    'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth',
+    'buildTradingPost', 'deconstructTradingPost'],
   farm: ['plow', 'sow', 'reap'],
   gather: ['chop', 'harvest', 'uproot', 'mine', 'plant'],
   research: ['research', 'teach', 'write', 'read'],
@@ -1192,6 +1198,9 @@ const NEWCOMER_COLORS = [0x905ea9, 0xf79617, 0x0eaf9b, 0xf04f78, 0xffffff, 0x966
 //   killer: how a death they cause is told: "Ada has died of {killer}."
 const SIDES = {
   raiders: { name: 'Raider', color: 0x9e4539, weapon: 'club', killer: 'wounds from a raider' },
+  // Merchants (see merchants.js): peaceful (nobody fights them, they fight
+  // nobody); click one to trade.
+  traders: { name: 'Merchant', color: 0xfbb954, weapon: 'club', killer: 'wounds', peaceful: true },
 };
 
 // Weapons. Every fighter has one. Villagers fight with fists until they take

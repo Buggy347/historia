@@ -410,7 +410,7 @@ Object.assign(ColonyScene.prototype, {
       // warm up when cold and sleep when tired (and stay drafted), so nobody
       // starves, freezes or wears out by accident after a raid. (Sleeping and
       // warming re-decide every half second, so they wake when raiders come.)
-      const calm = this.fighters.length === 0;
+      const calm = !this.hostilesHere();   // (merchants don't count)
       if (calm && villager.food < HUNGRY_AT && this.eatableFood() > 0) {
         this.goEat(villager);
       } else if (calm && this.wantsWarmth(villager) && this.goWarmUp(villager)) {

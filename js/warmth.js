@@ -177,7 +177,8 @@ Object.assign(ColonyScene.prototype, {
       villager.warmth = Math.min(100, villager.warmth + (ms / COLD.warmUpTime) * 100);
     } else {
       const howCold = (COLD.comfortable - temp) / 10;   // 10 °C below comfortable = 1
-      villager.warmth = Math.max(0, villager.warmth - (ms / COLD.freezeTime) * 100 * howCold);
+      villager.warmth = Math.max(0, villager.warmth - (ms / COLD.freezeTime) * 100 * howCold *
+        this.villageFactor('cold'));   // (cloth in winter: slower, see supplyFactor)
     }
     if (villager.warmth <= 0) {
       this.hurt(villager, (ms / COLD.healthLossTime) * 100, 'the cold');

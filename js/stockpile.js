@@ -139,7 +139,8 @@ Object.assign(ColonyScene.prototype, {
   // the fields (seedNeeds) is stored dry and keeps. A note says what was lost.
   spoilFood() {
     const roofed = this.stockUnderRoof();
-    const factor = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof);
+    const factor = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof) *
+      this.villageFactor('spoil');   // (salt: slower, see supplyFactor)
     const needs = this.seedNeeds();
     const lost = [];
     for (const item of ITEM_ORDER) {
@@ -153,6 +154,35 @@ Object.assign(ColonyScene.prototype, {
     }
     if (lost.length > 0) {
       this.scene.get('UI').showNote('Spoiled in the stockpile: ' + lost.join(', '));
+    }
+  },
+
+  // ----- SUPPLIES (see "supply" in ITEMS: salt, cloth) -----
+  // Is this supply working now: some in the stockpile, and in its season?
+  supplyWorking(item) {
+    const supply = ITEMS[item].supply;
+    return this.stock[item] > 0 && (!supply.seasons || supply.seasons.includes(SEASONS[this.calendar.season]));
+  },
+
+  // A village factor from the supplies in the stockpile (see villageFactor):
+  // the value of each one working now, multiplied (1 = no change).
+  supplyFactor(kind) {
+    let times = 1;
+    for (const item of SUPPLY_ITEMS) {
+      if (ITEMS[item].supply.factor === kind && this.supplyWorking(item)) {
+        times *= ITEMS[item].supply.value;
+      }
+    }
+    return times;
+  },
+
+  // Once a day (see nextDay): supplies working are used up, about perDay a
+  // day (one at a time, by chance, so nothing needs saving).
+  useSupplies() {
+    for (const item of SUPPLY_ITEMS) {
+      if (this.supplyWorking(item) && Math.random() < ITEMS[item].supply.perDay) {
+        this.addStock(item, -1);
+      }
     }
   },
 

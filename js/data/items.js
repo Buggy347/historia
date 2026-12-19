@@ -21,6 +21,12 @@
 //   group:  a kind it belongs to, that a recipe can ask for ("any grain")
 //   memory: a mood memory (a key of MOOD_CAUSES) for a meal with it in it
 //   weapon: villagers without a weapon take it and fight with it (a key of WEAPONS)
+//   supply: while the stockpile holds some, it changes a village factor
+//           (see villageFactor in politics.js, supplyFactor in stockpile.js):
+//           { factor: 'spoil', value: 0.6 (times), perDay: about this many
+//           used up each day, seasons: only then (left out = always),
+//           text: what it does, for its tooltip }
+//   worth:  what it's worth in barter (set from ITEM_WORTH below)
 // Small pictures for crop items (see ITEMS): a sheaf of grain, a pile of three
 // round things (peas, onions...), and the dot over a villager carrying one.
 function sheafIcon(stalk, ear) {
@@ -209,14 +215,75 @@ const ITEMS = {
     ],
     dot: { shape: 'circle', size: 3, color: 0xf9c22b, dx: 0, dy: -12 },
   },
+  // ----- Trade goods (brought by merchants, see data/merchants.js) -----
+  // Salt: a supply (see "supply" above): while the stockpile has some, food
+  // spoils slower. A little is used up each day.
+  salt: {
+    name: 'Salt', unit: 'salt', stack: STACK_SIZE, from: 'end',
+    supply: { factor: 'spoil', value: 0.6, perDay: 0.2, text: 'Food spoils 40% slower' },
+    // A small wooden bowl heaped with white salt.
+    icon: [
+      { shape: 'circle', x: -3, y: -1, r: 4, color: 0xffffff, outline: 0x9babb2 },
+      { shape: 'circle', x: 3, y: -1, r: 4, color: 0xffffff, outline: 0x9babb2 },
+      { shape: 'rect', x: -8, y: 1, w: 16, h: 6, color: 0x9e4539, outline: 0x4c3e24 },
+    ],
+    dot: { shape: 'rect', size: 4, color: 0xffffff, dx: -8, dy: -2 },
+  },
+  // Cloth: a supply in winter: villagers lose warmth slower outdoors (warm
+  // clothes). Some wears out each winter day.
+  cloth: {
+    name: 'Cloth', unit: 'cloth', stack: STACK_SIZE, from: 'end',
+    supply: { factor: 'cold', value: 0.7, perDay: 0.35, seasons: ['Winter'], text: 'In winter, villagers lose warmth 30% slower outdoors' },
+    // A folded bolt of blue cloth.
+    icon: [
+      { shape: 'rect', x: -8, y: -6, w: 16, h: 12, color: 0x4d9be6, outline: 0x323353 },
+      { shape: 'line', x1: -8, y1: -1, x2: 8, y2: -1, color: 0x323353 },
+      { shape: 'line', x1: -8, y1: 3, x2: 8, y2: 3, color: 0x323353 },
+    ],
+    dot: { shape: 'rect', size: 5, color: 0x4d9be6, dx: 8, dy: 2 },
+  },
+  // Honey and wine: food that keeps and never makes anyone sick, and a
+  // happy memory with the meal.
+  honey: {
+    name: 'Honey', unit: 'honey', stack: STACK_SIZE, from: 'start', food: true, safe: true, memory: 'ateTreat',
+    // A round clay pot of golden honey.
+    icon: [
+      { shape: 'circle', x: 0, y: 2, r: 7, color: 0xf9c22b, outline: 0x9e4539 },
+      { shape: 'rect', x: -4, y: -8, w: 8, h: 4, color: 0x9e4539 },
+    ],
+    dot: cropDot(0xf9c22b) },
+  wine: {
+    name: 'Wine', unit: 'wine', stack: STACK_SIZE, from: 'start', food: true, safe: true, memory: 'ateTreat',
+    // A dark red jug with a narrow neck.
+    icon: [
+      { shape: 'circle', x: 0, y: 3, r: 6, color: 0x6e2727, outline: 0x3e3546 },
+      { shape: 'rect', x: -2, y: -8, w: 4, h: 6, color: 0x6e2727, outline: 0x3e3546 },
+    ],
+    dot: cropDot(0x6e2727) },
 };
+// What things are worth in barter (see data/merchants.js): a merchant asks
+// for goods worth as much as what they give (times MERCHANT.markup). Items
+// left out can't be traded.
+const ITEM_WORTH = {
+  berries: 1, bread: 2, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1,
+  spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3,
+};
+for (const [item, worth] of Object.entries(ITEM_WORTH)) {
+  ITEMS[item].worth = worth;
+}
+// Crops (grains, roots, peas...) are worth 1 each.
+for (const item of Object.keys(ITEMS)) {
+  if (ITEMS[item].food && ITEMS[item].worth === undefined) ITEMS[item].worth = 1;
+}
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds'];
+const ITEM_ORDER = ['berries', 'bread', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'honey', 'wine', 'salt', 'cloth'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);
 }
+// The supplies: items that change a village factor while in stock (see "supply").
+const SUPPLY_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].supply);
 // The items villagers eat.
 const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
 

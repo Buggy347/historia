@@ -37,12 +37,12 @@ const EFFECTS = {
     endNote: 'The hard winter is over.',
   },
   warNearby: {
-    name: 'War nearby', chance: { raid: 2, flux: 2 },
+    name: 'War nearby', chance: { raid: 2, flux: 2, merchants: 0.5 },
     text: 'The fighting is close. Soldiers forage, deserters take to the woods, and sickness follows the armies.',
     endNote: 'The war has moved away from the village.',
   },
   armyNearby: {
-    name: 'An army nearby', chance: { raid: 4, flux: 3 },
+    name: 'An army nearby', chance: { raid: 4, flux: 3, merchants: 0.5 },
     text: 'The army\'s foragers ride from farm to farm, taking what they please, and the flux follows in their wake.',
     endNote: 'The army has moved on.',
   },
@@ -377,26 +377,16 @@ const EVENTS = {
     text: '{who} are coming: {count} {raiders}, after your stockpile.\n\nDraft your villagers (R) to fight them off, ' +
       'or let them take what they can carry. Villagers who aren\'t drafted will run.',
   },
-  // A peddler offers a trade (a choice event, see showChoice). Anywhere, now
-  // and then (about once in two years), never in winter or the first year.
-  peddler: {
+  // Merchants visit (see MERCHANTS in data/merchants.js and merchants.js):
+  // their deals are the banner's buttons. About once a year, never in winter
+  // or the first year; more often with trading posts ('trade', see
+  // villageFactor), never while the village is closed.
+  merchants: {
     places: everywhere(),
-    run: 'showChoice', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true, chancePerDay: 0.008,
-    title: 'A peddler',
-    chronicle: {
-      prehistory: 'A trader came with goods from far away.',
-      classical: 'A trader came with his pack.',
-      any: 'A peddler came by with his pack.',
-    },
-    text: 'A peddler has come up the road with a heavy pack, and opens it by the stockpile. ' +
-      'He has bread, and a good spear, and he wants wood and stone in return.',
-    choices: [
-      { label: '20 wood for 6 bread', needs: { wood: 20 },
-        outcomes: [{ addItems: { wood: -20, bread: 6 } }] },
-      { label: '10 stone for a spear', needs: { stone: 10 },
-        outcomes: [{ addItems: { stone: -10, spear: 1 } }] },
-      { label: 'Send him on', outcomes: [] },
-    ],
+    run: 'merchantVisit', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true, chancePerDay: 0.016,
+    bad: false, factor: 'trade',
+    title: 'Merchants',
+    chronicle: 'Merchants came to trade.',   // (each kind has its own, see MERCHANTS)
   },
 
   // Refugees: while the war is close, people whose villages were burned ask

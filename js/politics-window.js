@@ -337,6 +337,9 @@ Object.assign(UIScene.prototype, {
       tiring: (f) => 'Villagers tire ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       catchChance: (f) => 'Sickness spreads ' + percent(f) + (f > 1 ? ' more' : ' less') + ' easily',
       newcomers: (f) => f === 0 ? 'No newcomers' : 'Newcomers ' + percent(f) + (f > 1 ? ' more' : ' less') + ' likely',
+      trade: (f) => f === 0 ? 'No merchants' : 'Merchants come ' + percent(f) + (f > 1 ? ' more' : ' less') + ' often',
+      spoil: (f) => 'Food spoils ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
+      cold: (f) => 'Villagers lose warmth ' + percent(f) + (f > 1 ? ' faster' : ' slower') + ' outdoors',
     };
     const parts = [];
     if (spirit.stability) {

@@ -110,6 +110,10 @@ Object.assign(ColonyScene.prototype, {
 
     // On an enemy: the drafted ones go after them (see combat.js).
     const enemy = this.fighterNear(world.x, world.y);
+    if (enemy && this.isPeaceful(enemy)) {
+      ui.showNote('Left-click the merchant to trade');
+      return;
+    }
     if (enemy) {
       const drafted = group.filter((v) => v.drafted);
       if (drafted.length === 0) {

@@ -76,6 +76,17 @@ Object.assign(ColonyScene.prototype, {
     this.startEvent(key);
   },
 
+  // A kind of merchant comes now, whatever the place or year (see MERCHANTS).
+  // (One at a time: a merchant already here is sent off first.)
+  devMerchant(key) {
+    const here = this.traderHere();
+    if (here) {
+      this.scene.get('UI').closeTraderCard(here);
+      this.removeFighter(here);
+    }
+    this.merchantVisit('merchants', key);
+  },
+
   // Forget which once-only events have happened, so they can happen again.
   devResetEvents() {
     this.eventsDone = [];

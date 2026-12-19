@@ -270,6 +270,8 @@ Object.assign(ColonyScene.prototype, {
         this.setZoneMode(false);
       } else if (this.farmMode) {
         this.setFarmMode(false);
+      } else if (ui.tradeOpen) {
+        ui.closeTrade();   // the trade window (see trade-window.js)
       } else if (ui.menuOpen) {
         ui.closeMenu();
       } else if (ui.openPanel) {

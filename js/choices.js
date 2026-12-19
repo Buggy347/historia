@@ -1,7 +1,7 @@
 // choices.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Choice events (run: 'showChoice'): a banner with buttons, where each button
 //  has a list of outcomes, all from the event's entry in EVENTS. Then a new
-//  question (hide or stay, a trader's offer...) is data only.
+//  question (hide or stay, a choice of history...) is data only.
 //  (Methods of the colony scene.)
 
 // What an outcome can do. Each kind has:

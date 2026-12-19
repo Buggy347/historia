@@ -79,7 +79,7 @@ function runStartShot(scene) {
 //   dev, dev:Tab      the dev tools, on that tab
 //   menu, menu:page   the pause menu, on that page (main, load, controls...)
 //   info, info:Tab    the info window for the first villager (and its tab)
-//   banner            a question banner (the peddler)
+//   banner            a question banner (Hannibal's recruiters)
 function runShot(ui) {
   if (!SHOT) {
     return;
@@ -116,7 +116,7 @@ function runShot(ui) {
         }
       }
     } else if (what === 'banner') {
-      colony.showChoice('peddler');
+      colony.showChoice('hannibalRecruits');
     }
   });
 }

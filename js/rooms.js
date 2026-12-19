@@ -100,6 +100,20 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // A village factor from the buildings on the map (see "factors" in TILES):
+  // each one built multiplies it, up to its factorsUpTo. 1 = no change.
+  // (From tilesByKind: buildings only change through drawMap.)
+  buildingFactor(kind) {
+    let times = 1;
+    for (const tile of FACTOR_TILES) {
+      const t = TILES[tile];
+      if (t.factors[kind] === undefined) continue;
+      const count = ((this.tilesByKind && this.tilesByKind[tile]) || []).length;
+      times *= Math.pow(t.factors[kind], Math.min(count, t.factorsUpTo || Infinity));
+    }
+    return times;
+  },
+
   // Does the tile at (x, y) close in a room (a wall or a door)?
   enclosesAt(x, y) {
     const tile = this.tileInfo(x, y);

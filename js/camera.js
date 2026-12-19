@@ -50,8 +50,8 @@ Object.assign(ColonyScene.prototype, {
 
   // Space bar: pause, or go back to the speed we had before pausing.
   togglePause() {
-    if (this.scene.get('UI').menuOpen) {
-      return;   // the pause menu is open: Esc or Resume carries on
+    if (this.scene.get('UI').menuOpen || this.scene.get('UI').tradeOpen) {
+      return;   // the pause menu (or the trade window) is open: Esc or Resume carries on
     }
     if (this.speed === 0) {
       this.setSpeed(this.lastSpeed);

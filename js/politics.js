@@ -296,11 +296,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // One kind of factor ('work', 'meal', 'tiring', 'catchChance', 'newcomers',
-  // 'raidSize', 'strike', 'leaving', or a job group: 'build', 'farm'... see JOB_GROUPS) from everything that
-  // changes the whole village: policies, spirits, the leader's traits and
-  // the ideology, multiplied together (1 = no change).
+  // 'raidSize', 'strike', 'leaving', 'trade' (merchants' visits), 'spoil',
+  // 'cold' (warmth lost outdoors), or a job group: 'build', 'farm'... see
+  // JOB_GROUPS) from everything that changes the whole village: policies,
+  // spirits, the leader's traits, the ideology, supplies in the stockpile
+  // (see supplyFactor) and buildings (see buildingFactor), multiplied
+  // together (1 = no change).
   villageFactor(kind) {
-    return this.policyFactor(kind) * this.spiritFactor(kind) * this.leaderFactor(kind) * this.ideologyFactor(kind);
+    return this.policyFactor(kind) * this.spiritFactor(kind) * this.leaderFactor(kind) * this.ideologyFactor(kind) *
+      this.supplyFactor(kind) * this.buildingFactor(kind);
   },
 
   // What the village still lacks of a "needs" (see IDEOLOGIES): a list of
@@ -557,7 +561,7 @@ Object.assign(ColonyScene.prototype, {
   // ----- THE CHECKS (see "check" in STABILITY_CAUSES) -----
   stabilityFoodPlenty()  { return this.villagers.length > 0 && this.foodDaysLeft() >= STABILITY_FOOD.plentyDays; },
   stabilityFoodShort()   { return this.villagers.length > 0 && this.foodDaysLeft() < STABILITY_FOOD.shortDays; },
-  stabilityRaidersHere() { return this.fighters.some((f) => this.sideOf(f) !== 'village'); },
+  stabilityRaidersHere() { return this.hostilesHere(); },   // (merchants don't count)
   stabilitySickCount()   { return this.villagers.filter((v) => this.isSick(v)).length; },
   stabilityExhaustedCount() { return this.villagers.filter((v) => this.isExhausted(v)).length; },
   // (see "check" in POWER_CAUSES)

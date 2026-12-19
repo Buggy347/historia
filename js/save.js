@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 32;
+const SAVE_VERSION = 33;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -248,6 +248,9 @@ const SAVE_MIGRATIONS = {
       if (v && !TRADES[v.trade]) v.trade = keys[Math.floor(Math.random() * keys.length)];
     }
   },
+  // 32 -> 33: merchants walk onto the map (fighters of the side 'traders',
+  // with merchant, goods, rare and stayLeft). Older saves have none: nothing to change.
+  32: () => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -571,6 +574,8 @@ Object.assign(ColonyScene.prototype, {
         facing: { dx: f.facing.dx, dy: f.facing.dy },
         goal: f.goal, fleeing: f.fleeing, loot: { ...f.loot },   // (older saves: fight, no loot)
         captiveId: f.captiveId,   // the villager they carry off, by id (version 27 saves: none)
+        // A merchant's kind, goods, rare good and time left (see merchants.js; version 32 saves: none).
+        ...(f.merchant ? { merchant: f.merchant, goods: { ...f.goods }, rare: f.rare ? { ...f.rare } : null, stayLeft: f.stayLeft } : {}),
       })),
       // A raid going on: { killed, escaped, stolen, captives }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened

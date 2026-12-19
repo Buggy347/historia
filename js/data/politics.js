@@ -159,12 +159,12 @@ const POLICIES = {
     cost: 25, upkeep: 0.25, stability: 0, modifiers: { newcomers: 2 },
   },
   waryOfStrangers: {
-    group: 'newcomers', name: 'Wary of strangers', text: 'Strangers are kept at the edge of the village: newcomers ask half as often, and sickness spreads 15% less.',
-    cost: 15, upkeep: 0, stability: 0, modifiers: { newcomers: 0.5, catchChance: 0.85 },
+    group: 'newcomers', name: 'Wary of strangers', text: 'Strangers are kept at the edge of the village: newcomers ask and merchants come half as often, and sickness spreads 15% less.',
+    cost: 15, upkeep: 0, stability: 0, modifiers: { newcomers: 0.5, trade: 0.5, catchChance: 0.85 },
   },
   closeVillage: {
-    group: 'newcomers', name: 'Close the village', text: 'No one comes in or goes out: no newcomers or refugees, and sickness spreads 30% less.',
-    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0 },
+    group: 'newcomers', name: 'Close the village', text: 'No one comes in or goes out: no newcomers, refugees or merchants, and sickness spreads 30% less.',
+    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0, trade: 0 },
     when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
   },
   // Order.

@@ -49,6 +49,8 @@
 //              [lowest, highest] (see finishMine in jobs.js)
 //   hidesInside: (rocks) deep inside a hill (rock all round, see isUnexplored
 //              in map.js) it shows as UNEXPLORED_ROCK until mining comes close
+//   factors:   (a finished building) village factors it changes, for each
+//              one built (see villageFactor), up to factorsUpTo of them
 //   turns:     its picture can be turned (see tileTurn in map.js): 'walls' =
 //              it turns by itself to the walls next to it (doors), 'player' =
 //              the player turns it with Q / E before placing it (beds). Its own
@@ -281,6 +283,37 @@ const TILES = {
     takeDown: { job: 'deconstructWorkbench', refund: WORKBENCH_REFUND },
   },
 
+  // Trading posts: a market stall with a striped awning. Merchants come more
+  // often (see data/merchants.js): "factors" change a village factor for
+  // each one built, up to "factorsUpTo" of them (see buildingFactor in rooms.js).
+  tradingPostPlan: {
+    name: 'Trading post plan (needs {cost} wood)', letter: 'J', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 4, y: 6, w: TS - 8, h: 8, outline: 0x8fd3ff }],
+    plan: { job: 'buildTradingPost', cost: TRADING_POST_COST, becomes: 'tradingPost' },
+  },
+  tradingPost: {
+    name: 'Trading post (merchants come more often)', letter: 'L', walkable: false, removeAs: 'tradingPostRemove',
+    factors: { trade: 1.5 }, factorsUpTo: 2,
+    build: { label: 'Trading post', group: 'production', plan: 'tradingPostPlan',
+      about: 'Merchants come more often: 50% more for each, up to 2 trading posts.' },
+    art: [
+      { shape: 'rect', x: 5, y: 10, w: 2, h: 19, color: 0x4c3e24 },          // posts
+      { shape: 'rect', x: TS - 7, y: 10, w: 2, h: 19, color: 0x4c3e24 },
+      { shape: 'rect', x: 3, y: 4, w: 9, h: 7, color: 0xb33831 },             // the awning, in stripes
+      { shape: 'rect', x: 12, y: 4, w: 8, h: 7, color: 0xffffff },
+      { shape: 'rect', x: 20, y: 4, w: 9, h: 7, color: 0xb33831 },
+      { shape: 'rect', x: 3, y: 4, w: TS - 6, h: 7, outline: 0x6e2727 },
+      { shape: 'rect', x: 3, y: 19, w: TS - 6, h: 6, color: 0xe6904e, outline: 0x6e2727 },   // the counter
+      { shape: 'circle', x: 11, y: 17, r: 2.5, color: 0xf9c22b },             // goods on it
+      { shape: 'rect', x: 17, y: 14, w: 6, h: 5, color: 0x4d9be6 },
+    ],
+  },
+  tradingPostRemove: {
+    name: 'Trading post (marked to take down)', letter: 'Q', walkable: false,
+    like: 'tradingPost', overlay: REMOVE_MARK, restoreTo: 'tradingPost',
+    takeDown: { job: 'deconstructTradingPost', refund: TRADING_POST_REFUND },
+  },
+
   // Hearths: a ring of grey stones with logs in the middle. The flames are
   // drawn on top while it burns (see drawFires in warmth.js).
   hearthPlan: {
@@ -453,6 +486,7 @@ const UNEXPLORED_ROCK = {
 const BUILD_PLANS = {};
 const TAKE_DOWN = {};
 const BUILDABLE = [];
+const FACTOR_TILES = [];   // buildings that change a village factor ("factors", see buildingFactor)
 for (const [kind, tile] of Object.entries(TILES)) {
   if (tile.build) {
     BUILDABLE.push(kind);
@@ -462,6 +496,9 @@ for (const [kind, tile] of Object.entries(TILES)) {
   }
   if (tile.takeDown) {
     TAKE_DOWN[kind] = tile.takeDown;
+  }
+  if (tile.factors) {
+    FACTOR_TILES.push(kind);
   }
 }
 

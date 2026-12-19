@@ -26,6 +26,7 @@ Object.assign(ColonyScene.prototype, {
     this.rollStockFlow();
     this.growCrops();
     this.spoilFood();
+    this.useSupplies();   // salt, cloth... (see supplyFactor in stockpile.js)
     // The first day of summer: picked bushes have berries again (see regrowBerries).
     if (c.day === 1 && SEASONS[c.season] === BERRY_SEASON) {
       this.regrowBerries();
@@ -424,7 +425,7 @@ Object.assign(ColonyScene.prototype, {
       const what = eventKey === 'raid' ? 'Raids are'
         : disease ? 'An outbreak of ' + disease.cause + ' is'
         : '"' + (ev.title || eventKey) + '" is';
-      rules.push(what + ' ' + asMuch(times) + ' likely as usual.');
+      rules.push(times === 0 ? what + ' not possible while it lasts.' : what + ' ' + asMuch(times) + ' likely as usual.');
     }
     if (fx.harvest) {
       const { good, bad } = fx.harvest;
