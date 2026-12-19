@@ -188,10 +188,7 @@ Object.assign(ColonyScene.prototype, {
     // Number labels: make more if the stockpile has grown, and hide them all
     // first (only the tiles with a stack show theirs).
     while (this.stockNumbers.length < tiles.length) {
-      this.stockNumbers.push(this.add.text(0, 0, '', {
-        fontFamily: 'Arial', fontSize: '10px', color: '#ffffff', fontStyle: 'bold',
-        stroke: '#2e222f', strokeThickness: 3,
-      }).setOrigin(1, 1).setDepth(3));   // anchored at the tile's bottom-right corner
+      this.stockNumbers.push(this.add.text(0, 0, '', mapStyle('small')).setOrigin(1, 1).setDepth(3));   // anchored at the tile's bottom-right corner
     }
     for (const number of this.stockNumbers) {
       number.setVisible(false);

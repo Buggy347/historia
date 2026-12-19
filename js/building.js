@@ -98,10 +98,7 @@ Object.assign(ColonyScene.prototype, {
     const list = this.buildOrderNow();
     const labels = this.buildOrderLabels;
     while (labels.length < list.length) {
-      labels.push(this.add.text(0, 0, '', {
-        fontFamily: 'Arial', fontSize: '14px', color: '#f9c22b', fontStyle: 'bold',
-        stroke: '#2e222f', strokeThickness: 3,
-      }).setOrigin(0.5, 0.5).setDepth(4.6));   // (over the plans, under the villagers)
+      labels.push(this.add.text(0, 0, '', mapStyle('body', { color: '#f9c22b' })).setOrigin(0.5, 0.5).setDepth(4.6));   // (over the plans, under the villagers)
     }
     labels.forEach((label, i) => {
       const t = list[i];

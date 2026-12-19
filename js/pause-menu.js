@@ -59,7 +59,7 @@ Object.assign(UIScene.prototype, {
     const colony = this.colony;
     // A menu button: the same width for all, text centred.
     const button = (label, action) => uiButton(this, 0, 0, label, action,
-      { size: 'large', textSize: 'large', pad: { x: 0, y: 7 }, width: MENU.buttonWidth });
+      { size: 'large', textSize: 'heading', pad: { x: 0, y: 7 }, width: MENU.buttonWidth });
 
     // How tall each page is (from the window's top), for fitting the window.
     this.menuPageBottom = {};

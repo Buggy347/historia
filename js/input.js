@@ -43,13 +43,12 @@ Object.assign(ColonyScene.prototype, {
     // Mouse wheel: zoom in and out. "deltaY" is how far the wheel turned:
     // positive when you roll it toward you (zoom out), negative away (zoom in).
     this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
-      if (this.scene.get('UI').wheelScrollsHere(pointer.x, pointer.y)) {
+      const at = viewPoint(pointer);
+      if (this.scene.get('UI').wheelScrollsHere(at.x, at.y)) {
         return;   // the wheel scrolls a villager list instead (see ui-scene.js)
       }
-      const newZoom = cam.zoom - deltaY * 0.001;
-      // Clamp = keep the number between MIN_ZOOM and MAX_ZOOM.
-      cam.setZoom(Phaser.Math.Clamp(newZoom, MIN_ZOOM, MAX_ZOOM));
-      this.updateCameraBounds();
+      // (setViewZoom keeps it between MIN_ZOOM and MAX_ZOOM.)
+      this.setViewZoom(this.viewZoom() - deltaY * 0.001);
     });
 
     // Things used to show who is selected (hidden until a click).
@@ -61,13 +60,11 @@ Object.assign(ColonyScene.prototype, {
     this.selectBox = null;      // the selection box being dragged (null = none)
     this.selectBoxGraphics = this.add.graphics().setDepth(4.5);
     this.following = null;   // the villager the camera is locked onto (if any)
-    this.nameLabel = this.add.text(0, 0, '', {
-      fontFamily: 'Arial',
-      fontSize: '14px',
-      color: '#ffffff',
+    this.nameLabel = this.add.text(0, 0, '', mapStyle('body', {
+      fontStyle: 'normal',
       backgroundColor: '#000000aa',          // see-through black box
       padding: { x: 4, y: 2 },
-    })
+    }))
       .setOrigin(0.5, 1)                     // anchor at bottom-center
       .setDepth(10)                          // draw on top of everything
       .setVisible(false);
@@ -103,7 +100,8 @@ Object.assign(ColonyScene.prototype, {
     this.input.on('pointerdown', (pointer, objectsUnderPointer) => {
       // Clicks on the villager panel (top-right) are handled by the UI
       // scene. Ignore them here, so they don't also deselect or give orders.
-      if (this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+      const at = viewPoint(pointer);
+      if (this.scene.get('UI').isOverUI(at.x, at.y)) {
         return;
       }
 
@@ -326,9 +324,7 @@ Object.assign(ColonyScene.prototype, {
     this.gatherBoxGraphics = this.add.graphics().setDepth(4.5);   // draws it
     this.wallLine = null;    // the line of walls being dragged (null = none)
     this.wallLineGraphics = this.add.graphics().setDepth(4.5);
-    this.wallLineLabel = this.add.text(0, 0, '', {   // "6 walls · 30 wood"
-      fontFamily: 'Arial', fontSize: '12px', color: '#ffffff', fontStyle: 'bold',
-      stroke: '#2e222f', strokeThickness: 3,
-    }).setOrigin(0.5, 1).setDepth(8).setVisible(false);
+    this.wallLineLabel = this.add.text(0, 0, '', mapStyle('small'))   // "6 walls · 30 wood"
+      .setOrigin(0.5, 1).setDepth(8).setVisible(false);
   },
 });

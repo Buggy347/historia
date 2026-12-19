@@ -14,6 +14,7 @@ class UIScene extends Phaser.Scene {
   }
 
   create() {
+    useViewCamera(this);   // lay out in view pixels (see ui-kit.js)
     clickSounds(this);   // buttons click (see sound.js)
     // The cards on the left: white text on a dark see-through box.
     const cardStyle = uiStyle('big', { backgroundColor: '#000000aa', padding: { x: 6, y: 3 } });
@@ -82,7 +83,8 @@ class UIScene extends Phaser.Scene {
     // top, see addWheelTarget) scrolls; over none, the map zooms (input.js).
     this.wheelTargets = [];
     this.input.on('wheel', (pointer, objectsUnderPointer, deltaX, deltaY) => {
-      const target = this.wheelTargetAt(pointer.x, pointer.y);
+      const at = viewPoint(pointer);
+      const target = this.wheelTargetAt(at.x, at.y);
       if (target) {
         target.scroll(Math.sign(deltaX), Math.sign(deltaY), pointer);
       }
@@ -403,7 +405,7 @@ class UIScene extends Phaser.Scene {
     const pointer = this.input.activePointer;
 
     // Hide everything if the mouse has left the game, or is over the UI.
-    if (!this.input.isOver || this.isOverUI(pointer.x, pointer.y)) {
+    if (!this.input.isOver || this.isOverUI(viewPoint(pointer).x, viewPoint(pointer).y)) {
       this.hoverText.setVisible(false);
       this.hoverBox.setVisible(false);
       return;
@@ -432,13 +434,14 @@ class UIScene extends Phaser.Scene {
   // of the window it flips to the other side, so it never goes off screen.
   // (A label too wide for either side is pushed back inside the window.)
   placeNearPointer(label, pointer) {
-    let x = pointer.x + 14;
-    let y = pointer.y + 16;
+    const at = viewPoint(pointer);
+    let x = at.x + 14;
+    let y = at.y + 16;
     if (x + label.width > VIEW_WIDTH) {
-      x = pointer.x - 8 - label.width;
+      x = at.x - 8 - label.width;
     }
     if (y + label.height > VIEW_HEIGHT) {
-      y = pointer.y - 8 - label.height;
+      y = at.y - 8 - label.height;
     }
     x = Phaser.Math.Clamp(x, 0, Math.max(0, VIEW_WIDTH - label.width));
     y = Phaser.Math.Clamp(y, 0, Math.max(0, VIEW_HEIGHT - label.height));

@@ -12,16 +12,19 @@
 // ---------------------------------------------------------------------
 //  START THE GAME
 // ---------------------------------------------------------------------
-new Phaser.Game({
+// The fonts first (fonts.js), so every text is measured with them.
+loadFonts().finally(() => new Phaser.Game({
   type: Phaser.AUTO,                   // let Phaser pick the best renderer
-  width: VIEW_WIDTH,                   // the game's own size: 800 x 576 pixels
-  height: VIEW_HEIGHT,
+  // The canvas: the view size (800 x 576 at the Normal UI size) times
+  // SCREEN_ZOOM, the screen's real size (see settings.js).
+  width: Math.round(VIEW_WIDTH * SCREEN_ZOOM),
+  height: Math.round(VIEW_HEIGHT * SCREEN_ZOOM),
   backgroundColor: '#2e222f',
   // HTML5 Audio can load sound files from file:// (Web Audio can't).
   audio: { disableWebAudio: true },
-  // Stretch to fill the browser window (keeping the shape), centered.
+  // Fit the browser window (keeping the shape), centered.
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // All the scenes. Only the first one (the start screen) starts by itself.
   // Its Start button starts the colony, which launches the UI on top.
   scene: [StartScene, ColonyScene, UIScene],
-});
+}));

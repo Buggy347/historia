@@ -56,7 +56,7 @@ Object.assign(ColonyScene.prototype, {
     }
     g.clear();
     if (!this.buildMode || !this.buildTurns() || !pointer ||
-        this.scene.get('UI').isOverUI(pointer.x, pointer.y)) {
+        this.scene.get('UI').isOverUI(viewPoint(pointer).x, viewPoint(pointer).y)) {
       return;
     }
     const t = this.tileUnderPointer(pointer);

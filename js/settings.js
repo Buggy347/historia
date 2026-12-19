@@ -15,6 +15,15 @@ const MAP_HEIGHT = 60;     // how many tiles down
 // size option (UI_SIZES in options.js; normal is 800 x 576).
 const VIEW_WIDTH = UI_SIZES[options.uiSize].width;
 const VIEW_HEIGHT = UI_SIZES[options.uiSize].height;
+// The canvas itself is drawn at the screen's real size (so text stays sharp
+// in full screen), SCREEN_ZOOM times the view size; the cameras zoom by the
+// same amount, so every layout still uses VIEW_WIDTH x VIEW_HEIGHT ("view
+// pixels"). Between 1 and 3 (more would only slow weak graphics cards).
+// Screenshot mode (shots.js) keeps 1, so screenshots stay the same size.
+const SCREEN_ZOOM = SHOT ? 1 : Phaser.Math.Clamp(Math.min(
+  window.screen.width * (window.devicePixelRatio || 1) / VIEW_WIDTH,
+  window.screen.height * (window.devicePixelRatio || 1) / VIEW_HEIGHT), 1, 3);
+const TEXT_RESOLUTION = SCREEN_ZOOM;   // texts are drawn this many times finer
 const BOTTOM_BAR_HEIGHT = 34;   // the bar along the bottom of the screen (Villagers, Build)
 const TOP_BAR_HEIGHT = 32;      // the bar along the top (Menu, speed, date, stability, food)
 

@@ -620,7 +620,12 @@ Object.assign(ColonyScene.prototype, {
       }),
       selectedIds: this.selection.map((v) => v.id),   // (older saves: selectedId, just one)
       followingId: this.following ? this.following.id : null,
-      camera: { scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom },
+      // In view terms (see the loading in colony-scene.js): the same on any screen.
+      camera: {
+        scrollX: cam.scrollX + cam.width / 2 - VIEW_WIDTH / 2,
+        scrollY: cam.scrollY + cam.height / 2 - VIEW_HEIGHT / 2,
+        zoom: this.viewZoom(),
+      },
       // The stockpile tiles: [{ x: 39, y: 29 }, ...] (older saves: the 3 x 3 square).
       stockpile: this.stockpileTiles().map((t) => ({ x: t.x, y: t.y })),
       // Burials (see burial.js). Version 15 saves: none.

@@ -10,7 +10,7 @@ Object.assign(ColonyScene.prototype, {
     // Distance to move this frame. "delta / 1000" turns milliseconds into
     // seconds. We divide by the zoom so that, zoomed in or out, the camera
     // seems to move at the same speed on screen.
-    const distance = CAMERA_SPEED * (delta / 1000) / cam.zoom;
+    const distance = CAMERA_SPEED * (delta / 1000) / this.viewZoom();
 
     // Pressing any camera key unlocks the camera from a followed villager.
     const anyKey = this.cursors.left.isDown || this.cursors.right.isDown ||
@@ -67,8 +67,19 @@ Object.assign(ColonyScene.prototype, {
   // that covers more of the map, hence "/ zoom".)
   updateCameraBounds() {
     const cam = this.cameras.main;
-    const top = TOP_BAR_HEIGHT / cam.zoom;
-    cam.setBounds(0, -top, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + top + BOTTOM_BAR_HEIGHT / cam.zoom);
+    const top = TOP_BAR_HEIGHT / this.viewZoom();
+    cam.setBounds(0, -top, MAP_WIDTH * TILE_SIZE, MAP_HEIGHT * TILE_SIZE + top + BOTTOM_BAR_HEIGHT / this.viewZoom());
+  },
+
+  // The player's zoom (1 = a tile is TILE_SIZE view pixels; MIN_ZOOM to
+  // MAX_ZOOM). The camera's own zoom is this times SCREEN_ZOOM, because the
+  // canvas is drawn at the screen's real size (see settings.js).
+  viewZoom() {
+    return this.cameras.main.zoom / SCREEN_ZOOM;
+  },
+  setViewZoom(zoom) {
+    this.cameras.main.setZoom(Phaser.Math.Clamp(zoom, MIN_ZOOM, MAX_ZOOM) * SCREEN_ZOOM);
+    this.updateCameraBounds();
   },
 
   // Smoothly slide the camera over to a villager (used by the panel).

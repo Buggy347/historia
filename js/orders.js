@@ -104,10 +104,7 @@ Object.assign(ColonyScene.prototype, {
     order.marker = this.add.circle(cx, cy, 8)
       .setStrokeStyle(2, villager.color, 0.6)   // 0.6 = a bit see-through
       .setDepth(4);
-    order.label = this.add.text(cx, cy, '', {
-      fontFamily: 'Arial', fontSize: '10px', fontStyle: 'bold', color: '#ffffff',
-      stroke: '#2e222f', strokeThickness: 3,   // a dark edge so it's readable
-    }).setOrigin(0.5).setDepth(4);
+    order.label = this.add.text(cx, cy, '', mapStyle('small')).setOrigin(0.5).setDepth(4);
   },
 
   // Could this order be done right now? A move needs a grass tile; a chop

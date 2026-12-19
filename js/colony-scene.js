@@ -257,8 +257,9 @@ class ColonyScene extends Phaser.Scene {
 
     // ----- CAMERA -----
     const cam = this.cameras.main;
-    // The camera can't move past the edges of the map (see updateCameraBounds).
-    this.updateCameraBounds();
+    // The camera can't move past the edges of the map (see updateCameraBounds),
+    // and starts at zoom 1 (setViewZoom also sets the bounds; see camera.js).
+    this.setViewZoom(1);
     // Start looking at the middle of the map, where the villagers are.
     cam.centerOn(MAP_WIDTH * TILE_SIZE / 2, MAP_HEIGHT * TILE_SIZE / 2);
 
@@ -268,9 +269,11 @@ class ColonyScene extends Phaser.Scene {
 
     // ----- A LOADED GAME: put the camera and selection back -----
     if (save) {
-      cam.setZoom(save.camera.zoom);
-      this.updateCameraBounds();
-      cam.setScroll(save.camera.scrollX, save.camera.scrollY);
+      // (Saved in view terms: the zoom without SCREEN_ZOOM, and the scroll
+      // as if the canvas were VIEW_WIDTH wide, so a save looks the same on
+      // any screen; see makeSaveData.)
+      this.setViewZoom(save.camera.zoom);
+      cam.centerOn(save.camera.scrollX + VIEW_WIDTH / 2, save.camera.scrollY + VIEW_HEIGHT / 2);
       // Saved as villager IDs (not the villagers themselves): find them again.
       const byId = (id) => this.villagers.find((v) => v.id === id) || null;
       // (Older saves have only selectedId: one villager.)

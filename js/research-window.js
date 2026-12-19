@@ -100,12 +100,14 @@ Object.assign(UIScene.prototype, {
       const barBack = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0x2e222f, 0.5).setOrigin(0, 0);
       const bar = this.add.rectangle(8, barTop, TREE.boxWidth - 16, 5, 0xf9c22b).setOrigin(0, 0);
       background.on('pointerdown', (pointer) => {
-        if (pointer.leftButtonDown() && this.inResearchWindow(pointer.x, pointer.y)) {
+        const at = viewPoint(pointer);
+        if (pointer.leftButtonDown() && this.inResearchWindow(at.x, at.y)) {
           this.clickTech(key);
         }
       });
       background.on('pointermove', (pointer) => {
-        this.showTechDetails(this.inResearchWindow(pointer.x, pointer.y) ? key : null);
+        const at = viewPoint(pointer);
+        this.showTechDetails(this.inResearchWindow(at.x, at.y) ? key : null);
       });
       background.on('pointerout', () => this.showTechDetails(null));
       const container = this.add.container(0, 0, [background, name, status, barBack, bar]);

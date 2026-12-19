@@ -8,10 +8,17 @@
 //  (options.js), because the colourblind palette changes them.
 
 const THEME = {
-  font: 'Arial',
-  titleFont: 'Georgia',
-  // Text sizes, in pixels.
-  size: { tiny: 11, small: 12, body: 13, big: 14, heading: 15, large: 16, section: 18, title: 24, display: 26, logo: 56 },
+  // Fonts by role: body (panels, buttons), title (titles, names typed in) and
+  // map (labels on the map). The fonts themselves are bundled in fonts.js;
+  // the ones after the first are used if a font couldn't be loaded.
+  fonts: {
+    body: "'Alegreya Sans', Arial, sans-serif",
+    title: 'Alegreya, Georgia, serif',
+    map: "'Alegreya Sans', Arial, sans-serif",
+  },
+  // Text sizes, in view pixels (few on purpose: a new text picks one of these).
+  size: { small: 12, body: 14, heading: 16, section: 18, title: 24, logo: 56 },
+  lineSpacing: 3,   // extra room between the lines of a text, in pixels
   // Colours: '#...' for text, numbers (0x...) for shapes.
   color: {
     panel: 0x2e222f,       // panel and window backgrounds
@@ -43,11 +50,11 @@ const THEME = {
   },
   // Button sizes (see uiButton): text size, padding, bold.
   button: {
-    small:  { size: 'tiny', pad: { x: 6, y: 2 }, bold: false },
+    small:  { size: 'small', pad: { x: 6, y: 2 }, bold: false },
     tab:    { size: 'small', pad: { x: 7, y: 3 }, bold: true },    // small tabs and filters
     normal: { size: 'body', pad: { x: 10, y: 4 }, bold: true },
-    big:    { size: 'big', pad: { x: 10, y: 6 }, bold: true },
-    large:  { size: 'large', pad: { x: 14, y: 7 }, bold: true },   // banner answers, menu buttons
+    big:    { size: 'body', pad: { x: 10, y: 6 }, bold: true },
+    large:  { size: 'heading', pad: { x: 14, y: 7 }, bold: true },   // banner answers, menu buttons
   },
   gap: 4,          // between buttons in a row
   closeRoom: 30,   // room the close X takes at a panel's top right
@@ -55,18 +62,19 @@ const THEME = {
   depth: { list: 0, panel: 10, dev: 20, info: 50, banner: 100, hint: 900, alert: 900, menu: 1000, note: 1001, tooltip: 2000 },
 };
 
-// Kinds of text: a size, a colour (a key of THEME.color), bold or not, and
-// the font (title: Georgia).
+// Kinds of text: a size (a key of THEME.size), a colour (a key of
+// THEME.color), bold or not, and the font's role (a key of THEME.fonts;
+// body when not given).
 THEME.text = {
-  tiny:       { size: 'tiny', color: 'dim' },
+  tiny:       { size: 'small', color: 'dim' },
   small:      { size: 'small', color: 'soft' },
   body:       { size: 'body', color: 'text' },
-  big:        { size: 'big', color: 'text' },
+  big:        { size: 'body', color: 'text' },
   heading:    { size: 'heading', color: 'text', bold: true },
-  large:      { size: 'large', color: 'text' },
+  large:      { size: 'heading', color: 'text' },
   section:    { size: 'section', color: 'text', bold: true },   // the start screen's "Place", "Era"...
   panelTitle: { size: 'body', color: 'title', bold: true },
-  title:      { size: 'title', color: 'title', bold: true, font: 'titleFont' },
+  title:      { size: 'title', color: 'title', bold: true, font: 'title' },
 };
 
 // A text style of one kind (see THEME.text), with "extra" on top
@@ -74,14 +82,46 @@ THEME.text = {
 function uiStyle(kind, extra) {
   const k = THEME.text[kind] || THEME.text.body;
   const style = {
-    fontFamily: THEME[k.font || 'font'],
+    fontFamily: THEME.fonts[k.font || 'body'],
     fontSize: THEME.size[k.size] + 'px',
     color: THEME.color[k.color],
+    lineSpacing: THEME.lineSpacing,
+    resolution: TEXT_RESOLUTION,   // drawn at the screen's real size: sharp (see settings.js)
   };
   if (k.bold) {
     style.fontStyle = 'bold';
   }
   return Object.assign(style, extra);
+}
+
+// A text style for labels on the map (plan numbers, stack counts, damage
+// numbers...): the map font, bold, with a dark outline so it reads on any
+// ground. size is a key of THEME.size. Drawn fine enough to stay sharp
+// fully zoomed in (MAX_ZOOM).
+function mapStyle(size, extra) {
+  return Object.assign({
+    fontFamily: THEME.fonts.map,
+    fontSize: THEME.size[size] + 'px',
+    fontStyle: 'bold',
+    color: THEME.color.text,
+    stroke: '#2e222f',
+    strokeThickness: 3,
+    resolution: SCREEN_ZOOM * MAX_ZOOM,
+  }, extra);
+}
+
+// The canvas is SCREEN_ZOOM times the view size (settings.js). A scene that
+// lays things out in view pixels (the start screen, the UI on top of the
+// map) zooms its camera to match, so it fills the canvas.
+function useViewCamera(scene) {
+  scene.cameras.main.setZoom(SCREEN_ZOOM).centerOn(VIEW_WIDTH / 2, VIEW_HEIGHT / 2);
+}
+
+// Where the mouse is, in view pixels (pointer.x and pointer.y are canvas
+// pixels, SCREEN_ZOOM times bigger). Use it to check the mouse against the
+// UI's areas; the map's camera takes canvas pixels (getWorldPoint).
+function viewPoint(pointer) {
+  return { x: pointer.x / SCREEN_ZOOM, y: pointer.y / SCREEN_ZOOM };
 }
 
 // A text of one kind at (x, y).
@@ -339,7 +379,7 @@ function uiTextBox(scene, opts) {
   const o = Object.assign({ x: 0, width: 300, maxLength: 24, suggestion: '' }, opts);
   const height = 32;
   const box = scene.add.rectangle(o.x, 0, o.width, height, 0x313638).setStrokeStyle(2, THEME.color.windowEdge);
-  const label = uiText(scene, o.x, 0, '', 'section', { fontFamily: THEME.titleFont, fontStyle: 'normal' })
+  const label = uiText(scene, o.x, 0, '', 'section', { fontFamily: THEME.fonts.title, fontStyle: 'normal' })
     .setOrigin(0.5);
   let typed = '';
   let suggestion = o.suggestion;

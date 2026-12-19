@@ -21,6 +21,7 @@ class StartScene extends Phaser.Scene {
   // and centred on the screen, so it fits any UI size, and more places or
   // eras just wrap onto another row.
   create() {
+    useViewCamera(this);   // lay out in view pixels (see ui-kit.js)
     clickSounds(this);   // buttons click
     fullscreenOnFirstClick(this);   // if the player keeps the game fullscreen
     // What's chosen right now. These are keys of PLACES and ERAS.
@@ -66,7 +67,7 @@ class StartScene extends Phaser.Scene {
     // The New game button. It saves the choice in the registry (the shared
     // notebook every scene can read) and switches to the colony.
     const startButton = uiButton(this, centerX, 0, 'New game', () => this.startGame(),
-      { size: 'large', textSize: 'display', pad: { x: 30, y: 10 }, paint: 'go', origin: [0.5, 0] });
+      { size: 'large', textSize: 'title', pad: { x: 30, y: 10 }, paint: 'go', origin: [0.5, 0] });
 
     // Load saved game: start the colony from the save instead. Greyed out
     // when there's no save yet.

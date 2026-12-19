@@ -46,7 +46,7 @@ Object.assign(ColonyScene.prototype, {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     this.selectBox = {
       startX: world.x, startY: world.y, endX: world.x, endY: world.y,
-      screenX: pointer.x, screenY: pointer.y,   // to tell a click from a drag
+      screenX: viewPoint(pointer).x, screenY: viewPoint(pointer).y,   // to tell a click from a drag
     };
   },
 
@@ -74,7 +74,7 @@ Object.assign(ColonyScene.prototype, {
     this.selectBox = null;
     this.selectBoxGraphics.clear();
     const shift = pointer && pointer.event && pointer.event.shiftKey;
-    const dragged = pointer && Phaser.Math.Distance.Between(b.screenX, b.screenY, pointer.x, pointer.y) > 6;
+    const dragged = pointer && Phaser.Math.Distance.Between(b.screenX, b.screenY, viewPoint(pointer).x, viewPoint(pointer).y) > 6;
     if (!dragged) {
       if (!shift) {
         this.select(null);
