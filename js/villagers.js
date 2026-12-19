@@ -8,21 +8,25 @@ Object.assign(ColonyScene.prototype, {
   // ----- VILLAGERS -----
   // Make the villagers: from a save ("saved" is the saved list), or else the
   // usual three from VILLAGERS, on random spots near the middle of the map.
-  // Their names come from the founding era in this place (see PLACES eras):
-  // the first woman's name, the first man's, and so on.
+  // Their names come from the founding era in this place (see PLACES eras),
+  // picked at random (no two alike), so each new game starts with new people.
   makeVillagers(saved) {
     if (saved) {
       return saved.map((s) => this.makeVillager(s));
     }
     const eraKey = ERAS[this.registry.get('era')] ? this.registry.get('era') : DEFAULT_ERA;
     const era = eraData(this.placeKey, eraKey);
-    const names = era.names;
+    // Shuffled copies of the era's women's and men's names, taken in turn.
+    const pools = {
+      f: Phaser.Utils.Array.Shuffle([...era.names.female]),
+      m: Phaser.Utils.Array.Shuffle([...era.names.male]),
+    };
     const used = { f: 0, m: 0 };
     // Each a different surname: they are strangers, not family.
     const surnames = Phaser.Utils.Array.Shuffle([...(era.surnames || [])]);
     const firstTrades = Phaser.Utils.Array.Shuffle(Object.keys(TRADES));
     return VILLAGERS.map((info, i) => {
-      const list = names[info.sex === 'f' ? 'female' : 'male'];
+      const list = pools[info.sex];
       const name = list[used[info.sex]++ % list.length];
       const surname = surnames.length > 0 ? surnames[i % surnames.length] : '';
       // Keep picking random tiles near the middle of the map (within 5 tiles
