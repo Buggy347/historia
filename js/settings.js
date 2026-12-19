@@ -1327,7 +1327,7 @@ const VILLAGER_INFO = [
 ];
 
 // Our three villagers. Colors are written as hex numbers (0xRRGGBB).
-// A new village names them from its place and era (see makeVillagers); the
+// A new village gives them random names from its place and era (see makeVillagers); the
 // names here are for saves from before that (see guessSex).
 // sex: 'f' or 'm'; age: in years when the village is founded (see AGE).
 const VILLAGERS = [

@@ -1220,3 +1220,8 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Save version 33 (merchants on the map are saved with their goods and time left).
 - Dev tools > Events > Merchants: send any kind now; "Here now" lists the kinds that fit; "Visit chance" shows today's chance.
 - To test: dev tools > Events > Merchants > send a kind; watch them walk in (alert), click them, press Trade; in the window pick goods, Balance, Trade; buy a rare good and check the villager knows it (I > Knows). Build a trading post first and see them wait by it. Raid while they're here (they're left alone). Save and load with a merchant on the map. Get salt and watch food spoil less; cloth before winter.
+
+## Random names for the first villagers
+
+- The three starting villagers get random names from the place and era (no two alike) instead of always the first names in the list, so each new game starts with new people. Surnames and trades were already random.
+- To test: start two new games with the same place and era and compare the villagers' names.
