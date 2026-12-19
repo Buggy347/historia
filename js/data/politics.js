@@ -85,6 +85,12 @@ const POWER_CAUSES = {
 //                   no refugees either)
 //                 raidSize: how many raiders come
 //                 strike, leaving: the chance of a strike, of someone leaving
+//                 trade:  how long jobs of a villager's own trade take
+//   workOrder:  optional (Trades): how idle villagers pick work, see
+//               findWork in jobs.js: 'trade' (their trade first), 'any'
+//               (the WORK order), 'only' (their trade only)
+//   The group's default (or the ideology's, see "policies" in IDEOLOGIES)
+//   is always free, with no upkeep (see policyCost in politics.js).
 //   seedCorn:   optional, true: the hungry may eat the seed kept back for
 //               the fields (see eatableFood in eating.js)
 //   spirit:     optional, { key, afterYears }: in force this long, the
@@ -103,6 +109,7 @@ const POLICY_GROUPS = {
   work:      { name: 'Work', text: 'How long and how hard the village works.' },
   newcomers: { name: 'Newcomers', text: 'Who may come to live in the village.' },
   order:     { name: 'Order', text: 'How the village keeps the peace.' },
+  trades:    { name: 'Trades', text: 'How villagers share out the work (see each villager\'s trade).' },
 };
 const POLICIES = {
   // Food.
@@ -176,6 +183,23 @@ const POLICIES = {
   strictRule: {
     group: 'order', name: 'Strict rule', text: 'Troublemakers are punished: strikes and leaving the village are much less likely.',
     cost: 30, upkeep: 0.5, stability: -4, modifiers: { strike: 0.3, leaving: 0.3 },
+  },
+  // Trades (see TRADES in settings.js; the ideology may name another default,
+  // see "policies" in IDEOLOGIES).
+  preferTrade: {
+    group: 'trades', default: true, name: 'Prefer your trade',
+    text: 'Villagers look for work of their own trade first, and help with the rest when there is none. Work in their own trade is 10% faster.',
+    cost: 20, upkeep: 0.25, stability: 0, modifiers: { trade: 0.9 }, workOrder: 'trade',
+  },
+  allHands: {
+    group: 'trades', name: 'All hands',
+    text: 'Everyone does what is most needed, whatever their trade. No one is faster at their own trade.',
+    cost: 20, upkeep: 0.25, stability: -3, modifiers: {}, workOrder: 'any',
+  },
+  ownTradeOnly: {
+    group: 'trades', name: 'Own trade only',
+    text: 'Each sticks to their own trade: work in it is 25% faster, but other work waits for someone of that trade. (Tending, burying, fires and spears are everyone\'s work; your orders are always obeyed.)',
+    cost: 25, upkeep: 0.25, stability: 0, modifiers: { trade: 0.75 }, workOrder: 'only',
   },
 };
 // The default policy of a group (see "default" above).

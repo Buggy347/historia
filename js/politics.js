@@ -28,6 +28,9 @@ Object.assign(ColonyScene.prototype, {
     const saved = save && Array.isArray(save.policies) ? save.policies : [];
     this.policies = Object.keys(POLICY_GROUPS).map((group) =>
       saved.find((key) => POLICIES[key] && POLICIES[key].group === group) || defaultPolicy(group));
+    // (Groups with none saved: the ideology's default, once it's known; see makeIdeology.)
+    this.policiesUnset = Object.keys(POLICY_GROUPS).filter((group) =>
+      !saved.some((key) => POLICIES[key] && POLICIES[key].group === group));
     // The day each group's policy was adopted ({ work: a day number }), for
     // a policy's "spirit". Older saves: none (counted from now).
     this.policySince = {};
@@ -143,9 +146,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The policies a strike wants gone: those that lower stability (they go
-  // back to their group's default if the village gives in).
+  // back to their group's default if the village gives in; not the default
+  // itself, like All hands under a lord).
   strikePolicies() {
-    return this.policies.filter((key) => POLICIES[key].stability < 0);
+    return this.policies.filter((key) => POLICIES[key].stability < 0 && !this.isGroupDefault(key));
   },
 
   // A strike starts: a banner with the demands and three answers. Waiting
@@ -250,8 +254,8 @@ Object.assign(ColonyScene.prototype, {
       ...this.causesThatFit(POWER_CAUSES),
       ...this.leaderCauses('power'),   // the leader's traits (see leader.js)
       ...this.ideologyCauses('power'),   // the ideology (see ideology.js)
-      ...this.policies.filter((key) => POLICIES[key].upkeep)
-        .map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -POLICIES[key].upkeep }))];
+      ...this.policies.filter((key) => this.policyUpkeep(key))
+        .map((key) => ({ text: 'Upkeep: ' + POLICIES[key].name, value: -this.policyUpkeep(key) }))];
   },
 
   // How much political power changes in a day.
@@ -401,7 +405,34 @@ Object.assign(ColonyScene.prototype, {
 
   // The policy in force in a group (a key of POLICY_GROUPS).
   policyIn(group) {
-    return this.policies.find((key) => POLICIES[key].group === group) || defaultPolicy(group);
+    return this.policies.find((key) => POLICIES[key].group === group) || this.groupDefault(group);
+  },
+
+  // A group's free default: the ideology's (see "policies" in IDEOLOGIES),
+  // or the table's (see defaultPolicy in data/politics.js).
+  groupDefault(group) {
+    const e = this.ideologyNow ? this.ideologyNow() : null;
+    const key = e && e.policies && e.policies[group];
+    return key && POLICIES[key] && POLICIES[key].group === group ? key : defaultPolicy(group);
+  },
+
+  // Is this policy its group's free default now?
+  isGroupDefault(key) {
+    return key === this.groupDefault(POLICIES[key].group);
+  },
+
+  // What adopting a policy costs, and its upkeep each day (the default: nothing).
+  policyCost(key) {
+    return this.isGroupDefault(key) ? 0 : POLICIES[key].cost;
+  },
+  policyUpkeep(key) {
+    return this.isGroupDefault(key) ? 0 : POLICIES[key].upkeep || 0;
+  },
+
+  // How idle villagers pick work (the Trades policy's "workOrder"):
+  // 'trade', 'any' or 'only' (see findWork in jobs.js).
+  workOrder() {
+    return POLICIES[this.policyIn('trades')].workOrder || 'any';
   },
 
   // Can the village adopt this policy now? (Enough political power, and for
@@ -415,7 +446,7 @@ Object.assign(ColonyScene.prototype, {
     const p = POLICIES[key];
     if (this.hasPolicy(key)) return '';
     if (p.when && !this.policyCrisisOn(key)) return p.whenText || 'Not possible now';
-    if (this.power < p.cost) return 'Not enough political power (needs ' + p.cost + ')';
+    if (this.power < this.policyCost(key)) return 'Not enough political power (needs ' + this.policyCost(key) + ')';
     return '';
   },
 
@@ -476,10 +507,10 @@ Object.assign(ColonyScene.prototype, {
     if (this.hasPolicy(key) || !this.canEnactPolicy(key)) {
       return false;
     }
-    this.power -= POLICIES[key].cost;
+    this.power -= this.policyCost(key);
     const old = this.setPolicy(key);
     this.addChronicle('Policy: ' + POLICIES[key].name, POLICIES[key].text +
-      (POLICIES[old].default ? '' : ' (Instead of ' + POLICIES[old].name + '.)'), 'village', this.lineFor('policy', { policy: POLICIES[key].name }));
+      (this.isGroupDefault(old) ? '' : ' (Instead of ' + POLICIES[old].name + '.)'), 'village', this.lineFor('policy', { policy: POLICIES[key].name }));
     this.showStability();
     return true;
   },
@@ -487,10 +518,10 @@ Object.assign(ColonyScene.prototype, {
   // A policy goes: its group goes back to the default (free; what it cost
   // is not given back). The strike and the end of a crisis do this.
   repealPolicy(key) {
-    if (!this.hasPolicy(key) || POLICIES[key].default) {
+    if (!this.hasPolicy(key) || this.isGroupDefault(key)) {
       return;
     }
-    this.setPolicy(defaultPolicy(POLICIES[key].group));
+    this.setPolicy(this.groupDefault(POLICIES[key].group));
     this.addChronicle('Policy repealed: ' + POLICIES[key].name, '', 'village', this.lineFor('policyEnds', { policy: POLICIES[key].name }));
     this.showStability();
   },
@@ -546,7 +577,7 @@ Object.assign(ColonyScene.prototype, {
   // A policy in force now, free (no power paid, no chronicle entry); again:
   // back to its group's default.
   devTogglePolicy(key) {
-    this.setPolicy(this.hasPolicy(key) ? defaultPolicy(POLICIES[key].group) : key);
+    this.setPolicy(this.hasPolicy(key) ? this.groupDefault(POLICIES[key].group) : key);
     this.showStability();
   },
   // Every group's policy as if adopted years ago (for "spirit": Holy days).

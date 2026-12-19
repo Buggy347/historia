@@ -35,6 +35,12 @@ Object.assign(ColonyScene.prototype, {
     if (!this.ideology) {
       this.startIdeology();
     }
+    // A policy group with none saved (a new game, or a group newer than the
+    // save) starts on the ideology's default (see makeStability).
+    for (const group of this.policiesUnset || []) {
+      if (this.policyIn(group) !== this.groupDefault(group)) this.setPolicy(this.groupDefault(group));
+    }
+    this.policiesUnset = null;
     // A leader from an older save leans somewhere now (see rollLeaning).
     if (this.leader && this.leader.leaning === undefined) {
       this.leader.leaning = this.rollLeaning();
@@ -63,6 +69,10 @@ Object.assign(ColonyScene.prototype, {
       }
       for (const spirit of (needs.history && needs.history.spirits) || []) {
         if (!SPIRITS[spirit]) wrong.push('no spirit ' + spirit);
+      }
+      for (const [group, policy] of Object.entries(e.policies || {})) {
+        if (!POLICY_GROUPS[group] || !POLICIES[policy] || POLICIES[policy].group !== group ||
+            POLICIES[policy].when) wrong.push('policies: ' + policy + ' is not a policy of ' + group);
       }
       if (wrong.length > 0) {
         problems[key] = wrong.join('; ');
@@ -103,11 +113,26 @@ Object.assign(ColonyScene.prototype, {
       this.ideology = null;
       return;
     }
-    this.ideology = fits.reduce((best, key) => IDEOLOGIES[key].pull > IDEOLOGIES[best].pull ? key : best);
+    this.followIdeology(fits.reduce((best, key) => IDEOLOGIES[key].pull > IDEOLOGIES[best].pull ? key : best));
     const total = fits.reduce((sum, key) => sum + Math.max(0, IDEOLOGIES[key].pull), 0) || 1;
     for (const key of fits) {
       this.ideologySupport[key] = 100 * Math.max(0, IDEOLOGIES[key].pull) / total;
     }
+  },
+
+  // Follow this ideology (or null). A policy group still on the old free
+  // default moves to the new one's (see "policies" in IDEOLOGIES and
+  // groupDefault in politics.js); a policy paid for stays. Returns the
+  // groups that moved.
+  followIdeology(key) {
+    const onDefault = Object.keys(POLICY_GROUPS).filter((g) => this.policyIn(g) === this.groupDefault(g));
+    this.ideology = key;
+    return onDefault.filter((group) => {
+      const now = this.groupDefault(group);
+      if (this.policyIn(group) === now) return false;
+      this.setPolicy(now);
+      return true;
+    });
   },
 
   // The ideology followed now, as its entry, or null.
@@ -255,7 +280,9 @@ Object.assign(ColonyScene.prototype, {
     if (!IDEOLOGIES[key] || key === this.ideology) {
       return;
     }
-    this.ideology = key;
+    for (const group of this.followIdeology(key)) {
+      this.scene.get('UI').showNote(POLICY_GROUPS[group].name + ': the village now goes by ' + POLICIES[this.policyIn(group)].name + '.');
+    }
     if (this.ideologySupport[key] === undefined) {
       this.ideologySupport[key] = 0;
     }

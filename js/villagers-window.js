@@ -8,12 +8,13 @@
 //  what shows: colony.villagers keeps its order (the number keys).
 //  Methods of the UI scene.
 
-// Where each column starts, in pixels inside a panel this wide: Name, Food,
-// Health and the buttons keep their width; Doing and Carrying share the rest.
+// Where each column starts, in pixels inside a panel this wide: Name, Trade,
+// Food, Health and the buttons keep their width; Doing and Carrying share the rest.
 function villagerTableColumns(width) {
   const c = { name: 10 };
-  const spare = width - 394;   // (394: the fixed columns and the edges)
-  c.doing = c.name + 140;
+  const spare = width - 464;   // (464: the fixed columns and the edges)
+  c.trade = c.name + 140;
+  c.doing = c.trade + 70;
   c.food = c.doing + Math.round(spare * 0.55);
   c.health = c.food + 45;
   c.carrying = c.health + 55;
@@ -39,6 +40,7 @@ const VILLAGER_FILTERS = [
 const VILLAGER_SORTS = [
   { key: 'number', label: '#', column: 'name', value: (ui, v, n) => n },
   { key: 'name', label: 'Name', column: 'name', value: (ui, v) => v.name.toLowerCase() },
+  { key: 'trade', label: 'Trade', column: 'trade', value: (ui, v) => (TRADES[v.trade] ? TRADES[v.trade].name : '') },
   { key: 'doing', label: 'Doing', column: 'doing', value: (ui, v) => ui.villagerStatusText(v).toLowerCase() },
   { key: 'food', label: 'Food', column: 'food', value: (ui, v) => Math.round(v.food) },
   { key: 'health', label: 'Health', column: 'health', value: (ui, v) => Math.floor(v.health) },
@@ -137,6 +139,7 @@ Object.assign(UIScene.prototype, {
       // fixedWidth cuts off text that's too long for its column.
       const name = uiText(this, c.name + 16, y + 2, (i + 1) + ' ' + villager.name, 'small',
         { color: THEME.color.text, fontStyle: 'bold', fixedWidth: c.doing - c.name - 20 });
+      const trade = uiText(this, c.trade, y + 2, '', 'small', { color: THEME.color.text, fixedWidth: c.doing - c.trade - 6 });
       const doing = uiText(this, c.doing, y + 2, '', 'small', { color: THEME.color.text, fixedWidth: c.food - c.doing - 8 });
       const food = uiText(this, c.food, y + 2, '', 'small', { color: THEME.color.text });
       const health = uiText(this, c.health, y + 2, '', 'small', { color: THEME.color.text });
@@ -150,9 +153,9 @@ Object.assign(UIScene.prototype, {
       // Draft, the same as the hand button in the list on the right (and R).
       const draft = uiButton(this, c.draft, y, 'Draft', () => this.colony.toggleDraft(villager), { ...small, width: 38 });
       const container = this.add.container(0, 0,
-        [background, dot, name, doing, food, health, carrying, findButton, follow, draft]);
+        [background, dot, name, trade, doing, food, health, carrying, findButton, follow, draft]);
       panel.container.add(container);
-      return { villager, number: i + 1, doing, food, health, carrying, follow, draft, container };
+      return { villager, number: i + 1, trade, doing, food, health, carrying, follow, draft, container };
     });
     panel.rowsFor = this.colony.villagers.map((v) => v.id).join(',');
     this.layoutVillagerTable();
@@ -221,6 +224,7 @@ Object.assign(UIScene.prototype, {
     }
     for (const row of panel.rows) {
       const v = row.villager;
+      row.trade.setText(TRADES[v.trade] ? TRADES[v.trade].name : '');
       row.doing.setText(this.villagerStatusText(v));
       row.food.setText(Math.round(v.food) + '%')
         .setColor(colorText(foodColor(v.food)));

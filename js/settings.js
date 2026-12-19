@@ -1001,6 +1001,23 @@ for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
   }
 }
 
+// Trades: each villager has one (villager.trade, a key of JOB_GROUPS). The
+// Trades policy (see POLICY_GROUPS) decides how much it matters: whether
+// villagers look for work of their trade first, only, or not at all, and how
+// much faster they are at it ("trade" in a policy's modifiers). The WORK
+// entries with that "group" are the trade's work. A new trade is one more
+// line here (and its job group).
+const TRADES = {
+  build:    { name: 'Builder',  about: 'Builds and takes things down.' },
+  farm:     { name: 'Farmer',   about: 'Plows, sows and reaps the fields.' },
+  gather:   { name: 'Gatherer', about: 'Chops trees, picks berries, mines rock and plants trees.' },
+  research: { name: 'Scholar',  about: 'Researches, teaches, writes and reads.' },
+  craft:    { name: 'Crafter',  about: 'Works the mill, the oven and the workbench.' },
+};
+for (const key of Object.keys(TRADES)) {
+  if (!JOB_GROUPS[key]) console.warn('TRADES.' + key + ': no job group ' + key);
+}
+
 // ----- MENU GROUPS -----
 // The Build and Actions panels show their choices in groups (one button per
 // group, see makeGroupedChoices in bottom-bar.js). "groups" is the table of
@@ -1106,21 +1123,23 @@ const ACTION_MENU = menuGroups(ACTION_GROUPS, Object.entries(ACTIONS).map(([name
 // kind of work is adding an entry here, and the method (see villagers.js).
 // (duringStrike: still done during a strike, see politics.js: looking
 // after people, not work for the village.)
+// (group: the trade whose work it is, see TRADES; none = everyone's work,
+// done whatever the Trades policy.)
 const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
-  { name: 'Build',     find: 'findBuildWork' },        // a plan is waiting and there's wood
-  { name: 'Take down', find: 'findDeconstructWork' },   // something is marked to be taken down
+  { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
+  { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
   { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth is low on wood (see warmth.js)
   { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
-  { name: 'Farm',      find: 'findFarmWork' },         // a field to reap, sow or plow (see farming.js)
-  { name: 'Gather',    find: 'findGatherWork' },        // a tree or bush is marked
-  { name: 'Plant',     find: 'findPlantWork' },         // ground is marked for planting and there's a seed
-  { name: 'Craft',     find: 'findCraftWork' },         // grind or bake: below the stock target (see RECIPES)
-  { name: 'Teach',     find: 'findTeachWork' },         // a tech fewer than TEACH.wanted know (see research.js)
-  { name: 'Read',      find: 'findReadWork' },          // the same, but learning it from a book in the stockpile
-  { name: 'Write',     find: 'findWriteWork' },         // a tech with fewer than RECORD_COPIES written copies
-  { name: 'Research',  find: 'findResearchWork' },      // a project is picked and a research table is free
+  { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
+  { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
+  { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
+  { name: 'Craft',     find: 'findCraftWork', group: 'craft' },         // grind or bake: below the stock target (see RECIPES)
+  { name: 'Teach',     find: 'findTeachWork', group: 'research' },         // a tech fewer than TEACH.wanted know (see research.js)
+  { name: 'Read',      find: 'findReadWork', group: 'research' },          // the same, but learning it from a book in the stockpile
+  { name: 'Write',     find: 'findWriteWork', group: 'research' },         // a tech with fewer than RECORD_COPIES written copies
+  { name: 'Research',  find: 'findResearchWork', group: 'research' },      // a project is picked and a research table is free
 ];
 
 // The color of a food bar: green when fed, yellow when hungry (below
@@ -1268,6 +1287,8 @@ const SICKNESS_CHECK_TIME = 10000;
 // Each entry: a title, "lines", the name of the UI method that returns
 // the section's text lines for a villager (see villager-info.js), and "tab",
 // the tab it shows in (a key of VILLAGER_INFO_TABS; none: the first tab).
+// Optional "button": { label, run }: a small button beside the title that
+// calls the colony method "run" with the villager (Trade: Change).
 // A new system (age, knowledge, family...) adds a section here.
 const VILLAGER_INFO_TABS = [
   { key: 'overview', label: 'Overview' },
@@ -1277,6 +1298,7 @@ const VILLAGER_INFO_TABS = [
 const VILLAGER_INFO = [
   { title: 'About',    lines: 'infoAbout',     tab: 'overview' },
   { title: 'Doing',    lines: 'infoStatus',    tab: 'overview' },
+  { title: 'Trade',    lines: 'infoTrade',     tab: 'overview', button: { label: 'Change', run: 'cycleTrade' } },
   { title: 'Traits',   lines: 'infoTraits',    tab: 'overview' },
   { title: 'Needs',    lines: 'infoNeeds',     tab: 'overview' },
   { title: 'Health',   lines: 'infoHealth',    tab: 'overview' },

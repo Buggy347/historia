@@ -30,10 +30,27 @@ Object.assign(ColonyScene.prototype, {
 
   // Look for work, in the order of the WORK table. Returns true if this
   // villager took some on (the first finder that has something wins).
+  // The Trades policy (workOrder in politics.js) decides the order: 'any' =
+  // the WORK order; 'trade' = everyone's work (no "group") and the
+  // villager's own trade first, then the rest; 'only' = just those. A
+  // villager with no trade does everything. (Orders don't come through here,
+  // so they're always obeyed.)
   findWork(villager) {
     // (On strike: only what's marked duringStrike, see politics.js.)
     const striking = this.onStrike(villager);
-    return WORK.some((work) => (work.duringStrike || !striking) && this[work.find](villager));
+    const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) && this[work.find](villager));
+    const order = this.workOrder();
+    if (order === 'any' || !TRADES[villager.trade]) {
+      return tryWork(WORK);
+    }
+    const mine = WORK.filter((work) => !work.group || work.group === villager.trade);
+    return tryWork(mine) || (order !== 'only' && tryWork(WORK.filter((work) => !mine.includes(work))));
+  },
+
+  // How long a job takes for this villager because of their trade: the
+  // Trades policy's "trade" factor for a job of their own trade (see JOB_GROUPS), else 1.
+  tradeFactor(villager, jobInfo) {
+    return jobInfo.group && jobInfo.group === villager.trade ? this.policyFactor('trade') : 1;
   },
 
   // Bring everything carried to the stockpile: drop it off if we're standing
@@ -264,6 +281,7 @@ Object.assign(ColonyScene.prototype, {
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor() *
         this.traitFactor(villager, 'work') *   // (hard-working: faster, see TRAITS)
+        this.tradeFactor(villager, jobInfo) *   // (their own trade: faster, see TRADES)
         (jobInfo.group ? this.villageFactor(jobInfo.group) : 1),   // (building faster... see JOB_GROUPS)
       onComplete: () => this.finishJob(villager),
     });

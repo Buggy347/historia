@@ -268,19 +268,24 @@ Object.assign(UIScene.prototype, {
       const policy = POLICIES[block.key];
       const on = colony.hasPolicy(block.key);
       block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
-      block.costs.setText(this.policyCostsText(policy, on) + (policy.when ? ' Crisis policy: ' + policy.whenText : ''));
-      block.button.setText(on ? 'In force' : policy.cost > 0 ? 'Adopt (' + policy.cost + ')' : 'Adopt (free)');
+      const cost = colony.policyCost(block.key);
+      block.costs.setText(this.policyCostsText(block.key, on) + (policy.when ? ' Crisis policy: ' + policy.whenText : ''));
+      block.button.setText(on ? 'In force' : cost > 0 ? 'Adopt (' + cost + ')' : 'Adopt (free)');
       paintButton(block.button, on ? 'picked' : colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
     }
   },
 
   // A policy's costs, for the panel (on: in force, so no cost to adopt).
-  policyCostsText(policy, on) {
+  // (The group's default, the ideology's or the table's, is free.)
+  policyCostsText(key, on) {
+    const policy = POLICIES[key];
+    const cost = this.colony.policyCost(key);
+    const upkeep = this.colony.policyUpkeep(key);
     const parts = [];
-    if (!on && policy.cost > 0) parts.push('Costs ' + policy.cost + ' power');
-    if (policy.upkeep) parts.push((parts.length ? 'then ' : '') + policy.upkeep + ' power a day');
+    if (!on && cost > 0) parts.push('Costs ' + cost + ' power');
+    if (upkeep) parts.push((parts.length ? 'then ' : '') + upkeep + ' power a day');
     if (policy.stability) parts.push('stability ' + (policy.stability > 0 ? '+' : '') + policy.stability);
-    if (parts.length === 0) return policy.default ? 'The usual way: free.' : 'Free.';
+    if (parts.length === 0) return this.colony.isGroupDefault(key) ? 'The usual way: free.' : 'Free.';
     const text = parts.join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1) + '.';
   },

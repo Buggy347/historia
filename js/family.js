@@ -297,6 +297,7 @@ Object.assign(ColonyScene.prototype, {
       sex: sex, born: dateFromNumber(this.todayNumber()),
       parentIds: parents.map((p) => p.id), parentNames: parents.map((p) => p.name),
       traits: this.rollTraits(parents),   // may take after a parent (see TRAITS)
+      trade: this.rollTrade(parents),     // the same
     });
     const name = child.name;
     this.villagers.push(child);

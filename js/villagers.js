@@ -20,6 +20,7 @@ Object.assign(ColonyScene.prototype, {
     const used = { f: 0, m: 0 };
     // Each a different surname: they are strangers, not family.
     const surnames = Phaser.Utils.Array.Shuffle([...(era.surnames || [])]);
+    const firstTrades = Phaser.Utils.Array.Shuffle(Object.keys(TRADES));
     return VILLAGERS.map((info, i) => {
       const list = names[info.sex === 'f' ? 'female' : 'male'];
       const name = list[used[info.sex]++ % list.length];
@@ -42,8 +43,24 @@ Object.assign(ColonyScene.prototype, {
         // all get hungry together.
         food: Phaser.Math.Between(60, 100), health: 100,
         knows: this.startingKnowledge(),   // what a village of this era knows (see research.js)
+        trade: firstTrades[i % firstTrades.length],   // all different (see TRADES)
       });
     });
+  },
+
+  // A trade (a key of TRADES): with parents (a child), half the time a
+  // parent's, otherwise any at random.
+  rollTrade(parents) {
+    const fromParents = (parents || []).map((p) => p.trade).filter((t) => TRADES[t]);
+    return fromParents.length > 0 && Math.random() < 0.5
+      ? Phaser.Utils.Array.GetRandom(fromParents) : Phaser.Utils.Array.GetRandom(Object.keys(TRADES));
+  },
+
+  // The player changes a villager's trade (the info window's Change): the
+  // next one in TRADES.
+  cycleTrade(villager) {
+    const keys = Object.keys(TRADES);
+    villager.trade = keys[(keys.indexOf(villager.trade) + 1) % keys.length];
   },
 
   // Called on the first day of spring, summer and autumn: if the village is
@@ -252,6 +269,9 @@ Object.assign(ColonyScene.prototype, {
         // Their traits (keys of TRAITS, see data/traits.js). New villagers
         // and older saves: rolled now.
         traits: Array.isArray(s.traits) ? s.traits.filter((k) => TRAITS[k]) : this.rollTraits(),
+        // Their trade (a key of TRADES): newcomers and older saves get one
+        // rolled now; the player can change it (the info window).
+        trade: TRADES[s.trade] ? s.trade : this.rollTrade(),
         // A mood break going on, { kind, timeLeft }, and ms until another can
         // come (see mood.js). Older saves: none.
         moodBreak: s.moodBreak && MOOD_BREAKS[s.moodBreak.kind] ? { kind: s.moodBreak.kind, timeLeft: s.moodBreak.timeLeft } : null,

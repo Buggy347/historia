@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 17 December 2026, after naming newborns. The code is committed and pushed (`f38df1e`).*
+*Last updated: 18 December 2026, after story words in effect banners. The code is committed and pushed (`7efde7b`).*
 
 ## What this project is
 
@@ -113,6 +113,10 @@ Since the last update (7 Dec, after the file splits):
   - **One chronicle voice** (the user picked everything at once, and the voice shown): new `data/chronicle.js` with `CHRONICLE_VOICES` (a date and an opening per era, `places` for Europe: "A.D. 1348, summer", "Anno 1612"), `CHRONICLE_LINES` (births, deaths, raids, leaders, policies...), `voiceText`, `lowerStart`, `ordinal`. Every EVENTS entry has a `chronicle` line (string, or by era, or by era and place); `AWAY.kinds` and `NEW_ERA` too; harvest has one per kind of year. Entries are `{ date, year, season, title, text, kind, line, chosen }`. `showEvent(..., kind, line)`: line false = no entry; none = the running event's line (`startEvent` sets `this.eventKey`, used by `checkEvents` and `devRunEvent`). Answers to any question go on their banner's entry (`askChoices(ask, title)` wraps every button with `noteChoice`), not as new entries. The panel shows `chronicleDate` + line; tooltip `chronicleDetails`; Copy `chronicleSentence`. `checkEventTable` warns about an event with no line. Save version 31.
 
 - **Naming newborns** (17 Dec, `f38df1e`): the birth banner is a question, `ASKS.nameChild` `{ childId, name }`, with a name box (the offered name in grey; empty = keep it; `FAMILY.nameLength` 16). `nameChild(id, typed)` (family.js) renames the child and updates the parents' `newChild` memory `about` and the birth's chronicle entry (text and line). The box is the new `uiTextBox` (ui-kit.js), which the start screen's village name now uses too. No save version change.
+
+- **Icons on the bars** (17 Dec, `2be88ab`): the top and bottom bars show code-drawn pictures (`UI_ICONS` in the new `data/icons.js`) with their names (and keys) in tooltips; `uiIcon`, `uiIconButton` in ui-kit.js; `drawShapes` can draw `poly`.
+
+- **Story words, not numbers** (18 Dec, `7efde7b`, a Trello card): EFFECTS `text` and dues `refuseText` are story words only, no numbers. The rules are in a tooltip on the orange effect lines top-left, in plain sentences ("Raids are 3 times as likely as usual."), made from the effect data: `effectRules(key)` (chance, harvest, cold, work) and `effectsTooltip()` in calendar.js. A new effect gets its tooltip for free; one with no data rules (Strike) shows only its name and days.
 
 **Next:** the user's choice (DESIGN.md). The Trello list is done. Ideologies could get events and decisions that push support (the `support` outcome), and policies or decisions could use `whyNotNeeds` for era-gated entries. History now has long gaps (for example Europe 912–1344, Asia after 1650, Oceania before 1851) that could be filled. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise an area from the Later ideas. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
 

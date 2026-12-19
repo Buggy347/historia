@@ -49,8 +49,18 @@ Object.assign(UIScene.prototype, {
       const good = uiText(this, 10, 0, '', 'small', wrap);
       const bad = uiText(this, 10, 0, '', 'small', wrap);
       this.infoWindow.add([title, body, good, bad]);
+      // A button beside the title (see "button" in VILLAGER_INFO): it calls
+      // the colony method with the villager showing.
+      let button = null;
+      if (section.button) {
+        button = uiButton(this, width - 10, 0, section.button.label, () => {
+          if (this.infoVillager) this.colony[section.button.run](this.infoVillager);
+          this.updateInfoWindow();
+        }, { size: 'small', origin: [1, 0] });
+        this.infoWindow.add(button);
+      }
       const tab = tabKeys.includes(section.tab) ? section.tab : tabKeys[0];
-      return { section, tab, title, body, good, bad };
+      return { section, tab, title, body, good, bad, button };
     });
     this.infoPalette = null;   // the palette the good and bad colours are in
 
@@ -129,10 +139,11 @@ Object.assign(UIScene.prototype, {
     let tallest = top;
     for (const s of this.infoSections) {
       if (s.tab !== this.infoTab) {
-        [s.title, s.body, s.good, s.bad].forEach((t) => t.setVisible(false));
+        [s.title, s.body, s.good, s.bad, s.button].forEach((t) => t && t.setVisible(false));
         continue;
       }
       s.title.setVisible(true);
+      if (s.button) s.button.setVisible(true);
       // Plain lines first, then the good (+) ones in green, then the bad (-)
       // ones in red. Lines are sorted best first, so the order stays the same.
       const lines = this[s.section.lines](v);
@@ -151,6 +162,7 @@ Object.assign(UIScene.prototype, {
       }
       const x = 10 + column * INFO_COLUMN_WIDTH;
       s.title.setPosition(x, y);
+      if (s.button) s.button.setPosition(x + INFO_COLUMN_WIDTH - 20, y - 2);
       let lineY = y + 15;
       for (const [text, part] of parts) {
         text.setPosition(x, lineY);
@@ -212,6 +224,19 @@ Object.assign(UIScene.prototype, {
     if (v.drafted) lines.push('Drafted (fights, does not work)');
     if (v.held) lines.push('Stopped');
     if (v.queue.length > 0) lines.push(v.queue.length + ' more order' + (v.queue.length === 1 ? '' : 's') + ' queued');
+    return lines;
+  },
+
+  // Their trade (see TRADES), and what the Trades policy makes of it.
+  infoTrade(v) {
+    const trade = TRADES[v.trade];
+    if (!trade) return ['None: does any work'];
+    const lines = [trade.name + ': ' + trade.about.toLowerCase()];
+    const colony = this.colony;
+    if (colony.isChild(v)) lines.push('(When grown up)');
+    const faster = Math.round((1 - colony.policyFactor('trade')) * 100);
+    if (faster > 0) lines.push('+' + faster + '% faster at it (' + POLICIES[colony.policyIn('trades')].name + ')');
+    if (colony.workOrder() === 'only') lines.push('-Does no other work (' + POLICIES[colony.policyIn('trades')].name + ')');
     return lines;
   },
 
