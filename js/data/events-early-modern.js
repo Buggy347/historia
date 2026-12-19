@@ -18,7 +18,8 @@ Object.assign(EFFECTS, {
   // (Kept short: a room alone isn't warm enough for it.)
   greatFrost: {
     name: 'The Great Frost', cold: 14,
-    text: 'For the next days it will be 14 °C colder than usual. Keep everyone inside, in the warmest rooms.',
+    text: 'Birds freeze on the branch and the wine turns to ice in the cellars. No one has known a cold like it. ' +
+      'Keep everyone inside, in the warmest rooms.',
     endNote: 'The great frost has broken at last.',
   },
 });

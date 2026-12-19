@@ -13,7 +13,7 @@ Object.assign(EFFECTS, {
   // war bands roam.
   tradeRoutesFail: {
     name: 'No more bronze', work: 1.15, chance: { raid: 2 }, raiders: 'Wandering war bands',
-    text: 'While it lasts, worn-out tools make every job take 15% longer, and raids are twice as likely.',
+    text: 'No more tin and copper come along the old roads. Worn-out tools cannot be replaced, and war bands wander the land.',
     endNote: 'The village has learned to make do, and the roads are a little safer.',
   },
 });

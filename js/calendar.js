@@ -410,6 +410,53 @@ Object.assign(ColonyScene.prototype, {
     ].join('\n'));
   },
 
+  // An effect's rules in plain sentences, from its EFFECTS entry ("Raids
+  // are 3 times as likely as usual."), for the tooltip of the effect lines
+  // top-left. The banner's text tells the story; this tells the rules.
+  effectRules(key) {
+    const fx = EFFECTS[key];
+    const rules = [];
+    // "twice as", "half as", "3 times as" (times: 2, 0.5, 3).
+    const asMuch = (times) => (times === 2 ? 'twice' : times === 0.5 ? 'half' : times + ' times') + ' as';
+    for (const [eventKey, times] of Object.entries(fx.chance || {})) {
+      const ev = EVENTS[eventKey] || {};
+      const disease = DISEASES[ev.disease];
+      const what = eventKey === 'raid' ? 'Raids are'
+        : disease ? 'An outbreak of ' + disease.cause + ' is'
+        : '"' + (ev.title || eventKey) + '" is';
+      rules.push(what + ' ' + asMuch(times) + ' likely as usual.');
+    }
+    if (fx.harvest) {
+      const { good, bad } = fx.harvest;
+      if (good === 0) {
+        rules.push('This summer\'s harvest can\'t be a good one.');
+      } else if (good !== undefined && good !== 1) {
+        rules.push('A good harvest this summer is ' + asMuch(good) + ' likely as usual.');
+      }
+      if (bad !== undefined && bad !== 1) {
+        rules.push('A bad harvest this summer is ' + asMuch(bad) + ' likely as usual.');
+      }
+    }
+    if (fx.cold) {
+      rules.push('Outdoors it is ' + fx.cold + ' °C colder than usual.');
+    }
+    if (fx.work && fx.work !== 1) {
+      rules.push('Every job takes ' + Math.round((fx.work - 1) * 100) + '% longer.');
+    }
+    return rules;
+  },
+
+  // The tooltip of the effect lines top-left: each effect going on, with
+  // its days left and its rules, one per line ('' when there are none).
+  effectsTooltip() {
+    const today = this.todayNumber();
+    return this.effects.map((e) => {
+      const days = e.until - today;
+      const lines = [EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day' : ' days') + ' left)'];
+      return lines.concat(this.effectRules(e.key).map((rule) => '  • ' + rule)).join('\n');
+    }).join('\n\n');
+  },
+
   // ----- RAIDS -----
   // A raid event fits today (see EVENTS.raid: its chance, no winter, not
   // in the first year). It starts unless a raid is still going on. Its own

@@ -1185,3 +1185,9 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The top and bottom bars show pictures instead of words, drawn in code (`UI_ICONS` in the new `data/icons.js`; a new icon is one entry). Hover one for its name: Menu, Pause and the speeds (play arrows; 10× has a bar), stability (scales), power (a crown) and food (bread) with their numbers; Villagers, Build (hammer), Actions (axe), Stockpile (crate), Farm (sheaf), Research (book), Chronicle (scroll) and Politics (banner), with their keys in the tooltip.
 - New in the UI kit: `uiIcon` and `uiIconButton` (ui-kit.js); `drawShapes` can draw `poly` shapes (a list of points).
 - To test: start a game and hover every picture on both bars: each names itself; click them (the panels, speeds and Menu work as before, the open panel and current speed turn yellow). Try the three UI sizes.
+
+## Story words, not numbers
+
+- The banners of events that start an effect (war nearby, a Great Company, a hard winter, the Bronze Age collapse...) and the "if you refuse" lines of dues now tell it like a chronicle ("The company's men roam the roads, and no barn or byre is safe while they are near") instead of "raids are three times as likely".
+- The rules moved to a tooltip, in plain sentences: hover the orange effect lines top-left ("War nearby (12 days left) • Raids are twice as likely as usual. • An outbreak of the bloody flux is twice as likely as usual."). Made from each effect's data (`effectRules`, `effectsTooltip` in calendar.js), so a new effect gets its tooltip for free.
+- To test: dev tools > Events: start an event that brings an effect (a Great Company, war news, the king's purveyors and Refuse): the banner has no numbers; hover the orange lines top-left for the rules.

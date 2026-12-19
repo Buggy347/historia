@@ -10,7 +10,9 @@
 // "effectDays".
 // Shown top-left while they last. Saved. Plain data only.
 //   name:    shown top-left, with the days left
-//   text:    added to the banner of the event that starts it
+//   text:    added to the banner of the event that starts it: story words
+//            only, no numbers (the rules are in the tooltip of the effect
+//            lines top-left, see effectRules in calendar.js)
 //   chance:  times the chancePerDay of these events (keys of EVENTS) while it
 //            lasts. An event made more likely can also happen in the first
 //            year (it ignores notFirstYear).
@@ -25,22 +27,23 @@
 const EFFECTS = {
   wetYear: {
     name: 'A wet year', harvest: { good: 0.5, bad: 2 },
-    text: 'A bad harvest is now twice as likely this summer, and a good one half as likely. ' +
-      'Food stored now may be needed.',
+    text: 'It has rained since spring, and the grain stands thin and grey in the fields. The old folk shake ' +
+      'their heads at the summer to come. Whatever food can be put by now may be needed.',
   },
   hardWinter: {
     name: 'A hard winter', cold: 8,
-    text: 'This winter will be 8 °C colder than usual. Warm rooms and wood will matter.',
+    text: 'The geese flew south early, and the old folk say this winter will be a cruel one. ' +
+      'Warm rooms and a good stack of wood will matter.',
     endNote: 'The hard winter is over.',
   },
   warNearby: {
     name: 'War nearby', chance: { raid: 2, flux: 2 },
-    text: 'While the fighting is close, raids are twice as likely, even in the first year, and sickness travels with the soldiers.',
+    text: 'The fighting is close. Soldiers forage, deserters take to the woods, and sickness follows the armies.',
     endNote: 'The war has moved away from the village.',
   },
   armyNearby: {
     name: 'An army nearby', chance: { raid: 4, flux: 3 },
-    text: 'While the army is near, its foragers make raids four times as likely, and the flux follows armies.',
+    text: 'The army\'s foragers ride from farm to farm, taking what they please, and the flux follows in their wake.',
     endNote: 'The army has moved on.',
   },
   // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).
@@ -483,7 +486,7 @@ const EVENTS = {
     text: 'Royal sergeants have come with carts. The king\'s garrisons and armies must be fed, ' +
       'and they have a list of what each village owes.',
     pay: 'Hand it over', refuse: 'Refuse',
-    refuseText: 'Refusing the king\'s men will make enemies: raids twice as likely for 20 days.',
+    refuseText: 'Refusing the king\'s men will make enemies, and the king\'s men do not forget.',
     refuseEffect: 'defiedTheKing', refuseEffectDays: 20,
     nothing: 'They search your stockpile, find nothing worth taking, and ride on.',
   },

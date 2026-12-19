@@ -18,25 +18,25 @@ Object.assign(EFFECTS, {
   // Soldiers out of work after the peace of 1360, living off the land.
   freeCompanies: {
     name: 'A Great Company nearby', chance: { raid: 3 }, raiders: 'Routiers of a Great Company',
-    text: 'While the company is near, raids are three times as likely.',
+    text: 'The company\'s men roam the roads, and no barn or byre is safe while they are near.',
     endNote: 'The company has moved on, to plague some other country.',
   },
   // The same in the 1430s and 1440s.
   ecorcheurs: {
     name: 'Écorcheurs nearby', chance: { raid: 3 }, raiders: 'Écorcheurs',
-    text: 'While they are near, raids are three times as likely.',
+    text: 'They are called the flayers, and they have earned the name. No village is safe while they are near.',
     endNote: 'The écorcheurs have moved on.',
   },
   // After the Jacquerie of 1358, the nobles took their revenge on the villages.
   jacquerieReprisals: {
     name: 'The lords\' revenge', chance: { raid: 2 }, raiders: 'Knights and their men',
-    text: 'For a while, raids are twice as likely, even if your village had no part in it.',
+    text: 'The lords ride out to punish the villages, and they do not ask which ones rose up.',
     endNote: 'The lords\' anger has cooled.',
   },
   // The Mongol conquest of the Jin in northern China (1211-1234).
   mongolWar: {
     name: 'The Mongols nearby', chance: { raid: 3 }, raiders: 'Mongol horsemen',
-    text: 'While the Mongols are in the country, raids are three times as likely.',
+    text: 'The Mongols are in the country. Whole towns have been put to the sword, and their outriders are everywhere.',
     endNote: 'The Mongol horsemen have ridden on.',
   },
 });
@@ -339,7 +339,7 @@ Object.assign(EVENTS, {
     text: 'The collectors are here for the king\'s ransom: so much for every hearth, so much on every ' +
       'measure of grain and every barrel of wine. The king came home, but the kingdom is still paying for him.',
     pay: 'Pay', refuse: 'Refuse',
-    refuseText: 'Refusing the king\'s men will make enemies: raids twice as likely for 20 days.',
+    refuseText: 'Refusing the king\'s men will make enemies, and the king\'s men do not forget.',
     refuseEffect: 'defiedTheKing', refuseEffectDays: 20,
     nothing: 'They find nothing worth taking, write the village down as poor, and ride on.',
   },
@@ -523,7 +523,7 @@ Object.assign(EVENTS, {
     text: 'The collectors of the taille are here, with the list of what each household owes the king this year. ' +
       'The nobles and the clergy pay nothing: it is for peasants to pay.',
     pay: 'Pay the taille', refuse: 'Refuse',
-    refuseText: 'Refusing the king\'s men will make enemies: raids twice as likely for 20 days.',
+    refuseText: 'Refusing the king\'s men will make enemies, and the king\'s men do not forget.',
     refuseEffect: 'defiedTheKing', refuseEffectDays: 20,
     nothing: 'They find nothing worth taking, write the village down as poor, and ride on.',
   },

@@ -23,27 +23,27 @@ Object.assign(EFFECTS, {
   // Maternus's deserters plundering Gaul (186-187).
   deserters: {
     name: 'Deserters in the country', chance: { raid: 3 }, raiders: 'Maternus\'s deserters',
-    text: 'While they are near, raids are three times as likely.',
+    text: 'Deserters from the legions roam the country in bands, robbing farms and villages as they go.',
     endNote: 'The deserters have moved on.',
   },
   // Raids from across the Rhine in the troubled years of the third and
   // fourth centuries.
   barbarians: {
     name: 'Raiders from across the Rhine', chance: { raid: 3 }, raiders: 'Franks and Alamanni',
-    text: 'While the war bands are about, raids are three times as likely.',
+    text: 'War bands have crossed the Rhine, and they are burning and looting their way through the country.',
     endNote: 'The war bands have gone back across the Rhine, for now.',
   },
   // A great invasion: 275-276, 406-409, Attila in 451.
   invasion: {
     name: 'An invasion', chance: { raid: 4 }, raiders: 'Barbarian war bands',
-    text: 'While the invaders are in the country, raids are four times as likely.',
+    text: 'The invaders are in the country. Smoke rises from burned farms on every side.',
     endNote: 'The invaders have moved on.',
   },
   // Northern China overrun by the peoples of the steppe (304-439): the
   // Sixteen Kingdoms.
   steppeWars: {
     name: 'Horsemen from the steppe', chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
-    text: 'While the horsemen are in the country, raids are three times as likely.',
+    text: 'Horsemen from the steppe are in the country, and they take what they want.',
     endNote: 'The horsemen have ridden away, for now.',
   },
 });
@@ -61,7 +61,7 @@ Object.assign(EVENTS, {
     text: 'The tax collector has come from the town with a clerk and two soldiers. Every field in the village is ' +
       'written down in the census, and Rome wants its share of the harvest: one measure in ten.',
     pay: 'Pay the tax', refuse: 'Hide the grain',
-    refuseText: 'Hiding the grain keeps it, but the collector will not forget: raids twice as likely for 20 days.',
+    refuseText: 'Hiding the grain keeps it, but the collector will not forget.',
     refuseEffect: 'defiedRome', refuseEffectDays: 20,
     nothing: 'He searches the granaries, finds nothing worth taking, and writes the village down as poor.',
   },

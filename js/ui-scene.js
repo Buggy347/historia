@@ -61,8 +61,12 @@ class UIScene extends Phaser.Scene {
       { ...cardStyle, color: COLORS.warning });
     effectsText.setVisible(effectsText.text !== '');
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
+    // Hover: the rules of each effect (the banners only tell the story, see
+    // effectsTooltip in calendar.js).
+    this.addTooltip(effectsText, () => this.colony.effectsTooltip());
     this.listen('effects', (parent, value) => {
       effectsText.setText(value).setColor(COLORS.warning).setVisible(!!value);
+      effectsText.input.hitArea.setSize(effectsText.width, effectsText.height);   // (it grows with the lines)
       this.layoutAlerts();
     });
     this.makeAlerts();
