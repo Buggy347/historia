@@ -10,24 +10,28 @@ Object.assign(ColonyScene.prototype, {
   // asks again, sees we're still hungry, and calls this again to eat.)
   // Can't reach the stockpile, or nothing in it to eat, but food in their
   // hands: they eat that where they are.
-  goEat(villager) {
+  goEat(villager, wander = true) {
     const fromHands = this.carriedFood(villager) > 0;
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
       this.startEating(villager, this.eatableFood() <= 0 && fromHands);
-      return;
+      return true;
     }
 
     const path = this.eatableFood() > 0 ? this.shortestPath(villager, this.stockpileTiles()) : null;
     if (path === null) {
       if (fromHands) {
         this.startEating(villager, true);
-        return;
+        return true;
       }
-      // Can't reach the stockpile right now: wander, try again later.
+      // Can't reach the stockpile right now: wander, try again later. (With
+      // wander false: do nothing and return false, so the caller goes on.)
       this.noteStuck(villager);
+      if (!wander) {
+        return false;
+      }
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
-      return;
+      return true;
     }
     villager.stuckAlerted = false;
 
@@ -37,6 +41,7 @@ Object.assign(ColonyScene.prototype, {
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
     villager.marker.setVisible(true);
     this.takeStep(villager);
+    return true;
   },
 
   // Eat a meal: show the work bar above the villager and fill it up.

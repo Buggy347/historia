@@ -1241,3 +1241,14 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - **Fields moved in:** the Farm panel is gone; picking Fields shows the crop buttons (seed in stock) and Fallow, with the crop's info. F opens Areas and Zones on Fields. (Farm mode is now part of zone mode.)
 - **Production panel** (X, the crate icon, `production-window.js`): the Stock targets, In stock and Gain & use tabs, moved over unchanged.
 - To test: press Z, draw and right-drag-remove a stockpile, a graveyard and a field (try Fallow and a crop); press F; press X and look at all three tabs; Esc closes both.
+
+## Review fixes (small risks from the review list)
+
+- **Job claims:** one check for "is someone already on this tile?" (`claimedTiles` in jobs.js: a villager's job, the plan they build, the tile they plant), used by every work search, so two villagers never go for the same tile.
+- **Busy villagers eat on time:** hunger now comes before carrying on a build, planting or craft and before carrying goods (step 3b in `nextAction`); they carry on afterwards. Not while carrying a body.
+- **Two dues on one day:** what Pay takes is worked out when Pay is clicked (never more than the banner asked).
+- **Outbreak texts** say how many really fell sick (`{Sick}`, `{has|have}`, `outbreakText` in sickness.js).
+- **Lost knowledge brought back** by a newcomer (on purpose: common knowledge of their time) now shows an alert and a chronicle line.
+- **Saves:** tile save letters can be any one character (they no longer run out); a saved map of another size is fitted to the map on load; a save without a map is "damaged"; choosing the autosave slot only peeks at each save's time.
+- The keys that must never change are listed in DESIGN.md's decision log.
+- To test: let a builder get hungry mid-build (they eat, then finish); trigger the flux or Saint Anthony's fire in the dev tools (the count fits); trigger two dues on one day and pay both; lose a common tech (dev tools), then welcome a newcomer; save, load, and let autosaves run.

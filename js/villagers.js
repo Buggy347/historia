@@ -168,7 +168,18 @@ Object.assign(ColonyScene.prototype, {
     this.addChronicle(villager.name + joins, '', 'people', this.lineFor(lineKey, { name: villager.name }));   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
-    this.updateKnown();    // they may bring knowledge the village had lost
+    // They may bring knowledge the village had lost (on purpose: outsiders
+    // know what's common in their time, see commonKnowledge in research.js;
+    // rare techs only come back from a book or a villager back from away).
+    // The player is told, and the chronicle notes it.
+    const knownBefore = (this.known || []).slice();
+    this.updateKnown();
+    const regained = this.known.filter((key) => !knownBefore.includes(key));
+    if (regained.length > 0) {
+      const names = regained.map((key) => TECHS[key].name).join(', ');
+      this.alert(villager.name + ' brings back lost knowledge: ' + names, villager);
+      this.addChronicle('Knowledge regained: ' + names, villager.name + ' brought it back to the village.', 'knowledge');
+    }
     this.researchChanged();
     if (villager.weapon) {
       this.weaponsChanged();   // they bring their spear (see combat.js)
@@ -435,6 +446,13 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isSick(villager)) {
       // Sick: no work. Deliver, eat and rest (see sickness.js).
       this.sickAction(villager);
+    } else if (villager.food < HUNGRY_AT && !villager.buryTarget &&
+               (this.eatableFood() > 0 || this.carriedFood(villager) > 0) && this.goEat(villager, false)) {
+      // 3b. Hungry, and there's food in the stockpile (or in their hands): go
+      // and eat, even in the middle of a job (they carry on afterwards: what
+      // they carry and their build, planting or crafting stay theirs). Not
+      // while carrying a body to the graveyard (4d). If the stockpile can't
+      // be reached and their hands hold no food, they go on below.
     } else if (villager.buildTarget && !this.onStrike(villager)) {
       // 4. Busy building a wall: carry on with the next part of that.
       // (4 to 4c: not while on strike, except fuel for a hearth; 7 checks
@@ -455,10 +473,7 @@ Object.assign(ColonyScene.prototype, {
       // 5. Carrying something and no orders left: use it for the next job,
       // keep gathering close by while their hands aren't full, or bring it
       // to the stockpile (see carryOn in jobs.js). If the stockpile can't be
-      // reached, they go on below: eat (what they carry), warm up, sleep.
-    } else if (villager.food < HUNGRY_AT && (this.eatableFood() > 0 || this.carriedFood(villager) > 0)) {
-      // 6. Hungry, and there's food in the stockpile (or in their hands): go and eat.
-      this.goEat(villager);
+      // reached, they go on below: warm up, sleep. (Eating comes first, 3b.)
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // 6b. Cold: on the way to somewhere warm, or warming up (see warmth.js).
     } else if (this.wantsSleep(villager)) {

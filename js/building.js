@@ -26,6 +26,7 @@ Object.assign(ColonyScene.prototype, {
     // Every plan (wall, door, or wall-to-door; see BUILD_PLANS) that nobody
     // else is building yet, and that what's left over can pay for...
     const free = [];
+    const claimed = this.claimedTiles(villager);
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
         const plan = BUILD_PLANS[this.map[y][x]];
@@ -36,10 +37,8 @@ Object.assign(ColonyScene.prototype, {
         if (onlyItem && item !== onlyItem) {
           continue;
         }
-        const taken = this.villagers.some(
-          (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
         const carried = this.carriedOf(villager, item);
-        if (!taken && (carried >= plan.cost || this.stock[item] >= (promised[item] || 0) + plan.cost - carried)) {
+        if (!claimed.has(x + ',' + y) && (carried >= plan.cost || this.stock[item] >= (promised[item] || 0) + plan.cost - carried)) {
           free.push({ x: x, y: y });
         }
       }

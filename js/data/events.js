@@ -616,7 +616,7 @@ const EVENTS = {
       classical: 'The bloody flux in the village.',
       any: 'The bloody flux broke out in the village.',
     },
-    text: 'One of your people has the bloody flux: cramps, fever, and blood in the stool. ' +
+    text: '{Sick} {has|have} the bloody flux: cramps, fever, and blood in the stool. ' +
       'It passes by dirty hands and fouled water to those who live close by.\n\n' +
       'The sick cannot work. Most get better in a few days, but the weak may not.',
   },
@@ -635,8 +635,8 @@ const EVENTS = {
     disease: 'ergotism', firstSick: 2,
     title: 'Saint Anthony\'s fire',
     chronicle: 'Saint Anthony\'s fire struck the village, from the bad rye.',
-    text: 'Two of your people burn with a fire no one can see: their hands and feet tingle and burn, ' +
-      'and one cries out at visions in the night. The priest calls it Saint Anthony\'s fire. ' +
+    text: '{Sick} {burns|burn} with a fire no one can see: hands and feet tingle and burn, ' +
+      'and there are cries at visions in the night. The priest calls it Saint Anthony\'s fire. ' +
       'The old women blame the black, swollen grains in this year\'s wet rye.\n\n' +
       'It does not pass from one person to another, but as long as the village eats that rye, more will fall ill.',
     throwAway: 'rye', throwLabel: 'Burn the rye', keepLabel: 'Keep the rye',
@@ -646,7 +646,7 @@ const EVENTS = {
   // An outbreak (startOutbreak in sickness.js) also needs:
   //   disease:   a key of DISEASES
   //   firstSick: how many villagers catch it at the start
-  //   title, text: the banner
+  //   title, text: the banner ({Sick}, {has|have}: see outbreakText in sickness.js)
   blackDeath: {
     places: { europe: 1, asia: 0.8, africa: 0.7 },   // (it never reached the Americas or the Pacific)
     run: 'startOutbreak',
@@ -656,7 +656,7 @@ const EVENTS = {
     title: 'The Black Death',
     chronicle: 'The great pestilence came to the village.',
     text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +
-      'Now it has reached the village: one of your people has fallen sick with fever and dark swellings.\n\n' +
+      'Now it has reached the village: {sick} {has|have} fallen sick with fever and dark swellings.\n\n' +
       'The sickness passes to those who stay close. The sick cannot work, and many will not recover.',
   },
 };

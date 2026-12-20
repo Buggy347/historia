@@ -262,9 +262,15 @@ const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 // The letters come from the "letter" of each entry in TILES (settings.js), so
 // a new tile only needs its entry there. (Older saves just don't have the
 // newer tiles in them.)
+// A letter can be any one character (a sign or an accented letter too, so
+// they never run out), as long as it's a single one: the map is read back
+// one character at a time.
 const TILE_LETTERS = {};
 const LETTER_TILES = {};
 for (const [kind, tile] of Object.entries(TILES)) {
+  if (typeof tile.letter !== 'string' || tile.letter.length !== 1) {
+    console.error('The tile ' + kind + ' needs a save letter of exactly one character, not ' + JSON.stringify(tile.letter));
+  }
   if (LETTER_TILES[tile.letter] !== undefined) {
     console.error('Two tiles share the save letter ' + tile.letter + ': ' + LETTER_TILES[tile.letter] + ' and ' + kind);
   }
@@ -343,7 +349,7 @@ function readSaveData(slotKey) {
   } catch (e) {
     return { error: 'The saved game is damaged' };
   }
-  if (!save || typeof save.version !== 'number') {
+  if (!save || typeof save.version !== 'number' || !Array.isArray(save.map)) {
     return { error: 'The saved game is damaged' };
   }
   if (save.version > SAVE_VERSION) {
@@ -383,13 +389,23 @@ function cleanSave(save) {
   const dropped = [];
   const drop = (what) => dropped.push(what);
 
-  // The map: an unknown letter becomes grass.
+  // The map: an unknown letter becomes grass. A map of another size (an
+  // older or broken save) is cut or filled with grass to MAP_WIDTH x
+  // MAP_HEIGHT, so every tile exists.
   if (Array.isArray(save.map)) {
-    save.map = save.map.map((line) => line.split('').map((letter) => {
-      if (LETTER_TILES[letter] !== undefined) return letter;
-      drop('map letter ' + letter);
-      return TILE_LETTERS.grass;
-    }).join(''));
+    if (save.map.length !== MAP_HEIGHT || save.map.some((line) => String(line).length !== MAP_WIDTH)) {
+      drop('map size ' + (save.map[0] || '').length + ' x ' + save.map.length + ', fitted to ' + MAP_WIDTH + ' x ' + MAP_HEIGHT);
+    }
+    const lines = [];
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      const line = String(save.map[y] || '').slice(0, MAP_WIDTH).padEnd(MAP_WIDTH, TILE_LETTERS.grass);
+      lines.push(line.split('').map((letter) => {
+        if (LETTER_TILES[letter] !== undefined) return letter;
+        drop('map letter ' + letter);
+        return TILE_LETTERS.grass;
+      }).join(''));
+    }
+    save.map = lines;
   }
 
   // The stockpile: unknown items (a book of a renamed tech, too).
@@ -465,9 +481,16 @@ function saveSlotInfo() {
 }
 
 // The autosave slot to write next: an empty or broken one, else the oldest.
+// Only peeks at each save's time (savedAt, near the start of the text),
+// without reading the whole save, so it stays quick as saves grow.
 function nextAutosaveSlot() {
-  const autos = saveSlotInfo().filter((s) => saveSlot(s.key).auto);
-  const free = autos.find((s) => !s.ok);
+  const autos = SAVE_SLOTS.filter((slot) => slot.auto).map((slot) => {
+    const text = readSaveText(slot.key);
+    const found = text ? /"savedAt":(\d+)/.exec(text) : null;
+    const broken = !text || text.charAt(0) !== '{' || text.charAt(text.length - 1) !== '}';
+    return { key: slot.key, free: broken, savedAt: found ? Number(found[1]) : 0 };
+  });
+  const free = autos.find((s) => s.free);
   if (free) return free.key;
   return autos.reduce((a, b) => (b.savedAt < a.savedAt ? b : a)).key;
 }

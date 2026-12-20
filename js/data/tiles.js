@@ -7,7 +7,9 @@
 // is adding an entry here. Plain data only, so it can come from a mod file.
 //   name:      the hover text. {ground} = grass or sand (the place), {cost} =
 //              the wood a plan needs. winterName: the hover text in winter.
-//   letter:    the one letter it is saved as (each tile needs its own)
+//   letter:    the one letter it is saved as (each tile needs its own). Any one
+//              character will do once the letters and digits run out: a sign
+//              like '#' or an accented letter like 'é' (see TILE_LETTERS in save.js)
 //   walkable:  can a villager stand on it?
 //   art:       its picture, a list of shapes drawn from the tile's top-left
 //              corner (see drawShapes). like: use another tile's picture.

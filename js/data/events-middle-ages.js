@@ -243,7 +243,7 @@ Object.assign(EVENTS, {
     chancePerDay: 0.01, disease: 'plague', firstSick: 1,
     title: 'The plague is back',
     chronicle: 'The plague came back to the village.',
-    text: 'One of your people has fallen sick with fever and the dark swellings everyone knows and dreads.\n\n' +
+    text: '{Sick} {has|have} fallen sick with fever and the dark swellings everyone knows and dreads.\n\n' +
       'The sickness passes to those who stay close. Those who had it before and lived are safe from it.',
   },
   // Plague waves in Asia and Africa after the Black Death, now and then

@@ -73,7 +73,7 @@ Object.assign(EVENTS, {
     chancePerDay: 0.01, disease: 'smallpox', firstSick: 1,
     title: 'The pestilence',
     chronicle: 'Pestilence in the village.',
-    text: 'One of your people burns with fever, and now red spots are coming out on the face and hands. ' +
+    text: '{Sick} {burns|burn} with fever, and now red spots are coming out on the face and hands. ' +
       'It is the pestilence the travelers spoke of.\n\nIt passes easily to those close by. Those who have had it ' +
       'and lived are safe from it.',
   },

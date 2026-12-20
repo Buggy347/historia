@@ -177,8 +177,12 @@ const ASKS = {
     const key = ask.key;
     return [
       { label: e.pay, action: () => {
+        // Worked out again now, from what's in stock when Pay is clicked (two
+        // dues on one day: the second takes its share of what the first left),
+        // but never more than the banner asked for.
+        const now = this.duesAmounts(e.take, this.eventSeverity(key));
         for (const [item, amount] of Object.entries(ask.amounts || {})) {
-          this.addStock(item, -Math.min(amount, this.stock[item] || 0));
+          this.addStock(item, -Math.min(amount, now[item] || 0));
         }
       } },
       { label: e.refuse, action: () => {

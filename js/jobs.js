@@ -188,13 +188,32 @@ Object.assign(ColonyScene.prototype, {
       : villager.name + ' has nowhere to put things: draw a stockpile (Z)', villager, ALERTS.warning);
   },
 
+  // The tiles other villagers (not "villager") have claimed, as a set of
+  // "x,y" keys: the tile of their job, and the plan they build or the tile
+  // they plant (also while still fetching for it). Every "is someone already
+  // on it?" check asks this, so they all agree. Worked out once per search.
+  claimedTiles(villager) {
+    const claimed = new Set();
+    for (const v of this.villagers) {
+      if (v === villager) {
+        continue;
+      }
+      for (const t of [v.job, v.buildTarget, v.plantTarget]) {
+        if (t) {
+          claimed.add(t.x + ',' + t.y);
+        }
+      }
+    }
+    return claimed;
+  },
+
   // Of a list of jobs on tiles, like [{ type: 'chop', x: 5, y: 3 }], take the
-  // closest one (as the crow flies) that no other villager has a job on and
-  // that we can walk next to. Returns true if this villager took one on: they
-  // walk there, then start the job (see JOBS).
+  // closest one (as the crow flies) that no other villager has claimed (see
+  // claimedTiles) and that we can walk next to. Returns true if this villager
+  // took one on: they walk there, then start the job (see JOBS).
   takeClosestJob(villager, targets) {
-    const free = targets.filter((t) =>
-      !this.villagers.some((v) => v.job && v.job.x === t.x && v.job.y === t.y));
+    const claimed = this.claimedTiles(villager);
+    const free = targets.filter((t) => !claimed.has(t.x + ',' + t.y));
     const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
     free.sort((a, b) => distance(a) - distance(b));
     for (const target of free) {
@@ -275,6 +294,7 @@ Object.assign(ColonyScene.prototype, {
   // ground gather work).
   takeClosestPlanting(villager, keys, carriedItem) {
     const free = [];
+    const claimed = this.claimedTiles(villager);
     for (const key of keys) {
       const [x, y] = key.split(',').map(Number);
       const item = this.supplyAt(x, y);
@@ -282,9 +302,7 @@ Object.assign(ColonyScene.prototype, {
           !this.mayDoGroup(villager, this.canSow(x, y) ? 'farm' : 'gather')))) {
         continue;
       }
-      const taken = this.villagers.some((v) => v !== villager &&
-        ((v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y)));
-      if (!taken && (carriedItem || this.stock[item] > this.promisedSeed(item, villager))) {
+      if (!claimed.has(key) && (carriedItem || this.stock[item] > this.promisedSeed(item, villager))) {
         free.push({ x: x, y: y });
       }
     }
@@ -311,10 +329,10 @@ Object.assign(ColonyScene.prototype, {
   // planting) that nobody else is going to.
   tilesWantingSeed(item, villager) {
     let count = 0;
+    const claimed = this.claimedTiles(villager);
     for (const key of Object.keys(this.fields).concat(Object.keys(this.gatherMarks))) {
       const [x, y] = key.split(',').map(Number);
-      if (this.supplyAt(x, y) === item && !this.villagers.some((v) => v !== villager &&
-          ((v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y)))) {
+      if (this.supplyAt(x, y) === item && !claimed.has(key)) {
         count++;
       }
     }

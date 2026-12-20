@@ -34,7 +34,7 @@ Object.assign(EVENTS, {
     disease: 'smallpox', firstSick: 1,
     title: 'Smallpox',
     chronicle: 'Smallpox in the village.',
-    text: 'One of your people has a high fever and terrible pains in the back, and now red spots are coming out ' +
+    text: '{Sick} {has|have} a high fever and terrible pains in the back, and now red spots are coming out ' +
       'on the face and hands. It is the small pox.\n\nIt passes easily to those close by. Those who have had it ' +
       'before, and carry the scars, are safe.',
   },

@@ -159,10 +159,24 @@ Object.assign(ColonyScene.prototype, {
     }
     // A choice to throw away what causes it (see EVENTS.ergotism): "throwAway"
     // is an item, with the labels of the two buttons.
+    const text = this.outbreakText(event.text, sick.length);
     if (event.throwAway && this.stock[event.throwAway] > 0) {
-      this.showEvent(event.title, event.text, false, { kind: 'throwAway', key: key });   // (see ASKS)
+      this.showEvent(event.title, text, false, { kind: 'throwAway', key: key });   // (see ASKS)
     } else {
-      this.showEvent(event.title, event.text);
+      this.showEvent(event.title, text);
     }
+  },
+
+  // An outbreak's text for how many really fell sick: {Sick} = "One of your
+  // people", "Two of your people"... ({sick} the same in small letters), and
+  // {one|more} picks the first word for one sick villager, the second for
+  // more ({has|have}).
+  outbreakText(text, count) {
+    const words = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+    const who = (words[count - 1] || String(count)) + ' of your people';
+    return text
+      .replace(/\{Sick\}/g, who)
+      .replace(/\{sick\}/g, who.charAt(0).toLowerCase() + who.slice(1))
+      .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (all, one, more) => count === 1 ? one : more);
   },
 });
