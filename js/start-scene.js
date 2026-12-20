@@ -34,22 +34,19 @@ class StartScene extends Phaser.Scene {
 
     const title = centred(uiText(this, 0, 0, "Luke Huard's Historia", 'title', { fontSize: THEME.size.logo + 'px' }));
 
-    // A row of buttons for the place, and the chosen place's description.
-    const placeLabel = centred(uiText(this, 0, 0, 'Place', 'section'));
+    // A row of buttons for the place (continent).
+    const placeLabel = centred(uiText(this, 0, 0, 'Choose your starting continent', 'section'));
     this.placeButtons = this.makeButtonRow(PLACES, (key) => {
       this.chosenPlace = key;
       this.showChoices();
     });
-    this.placeDescription = description();
 
-    // A row of buttons for the era (the label shows the starting year), and
-    // the chosen era's description.
-    const eraLabel = centred(uiText(this, 0, 0, 'Era', 'section'));
+    // A row of buttons for the era (the label shows the starting year).
+    const eraLabel = centred(uiText(this, 0, 0, 'Choose your starting era', 'section'));
     this.eraButtons = this.makeButtonRow(ERAS, (key) => {
       this.chosenEra = key;
       this.showChoices();
     });
-    this.eraDescription = description();
 
     // A row of buttons for the storyteller (how often disasters come, see
     // STORYTELLERS), and the chosen one's description.
@@ -90,8 +87,8 @@ class StartScene extends Phaser.Scene {
     const text = (t) => ({ get height() { return t.height; }, at: (y) => t.setY(y) });
     const blocks = [
       [text(title), 20],
-      [text(placeLabel), 10], [this.rowBlock(this.placeButtons), 12], [text(this.placeDescription), 20],
-      [text(eraLabel), 10], [this.rowBlock(this.eraButtons), 12], [text(this.eraDescription), 20],
+      [text(placeLabel), 10], [this.rowBlock(this.placeButtons), 20],
+      [text(eraLabel), 10], [this.rowBlock(this.eraButtons), 20],
       [text(storytellerLabel), 10], [this.rowBlock(this.storytellerButtons), 12], [text(this.storytellerDescription), 20],
       [text(nameLabel), 10], [nameBox, 16],
       [text(startButton), 12], [text(loadButton), 8], [text(loadMessage), 0],
@@ -194,7 +191,7 @@ class StartScene extends Phaser.Scene {
   }
 
   // Color the chosen buttons yellow and the rest gray, and show the
-  // description of the chosen place.
+  // description of the chosen storyteller.
   showChoices() {
     const paint = (buttons, chosenKey) => {
       for (const b of buttons) {
@@ -204,10 +201,7 @@ class StartScene extends Phaser.Scene {
     paint(this.placeButtons, this.chosenPlace);
     paint(this.eraButtons, this.chosenEra);
     paint(this.storytellerButtons, this.chosenStoryteller);
-    this.placeDescription.setText(PLACES[this.chosenPlace].description);
     this.storytellerDescription.setText(STORYTELLERS[this.chosenStoryteller].description);
-    // What the era is like in the chosen place (see PLACES eras).
-    this.eraDescription.setText(eraData(this.chosenPlace, this.chosenEra).description);
     // A new suggested village name for this place and era (see makeNameBox).
     this.suggestedName = randomVillageName(this.chosenPlace, this.chosenEra);
     if (this.nameBox) {

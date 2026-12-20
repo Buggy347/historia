@@ -8,19 +8,28 @@ Object.assign(ColonyScene.prototype, {
   // Go and eat: start eating if we're standing in the stockpile, otherwise
   // walk to the closest stockpile tile. (When we get there, nextAction()
   // asks again, sees we're still hungry, and calls this again to eat.)
+  // Can't reach the stockpile, or nothing in it to eat, but food in their
+  // hands: they eat that where they are.
   goEat(villager) {
+    const fromHands = this.carriedFood(villager) > 0;
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
-      this.startEating(villager);
+      this.startEating(villager, this.eatableFood() <= 0 && fromHands);
       return;
     }
 
-    const path = this.shortestPath(villager, this.stockpileTiles());
+    const path = this.eatableFood() > 0 ? this.shortestPath(villager, this.stockpileTiles()) : null;
     if (path === null) {
+      if (fromHands) {
+        this.startEating(villager, true);
+        return;
+      }
       // Can't reach the stockpile right now: wander, try again later.
+      this.noteStuck(villager);
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
       return;
     }
+    villager.stuckAlerted = false;
 
     villager.task = 'Going to eat';
     villager.path = path;
@@ -33,7 +42,8 @@ Object.assign(ColonyScene.prototype, {
   // Eat a meal: show the work bar above the villager and fill it up.
   // It's the same bar and animation as chopping and harvesting, so a new
   // order from the player interrupts eating the same way.
-  startEating(villager) {
+  // fromHands: a meal from the food they carry, not the stockpile.
+  startEating(villager, fromHands) {
     villager.task = 'Eating';
     villager.marker.setVisible(false);
     const bar = villager.workBar;
@@ -45,19 +55,19 @@ Object.assign(ColonyScene.prototype, {
       targets: bar,
       scaleX: 1,
       duration: EAT_TIME,
-      onComplete: () => this.finishEating(villager),
+      onComplete: () => this.finishEating(villager, fromHands),
     });
   },
 
   // The meal is over: use up stored food and fill the villager's food bar.
-  finishEating(villager) {
+  finishEating(villager, fromHands) {
     villager.workTween = null;   // the animation has already finished
     this.stopWorkBar(villager);
 
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
-    if (this.eatableFood() > 0) {
-      const eaten = this.eatMeal();   // the UI shows it
+    if (fromHands ? this.carriedFood(villager) > 0 : this.eatableFood() > 0) {
+      const eaten = fromHands ? this.eatCarriedMeal(villager) : this.eatMeal();   // the UI shows it
       villager.food = 100;   // a full belly
       // A meal with bread in it is a happy memory ("memory" in ITEMS).
       for (const item of eaten) {
@@ -92,6 +102,30 @@ Object.assign(ColonyScene.prototype, {
     if (worst > 0 && (this.devBadFood || Math.random() < worst) && this.makeSick(villager, BAD_FOOD.disease, why)) {
       this.hint('badFood');
     }
+  },
+
+  // The food a villager carries (every item with "food" in ITEMS).
+  carriedFood(villager) {
+    return FOOD_ITEMS.reduce((sum, item) => sum + Math.max(0, this.carriedOf(villager, item)), 0);
+  },
+
+  // A meal (mealSize) from the food the villager carries, what spoils
+  // fastest first. Returns the kinds eaten, like eatMeal.
+  eatCarriedMeal(villager) {
+    const spoils = (item) => ITEMS[item].spoils || 0;
+    const eaten = [];
+    for (let bite = 0; bite < this.mealSize(); bite++) {
+      const food = FOOD_ITEMS.filter((item) => this.carriedOf(villager, item) > 0);
+      if (food.length === 0) {
+        break;
+      }
+      food.sort((a, b) => spoils(b) - spoils(a) || this.carriedOf(villager, b) - this.carriedOf(villager, a));
+      this.addCarried(villager, food[0], -1);
+      if (!eaten.includes(food[0])) {
+        eaten.push(food[0]);
+      }
+    }
+    return eaten;
   },
 
   // All the food in the stockpile (every item with "food" in ITEMS).

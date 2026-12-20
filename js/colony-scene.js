@@ -112,7 +112,7 @@ class ColonyScene extends Phaser.Scene {
         this.fields[f.x + ',' + f.y].next = f.next;   // the crop picked for after the reaping
       }
     }
-    this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Farm panel shows it
+    this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Areas and Zones panel shows it
 
     // The graveyard, the graves and the bodies waiting for burial (see
     // burial.js). Older saves have none.
@@ -146,7 +146,7 @@ class ColonyScene extends Phaser.Scene {
     // they're needed (the stockpile can grow).
     this.stockGraphics = this.add.graphics().setDepth(2);
     this.stockNumbers = [];
-    this.registry.set('stockpileSize', this.stockpileTiles().length);   // the Stockpile panel shows it
+    this.registry.set('stockpileSize', this.stockpileTiles().length);   // the Areas and Zones panel shows it
 
     // The calendar. The village is founded on day 1 of spring, in the
     // starting year of the chosen era. "timeToday" counts how much of the
@@ -162,7 +162,7 @@ class ColonyScene extends Phaser.Scene {
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);
     this.setupChronicle(save);   // the village's story and its numbers (see chronicle.js)
-    this.graveyardChanged();     // the graveyard's plots, for the Stockpile panel (see burial.js)
+    this.graveyardChanged();     // the graveyard's plots, for the Areas and Zones panel (see burial.js)
     this.refreshHomes();   // their beds (and the owner dots on them), see rooms.js
     // Fighters on other sides, like raiders (see combat.js). None in a new game.
     // Damaged walls and doors (see damageTile in combat.js): by "x,y".

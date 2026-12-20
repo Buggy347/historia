@@ -66,13 +66,13 @@ function podArt(pod) {
 
 // Every crop that can be grown in a field. A new crop is one more entry
 // (and its item in ITEMS). Plain data only. The first one is picked when the
-// Farm panel opens. The first nine are the crops of France around 1345 (the
+// Fields zone shows. The first nine are the crops of France around 1345 (the
 // three-field system: winter grain, a spring crop, and a field left to
 // rest); then a staple for each other continent.
 //   places:     where it's grown (see placeSeverity in settings.js); every
 //               place needs at least one crop
 //   startSeed:  how much of its seed a new village there starts with
-//   name:       shown in the Farm panel and hover text
+//   name:       shown in the Areas and Zones panel (Fields) and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
 //   sowSeasons: when it can be sown (names from SEASONS)
@@ -156,7 +156,7 @@ for (const [key, place] of Object.entries(PLACES)) {
   }
 }
 const DEFAULT_CROP = Object.keys(CROPS)[0];
-// A field can also be left fallow (the Farm panel's "Fallow"): nothing is
+// A field can also be left fallow (the Fields zone's "Fallow"): nothing is
 // sown, and the soil rests faster (sheep graze it and manure it).
 const FALLOW = 'fallow';
 

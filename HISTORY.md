@@ -1225,3 +1225,19 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 
 - The three starting villagers get random names from the place and era (no two alike) instead of always the first names in the list, so each new game starts with new people. Surnames and trades were already random.
 - To test: start two new games with the same place and era and compare the villagers' names.
+
+## Fewer trips to the stockpile (and a simpler start screen)
+
+- **One carry limit** (`CARRY` in settings.js: 20 items, all together). A villager carrying things keeps gathering or reaping within 8 tiles until their hands are full, then delivers (`carryOn`, `keepGathering` in jobs.js).
+- **Seeds by the handful:** sowers and planters fetch up to 5 seeds at once (no more than the tiles still need) and sow tile after tile; leftovers go back.
+- **Carried items used first:** seed in hand goes to the next field or planting mark, and wood or stone in hand goes to a building plan (it only fetches the rest) before anything goes to the stockpile (`useCarried`). Not yet for mills, ovens and hearths.
+- **Can't reach the stockpile:** an alert (once), and the villager still eats (from the food they carry), warms up and sleeps instead of being stuck (`noteStuck`, `eatCarriedMeal`).
+- Start screen: the place and era descriptions are gone; the headings say "Choose your starting continent" and "Choose your starting era".
+- To test: mark 6 trees close together and watch one villager chop several before delivering; sow a big field and see a sower take a handful of seeds; chop trees next to a wall plan; wall in a villager carrying berries (alert, they eat them, sleep and warm up); look at the start screen.
+
+## Areas and Zones panel, and a Production panel
+
+- The Stockpile panel is now **Areas and Zones** (Z, new icon): one button per zone (`ZONES` in settings.js: Stockpile, Graveyard, Fields), left-drag draws the picked zone, right-drag removes it. A new zone is one more entry in `ZONES` (and its `set` method).
+- **Fields moved in:** the Farm panel is gone; picking Fields shows the crop buttons (seed in stock) and Fallow, with the crop's info. F opens Areas and Zones on Fields. (Farm mode is now part of zone mode.)
+- **Production panel** (X, the crate icon, `production-window.js`): the Stock targets, In stock and Gain & use tabs, moved over unchanged.
+- To test: press Z, draw and right-drag-remove a stockpile, a graveyard and a field (try Fallow and a crop); press F; press X and look at all three tabs; Esc closes both.

@@ -7,8 +7,10 @@ Object.assign(ColonyScene.prototype, {
   // Look for a wall blueprint to build. Returns true if this villager took
   // one on. Only if there's wood (or stone, see "item" on the plan) in the
   // stockpile for it: every builder who hasn't fetched theirs yet has their
-  // plan's cost "promised" to them.
-  findBuildWork(villager) {
+  // plan's cost "promised" to them. What this villager carries counts too
+  // (they only fetch the rest). With onlyItem: only plans built from that
+  // item, and only if they carry some (see useCarried in jobs.js).
+  findBuildWork(villager, onlyItem) {
     // Wood, stone... already promised to builders who haven't fetched it yet.
     const promised = {};
     for (const v of this.villagers) {
@@ -31,9 +33,13 @@ Object.assign(ColonyScene.prototype, {
           continue;
         }
         const item = plan.item || 'wood';
+        if (onlyItem && item !== onlyItem) {
+          continue;
+        }
         const taken = this.villagers.some(
           (v) => v.buildTarget && v.buildTarget.x === x && v.buildTarget.y === y);
-        if (!taken && this.stock[item] >= (promised[item] || 0) + plan.cost) {
+        const carried = this.carriedOf(villager, item);
+        if (!taken && (carried >= plan.cost || this.stock[item] >= (promised[item] || 0) + plan.cost - carried)) {
           free.push({ x: x, y: y });
         }
       }

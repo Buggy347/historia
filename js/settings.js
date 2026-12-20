@@ -608,6 +608,12 @@ const MOVE = {
 
 const CHOP_TIME = 3000;       // ms it takes to chop down one tree (3 seconds)
 const WOOD_PER_TREE = 5;      // wood you get from each tree
+// Carrying (see carryOn in jobs.js): fewer trips to the stockpile.
+const CARRY = {
+  limit: 20,    // how much a villager carries before going to the stockpile (all items together)
+  nearby: 8,    // keep gathering or reaping within this many tiles (as the crow flies)
+  seeds: 5,     // seeds fetched at once for sowing and planting
+};
 const HARVEST_TIME = 2000;    // ms it takes to pick a berry bush (2 seconds)
 const CLEAR_BUSH_TIME = 3000; // ms it takes to dig up a berry bush for good (Actions: Clear bushes)
 const BERRIES_PER_BUSH = 3;   // food you get from each bush in a normal year (once a year: see BERRY_SEASON)
@@ -721,7 +727,7 @@ const PLANTS = {
 };
 
 // ----- FARMING ----- (see farming.js)
-// Fields: drag an area in the Farm panel (F) and pick a crop. Idle villagers
+// Fields: drag an area in the Areas and Zones panel (Fields, or F) and pick a crop. Idle villagers
 // plow it, sow it with seed from the stockpile, and reap it when it's ripe.
 const PLOW_TIME = 2000;   // ms to plow one field tile
 const SOW_TIME = 1500;    // ms to sow one tile (uses one seed)
@@ -888,7 +894,7 @@ const HEALTH_COLOR = 0xf04f78;      // pink, so the health bar doesn't look like
 // ----- BURIAL ----- (see burial.js)
 // Whoever dies (a villager or a raider) leaves a body where they fell. An
 // idle villager carries it to a free plot in the graveyard (drawn in the
-// Stockpile panel) and lays it to rest there, in the way of the era.
+// Areas and Zones panel) and lays it to rest there, in the way of the era.
 const BURIAL = {
   time: 6000,             // ms to dig the grave (or burn the pyre)
   moodAfterDays: 1,       // a body unburied this many days saddens everyone (see MOOD_CAUSES)
@@ -913,6 +919,30 @@ const BURIAL_STYLES = {
   churchyard: { name: 'Churchyard grave', tile: 'graveCross', laid: 'buried in the churchyard' },
 };
 const DEFAULT_BURIAL = 'grave';   // for an era with no (or an unknown) burial
+
+// ----- ZONES ----- (the Areas and Zones panel, Z; see makeZonePanel in bottom-bar.js)
+// Areas drawn on the map with a dragged box: left-drag draws the picked zone,
+// right-drag removes it. Each entry, in the panel's button order:
+//   label:     its button
+//   color:     the box while dragging
+//   set:       the colony method that adds or removes it: (left, top, right, bottom, add);
+//              returning false shows limitNote
+//   size:      the registry key with its size (shown in the panel's header)...
+//   sizeText:  ...and how it reads
+//   about:     the panel's info line
+//   options:   (optional) choices shown under the zones: 'crops' (the crop to sow)
+// A new zone is one more entry (and its set method).
+const ZONES = {
+  stockpile: { label: 'Stockpile', color: 0xfdcbb0, set: 'setStockpileArea', size: 'stockpileSize',
+    sizeText: (n) => n + ' tiles', limitNote: 'The stockpile keeps at least 2 tiles',
+    about: 'Villagers carry what they gather here, and eat from it. Under a roof, food keeps longer.' },
+  graveyard: { label: 'Graveyard', color: BURIAL.graveyardColor, set: 'setGraveyardArea', size: 'graveyardInfo',
+    sizeText: (info) => info || 'none',
+    about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
+  field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
+    sizeText: (n) => n + ' tiles', options: 'crops' },
+};
+const DEFAULT_ZONE = 'stockpile';
 
 // The four ways a villager can step: right, left, down, up.
 // dx/dy mean "how much x and y change".

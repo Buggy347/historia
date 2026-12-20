@@ -28,6 +28,90 @@ Object.assign(ColonyScene.prototype, {
     return ITEM_ORDER.some((item) => this.carriedOf(villager, item) > 0);
   },
 
+  // How much the villager carries, all items together (see CARRY.limit).
+  carriedTotal(villager) {
+    return ITEM_ORDER.reduce((sum, item) => sum + Math.max(0, this.carriedOf(villager, item)), 0);
+  },
+
+  // May this villager do work of this group (a key of JOB_GROUPS, like
+  // 'gather') on their own right now? Not on strike, and not if the Trades
+  // policy says "own trade only" and it's another trade's work. (The same
+  // rules as findWork.)
+  mayDoGroup(villager, group) {
+    if (this.onStrike(villager)) {
+      return false;
+    }
+    return this.workOrder() !== 'only' || !TRADES[villager.trade] || !group || group === villager.trade;
+  },
+
+  // ----- CARRYING (fewer trips to the stockpile, see CARRY) -----
+  // A villager with something in their hands and no orders: use it for the
+  // next job (seed for a field, wood for a plan), or keep gathering close by
+  // while their hands aren't full, or bring it all to the stockpile. Not when
+  // they're hungry, cold, tired or in a mood break: then straight to the
+  // stockpile. Returns false if the stockpile can't be reached, so nextAction
+  // goes on to eating, warming up and sleeping.
+  carryOn(villager) {
+    const urgent = (villager.food < HUNGRY_AT && this.eatableFood() > 0) || this.wantsWarmth(villager) ||
+      this.wantsSleep(villager) || villager.moodBreak;
+    if (!urgent && !this.isChild(villager)) {
+      if (this.useCarried(villager)) {
+        return true;
+      }
+      if (this.carriedTotal(villager) < CARRY.limit && this.keepGathering(villager)) {
+        return true;
+      }
+    }
+    return this.deliverGoods(villager);
+  },
+
+  // Use what the villager carries for the next job, before taking it to the
+  // stockpile: seeds for a field or ground marked for planting, wood or stone
+  // for a building plan. Returns true if they took a job on.
+  // (Not for mills, ovens or hearths yet: they fetch from the stockpile.)
+  useCarried(villager) {
+    const keys = Object.keys(this.fields).concat(Object.keys(this.gatherMarks));
+    for (const item of ITEM_ORDER) {
+      if (this.carriedOf(villager, item) < 1) {
+        continue;
+      }
+      // Seed: a tile that needs it (a field: farm work; marked ground: gather).
+      if (this.takeClosestPlanting(villager, keys, item)) {
+        return true;
+      }
+      // Wood, stone...: a plan built from it.
+      if (this.mayDoGroup(villager, 'build') && this.findBuildWork(villager, item)) {
+        return true;
+      }
+    }
+    return false;
+  },
+
+  // Gathering or reaping close by (within CARRY.nearby tiles): marked trees,
+  // bushes and rocks, and ripe fields. Returns true if they took one on.
+  keepGathering(villager) {
+    const near = (x, y) => Math.abs(x - villager.tileX) + Math.abs(y - villager.tileY) <= CARRY.nearby;
+    const targets = [];
+    if (this.mayDoGroup(villager, 'gather')) {
+      for (const key of Object.keys(this.gatherMarks)) {
+        const [x, y] = key.split(',').map(Number);
+        const entry = this.markedEntry(x, y);
+        if (near(x, y) && entry && entry.job && !this.jobSupply(entry.job)) {
+          targets.push({ type: entry.job, x: x, y: y });
+        }
+      }
+    }
+    if (this.mayDoGroup(villager, 'farm')) {
+      for (const key of Object.keys(this.fields)) {
+        const [x, y] = key.split(',').map(Number);
+        if (near(x, y) && this.canReap(x, y)) {
+          targets.push({ type: 'reap', x: x, y: y });
+        }
+      }
+    }
+    return targets.length > 0 && this.takeClosestJob(villager, targets);
+  },
+
   // Look for work, in the order of the WORK table. Returns true if this
   // villager took some on (the first finder that has something wins).
   // The Trades policy (workOrder in politics.js) decides the order: 'any' =
@@ -54,7 +138,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Bring everything carried to the stockpile: drop it off if we're standing
-  // in it, otherwise walk to the closest stockpile tile.
+  // in it, otherwise walk to the closest stockpile tile. Returns false if
+  // the stockpile can't be reached (then nothing is done here, and the
+  // player is told once).
   deliverGoods(villager) {
     if (this.isInStockpile(villager.tileX, villager.tileY)) {
       // We're there: add what they carry to the stock. (The registry tells
@@ -63,19 +149,20 @@ Object.assign(ColonyScene.prototype, {
         this.addStock(item, this.carriedOf(villager, item));
       }
       villager.carried = {};
+      villager.stuckAlerted = false;
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
-      return;
+      return true;
     }
 
     const path = this.shortestPath(villager, this.stockpileTiles());
     if (path === null) {
-      // Can't reach the stockpile right now (walled in?): wander for a bit.
-      // We'll try again after the next step.
-      villager.marker.setVisible(false);
-      this.waitThenStep(villager);
-      return;
+      // Can't reach the stockpile right now (walled in?): the caller goes
+      // on (eat, warm up, sleep, wander) and we try again after the next step.
+      this.noteStuck(villager);
+      return false;
     }
+    villager.stuckAlerted = false;
 
     // Walk there. Show the marker on the stockpile tile we're heading to.
     villager.task = 'Carrying ' + ITEM_ORDER
@@ -86,6 +173,19 @@ Object.assign(ColonyScene.prototype, {
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
     villager.marker.setVisible(true);
     this.takeStep(villager);
+    return true;
+  },
+
+  // Can't reach the stockpile: tell the player, once until they can again
+  // (stuckAlerted, not saved).
+  noteStuck(villager) {
+    if (villager.stuckAlerted) {
+      return;
+    }
+    villager.stuckAlerted = true;
+    this.alert(this.stockpileTiles().length > 0
+      ? villager.name + " can't reach the stockpile"
+      : villager.name + ' has nowhere to put things: draw a stockpile (Z)', villager, ALERTS.warning);
   },
 
   // Of a list of jobs on tiles, like [{ type: 'chop', x: 5, y: 3 }], take the
@@ -169,16 +269,22 @@ Object.assign(ColonyScene.prototype, {
   // an item (planting a tree, sowing a field). Only if one of the item (a
   // seed) in the stockpile is free: items not yet fetched by other planters
   // are "promised" to them (like wood for builders, see findBuildWork).
-  takeClosestPlanting(villager, keys) {
+  // With carriedItem: only tiles that need that item, which the villager
+  // already carries (see useCarried), so the stockpile doesn't matter; the
+  // Trades policy and strikes are checked here (a field is farm work, marked
+  // ground gather work).
+  takeClosestPlanting(villager, keys, carriedItem) {
     const free = [];
     for (const key of keys) {
       const [x, y] = key.split(',').map(Number);
       const item = this.supplyAt(x, y);
-      const promised = this.villagers.filter((v) =>
-        v.plantTarget && this.supplyAt(v.plantTarget.x, v.plantTarget.y) === item && this.carriedOf(v, item) < 1).length;
-      const taken = this.villagers.some((v) =>
-        (v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y));
-      if (item && this.stock[item] > promised && !taken) {
+      if (!item || (carriedItem && (item !== carriedItem ||
+          !this.mayDoGroup(villager, this.canSow(x, y) ? 'farm' : 'gather')))) {
+        continue;
+      }
+      const taken = this.villagers.some((v) => v !== villager &&
+        ((v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y)));
+      if (!taken && (carriedItem || this.stock[item] > this.promisedSeed(item, villager))) {
         free.push({ x: x, y: y });
       }
     }
@@ -192,6 +298,27 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return false;
+  },
+
+  // How many of a seed in the stockpile other planters (not "villager") will
+  // still fetch: one each, for those who have none in hand yet.
+  promisedSeed(item, villager) {
+    return this.villagers.filter((v) => v !== villager && v.plantTarget &&
+      this.supplyAt(v.plantTarget.x, v.plantTarget.y) === item && this.carriedOf(v, item) < 1).length;
+  },
+
+  // How many tiles still need this seed (fields to sow, ground marked for
+  // planting) that nobody else is going to.
+  tilesWantingSeed(item, villager) {
+    let count = 0;
+    for (const key of Object.keys(this.fields).concat(Object.keys(this.gatherMarks))) {
+      const [x, y] = key.split(',').map(Number);
+      if (this.supplyAt(x, y) === item && !this.villagers.some((v) => v !== villager &&
+          ((v.plantTarget && v.plantTarget.x === x && v.plantTarget.y === y) || (v.job && v.job.x === x && v.job.y === y)))) {
+        count++;
+      }
+    }
+    return count;
   },
 
   // The next part of planting: fetch a seed from the stockpile, then walk
@@ -230,8 +357,15 @@ Object.assign(ColonyScene.prototype, {
         this.nextAction(villager);
         return;
       }
-      this.addStock(item, -1);
-      this.addCarried(villager, item, 1);
+      // A handful at once (see CARRY.seeds): no more than the stockpile can
+      // spare after other planters, the tiles that still need it, and room
+      // in their hands. At least one. (The rest go to the next tiles, see
+      // useCarried; any left over back to the stockpile.)
+      const n = Math.max(1, Math.min(CARRY.seeds, CARRY.limit - this.carriedTotal(villager),
+        this.stock[item] - this.promisedSeed(item, villager), this.tilesWantingSeed(item, villager)));
+      const take = Math.min(n, this.stock[item]);
+      this.addStock(item, -take);
+      this.addCarried(villager, item, take);
     }
     // 2. Got a seed: walk next to the tile and plant it.
     const path = this.shortestPath(villager, this.sidesOf(target.x, target.y));

@@ -1,10 +1,10 @@
 // modes.js - part of Historia (see DESIGN.md for how the files fit together).
-//  Build, gather, stockpile and farm modes: turning them on and off, what
+//  Build, gather and zone modes: turning them on and off, what
 //  they place, the line of walls and the dragged box. (Methods of the colony scene.)
 
 Object.assign(ColonyScene.prototype, {
 
-  // Turn build mode on or off. (Build, gather and stockpile mode are never
+  // Turn build mode on or off. (Build, gather and zone mode are never
   // on together: turning one on turns the others off.)
   setBuildMode(on) {
     if (on) {
@@ -165,16 +165,14 @@ Object.assign(ColonyScene.prototype, {
     this.drawBuildGhost(this.input.activePointer);
   },
 
-  // Pick what a left-drag does in stockpile mode: 'add' or 'remove' (the
-  // stockpile), 'graveyard' or 'removeGraveyard' (see burial.js).
+  // Pick which zone a drag draws (left) or removes (right) in zone mode: a
+  // key of ZONES (settings.js).
   setZoneChoice(choice) {
     this.zoneChoice = choice;
-    this.registry.set('zoneChoice', choice);   // the Stockpile panel highlights it
-  },
-
-  // Is the Stockpile panel drawing the graveyard (not the stockpile)?
-  isGraveyardChoice() {
-    return this.zoneChoice === 'graveyard' || this.zoneChoice === 'removeGraveyard';
+    this.registry.set('zoneChoice', choice);   // the Areas and Zones panel highlights it
+    if (this.zoneMode) {
+      this.hint('zone:' + choice);   // (a tutorial hint for this zone, if there is one)
+    }
   },
 
   // Pick what the Actions panel marks: a key of ACTIONS (not one that needs
@@ -189,7 +187,7 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('actionChoice', choice);   // the Actions panel highlights it
   },
 
-  // Turn gather mode on or off. (Only one of build, gather and stockpile
+  // Turn gather mode on or off. (Only one of build, gather and zone
   // mode is on at a time.)
   setGatherMode(on) {
     if (on) {
@@ -204,8 +202,9 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Turn stockpile mode on or off. (Only one of build, gather and stockpile
-  // mode is on at a time.)
+  // Turn zone mode on or off (the Areas and Zones panel: stockpile,
+  // graveyard, fields... see ZONES). Only one of build, gather and zone mode
+  // is on at a time.
   setZoneMode(on) {
     if (on) {
       this.otherModesOff('zone');
@@ -213,40 +212,24 @@ Object.assign(ColonyScene.prototype, {
     this.zoneMode = on;
     this.registry.set('zoneMode', on);
     if (!on && this.gatherBox && this.gatherBox.kind === 'zone') {
-      // Leaving stockpile mode in the middle of a drag: forget the box.
+      // Leaving zone mode in the middle of a drag: forget the box.
       this.gatherBox = null;
       this.gatherBoxGraphics.clear();
     }
   },
 
-  // Turn farm mode on or off (draw fields, see farming.js).
-  setFarmMode(on) {
-    if (on) {
-      this.otherModesOff('farm');
-    }
-    this.farmMode = on;
-    this.registry.set('farmMode', on);
-    if (!on && this.gatherBox && this.gatherBox.kind === 'field') {
-      // Leaving farm mode in the middle of a drag: forget the box.
-      this.gatherBox = null;
-      this.gatherBoxGraphics.clear();
-    }
-  },
-
-  // Only one of build, gather, stockpile and farm mode is on at a time:
-  // turn off every mode but "keep".
+  // Only one of build, gather and zone mode is on at a time: turn off every
+  // mode but "keep".
   otherModesOff(keep) {
     if (keep !== 'build' && this.buildMode) this.setBuildMode(false);
     if (keep !== 'gather' && this.gatherMode) this.setGatherMode(false);
     if (keep !== 'zone' && this.zoneMode) this.setZoneMode(false);
-    if (keep !== 'farm' && this.farmMode) this.setFarmMode(false);
   },
 
-  // Pick what a left-drag does in farm mode: a key of CROPS (draw a field of
-  // it), or 'remove'.
+  // Pick the crop the Fields zone draws: a key of CROPS, or FALLOW.
   setFarmChoice(choice) {
     this.farmChoice = choice;
-    this.registry.set('farmChoice', choice);   // the Farm panel highlights it
+    this.registry.set('farmChoice', choice);   // the Areas and Zones panel highlights it
   },
 
   // The tile under the mouse, kept inside the map.
@@ -258,10 +241,10 @@ Object.assign(ColonyScene.prototype, {
     };
   },
 
-  // The mouse button went down in gather, stockpile or farm mode (or the
-  // right button in build mode): start a box on that tile. "kind" says
-  // which: 'gather' (mark trees and bushes), 'zone' (stockpile tiles),
-  // 'field' or 'build' (take plans back). The left button makes a
+  // The mouse button went down in gather or zone mode (or the right button
+  // in build mode): start a box on that tile. "kind" says which: 'gather'
+  // (mark trees and bushes), 'zone' (the zone picked in the Areas and Zones
+  // panel, see ZONES) or 'build' (take plans back). The left button makes a
   // "mark"/"add" box, the right button an "unmark"/"remove" box.
   startGatherBox(pointer, kind) {
     const tile = this.tileUnderPointer(pointer);
@@ -269,13 +252,8 @@ Object.assign(ColonyScene.prototype, {
       kind: kind || 'gather',
       startX: tile.x, startY: tile.y,   // where the drag started
       endX: tile.x, endY: tile.y,       // where the mouse is now
-      // Right button: always unmark/remove. In stockpile mode the left
-      // button removes too if the Stockpile panel has "Remove" picked.
-      unmark: pointer.rightButtonDown() ||
-        (kind === 'zone' && (this.zoneChoice === 'remove' || this.zoneChoice === 'removeGraveyard')) ||
-        (kind === 'field' && this.farmChoice === 'remove'),
-      // (Stockpile mode: the stockpile, or the graveyard.)
-      graveyard: kind === 'zone' && this.isGraveyardChoice(),
+      unmark: pointer.rightButtonDown(),
+      zone: kind === 'zone' ? this.zoneChoice : null,   // (a key of ZONES)
     };
     if (kind === 'build') {
       // Build mode (a right-drag): the tile it starts on says what the box
@@ -347,14 +325,13 @@ Object.assign(ColonyScene.prototype, {
     };
   },
 
-  // Draw the box: see-through yellow to mark trees and bushes, tan to add
-  // stockpile tiles, red to unmark or remove.
+  // Draw the box: see-through, in the action's or the zone's colour (ZONES), red to
+  // unmark or remove.
   drawGatherBox() {
     const g = this.gatherBoxGraphics;
     const area = this.gatherBoxArea();
     const kind = this.gatherBox.kind;
-    let color = this.gatherBox.graveyard ? BURIAL.graveyardColor : kind === 'zone' ? 0xfdcbb0
-      : kind === 'field' ? 0xfbb954 : ACTIONS[this.actionChoice].color;
+    let color = kind === 'zone' ? ZONES[this.gatherBox.zone].color : ACTIONS[this.actionChoice].color;
     if (this.gatherBox.unmark) {
       color = COLORS.mark;
     }
@@ -373,12 +350,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The mouse button was let go: mark (or unmark) everything in the box, or
-  // add (or remove) stockpile tiles.
+  // add (or remove) a zone (see ZONES).
   finishGatherBox() {
     const area = this.gatherBoxArea();
     const mark = !this.gatherBox.unmark;
     const kind = this.gatherBox.kind;
-    const graveyard = this.gatherBox.graveyard;
+    const zone = ZONES[this.gatherBox.zone];
     const how = this.gatherBox.how;   // (a build box, see startGatherBox)
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
@@ -387,14 +364,10 @@ Object.assign(ColonyScene.prototype, {
       this.applyBuildBox(area, how);
       this.wallLineLabel.setVisible(false);
       this.drawBuildGhost(this.input.activePointer);
-    } else if (kind === 'field') {
-      this.setFieldArea(area.left, area.top, area.right, area.bottom, mark ? this.farmChoice : null);
-    } else if (graveyard) {
-      this.setGraveyardArea(area.left, area.top, area.right, area.bottom, mark);
     } else if (kind === 'zone') {
-      const allDone = this.setStockpileArea(area.left, area.top, area.right, area.bottom, mark);
-      if (!allDone) {
-        this.scene.get('UI').showNote('The stockpile keeps at least 2 tiles');
+      const done = this[zone.set](area.left, area.top, area.right, area.bottom, mark);
+      if (done === false && zone.limitNote) {
+        this.scene.get('UI').showNote(zone.limitNote);
       }
     } else {
       this.markGatherArea(area.left, area.top, area.right, area.bottom, mark, this.actionChoice);

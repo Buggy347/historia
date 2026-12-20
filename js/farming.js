@@ -1,6 +1,6 @@
 // farming.js - part of Historia (see DESIGN.md for how the files fit together).
-//  Fields and crops (CROPS in settings.js): the field zones drawn in the Farm
-//  panel, plowing, sowing, growing and reaping. (Methods of the colony scene.)
+//  Fields and crops (CROPS in settings.js): the field zones drawn in the Areas
+//  and Zones panel, plowing, sowing, growing and reaping. (Methods of the colony scene.)
 //
 //  this.fields holds every field tile, by "x,y":
 //    { crop: 'barley', sown: false, growth: 0, soil: 80, last: 'wheat', next: 'oats' }
@@ -15,7 +15,7 @@
 
 Object.assign(ColonyScene.prototype, {
 
-  // ----- FIELD ZONES (the Farm panel) -----
+  // ----- FIELD ZONES (Fields in the Areas and Zones panel) -----
   // Make every open tile in the box from (left, top) to (right, bottom) a
   // field of "crop" (a key of CROPS), or, with crop = null, stop farming it
   // (plowed ground turns back into grass). Only grass and fields, never the
@@ -54,9 +54,15 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     if (changed) {
-      this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Farm panel shows it
+      this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Areas and Zones panel shows it
       this.drawMap();
     }
+  },
+
+  // The Fields zone (ZONES in settings.js): a dragged box draws fields of the
+  // crop picked in the Areas and Zones panel (add), or removes them.
+  setFieldZone(left, top, right, bottom, add) {
+    this.setFieldArea(left, top, right, bottom, add ? this.farmChoice : null);
   },
 
   // The field at (x, y), or undefined if it isn't one.
@@ -187,6 +193,15 @@ Object.assign(ColonyScene.prototype, {
         needs[seed] = (needs[seed] || 0) + 1;
       }
     }
+    // Seed already in a planter's hands is on its way to the fields: it
+    // isn't needed from the stockpile any more (see CARRY.seeds).
+    for (const v of this.villagers) {
+      if (v.plantTarget && !v.dead) {
+        for (const seed of Object.keys(needs)) {
+          needs[seed] = Math.max(0, needs[seed] - this.carriedOf(v, seed));
+        }
+      }
+    }
     return needs;
   },
 
@@ -302,7 +317,7 @@ Object.assign(ColonyScene.prototype, {
     return c.season >= winter ? 0 : (winter - c.season) * DAYS_PER_SEASON - c.day;
   },
 
-  // A short description of a crop, for the Farm panel:
+  // A short description of a crop, for the Areas and Zones panel (Fields):
   // "Sow in Autumn · ripe after 20 days · survives the winter · 6 per tile · keeps".
   cropInfo(crop) {
     const c = CROPS[crop];

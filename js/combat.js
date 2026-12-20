@@ -57,7 +57,7 @@ Object.assign(ColonyScene.prototype, {
     if (side.peaceful) {
       circle.setInteractive({ useHandCursor: true });
       circle.on('pointerdown', (pointer) => {
-        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode && !this.zoneMode && !this.farmMode) {
+        if (pointer.leftButtonDown() && !this.buildMode && !this.gatherMode && !this.zoneMode) {
           this.scene.get('UI').openTraderCard(fighter);
         }
       });
@@ -111,7 +111,7 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- ARMING VILLAGERS -----
   // Someone took, lost or was given a weapon: tell the screens (the registry
-  // key "weapons", how many weapons villagers hold; see the Stockpile panel).
+  // key "weapons", how many weapons villagers hold; see the Production panel).
   weaponsChanged() {
     this.registry.set('weapons', this.villagers.filter((v) => !v.dead && v.weapon).length);
   },

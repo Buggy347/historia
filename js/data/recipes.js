@@ -5,7 +5,7 @@
 // ----- RECIPES -----
 // One entry per thing made. Its key is the item it makes. Idle villagers make
 // it while the village has less of it than its stock target ("keep", which
-// the player changes in the Stockpile panel). Adding a recipe is adding an
+// the player changes in the Production panel). Adding a recipe is adding an
 // entry here (and the station's tile in TILES). Plain data only.
 //   station: the tile they work next to (a key of TILES)
 //   uses:    what they fetch from the stockpile first: { item, n } for one

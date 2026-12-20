@@ -451,11 +451,13 @@ Object.assign(ColonyScene.prototype, {
       // 4d. Laying someone to rest: fetch what it needs, then the body, then
       // to the graveyard (see burial.js). Also during a strike.
       this.continueBury(villager);
-    } else if (this.isCarrying(villager)) {
-      // 5. Carrying something and no orders left: bring it to the stockpile.
-      this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.eatableFood() > 0) {
-      // 6. Hungry, and there's food in the stockpile: go and eat.
+    } else if (this.isCarrying(villager) && this.carryOn(villager)) {
+      // 5. Carrying something and no orders left: use it for the next job,
+      // keep gathering close by while their hands aren't full, or bring it
+      // to the stockpile (see carryOn in jobs.js). If the stockpile can't be
+      // reached, they go on below: eat (what they carry), warm up, sleep.
+    } else if (villager.food < HUNGRY_AT && (this.eatableFood() > 0 || this.carriedFood(villager) > 0)) {
+      // 6. Hungry, and there's food in the stockpile (or in their hands): go and eat.
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // 6b. Cold: on the way to somewhere warm, or warming up (see warmth.js).
@@ -465,10 +467,12 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.moodBreak && this.moodBreakAction(villager)) {
       // 6d. A mood break (see mood.js): sulk, eat too much or kick the walls; no work.
     } else if (!this.isChild(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
-               this.findWork(villager)) {
+               !this.isCarrying(villager) && this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
       // the villager is on the way to it. (Children don't work, see family.js.
-      // Someone with a tender or a teacher coming waits for them instead.)
+      // Someone with a tender or a teacher coming waits for them instead.
+      // Someone carrying things who can't reach the stockpile wanders, and
+      // tries again after the next step.)
     } else if (this.tenderOf(villager) || this.teacherOf(villager)) {
       // 7b. Someone is coming to tend their wound (see health.js) or to teach
       // them (see research.js): stay put, then decide again.

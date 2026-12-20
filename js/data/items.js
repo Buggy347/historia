@@ -309,7 +309,7 @@ const BAD_FOOD = {
 
 // Gain and use: how much of each item comes into the stockpile and goes out
 // of it each day, on average over the last few days (see stockpile.js and
-// the Stockpile panel's "Gain & use" tab).
+// the Production panel's "Gain & use" tab).
 const STOCK_FLOW = {
   days: 5,       // the average is over this many days
   warnDays: 5,   // running out within this many days: shown in red

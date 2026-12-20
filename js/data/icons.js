@@ -72,7 +72,19 @@ const UI_ICONS = {
     { shape: 'rect', x: -2, y: -8, w: 3, h: 17, color: ICON_WOOD, outline: ICON_DARK_WOOD },
     { shape: 'poly', points: [[1, -7], [9, -10], [9, 1], [1, -2]], color: 0xc7dcd0, outline: ICON_INK },
   ],
-  // Stockpile: a crate.
+  // Areas and Zones: a plot of ground marked out with pegs and a dashed line.
+  areas: [
+    { shape: 'rect', x: -8, y: -8, w: 16, h: 16, color: 0x5ac54f },
+    ...[-4, 2].flatMap((a) => [
+      { shape: 'line', x1: a, y1: -8, x2: a + 3, y2: -8, color: ICON_GOLD, width: 2 },
+      { shape: 'line', x1: a, y1: 8, x2: a + 3, y2: 8, color: ICON_GOLD, width: 2 },
+      { shape: 'line', x1: -8, y1: a, x2: -8, y2: a + 3, color: ICON_GOLD, width: 2 },
+      { shape: 'line', x1: 8, y1: a, x2: 8, y2: a + 3, color: ICON_GOLD, width: 2 },
+    ]),
+    ...[[-8, -8], [8, -8], [-8, 8], [8, 8]].map(([x, y]) =>
+      ({ shape: 'rect', x: x - 2, y: y - 2, w: 4, h: 4, color: ICON_WOOD, outline: ICON_DARK_WOOD })),
+  ],
+  // Production: a crate.
   zone: [
     { shape: 'rect', x: -8, y: -7, w: 16, h: 15, color: ICON_WOOD, outline: ICON_DARK_WOOD },
     { shape: 'line', x1: -8, y1: -7, x2: 8, y2: 8, color: ICON_DARK_WOOD },

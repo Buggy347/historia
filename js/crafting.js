@@ -16,7 +16,7 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('craftKeep', { ...this.craftKeep });
   },
 
-  // Change a recipe's stock target by "change" (the Stockpile panel's + and −).
+  // Change a recipe's stock target by "change" (the Production panel's + and −).
   changeCraftKeep(key, change) {
     this.craftKeep[key] = Math.max(0, this.craftKeep[key] + change);
     this.registry.set('craftKeep', { ...this.craftKeep });

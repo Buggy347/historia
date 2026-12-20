@@ -2,7 +2,7 @@
 //  The dead and their graves (BURIAL and BURIAL_STYLES in settings.js).
 //  Whoever dies (a villager or a raider) leaves a body where they fell. An
 //  idle villager carries it to a free plot in the graveyard (a zone drawn in
-//  the Stockpile panel) and lays it to rest there, the way the era does it: a
+//  the Areas and Zones panel) and lays it to rest there, the way the era does it: a
 //  mound, a pyre, a churchyard grave... Unburied bodies sadden the village
 //  (see MOOD_CAUSES) and may spread sickness. (Methods of the colony scene.)
 //
@@ -22,7 +22,7 @@ Object.assign(ColonyScene.prototype, {
   // ----- SETTING UP -----
   // In create(), before the map is drawn: the saved graveyard, graves and
   // bodies, or none (a new game, or a save from before burials). (The
-  // Stockpile panel's count comes later, once the villagers are made: see
+  // Areas and Zones panel's count comes later, once the villagers are made: see
   // graveyardChanged.)
   setupBurials(save) {
     this.graveyard = {};
@@ -95,7 +95,7 @@ Object.assign(ColonyScene.prototype, {
   // For a death banner: a line when there's nowhere to bury them ('' if there is).
   burialNote() {
     return this.freePlots().length > 0 ? ''
-      : '\n\nThere is no free graveyard plot. Draw a graveyard in the Stockpile panel (Z), so the dead can be laid to rest.';
+      : '\n\nThere is no free graveyard plot. Draw a graveyard in the Areas and Zones panel (Z), so the dead can be laid to rest.';
   },
 
   // How a body is called: "Jehan Martin", or "a raider".
@@ -111,7 +111,7 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- THE GRAVEYARD -----
   // Add (add = true) or remove (add = false) graveyard tiles in the box from
-  // (left, top) to (right, bottom): a dragged box in the Stockpile panel. Only
+  // (left, top) to (right, bottom): a dragged box in the Areas and Zones panel. Only
   // open ground (or a grave) that isn't stockpile or field. Graves stay
   // graves when their tile is taken out of the graveyard.
   setGraveyardArea(left, top, right, bottom, add) {
@@ -160,7 +160,7 @@ Object.assign(ColonyScene.prototype, {
     return plots;
   },
 
-  // The graveyard's size or graves changed: the Stockpile panel shows it.
+  // The graveyard's size or graves changed: the Areas and Zones panel shows it.
   graveyardChanged() {
     const size = Object.keys(this.graveyard).length;
     this.registry.set('graveyardInfo', size + (size === 1 ? ' plot, ' : ' plots, ') + this.freePlots().length + ' free');
@@ -457,7 +457,7 @@ Object.assign(ColonyScene.prototype, {
     if (this.villagers.some((v) => v.buryTarget && v.buryTarget.bodyId === body.id)) {
       why = 'Someone is coming for it';
     } else if (this.freePlots().length === 0) {
-      why = 'No free graveyard plot (Stockpile panel, Z)';
+      why = 'No free graveyard plot (Areas and Zones panel, Z)';
     } else {
       const style = this.burialStyleNow();
       const short = Object.entries(this.burialNeeds(style)).find(([item, n]) => this.stock[item] < n);

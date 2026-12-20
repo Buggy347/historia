@@ -1,7 +1,7 @@
 // stockpile.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The stockpile: what it holds (setStock, addStock), its stacks on the
 //  tiles, food spoiling, and the gain and use of each item per day (the
-//  Stockpile panel's "Gain & use" tab, see STOCK_FLOW). (Moved out of map.js.)
+//  Production panel's "Gain & use" tab, see STOCK_FLOW). (Moved out of map.js.)
 //  (Methods of the colony scene.)
 
 Object.assign(ColonyScene.prototype, {

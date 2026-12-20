@@ -124,14 +124,9 @@ Object.assign(ColonyScene.prototype, {
         this.startGatherBox(pointer, 'gather');
         return;
       }
-      // In stockpile mode the same kind of box adds (or removes) stockpile tiles.
+      // In zone mode the same kind of box draws (or removes) the picked zone.
       if (this.zoneMode) {
         this.startGatherBox(pointer, 'zone');
-        return;
-      }
-      // In farm mode the same kind of box draws (or removes) fields.
-      if (this.farmMode) {
-        this.startGatherBox(pointer, 'field');
         return;
       }
 
@@ -231,32 +226,41 @@ Object.assign(ColonyScene.prototype, {
       }
     });
 
-    // ----- STOCKPILE MODE -----
-    // Z turns stockpile mode on and off (drag boxes to add or remove
-    // stockpile tiles).
+    // ----- ZONE MODE -----
+    // Z turns zone mode on and off: the Areas and Zones panel, drag boxes to
+    // draw or remove the picked zone (a key of ZONES: stockpile, graveyard,
+    // fields...). F opens it on Fields (or closes it if Fields shows).
     this.zoneMode = false;
-    this.registry.set('zoneMode', false);   // the Stockpile panel follows this
-    // What a left-drag does in stockpile mode: 'add' (Draw) or 'remove'.
-    this.setZoneChoice('add');
+    this.registry.set('zoneMode', false);   // the Areas and Zones panel follows this
+    this.setZoneChoice(DEFAULT_ZONE);
+    // The crop the Fields zone draws: a key of CROPS, or FALLOW.
+    this.setFarmChoice(this.cropsHere()[0] || FALLOW);
     this.input.keyboard.addKey('Z').on('down', () => {
       if (!this.scene.get('UI').menuOpen) {
         this.setZoneMode(!this.zoneMode);
       }
     });
-
-    // ----- FARM MODE -----
-    // F turns farm mode on and off (drag boxes to draw or remove fields,
-    // see farming.js). What a left-drag does: a key of CROPS, or 'remove'.
-    this.farmMode = false;
-    this.registry.set('farmMode', false);   // the Farm panel follows this
-    this.setFarmChoice(this.cropsHere()[0] || FALLOW);
     this.input.keyboard.addKey('F').on('down', () => {
-      if (!this.scene.get('UI').menuOpen) {
-        this.setFarmMode(!this.farmMode);
+      if (this.scene.get('UI').menuOpen) {
+        return;
+      }
+      if (this.zoneMode && this.zoneChoice === 'field') {
+        this.setZoneMode(false);
+      } else {
+        this.setZoneMode(true);
+        this.setZoneChoice('field');
       }
     });
 
-    // Esc: leave build, gather, stockpile or farm mode if one is on, or close an
+    // X opens (or closes) the Production panel (see production-window.js).
+    this.input.keyboard.addKey('X').on('down', () => {
+      const ui = this.scene.get('UI');
+      if (!ui.menuOpen) {
+        ui.togglePanel('production');
+      }
+    });
+
+    // Esc: leave build, gather or zone mode if one is on, or close an
     // open panel; otherwise open or close the pause menu.
     this.input.keyboard.addKey('ESC').on('down', () => {
       const ui = this.scene.get('UI');
@@ -268,8 +272,6 @@ Object.assign(ColonyScene.prototype, {
         this.setGatherMode(false);
       } else if (this.zoneMode) {
         this.setZoneMode(false);
-      } else if (this.farmMode) {
-        this.setFarmMode(false);
       } else if (ui.tradeOpen) {
         ui.closeTrade();   // the trade window (see trade-window.js)
       } else if (ui.menuOpen) {

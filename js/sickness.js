@@ -84,9 +84,9 @@ Object.assign(ColonyScene.prototype, {
   // With Quarantine they rest in their bed (or stand still, with no bed)
   // instead of wandering among the others.
   sickAction(villager) {
-    if (this.isCarrying(villager)) {
-      this.deliverGoods(villager);
-    } else if (villager.food < HUNGRY_AT && this.eatableFood() > 0) {
+    if (this.isCarrying(villager) && this.deliverGoods(villager)) {
+      // bringing it to the stockpile (if it can't be reached: on below)
+    } else if (villager.food < HUNGRY_AT && (this.eatableFood() > 0 || this.carriedFood(villager) > 0)) {
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // cold: somewhere warm (see warmth.js)

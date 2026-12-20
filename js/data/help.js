@@ -18,8 +18,9 @@ const CONTROLS = [
   ['Q / E', 'In build mode: turn a bed before placing it'],
   ['Shift + click', 'In build mode: number a plan to build it first (again: take the number off)'],
   ['G', 'Actions (chop, harvest, clear, mine)'],
-  ['Z', 'Stockpile areas and the graveyard'],
-  ['F', 'Farm fields'],
+  ['Z', 'Areas and Zones (stockpile, graveyard, fields)'],
+  ['F', 'Areas and Zones, on Fields'],
+  ['X', 'Production (stock targets, what is in stock, gain and use)'],
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],
   ['T', 'Research tree'],
@@ -38,8 +39,9 @@ const CONTROLS = [
 //   'draft'          a villager is drafted
 //   'raid'           raiders arrive
 //   'body'           someone dies and leaves a body (see burial.js)
-//   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, farm,
+//   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, production,
 //                    villagers, research, chronicle, politics)
+//   'zone:<key>'     a zone is picked in the Areas and Zones panel (a key of ZONES)
 // "after": only once that other hint has been shown (to chain them).
 // A new hint is one more entry here.
 const HINTS = [
@@ -56,9 +58,11 @@ const HINTS = [
   { id: 'badFood', on: 'badFood',
     text: 'Raw grain and food going off can make villagers sick. Bake bread (a mill and an oven), and keep the stockpile under a roof.' },
   { id: 'zone', on: 'panel:zone',
-    text: 'Drag a box to add stockpile area. Under a roof, food keeps longer. Draw graveyard: where the dead are laid to rest.' },
-  { id: 'farm', on: 'panel:farm',
+    text: 'Pick a zone, then drag a box to draw it; right-drag removes it. The stockpile holds what villagers gather, the graveyard is where the dead are laid to rest, and Fields grow crops.' },
+  { id: 'farm', on: 'zone:field',
     text: 'Pick a crop, then drag a box to make a field. Each crop is sown only in some seasons: hover a crop to see when.' },
+  { id: 'production', on: 'panel:production',
+    text: 'Set stock targets for what villagers make (bread, spears...), see what the stockpile holds, and how fast each thing comes in and goes out.' },
   { id: 'research', on: 'panel:research',
     text: 'Pick a tech to research. Villagers with nothing else to do study at a research table (build one with B).' },
   { id: 'villagers', on: 'panel:villagers',
@@ -73,6 +77,6 @@ const HINTS = [
   { id: 'raid', on: 'raid',
     text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders.' },
   { id: 'body', on: 'body',
-    text: 'Someone has died. Draw a graveyard in the Stockpile panel (Z): idle villagers carry the dead there and bury them. ' +
+    text: 'Someone has died. Draw a graveyard in the Areas and Zones panel (Z): idle villagers carry the dead there and bury them. ' +
       'Unburied bodies sadden the village and spread sickness.' },
 ];

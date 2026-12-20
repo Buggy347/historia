@@ -28,7 +28,7 @@ const SHOTS = [
   'colony',
   'villagers', 'villagers?villagers=12',
   'build', 'build:structure', 'build:production', 'gather', 'gather:plants',
-  'zone', 'zone:targets', 'zone:stock', 'farm',
+  'zone', 'zone:field', 'production', 'production:stock', 'production:flow',
   'research', 'research:prehistory', 'research:classical', 'research:medieval',
   'research:earlyModern', 'research:modern',
   'chronicle', 'chronicle:people', 'politics', 'politics:policies',
