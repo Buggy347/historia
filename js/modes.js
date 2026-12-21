@@ -355,7 +355,8 @@ Object.assign(ColonyScene.prototype, {
     const area = this.gatherBoxArea();
     const mark = !this.gatherBox.unmark;
     const kind = this.gatherBox.kind;
-    const zone = ZONES[this.gatherBox.zone];
+    const zoneKey = this.gatherBox.zone;
+    const zone = ZONES[zoneKey];
     const how = this.gatherBox.how;   // (a build box, see startGatherBox)
     this.gatherBox = null;
     this.gatherBoxGraphics.clear();
@@ -365,7 +366,7 @@ Object.assign(ColonyScene.prototype, {
       this.wallLineLabel.setVisible(false);
       this.drawBuildGhost(this.input.activePointer);
     } else if (kind === 'zone') {
-      const done = this[zone.set](area.left, area.top, area.right, area.bottom, mark);
+      const done = this[zone.set](area.left, area.top, area.right, area.bottom, mark, zoneKey);   // (the zone's key: setUseZone serves several)
       if (done === false && zone.limitNote) {
         this.scene.get('UI').showNote(zone.limitNote);
       }

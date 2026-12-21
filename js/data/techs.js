@@ -64,6 +64,11 @@ const TECHS = {
     text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
     does: 'The sick keep to their beds, and sickness no longer passes through walls',
   },
+  medicine: {
+    name: 'Medicine', cost: 40, needs: ['writing'], fromYear: -400,   // Hippocratic medicine; learned, so never known at the start
+    text: 'Observing the sick, and treating them by diet, rest and remedies, as Hippocrates taught.',
+    does: 'Patients treated in a hospital get better much faster',
+  },
   handCannon: {
     name: 'Hand cannon', cost: 40, needs: ['plateArmour'], fromYear: 1380,
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',

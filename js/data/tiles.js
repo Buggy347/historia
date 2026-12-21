@@ -259,6 +259,109 @@ const TILES = {
     takeDown: { job: 'deconstructResearchTable', refund: RESEARCH_TABLE_REFUND },
   },
 
+  // Lecterns: a slanted wooden stand with an open book. In a School zone, a
+  // villager holds classes next to it (see SCHOOL and facilities.js).
+  lecternPlan: {
+    name: 'Lectern plan (needs {cost} wood)', letter: 'A', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 9, y: 6, w: TS - 18, h: 20, outline: 0x8fd3ff }],
+    plan: { job: 'buildLectern', cost: LECTERN_COST, becomes: 'lectern' },
+  },
+  lectern: {
+    name: 'Lectern', letter: 'D', walkable: false, removeAs: 'lecternRemove',
+    build: { label: 'Lectern', group: 'furniture', plan: 'lecternPlan',
+      about: 'In a School zone in a closed room: a villager holds classes here.' },
+    art: [
+      { shape: 'rect', x: 14, y: 16, w: 4, h: 11, color: 0x4c3e24 },                         // the post
+      { shape: 'rect', x: 9, y: 26, w: 14, h: 3, color: 0x4c3e24 },                          // its foot
+      { shape: 'rect', x: 7, y: 6, w: 18, h: 11, color: 0xcd683d, outline: 0x6e2727 },       // the slanted top
+      { shape: 'rect', x: 9, y: 8, w: 7, h: 7, color: 0xc7dcd0, outline: 0x966c6c },         // the open book
+      { shape: 'rect', x: 16, y: 8, w: 7, h: 7, color: 0xc7dcd0, outline: 0x966c6c },
+    ],
+  },
+  lecternRemove: {
+    name: 'Lectern (marked to take down)', letter: 'E', walkable: false,
+    like: 'lectern', overlay: REMOVE_MARK, restoreTo: 'lectern',
+    takeDown: { job: 'deconstructLectern', refund: LECTERN_REFUND },
+  },
+
+  // Shrines: a small wooden house for the holy, on a post, with a candle.
+  // In a Church zone, a villager holds services at it (see CHURCH).
+  shrinePlan: {
+    name: 'Shrine plan (needs {cost} wood)', letter: 'S', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 9, y: 5, w: TS - 18, h: 22, outline: 0x8fd3ff }],
+    plan: { job: 'buildShrine', cost: SHRINE_COST, becomes: 'shrine' },
+  },
+  shrine: {
+    name: 'Shrine', letter: 'U', walkable: false, removeAs: 'shrineRemove',
+    build: { label: 'Shrine', group: 'furniture', plan: 'shrinePlan',
+      about: 'In a Church zone in a closed room: a villager holds a service here each day.' },
+    art: [
+      { shape: 'rect', x: 14, y: 18, w: 4, h: 10, color: 0x4c3e24 },                      // the post
+      { shape: 'rect', x: 9, y: 9, w: 14, h: 10, color: 0xcd683d, outline: 0x6e2727 },    // the little house
+      { shape: 'rect', x: 7, y: 5, w: 18, h: 5, color: 0x6e2727 },                        // its roof
+      { shape: 'rect', x: 14, y: 12, w: 4, h: 6, color: 0xfdcbb0 },                       // the candle
+      { shape: 'circle', x: 16, y: 11, r: 1.5, color: 0xf9c22b },                         // its flame
+    ],
+  },
+  shrineRemove: {
+    name: 'Shrine (marked to take down)', letter: '1', walkable: false,
+    like: 'shrine', overlay: REMOVE_MARK, restoreTo: 'shrine',
+    takeDown: { job: 'deconstructShrine', refund: SHRINE_REFUND },
+  },
+
+  // Altars: a stone block under a white cloth, with two candles. In a big
+  // enough room it makes a church or a cathedral (see CHURCH).
+  altarPlan: {
+    name: 'Altar plan (needs {cost} stone)', letter: '2', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 3, y: 9, w: TS - 6, h: 18, outline: 0x8fd3ff }],
+    plan: { job: 'buildAltar', cost: ALTAR_COST, item: 'stone', becomes: 'altar' },
+  },
+  altar: {
+    name: 'Altar', letter: '3', walkable: false, removeAs: 'altarRemove',
+    build: { label: 'Altar', group: 'furniture', plan: 'altarPlan',
+      about: 'In a Church zone in a closed room: services here. A room of 16 tiles makes a church, a stone room of 40 a cathedral.' },
+    art: [
+      { shape: 'rect', x: 3, y: 12, w: TS - 6, h: 16, color: 0x9babb2, outline: 0x3e3546 },   // the stone block
+      { shape: 'rect', x: 3, y: 12, w: TS - 6, h: 5, color: 0xffffff },                     // the cloth
+      { shape: 'rect', x: 15, y: 15, w: 2, h: 10, color: 0xf9c22b },                        // a gold cross on the front
+      { shape: 'rect', x: 12, y: 18, w: 8, h: 2, color: 0xf9c22b },
+      { shape: 'rect', x: 7, y: 5, w: 3, h: 7, color: 0xfdcbb0 },                           // the candles
+      { shape: 'rect', x: TS - 10, y: 5, w: 3, h: 7, color: 0xfdcbb0 },
+      { shape: 'circle', x: 8.5, y: 4, r: 1.5, color: 0xf9c22b },
+      { shape: 'circle', x: TS - 8.5, y: 4, r: 1.5, color: 0xf9c22b },
+    ],
+  },
+  altarRemove: {
+    name: 'Altar (marked to take down)', letter: '4', walkable: false,
+    like: 'altar', overlay: REMOVE_MARK, restoreTo: 'altar',
+    takeDown: { job: 'deconstructAltar', refund: ALTAR_REFUND, item: 'stone' },
+  },
+
+  // Sickbeds: a plain bed with a white sheet and a red cross. Nobody's own:
+  // in a Hospital zone, the sick and badly hurt lie in them (see HOSPITAL).
+  sickbedPlan: {
+    name: 'Sickbed plan (needs {cost} wood)', letter: 'F', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 6, outline: 0x8fd3ff }],
+    plan: { job: 'buildSickbed', cost: SICKBED_COST, becomes: 'sickbed' },
+  },
+  sickbed: {
+    name: 'Sickbed', letter: 'N', walkable: true, removeAs: 'sickbedRemove',
+    build: { label: 'Sickbed', group: 'furniture', plan: 'sickbedPlan',
+      about: 'In a Hospital zone in a closed room: the sick and badly hurt lie here and get better faster.' },
+    art: [
+      { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },        // the frame
+      { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc7dcd0 },        // the sheet
+      { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,      color: 0xffffff },         // the pillow
+      { shape: 'rect', x: 14, y: 15, w: 4, h: 12, color: 0xe83b3b },                  // the red cross
+      { shape: 'rect', x: 10, y: 19, w: 12, h: 4, color: 0xe83b3b },
+    ],
+  },
+  sickbedRemove: {
+    name: 'Sickbed (marked to take down)', letter: 'O', walkable: true,
+    like: 'sickbed', overlay: REMOVE_MARK, restoreTo: 'sickbed',
+    takeDown: { job: 'deconstructSickbed', refund: SICKBED_REFUND },
+  },
+
   // Workbenches: a long plank table with a saw and shavings. Villagers make
   // spears at it (see RECIPES).
   workbenchPlan: {

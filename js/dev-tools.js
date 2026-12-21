@@ -373,6 +373,43 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // ----- DEV TOOLS: FACILITIES (see facilities.js) -----
+
+  // A finished room at the middle of the screen, ready to use as a "kind"
+  // (a key of ZONES with "use"): 7 x 6 wooden walls with a door at the
+  // bottom, the first thing it needs inside (a lectern for a school), and
+  // its zone over the floor. Only on open ground.
+  devFacilityHere(kind) {
+    const view = this.cameras.main.worldView;
+    const left = Math.floor(view.centerX / TILE_SIZE) - 3;
+    const top = Math.floor(view.centerY / TILE_SIZE) - 3;
+    const right = left + 6;
+    const bottom = top + 5;
+    if (left < 1 || top < 1 || right > MAP_WIDTH - 2 || bottom > MAP_HEIGHT - 2) {
+      return 'Too close to the edge';
+    }
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        if (!this.isTile(x, y, 'grass') || this.isInStockpile(x, y) || this.fieldAt(x, y) || this.isInGraveyard(x, y)
+            || this.villagers.some((v) => v.tileX === x && v.tileY === y)) {
+          return 'Needs 7 x 6 open, empty ground at the screen centre';
+        }
+      }
+    }
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        if (x === left || x === right || y === top || y === bottom) {
+          this.map[y][x] = 'wall';
+        }
+      }
+    }
+    this.map[bottom][left + 3] = 'door';
+    this.map[top + 1][left + 3] = ZONES[kind].needs[0];
+    this.setUseZone(left + 1, top + 1, right - 1, bottom - 1, true, kind);
+    this.drawMap();
+    return ZONES[kind].label + ' built at the screen centre';
+  },
+
   // ----- DEV TOOLS: BURIALS (see burial.js) -----
 
   // A 4 x 3 graveyard around the middle of the screen (only open ground is added).

@@ -18,7 +18,7 @@ const CONTROLS = [
   ['Q / E', 'In build mode: turn a bed before placing it'],
   ['Shift + click', 'In build mode: number a plan to build it first (again: take the number off)'],
   ['G', 'Actions (chop, harvest, clear, mine)'],
-  ['Z', 'Areas and Zones (stockpile, graveyard, fields)'],
+  ['Z', 'Areas and Zones (stockpile, graveyard, fields, school, hospital, church)'],
   ['F', 'Areas and Zones, on Fields'],
   ['X', 'Production (stock targets, what is in stock, gain and use)'],
   ['R', 'Draft / undraft (then right-click a raider)'],

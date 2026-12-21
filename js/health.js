@@ -42,6 +42,9 @@ Object.assign(ColonyScene.prototype, {
   // otherwise they heal (faster when bandaged). Starving or sickness stops healing.
   updateWound(villager, delta) {
     const ms = delta * this.speed;
+    if (villager.careLeft > 0) {
+      villager.careLeft -= ms;   // a hospital treatment wearing off (see facilities.js)
+    }
     if (villager.bleeding) {
       villager.bleedTime += ms;
       if (villager.bleedTime >= WOUND.clotTime) {
@@ -51,7 +54,7 @@ Object.assign(ColonyScene.prototype, {
       }
     } else if (!this.isStarving(villager) && !this.isSick(villager)) {
       const time = villager.bandaged ? WOUND.bandagedRecoverTime : HEALTH_RECOVER_TIME;
-      this.heal(villager, (ms / time) * 100);
+      this.heal(villager, (ms / time) * 100 * this.careFactor(villager, 'heal'));   // (faster in a hospital)
       if (villager.health >= 100) {
         villager.bandaged = false;   // fully healed: the bandage comes off
       }

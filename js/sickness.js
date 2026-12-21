@@ -57,11 +57,12 @@ Object.assign(ColonyScene.prototype, {
     const ms = delta * this.speed;
     const s = villager.sickness;
     const disease = DISEASES[s.disease];
-    this.hurt(villager, (ms / DAY_LENGTH) * s.damagePerDay, disease.cause);
+    // (In a hospital sickbed it hurts less and passes sooner: careFactor in facilities.js.)
+    this.hurt(villager, (ms / DAY_LENGTH) * s.damagePerDay * this.careFactor(villager, 'damage'), disease.cause);
     if (villager.dead) {
       return;
     }
-    s.timeLeft -= ms;
+    s.timeLeft -= ms * this.careFactor(villager, 'recover');
     if (s.timeLeft <= 0) {
       villager.sickness = null;
       if (disease.immuneAfter) {
@@ -90,6 +91,8 @@ Object.assign(ColonyScene.prototype, {
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // cold: somewhere warm (see warmth.js)
+    } else if (this.wantsSickbed(villager) && this.goToSickbed(villager)) {
+      // in a hospital sickbed, day and night (see facilities.js)
     } else if (this.wantsSleep(villager)) {
       this.goSleep(villager);   // night or tired: to bed, like everyone (see sleep.js)
     } else if (this.isQuarantined(villager)) {

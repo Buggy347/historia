@@ -121,9 +121,13 @@ Object.assign(ColonyScene.prototype, {
   // Checks first (in table order), then memories.
   moodCauses(v) {
     const list = [];
+    // (A check may give a number: then that's the value. "name": a colony
+    // method that fills in {name}, like the church's.)
     for (const cause of Object.values(MOOD_CAUSES)) {
-      if (cause.check && this[cause.check](v)) {
-        list.push({ text: cause.text, value: cause.value });
+      const got = cause.check && this[cause.check](v);
+      if (got) {
+        list.push({ text: cause.text.replace('{name}', cause.name ? this[cause.name]() : ''),
+                    value: typeof got === 'number' ? got : cause.value });
       }
     }
     for (const memory of v.memories) {

@@ -1260,3 +1260,32 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - The village cap is now 60 (was 30); past 28 villagers, newcomer colours are picked at random from the list.
 - Saved (save version 34; older saves get the tier from their headcount).
 - To test: start a game (Hamlet); dev tools, Village tab, Add 10, wait a day (Village banner); kill villagers down to 8 (still Village), then 7 (Hamlet); save and load (the tier stays).
+
+## School (zones for a room's use, and the Teacher)
+
+- New kind of zone (Areas and Zones panel, Z): **School**. It only works in a closed room that holds a **Lectern** (Build > Furniture, 10 wood). Hover says "School" or what it still needs; the panel says how many places work. Zones for a room's use are one table (`use` and `needs` in `ZONES`), code in the new `facilities.js`, so the hospital and church will be more lines in it.
+- New trade **Teacher** (`teach` in `TRADES`, job group `teach`): teaching moved from Scholar to Teacher (anyone still teaches unless the Trades policy is "Own trade only").
+- In a working school a villager holds a **class** at the lectern (`SCHOOL` in settings.js): everyone in the room who can learn the tech gets twice a lesson's points at once. Children with nothing to do, and idle grown-ups who could learn it, walk in and listen. With a working school, techs are taught until 5 villagers know them (3 without). One-on-one teaching stays as before.
+- Saved (save version 35; older saves have no zones).
+- Dev tools: World > Facilities, "School at screen centre" (a finished room with a lectern and the zone).
+- To test: dev tools, School at screen centre (or build a room, a lectern and draw a School zone); make someone a Teacher (I); watch them hold a class and children come in; hover the zone; save and load.
+
+## Hospital (sickbeds, the Healer and Medicine)
+
+- New zone **Hospital** (Z): works in a closed room with a **Sickbed** (Build > Furniture, 10 wood; nobody's own bed).
+- The sick, and grown-ups below 50 health (not from hunger), go to a free sickbed and lie there day and night (they rest as in a bed) until they're well (hurt: back to 90). Without a free sickbed: the old ways.
+- Work **Treat** (new trade **Healer**, job group `heal`): a villager treats each patient in a sickbed; a treatment helps for half a day. A Healer treats quicker and their bandages heal twice as much, anywhere.
+- In a sickbed, sickness hurts less and passes sooner, and health comes back faster: more when treated, and more again when the village knows the new tech **Medicine** (Classical, from 400 BC, needs Writing; never known at the start). Numbers in `HOSPITAL` (settings.js).
+- Saved (save version 36: a treatment's time left; patients take a sickbed again after loading).
+- Dev tools: World > Facilities, "Hospital at screen centre".
+- To test: Hospital at screen centre, build a second sickbed in it; make someone a Healer; make a villager sick (Village > Diseases) or Health 10%; watch them go to bed, get "treated", and heal; learn Medicine and compare; save and load.
+
+## Church (shrine, church, cathedral, and the Priest)
+
+- New zone **Church** (Z): works in a closed room with a **Shrine** (Build > Furniture, 8 wood) or an **Altar** (10 stone).
+- Its tier is the best its room fits (`CHURCH.tiers` in settings.js): **shrine** (a shrine or altar), **church** (an altar, a room of 16 tiles or more), **cathedral** (an altar, 40 tiles, every wall stone). Names follow the era: Shrine / Temple / Great temple, and in Europe from the Middle Ages Shrine / Church / Cathedral (`worship` in a place's era). The hover shows the name.
+- Work **Service** (new trade **Priest**, job group `worship`): once a day a villager holds a service at the grandest church. Children and idle grown-ups come; everyone in the room gets "Prayed at the …" (+4 for a day), and for a day after it every villager gets "Services at the …" (+3 shrine, +5 church, +8 cathedral). The first service at each tier shows a banner and goes into the chronicle.
+- Rooms now know whether all their walls are stone (`stone` in `this.rooms`). A mood cause's check can give its own value, and `name` fills in {name} (mood.js).
+- Saved (save version 37: the last service).
+- Dev tools: World > Facilities, "Church at screen centre" (with a shrine) and "Allow a service again today"; the status shows the last service.
+- To test: Church at screen centre; make someone a Priest; watch the service, villagers coming in, and the banner; check mood (I) for both causes; build an altar in a room of 16+ tiles for a church, and a 40-tile stone room for a cathedral; save and load.

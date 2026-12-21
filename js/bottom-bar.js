@@ -24,7 +24,7 @@ const BOTTOM_PANELS = [
     make: 'makeBuildPanel', mode: { flag: 'buildMode', set: 'setBuildMode' } },
   { key: 'gather', label: 'Actions', icon: 'gather', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
     make: 'makeGatherPanel', mode: { flag: 'gatherMode', set: 'setGatherMode' } },
-  { key: 'zone', label: 'Areas and Zones', icon: 'areas', hotkey: 'Z', about: 'Draw the stockpile, the graveyard and fields (F: fields)',
+  { key: 'zone', label: 'Areas and Zones', icon: 'areas', hotkey: 'Z', about: 'Draw the stockpile, the graveyard, fields (F) and rooms for a use (school, hospital, church)',
     make: 'makeZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
   { key: 'production', label: 'Production', icon: 'zone', hotkey: 'X', about: 'Stock targets, what is in stock, gain and use',
     make: 'makeProductionPanel', refresh: 'refreshProductionPanel' },

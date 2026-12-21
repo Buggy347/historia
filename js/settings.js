@@ -84,6 +84,7 @@ const PLACES = {
         description: 'The kingdom of France, in the years of the war with England',
         raiders: 'Bandits and routiers',
         burial: 'churchyard',
+        worship: ['Shrine', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Marie', 'Jeanne', 'Perrette', 'Aalis', 'Isabeau', 'Agnès', 'Guillemette', 'Alips'],
           male: ['Jehan', 'Pierre', 'Guillaume', 'Colin', 'Thomas', 'Robin', 'Martin', 'Gautier'],
@@ -94,6 +95,7 @@ const PLACES = {
         description: 'The France of Henri IV, at peace after the Wars of Religion',
         raiders: 'Deserters and brigands',
         burial: 'churchyard',
+        worship: ['Shrine', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Marguerite', 'Catherine', 'Anne', 'Françoise', 'Madeleine', 'Louise', 'Marie', 'Jacqueline'],
           male: ['Jean', 'François', 'Nicolas', 'Antoine', 'Jacques', 'Louis', 'Étienne', 'Pierre'],
@@ -105,6 +107,7 @@ const PLACES = {
         description: 'The French countryside as the railways arrive',
         raiders: 'Brigands',
         burial: 'churchyard',
+        worship: ['Shrine', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Joséphine', 'Eugénie', 'Rosalie', 'Victorine', 'Céline', 'Augustine', 'Mathilde', 'Marie'],
           male: ['Joseph', 'Auguste', 'Victor', 'Eugène', 'Émile', 'Léon', 'Jules', 'Henri'],
@@ -676,6 +679,17 @@ const ROOM = {
 // (see research.js and TECHS). More tables, more researchers at once.
 const RESEARCH_TABLE_COST = 15;    // wood one research table needs
 const RESEARCH_TABLE_REFUND = 7;   // wood you get back when it's taken down
+// Lecterns: one tile each. A teacher holds classes at one in a school (see SCHOOL).
+const LECTERN_COST = 10;           // wood one lectern needs
+const LECTERN_REFUND = 5;          // wood you get back when it's taken down
+// Sickbeds: one tile each, nobody's own. In a hospital the sick and badly hurt lie in one (see HOSPITAL).
+const SICKBED_COST = 10;           // wood one sickbed needs
+const SICKBED_REFUND = 5;          // wood you get back when it's taken down
+// Shrines (wood) and altars (stone): one tile each. In a Church zone, a villager holds services at one (see CHURCH).
+const SHRINE_COST = 8;             // wood one shrine needs
+const SHRINE_REFUND = 4;
+const ALTAR_COST = 10;             // stone one altar needs
+const ALTAR_REFUND = 5;
 // Mills and ovens: one tile each (see RECIPES in data/recipes.js and
 // crafting.js). Villagers stand next to them to grind grain and bake bread.
 const MILL_COST = 20;     // wood one mill needs
@@ -713,6 +727,55 @@ const TEACH = {
   share: 0.25,           // learning takes this share of the tech's research cost (Masonry 30: 8 lessons)
   wanted: 3,             // teach a tech while fewer than this many villagers know it
   minAge: 6,             // the youngest who can be taught (years)
+};
+// Schools (a School zone in a closed room with a lectern, see facilities.js):
+// a villager holds a class at the lectern, and everyone in the room who can
+// learn its tech gets the lesson at once, faster. Children with nothing to
+// do (and idle grown-ups who can learn it) come to class. With a working
+// school, techs are taught until "wanted" villagers know them.
+const SCHOOL = {
+  classTime: 8000,       // ms one class lasts (at normal speed)
+  pointsFactor: 2,       // a class gives this many times TEACH.pointsPerLesson to each learner
+  wanted: 5,             // with a working school: teach a tech while fewer than this know it
+};
+// Hospitals (a Hospital zone in a closed room with a sickbed, see
+// facilities.js): the sick, and the badly hurt, lie in a free sickbed there.
+// A villager treats each patient now and then (the 'treat' job); a Healer is
+// quicker at it and also tends wounds better anywhere. Lying there changes:
+//   damage:  the health sickness takes (0.6 = 40% less)
+//   recover: how fast the sickness passes (1.3 = 30% sooner)
+//   heal:    how fast health comes back (when not sick)
+// "rest" lying in a sickbed, "treated" after a treatment (for careTime),
+// "medicine" treated in a village that knows Medicine (see TECHS).
+const HOSPITAL = {
+  rest:     { damage: 0.85, recover: 1,   heal: 1.5 },
+  treated:  { damage: 0.6,  recover: 1.3, heal: 2 },
+  medicine: { damage: 0.4,  recover: 1.6, heal: 3 },
+  careTime: DAY_LENGTH / 2,   // ms a treatment lasts (half a day)
+  treatTime: 4000,       // ms one treatment takes
+  hurtAt: 50,            // a grown-up below this health (not sick) goes to a sickbed...
+  leaveAt: 90,           // ...and stays until they're back to this
+  healerTend: 2,         // a Healer's bandage heals this many times WOUND.tendHeal
+};
+// Churches (a Church zone in a closed room with a shrine or an altar, see
+// facilities.js): once a day a villager holds a service there (a Priest is
+// quicker). Everyone in the room prays (a memory), and for a day after it
+// the whole village is happier, more the grander the place. Tiers, lowest
+// first: the best one a room fits is its tier.
+//   altar:   needs an altar (a shrine isn't enough)
+//   minSize: the room has at least this many tiles (ROOM.maxSize is the most)
+//   stone:   every wall of the room is stone (doors don't count)
+//   mood:    what the services add to everyone's mood
+// names: what each tier is called, by tier; an era can call them otherwise
+// ("worship" in a place's era, see PLACES).
+const CHURCH = {
+  tiers: [
+    { key: 'shrine',    altar: false, minSize: 0,  stone: false, mood: 3 },
+    { key: 'church',    altar: true,  minSize: 16, stone: false, mood: 5 },
+    { key: 'cathedral', altar: true,  minSize: 40, stone: true,  mood: 8 },
+  ],
+  names: ['Shrine', 'Temple', 'Great temple'],
+  serviceTime: 8000,     // ms one service lasts
 };
 
 // Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
@@ -851,6 +914,10 @@ const MOOD_CAUSES = {
   ateBread:      { text: 'Ate fresh bread',              value: 4,   lasts: DAY_LENGTH },
   ateTreat:      { text: 'Had a treat with a meal',      value: 3,   lasts: DAY_LENGTH },
   catharsis:     { text: 'Let it all out (a mood break)', value: 10, lasts: 3 * DAY_LENGTH },
+  // Churches (see CHURCH and facilities.js): the check gives the value (by
+  // the tier), "name" a colony method for {name}.
+  worship:       { text: 'Services at the {name}',      value: 0,   check: 'moodWorship', name: 'worshipName' },
+  prayed:        { text: 'Prayed at the {name}',         value: 4,   lasts: DAY_LENGTH },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
@@ -941,6 +1008,21 @@ const ZONES = {
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
     sizeText: (n) => n + ' tiles', options: 'crops' },
+  // Zones for a room's use (use: true, see facilities.js): one only works in
+  // a closed room that holds one of its "needs" (tile families). The zone can
+  // cover any floor tile, furniture included. size: the panel's line.
+  school: { label: 'School', color: 0x8fd3ff, set: 'setUseZone', size: 'schoolInfo', use: true,
+    needs: ['lectern'], needsText: 'a lectern',
+    sizeText: (info) => info || 'none',
+    about: 'Draw it in a closed room with a lectern (Build). A villager holds classes there: everyone in the room learns at once, twice as fast, and children come to class.' },
+  hospital: { label: 'Hospital', color: 0xf5a097, set: 'setUseZone', size: 'hospitalInfo', use: true,
+    needs: ['sickbed'], needsText: 'a sickbed',
+    sizeText: (info) => info || 'none',
+    about: 'Draw it in a closed room with sickbeds (Build). The sick and badly hurt lie there, a villager treats them (a Healer best), and they get better faster; more with Medicine.' },
+  church: { label: 'Church', color: 0xf9c22b, set: 'setUseZone', size: 'churchInfo', use: true,
+    needs: ['shrine', 'altar'], needsText: 'a shrine or an altar', name: 'churchName',
+    sizeText: (info) => info || 'none',
+    about: 'Draw it in a closed room with a shrine or an altar (Build). A villager holds a service there each day, and the village is happier. An altar in a room of 16 tiles is a church, in a stone room of 40 a cathedral (names follow the era).' },
 };
 const DEFAULT_ZONE = 'stockpile';
 
@@ -987,6 +1069,14 @@ const JOBS = {
   deconstructBed: { tile: 'bedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildResearchTable: { tile: 'researchTablePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructResearchTable: { tile: 'researchTableRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildLectern:       { tile: 'lecternPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructLectern: { tile: 'lecternRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildShrine:       { tile: 'shrinePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructShrine: { tile: 'shrineRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildAltar:        { tile: 'altarPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructAltar:  { tile: 'altarRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildSickbed:       { tile: 'sickbedPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructSickbed: { tile: 'sickbedRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildMill:       { tile: 'millPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructMill: { tile: 'millRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildOven:       { tile: 'ovenPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
@@ -1009,6 +1099,15 @@ const JOBS = {
           going: 'Going to kick a wall', doing: 'Kicking the wall' },
   // One lesson (learner: true): aimed at another villager, like tend (see research.js).
   teach:   { learner: true, duration: TEACH.lessonTime, going: 'Going to teach', doing: 'Teaching' },
+  // A class at a lectern in a school: everyone in the room learns (see facilities.js).
+  teachClass: { tile: 'lectern', done: 'finishClass', sameMap: true, duration: SCHOOL.classTime,
+                going: 'Going to teach a class', doing: 'Teaching a class' },
+  // A service at a shrine or altar in a church (see facilities.js).
+  service: { tile: 'altar', also: 'shrine', done: 'finishService', sameMap: true, duration: CHURCH.serviceTime,
+             going: 'Going to hold a service', doing: 'Holding a service' },
+  // Treating a patient in a hospital sickbed (see facilities.js).
+  treat: { check: 'canTreat', done: 'finishTreat', sameMap: true, duration: HOSPITAL.treatTime,
+           going: 'Going to treat the sick', doing: 'Treating' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"
   // (the medium's writeTime or readTime) is used instead of this one.
   write:   { tile: 'researchTable', done: 'finishWriting', sameMap: true, duration: 30000, going: 'Going to write', doing: 'Writing' },
@@ -1033,10 +1132,14 @@ const JOB_GROUPS = {
     'buildStoneWall', 'deconstructStoneWall', 'buildBed', 'deconstructBed', 'buildResearchTable',
     'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
     'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth',
-    'buildTradingPost', 'deconstructTradingPost'],
+    'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
+    'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
   farm: ['plow', 'sow', 'reap'],
   gather: ['chop', 'harvest', 'uproot', 'mine', 'plant'],
-  research: ['research', 'teach', 'write', 'read'],
+  research: ['research', 'write', 'read'],
+  teach: ['teach', 'teachClass'],
+  heal: ['treat'],
+  worship: ['service'],
   craft: [],
 };
 for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
@@ -1056,8 +1159,11 @@ const TRADES = {
   build:    { name: 'Builder',  about: 'Builds and takes things down.' },
   farm:     { name: 'Farmer',   about: 'Plows, sows and reaps the fields.' },
   gather:   { name: 'Gatherer', about: 'Chops trees, picks berries, mines rock and plants trees.' },
-  research: { name: 'Scholar',  about: 'Researches, teaches, writes and reads.' },
+  research: { name: 'Scholar',  about: 'Researches, writes and reads.' },
   craft:    { name: 'Crafter',  about: 'Works the mill, the oven and the workbench.' },
+  teach:    { name: 'Teacher',  about: 'Teaches what they know, and holds classes in a school.' },
+  heal:     { name: 'Healer',   about: 'Treats the sick in a hospital, quicker than others, and bandages wounds better.' },
+  worship:  { name: 'Priest',   about: 'Holds the daily service at the shrine or church, quicker than others.' },
 };
 for (const key of Object.keys(TRADES)) {
   if (!JOB_GROUPS[key]) console.warn('TRADES.' + key + ': no job group ' + key);
@@ -1172,6 +1278,7 @@ const ACTION_MENU = menuGroups(ACTION_GROUPS, Object.entries(ACTIONS).map(([name
 // done whatever the Trades policy.)
 const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
+  { name: 'Treat',     find: 'findTreatWork', group: 'heal' },           // a patient in a hospital sickbed due a treatment (see facilities.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
@@ -1181,7 +1288,9 @@ const WORK = [
   { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
   { name: 'Craft',     find: 'findCraftWork', group: 'craft' },         // grind or bake: below the stock target (see RECIPES)
-  { name: 'Teach',     find: 'findTeachWork', group: 'research' },         // a tech fewer than TEACH.wanted know (see research.js)
+  { name: 'Service',   find: 'findServiceWork', group: 'worship' },      // a working church, and no service yet today (see facilities.js)
+  { name: 'Class',     find: 'findClassWork', group: 'teach' },          // a working school with a free lectern, and a tech to teach (see facilities.js)
+  { name: 'Teach',     find: 'findTeachWork', group: 'teach' },         // a tech fewer than TEACH.wanted know (see research.js)
   { name: 'Read',      find: 'findReadWork', group: 'research' },          // the same, but learning it from a book in the stockpile
   { name: 'Write',     find: 'findWriteWork', group: 'research' },         // a tech with fewer than RECORD_COPIES written copies
   { name: 'Research',  find: 'findResearchWork', group: 'research' },      // a project is picked and a research table is free

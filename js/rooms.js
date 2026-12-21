@@ -13,7 +13,8 @@ Object.assign(ColonyScene.prototype, {
   // it's open land) or is bigger than ROOM.maxSize (a walled yard).
   // Afterwards:
   //   this.roomAt[y * MAP_WIDTH + x] = the room's number in this.rooms, or -1
-  //   this.rooms = [{ size: 12, beds: 1, hearths: [{ x, y }], warmth: 11 }, ...]
+  //   this.rooms = [{ size: 12, beds: 1, hearths: [{ x, y }], warmth: 11, stone: false }, ...]
+  //   (stone: every wall around it is stone, doors aside: see CHURCH)
   //   (warmth: °C warmer than outdoors from its walls; a burning hearth adds more, see warmth.js)
   findRooms() {
     const group = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);   // which group each tile is in
@@ -77,12 +78,17 @@ Object.assign(ColonyScene.prototype, {
           // How much warmer than outdoors: the average insulation of its
           // walls and doors (see COLD and warmth.js).
           let insulation = 0;
+          let stone = true;
           for (const index of around) {
             const x = index % MAP_WIDTH;
-            insulation += TILES[this.map[(index - x) / MAP_WIDTH][x]].insulation || 0;
+            const wall = TILES[this.map[(index - x) / MAP_WIDTH][x]];
+            insulation += wall.insulation || 0;
+            if (!wall.villageOnly && (wall.insulation || 0) < STONE_WALL_INSULATION) {
+              stone = false;   // a wooden wall (doors don't count)
+            }
           }
           this.rooms.push({ size: tiles.length, beds: beds, hearths: hearths,
-                            warmth: around.size > 0 ? Math.round(insulation / around.size) : 0 });
+                            warmth: around.size > 0 ? Math.round(insulation / around.size) : 0, stone: stone });
           for (const index of tiles) {
             this.roomAt[index] = roomNumber;
           }

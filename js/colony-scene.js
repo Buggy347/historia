@@ -117,6 +117,8 @@ class ColonyScene extends Phaser.Scene {
     // The graveyard, the graves and the bodies waiting for burial (see
     // burial.js). Older saves have none.
     this.setupBurials(save);
+    // Zones for a room's use: school... (see facilities.js). Older saves have none.
+    this.setupFacilities(save);
 
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.

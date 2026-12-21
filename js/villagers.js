@@ -277,6 +277,8 @@ Object.assign(ColonyScene.prototype, {
         bleeding: s.bleeding || false,   // a wound that drains health (see WOUND)
         bleedTime: s.bleedTime || 0,     // ms it has been bleeding
         bandaged: s.bandaged || false,   // tended: heals faster until fully healed
+        careLeft: s.careLeft || 0,       // ms a hospital treatment still helps (see facilities.js)
+        sickbed: null,                   // their hospital sickbed, { x, y } (taken again after loading)
         // A disease they have: { disease: 'plague', timeLeft, damagePerDay }
         // (see sickness.js), or null. immune: diseases they can't catch again.
         sickness: s.sickness ? { ...s.sickness } : null,
@@ -453,6 +455,9 @@ Object.assign(ColonyScene.prototype, {
       // they carry and their build, planting or crafting stay theirs). Not
       // while carrying a body to the graveyard (4d). If the stockpile can't
       // be reached and their hands hold no food, they go on below.
+    } else if (!this.wantsWarmth(villager) && this.wantsSickbed(villager) && this.goToSickbed(villager)) {
+      // 3c. Badly hurt (or not healed yet after a sickness), and a hospital
+      // has a free sickbed: lie there until they're better (see facilities.js).
     } else if (villager.buildTarget && !this.onStrike(villager)) {
       // 4. Busy building a wall: carry on with the next part of that.
       // (4 to 4c: not while on strike, except fuel for a hearth; 7 checks
@@ -498,6 +503,10 @@ Object.assign(ColonyScene.prototype, {
         villager.waitTimer = null;
         this.nextAction(villager);
       });
+    } else if (this.goToClass(villager) || this.goToService(villager)) {
+      // 7c. A class is on in a school that they could learn from, or a
+      // service in the church: go into the room and listen (children, and
+      // grown-ups with nothing to do; see facilities.js).
     } else {
       // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);

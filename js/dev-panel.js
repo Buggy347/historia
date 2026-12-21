@@ -449,6 +449,17 @@ Object.assign(UIScene.prototype, {
           ' iron spears held (' + colony.villagers.length + ' villagers)' },
         { note: 'Spawned raiders come without a banner. Captive raid: a real raid whose raiders may grab up to 2 villagers who aren\'t drafted. Hurt all three times kills them. ' +
           'A real raid, with its banner: Events > raid > Run.' },
+        { heading: 'Facilities' },
+        { label: 'Rooms', buttons: [
+          ['School at screen centre', withNote(() => colony.devFacilityHere('school'))],
+          ['Hospital at screen centre', withNote(() => colony.devFacilityHere('hospital'))],
+          ['Church at screen centre', withNote(() => colony.devFacilityHere('church'))],
+          ['Allow a service again today', () => { colony.service = null; }],
+        ], status: () => USE_ZONES.map((k) => ZONES[k].label + ': ' + colony.registry.get(ZONES[k].size)).join(', ')
+          + ' · teach until ' + colony.teachWanted() + ' know · last service: '
+          + (colony.service ? colony.tierName(colony.service.tier) + ', day ' + colony.service.day + ' (today ' + colony.todayNumber() + ')' : 'none') },
+        { note: 'A finished room with its furniture and zone, on open ground (a hospital gets one sickbed: build more; a church a shrine: an altar in a bigger room makes a church). Make someone a Teacher, Healer or Priest in their info window (I). ' +
+          'Patients: Village > Diseases, or Health 10% (below ' + HOSPITAL.hurtAt + '). Medicine: Research tab.' },
         { heading: 'Burials' },
         { label: 'Bodies', buttons: [
           ['Graveyard at screen centre', withNote(() => colony.devGraveyardHere())],

@@ -459,7 +459,7 @@ Object.assign(ColonyScene.prototype, {
           && Math.abs(patient.tileX - villager.tileX) + Math.abs(patient.tileY - villager.tileY) <= 2) {
         patient.bleeding = false;
         patient.bandaged = true;
-        this.heal(patient, WOUND.tendHeal);
+        this.heal(patient, WOUND.tendHeal * (villager.trade === 'heal' ? HOSPITAL.healerTend : 1));   // (a Healer's bandage heals more)
         this.floatText(patient, 'bandaged', '#91db69');
       }
     } else if (JOBS[job.type].learner) {

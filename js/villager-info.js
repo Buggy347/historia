@@ -252,6 +252,7 @@ Object.assign(UIScene.prototype, {
     else if (v.food < HUNGRY_AT) note = ' (hungry)';
     let restNote = '';
     if (v.sleeping === 'bed') restNote = ' (asleep in bed)';
+    else if (v.sleeping === 'sickbed') restNote = ' (lying in a sickbed)';
     else if (v.sleeping) restNote = ' (asleep on the ground)';
     else if (this.colony.isExhausted(v)) restNote = ' (exhausted!)';
     else if (v.rest < SLEEP.tiredAt) restNote = ' (tired)';

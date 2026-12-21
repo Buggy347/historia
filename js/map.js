@@ -206,6 +206,7 @@ Object.assign(ColonyScene.prototype, {
     this.drawBuildOrder();
     // ...and maybe the rooms and beds: work them out again (see rooms.js).
     this.findRooms();
+    this.findFacilities();   // which school (etc.) zones work, see facilities.js
     this.updateHomes();
 
     // The picture is made in layers, bottom to top:
@@ -327,6 +328,8 @@ Object.assign(ColonyScene.prototype, {
 
     // The graveyard, drawn the same way in grey-purple (see burial.js).
     this.drawGraveyard(g);
+    // Zones for a room's use (school...), each in its colour (see facilities.js).
+    this.drawUseZones(g);
 
     // Take the "photo": add the top layer to the picture.
     this.mapPicture.draw(g);
@@ -459,7 +462,7 @@ Object.assign(ColonyScene.prototype, {
       // here and in all, and for food whether it spoils and how much is seed.
       const stack = this.stackAt(tileX, tileY);
       if (!stack) {
-        return 'Stockpile (empty)' + this.roomText(tileX, tileY);
+        return 'Stockpile (empty)' + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
       }
       const item = ITEMS[stack.type];
       let notes = '';
@@ -505,7 +508,7 @@ Object.assign(ColonyScene.prototype, {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
     return name + marked + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
-      this.hearthText(tileX, tileY) + this.roomText(tileX, tileY);
+      this.hearthText(tileX, tileY) + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.

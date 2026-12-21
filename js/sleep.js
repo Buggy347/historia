@@ -37,7 +37,7 @@ Object.assign(ColonyScene.prototype, {
   updateRest(villager, delta) {
     const ms = delta * this.speed;
     if (villager.sleeping) {
-      const time = villager.sleeping === 'bed' ? SLEEP.bedTime : SLEEP.groundTime;
+      const time = villager.sleeping === 'bed' || villager.sleeping === 'sickbed' ? SLEEP.bedTime : SLEEP.groundTime;   // (sickbed: see facilities.js)
       villager.rest = Math.min(100, villager.rest + (ms / time) * 100);
     } else {
       // (Long workdays tire them faster: see POLICIES.)

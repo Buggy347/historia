@@ -200,14 +200,14 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- TEACHING -----
   // Work (see WORK): teach a tech this villager knows that fewer than
-  // TEACH.wanted villagers know (the rarest first), to the closest villager
+  // teachWanted() villagers know (TEACH.wanted, more with a school; the rarest first), to the closest villager
   // who can learn it. The teacher walks over (like tending a wound) and
   // gives one lesson (the 'teach' job). Returns true if they took it on.
   findTeachWork(teacher) {
     if (this.teacherOf(teacher)) {
       return false;   // they're being taught themselves: they wait for it
     }
-    const techs = teacher.knows.filter((key) => TECHS[key] && this.knowersOf(key).length < TEACH.wanted);
+    const techs = teacher.knows.filter((key) => TECHS[key] && this.knowersOf(key).length < this.teachWanted());
     if (techs.length === 0) {
       return false;
     }
@@ -346,12 +346,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Work (see WORK): read a tech this villager doesn't know that fewer than
-  // TEACH.wanted know (the rarest first, so lost knowledge too), from a copy
+  // teachWanted() know (the rarest first, so lost knowledge too), from a copy
   // in the stockpile in a medium they can read. They go to its stack.
   // Returns true if they took it on.
   findReadWork(villager) {
     const techs = Object.keys(TECHS).filter((key) => !villager.knows.includes(key)
-      && this.knowersOf(key).length < TEACH.wanted);
+      && this.knowersOf(key).length < this.teachWanted());
     techs.sort((a, b) => this.knowersOf(a).length - this.knowersOf(b).length);
     for (const tech of techs) {
       const targets = [];

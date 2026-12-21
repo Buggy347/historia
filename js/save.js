@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 34;
+const SAVE_VERSION = 37;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -253,6 +253,14 @@ const SAVE_MIGRATIONS = {
   32: () => {},
   // 33 -> 34: saves hold the settlement's tier (none: worked out from the headcount, see makeStability).
   33: () => {},
+  // 34 -> 35: zones for a room's use (school..., see facilities.js): none yet.
+  34: (save) => {
+    if (!Array.isArray(save.useZones)) save.useZones = [];
+  },
+  // 35 -> 36: villagers have careLeft, a hospital treatment (none: 0 when missing).
+  35: () => {},
+  // 36 -> 37: the last church service (none: null when missing, see facilities.js).
+  36: () => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -517,6 +525,7 @@ Object.assign(ColonyScene.prototype, {
       warmth: v.warmth,   // see warmth.js (older saves: none, they start warm)
       mood: v.mood, memories: v.memories.map((m) => ({ ...m })),   // see mood.js (older saves: none)
       bleeding: v.bleeding, bleedTime: v.bleedTime, bandaged: v.bandaged,   // (older saves: none)
+      careLeft: v.careLeft || 0,   // a hospital treatment (version 35 saves: none)
       sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
       traits: [...v.traits],   // see TRAITS (older saves: rolled when loaded)
       trade: v.trade,   // see TRADES (version 31 saves: rolled)
@@ -675,6 +684,12 @@ Object.assign(ColonyScene.prototype, {
         return { x: x, y: y, ...this.graves[key] };
       }),
       // The graveyard zone's tiles: [{ x, y }].
+      // Zones for a room's use (see facilities.js): [{ x, y, kind }]. Version 34 saves: none.
+      service: this.service ? { day: this.service.day, tier: this.service.tier } : null,   // the last church service (version 36 saves: none)
+      useZones: Object.keys(this.useZones).map((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return { x: x, y: y, kind: this.useZones[key] };
+      }),
       graveyard: Object.keys(this.graveyard).map((key) => {
         const [x, y] = key.split(',').map(Number);
         return { x: x, y: y };
