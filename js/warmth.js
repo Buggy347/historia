@@ -1,7 +1,8 @@
 // warmth.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Cold and warmth (COLD in settings.js): how warm it is outdoors and inside
 //  rooms, each villager's warmth, and going somewhere warm to warm up.
-//  Hearths: fires that burn wood and warm their room.
+//  Fires that burn wood (FIRES): hearths warm their room, campfires the open
+//  ground around them.
 //  Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
@@ -21,10 +22,11 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // How warm it is on the tile (x, y): outdoors, plus the room's warmth if
-  // it's inside a room (see findRooms in rooms.js), plus its fires.
+  // it's inside a room (see findRooms in rooms.js), plus its fires. In the
+  // open: a campfire close by.
   temperatureAt(x, y) {
     const room = this.roomOf(x, y);
-    return this.outdoorTemperature() + (room ? room.warmth + this.fireHeat(room) : 0);
+    return this.outdoorTemperature() + (room ? room.warmth + this.fireHeat(room) : this.campfireHeat(x, y));
   },
 
   // ----- HEARTHS -----
@@ -56,10 +58,52 @@ Object.assign(ColonyScene.prototype, {
     return this.outdoorTemperature() + room.warmth < COLD.comfortable;
   },
 
-  // Is the hearth at (x, y) burning? It has wood, and its room needs it.
+  // What kind of fire is on the tile (x, y) (a key of FIRES), or null.
+  fireKind(x, y) {
+    const family = this.map[y] ? this.tileFamily(this.map[y][x]) : null;
+    return FIRES[family] ? family : null;
+  },
+
+  // Is the fire at (x, y) burning? It has wood, and it's needed: a hearth by
+  // its room, a campfire (only in the open) when it's cold outdoors.
   isBurning(x, y) {
+    if (this.hearthWood(x, y) <= 0) {
+      return false;
+    }
     const room = this.roomOf(x, y);
-    return !!room && this.hearthWood(x, y) > 0 && this.needsFire(room);
+    if (this.fireKind(x, y) === 'campfire') {
+      return !room && this.outdoorTemperature() < COLD.comfortable;
+    }
+    return !!room && this.needsFire(room);
+  },
+
+  // Is (x, y) close enough to this campfire to be warmed by it?
+  isNearCampfire(fire, x, y) {
+    const dx = x - fire.x;
+    const dy = y - fire.y;
+    return fire.kind === 'campfire' && dx * dx + dy * dy <= (CAMPFIRE.radius + 0.5) * (CAMPFIRE.radius + 0.5);
+  },
+
+  // °C a burning campfire adds on the open ground at (x, y).
+  campfireHeat(x, y) {
+    return (this.hearths || []).some((h) => this.isNearCampfire(h, x, y) && this.isBurning(h.x, h.y)) ? CAMPFIRE.heat : 0;
+  },
+
+  // The open tiles round burning campfires where this villager could warm up:
+  // comfortable (not in the hardest cold), and nobody else on them.
+  campfireSpots(villager) {
+    const spots = [];
+    for (const h of (this.hearths || []).filter((f) => f.kind === 'campfire' && this.isBurning(f.x, f.y))) {
+      for (let y = h.y - CAMPFIRE.radius; y <= h.y + CAMPFIRE.radius; y++) {
+        for (let x = h.x - CAMPFIRE.radius; x <= h.x + CAMPFIRE.radius; x++) {
+          if (this.isNearCampfire(h, x, y) && this.isWalkable(x, y) && !this.roomOf(x, y) &&
+              this.temperatureAt(x, y) >= COLD.comfortable && !this.occupantOf(x, y, villager)) {
+            spots.push({ x: x, y: y });
+          }
+        }
+      }
+    }
+    return spots;
   },
 
   // °C the room's burning hearths add (less in a big room, see HEARTH).
@@ -71,18 +115,22 @@ Object.assign(ColonyScene.prototype, {
     return Math.round(burning * HEARTH.heat * Math.min(1, HEARTH.fullSize / room.size));
   },
 
-  // Every frame: burning hearths use up wood. The flames are drawn again
-  // when a fire starts or goes out.
+  // Every frame: burning fires use up wood. The flames are drawn again
+  // when a fire starts or goes out. (Someone cooking also makes flames, with
+  // the wood of the recipe: that warms nothing.)
   burnHearths(delta) {
     const ms = delta * this.speed;
     const lit = [];
+    const cooking = new Set(this.villagers
+      .filter((v) => !v.dead && v.workTween && v.job && JOBS[v.job.type].recipe)
+      .map((v) => v.job.x + ',' + v.job.y));
     for (const h of this.hearths || []) {
+      const key = h.x + ',' + h.y;
       if (this.isBurning(h.x, h.y)) {
-        const key = h.x + ',' + h.y;
-        this.hearthFuel[key] = Math.max(0, this.hearthFuel[key] - ms / HEARTH.burnTime);
-        if (this.hearthFuel[key] > 0) {
-          lit.push(key);
-        }
+        this.hearthFuel[key] = Math.max(0, this.hearthFuel[key] - ms / FIRES[h.kind].burnTime);
+      }
+      if (cooking.has(key) || this.isBurning(h.x, h.y)) {
+        lit.push(key);
       }
     }
     const shown = lit.join(';');
@@ -92,7 +140,7 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Draw flames on the burning hearths ("x,y" keys).
+  // Draw flames on the burning fires ("x,y" keys).
   drawFires(lit) {
     if (!this.fireGraphics) {
       this.fireGraphics = this.add.graphics().setDepth(2.5);   // over the map, under the villagers
@@ -109,20 +157,26 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // For hover info on a hearth: " (wood 4/6, burning)".
+  // For hover info on a fire: " (wood 4/6, burning)".
   hearthText(x, y) {
-    if (!this.map[y] || this.tileFamily(this.map[y][x]) !== 'hearth') {
+    const kind = this.fireKind(x, y);
+    if (!kind) {
       return '';
     }
-    const room = this.roomOf(x, y);
     const wood = this.hearthWood(x, y);
-    const state = !room ? 'outdoors: it warms nothing'
+    const state = !this.isFireInPlace(x, y) ? (kind === 'campfire' ? 'in a room: only for cooking, a hearth warms a room' : 'outdoors: only for cooking')
       : wood <= 0 ? 'out of wood'
-      : this.needsFire(room) ? 'burning' : 'not lit: warm enough without it';
-    return ' (wood ' + Math.ceil(wood) + '/' + HEARTH.maxWood + ', ' + state + ')';
+      : this.isBurning(x, y) ? 'burning' : 'not lit: warm enough without it';
+    return ' (wood ' + Math.ceil(wood) + '/' + FIRES[kind].maxWood + ', ' + state + ')';
   },
 
-  // Work (see WORK): bring wood to the closest hearth that's low on it (and
+  // Is the fire at (x, y) where it can warm something: a hearth in a room, a
+  // campfire in the open?
+  isFireInPlace(x, y) {
+    return (this.fireKind(x, y) === 'campfire') === !this.roomOf(x, y);
+  },
+
+  // Work (see WORK): bring wood to the closest fire that's low on it (and
   // that nobody else is seeing to). It uses the same fetch-then-work steps
   // as grinding and baking (see continueCraft). Returns true if this
   // villager took it on.
@@ -132,12 +186,12 @@ Object.assign(ColonyScene.prototype, {
       return false;
     }
     const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
-    const low = (this.hearths || []).filter((h) => this.isTile(h.x, h.y, 'hearth') && this.roomOf(h.x, h.y)
-      && this.hearthWood(h.x, h.y) < HEARTH.refuelAt && this.isStationFree(h.x, h.y));
+    const low = (this.hearths || []).filter((h) => this.isTile(h.x, h.y, h.kind) && this.isFireInPlace(h.x, h.y)
+      && this.hearthWood(h.x, h.y) < FIRES[h.kind].refuelAt && this.isStationFree(h.x, h.y));
     low.sort((a, b) => distance(a) - distance(b));
     for (const h of low) {
       if (this.shortestPath(villager, this.sidesOf(h.x, h.y)) !== null) {
-        const n = Math.min(Math.floor(HEARTH.maxWood - this.hearthWood(h.x, h.y)), wood);
+        const n = Math.min(Math.floor(FIRES[h.kind].maxWood - this.hearthWood(h.x, h.y)), wood);
         villager.craftTarget = { x: h.x, y: h.y, fuel: true, n: n, took: null };
         this.continueCraft(villager);
         return true;
@@ -156,7 +210,7 @@ Object.assign(ColonyScene.prototype, {
     const n = Math.min(target.took.wood || 0, this.carriedOf(villager, 'wood'));
     this.addCarried(villager, 'wood', -n);
     const key = job.x + ',' + job.y;
-    this.hearthFuel[key] = Math.min(HEARTH.maxWood, this.hearthWood(job.x, job.y) + n);
+    this.hearthFuel[key] = Math.min(FIRES[this.fireKind(job.x, job.y) || 'hearth'].maxWood, this.hearthWood(job.x, job.y) + n);
     this.floatText(villager, '+' + n + ' wood on the fire', '#f79617');
   },
 
@@ -197,7 +251,8 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Go somewhere warm: stay put if it's comfortable here, otherwise walk to
-  // the closest comfortable room tile (their own home first). Returns false
+  // the closest comfortable room tile or place by a campfire (their own home
+  // first). Returns false
   // if there's nowhere warm they can reach, so they do something else.
   goWarmUp(villager) {
     if (!this.isColdWhere(villager)) {
@@ -220,7 +275,7 @@ Object.assign(ColonyScene.prototype, {
     const home = this.homeOf(villager);
     let path = home ? this.shortestPath(villager, warmTiles(home)) : null;
     if (!path) {
-      path = this.shortestPath(villager, warmTiles(null));
+      path = this.shortestPath(villager, [...warmTiles(null), ...this.campfireSpots(villager)]);
     }
     if (!path || path.length === 0) {
       return false;

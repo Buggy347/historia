@@ -1,16 +1,19 @@
 // data/recipes.js - part of Historia (see DESIGN.md for how the files fit together).
 //  What villagers make at work stations (RECIPES): flour at a mill, bread
-//  in an oven. See crafting.js. Loads after items.js and tiles.js.
+//  in an oven, stew over a fire. See crafting.js. Loads after items.js and tiles.js.
 
 // ----- RECIPES -----
 // One entry per thing made. Its key is the item it makes. Idle villagers make
 // it while the village has less of it than its stock target ("keep", which
 // the player changes in the Production panel). Adding a recipe is adding an
 // entry here (and the station's tile in TILES). Plain data only.
-//   station: the tile they work next to (a key of TILES)
+//   station: the tile they work next to (a key of TILES), or a list of tiles
+//            that will do (['campfire', 'hearth'])
 //   uses:    what they fetch from the stockpile first: { item, n } for one
 //            item, or { group, n } for any items of a group (see "group" in
-//            ITEMS), mixed. Never the seed kept back for the fields.
+//            ITEMS), mixed, or { raw: true, n } for any raw food (all food
+//            that isn't "safe" in ITEMS), what spoils fastest first. Never
+//            the seed kept back for the fields.
 //   makes:   how many of the item one batch makes
 //   time:    ms one batch takes (at normal speed)
 //   keep:    the stock target a new game starts with
@@ -26,6 +29,10 @@ const RECIPES = {
     station: 'oven', uses: [{ item: 'flour', n: 4 }, { item: 'wood', n: 1 }], makes: 5, time: 5000, keep: 20,
     job: 'bake', going: 'Going to bake', doing: 'Baking bread',
   },
+  stew: {
+    station: ['campfire', 'hearth'], uses: [{ raw: true, n: 6 }, { item: 'wood', n: 1 }], makes: 6, time: 5000, keep: 20,
+    job: 'cook', going: 'Going to cook', doing: 'Cooking stew',
+  },
   // (A weapon's target counts the ones villagers hold too: see craftAmount.)
   spear: {
     station: 'workbench', uses: [{ item: 'wood', n: 3 }], makes: 1, time: 6000, keep: 3,
@@ -40,10 +47,15 @@ const RECIPES = {
 // How much a target goes up or down with one click of + or −.
 const RECIPE_KEEP_STEP = 5;
 
+// The stations a recipe can be made at, as a list.
+function recipeStations(recipe) {
+  return [].concat(recipe.station);
+}
+
 // One job per recipe, done next to its station (see finishCraft in crafting.js).
 for (const [key, r] of Object.entries(RECIPES)) {
   JOBS[r.job] = {
-    tile: r.station, recipe: key, done: 'finishCraft', sameMap: true, group: 'craft',
+    tile: recipeStations(r)[0], also: recipeStations(r), recipe: key, done: 'finishCraft', sameMap: true, group: 'craft',
     duration: r.time, going: r.going, doing: r.doing,
   };
 }

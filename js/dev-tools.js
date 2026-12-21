@@ -367,11 +367,36 @@ Object.assign(ColonyScene.prototype, {
     this.weaponsChanged();
   },
 
-  // Put this much wood in every hearth (see warmth.js).
-  devSetHearths(wood) {
+  // Fill every hearth and campfire with wood, or empty them (see warmth.js).
+  devSetHearths(full) {
     for (const h of this.hearths || []) {
-      this.hearthFuel[h.x + ',' + h.y] = wood;
+      this.hearthFuel[h.x + ',' + h.y] = full ? FIRES[h.kind].maxWood : 0;
     }
+  },
+
+  // A campfire full of wood on the open tile closest to the middle of the
+  // screen (looking up to 6 tiles away). Returns a note.
+  devCampfireHere() {
+    const view = this.cameras.main.worldView;
+    const cx = Math.floor(view.centerX / TILE_SIZE);
+    const cy = Math.floor(view.centerY / TILE_SIZE);
+    let best = null;
+    for (let y = cy - 6; y <= cy + 6; y++) {
+      for (let x = cx - 6; x <= cx + 6; x++) {
+        const far = Math.abs(x - cx) + Math.abs(y - cy);
+        if (this.isTile(x, y, 'grass') && !this.roomOf(x, y) && !this.isInStockpile(x, y) && !this.fieldAt(x, y)
+            && !this.isInGraveyard(x, y) && !this.occupantOf(x, y, null) && (!best || far < best.far)) {
+          best = { x: x, y: y, far: far };
+        }
+      }
+    }
+    if (!best) {
+      return 'No open ground at the screen centre';
+    }
+    this.map[best.y][best.x] = 'campfire';
+    this.drawMap();
+    this.hearthFuel[best.x + ',' + best.y] = CAMPFIRE.maxWood;
+    return 'Campfire at the screen centre';
   },
 
   // ----- DEV TOOLS: FACILITIES (see facilities.js) -----

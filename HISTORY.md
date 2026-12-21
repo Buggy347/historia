@@ -1317,3 +1317,12 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved with the other effects (no new save version).
 - Dev tools: Research > Lessons.
 - To test: new game, look for the dot on Research and in the tree (T), pick a tech (the dots go); dev tools, Research > Lessons of the plague (an alert, top-left line, "2× speed" on Medicine), research Medicine at a research table; End it in Effects; save and load while it's on.
+
+## Fire and cooking: campfires and stew
+
+- **Campfire** (Build > Furniture, 3 wood, no tech needed): an open fire for outdoors. When it's cold outdoors it burns wood (villagers bring it) and makes the open ground up to 2 tiles away 14 °C warmer (`CAMPFIRE` in settings.js). Cold villagers go to the closest warm place, a room or a campfire. In the hardest cold it isn't enough: build houses. Hearths and campfires are one table now (`FIRES`).
+- **Stew** (a recipe, Crafter's work): 6 raw food + 1 wood make 6 stew at a campfire or a hearth, up to its stock target (20 at the start). It uses what spoils soonest first, never the seed. No extra food, but it never gives the flux, and a hot meal lifts mood (+2 for a day). It spoils fast, so it's eaten first.
+- A recipe can have several stations, and use "any raw food" (`raw`).
+- Saved with the map, the fires' wood and the stock targets (no new save version; older saves get the stew target of 20, and their hearths can cook).
+- Dev tools: World > Fires (Campfire at screen centre, Fill, Empty).
+- To test: build a campfire near the stockpile (B), give the village berries and wood (dev tools, Stock), watch someone cook, and look at Production (X) and at the mood (I) of someone who ate; set a target of 0 to stop it. Then skip to winter: hover the campfire ("burning"), and watch cold villagers without a home gather round it. Save and load while it burns.

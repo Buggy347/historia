@@ -20,7 +20,7 @@ Object.assign(ColonyScene.prototype, {
     const group = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);   // which group each tile is in
     this.roomAt = new Array(MAP_WIDTH * MAP_HEIGHT).fill(-1);
     this.rooms = [];
-    this.hearths = [];   // every hearth on the map, in a room or not: [{ x, y }] (see warmth.js)
+    this.hearths = [];   // every fire (FIRES) on the map, in a room or not: [{ x, y, kind }] (see warmth.js)
     // Where each kind of tile is (not walls and doors): { mill: [{ x, y }], ... }.
     // Work searches use it instead of looking at the whole map (see freeStations).
     // (Right for buildings: they only change through drawMap. Not for trees and
@@ -53,10 +53,11 @@ Object.assign(ColonyScene.prototype, {
           if (x === 0 || y === 0 || x === MAP_WIDTH - 1 || y === MAP_HEIGHT - 1) {
             touchesEdge = true;
           }
-          if (this.tileFamily(this.map[y][x]) === 'bed') {
+          const family = this.tileFamily(this.map[y][x]);
+          if (family === 'bed') {
             beds++;
-          } else if (this.tileFamily(this.map[y][x]) === 'hearth') {
-            hearths.push({ x: x, y: y });
+          } else if (FIRES[family]) {
+            hearths.push({ x: x, y: y, kind: family });
           }
           for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
             if (nx < 0 || ny < 0 || nx >= MAP_WIDTH || ny >= MAP_HEIGHT) {
@@ -87,7 +88,7 @@ Object.assign(ColonyScene.prototype, {
               stone = false;   // a wooden wall (doors don't count)
             }
           }
-          this.rooms.push({ size: tiles.length, beds: beds, hearths: hearths,
+          this.rooms.push({ size: tiles.length, beds: beds, hearths: hearths.filter((h) => h.kind === 'hearth'),
                             warmth: around.size > 0 ? Math.round(insulation / around.size) : 0, stone: stone });
           for (const index of tiles) {
             this.roomAt[index] = roomNumber;

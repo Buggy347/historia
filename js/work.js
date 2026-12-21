@@ -235,7 +235,7 @@ Object.assign(ColonyScene.prototype, {
   },
   wantedCraft() {
     return Object.entries(RECIPES).some(([key, r]) => this.isUnlocked(r.tech) &&
-      ((this.tilesByKind && this.tilesByKind[r.station]) || []).length > 0 &&
+      recipeStations(r).some((kind) => this.tilesByKind && (this.tilesByKind[kind] || []).length > 0) &&
       this.craftAmount(key) < this.craftKeep[key] && this.hasCraftInputs(r));
   },
   wantedTeach() {

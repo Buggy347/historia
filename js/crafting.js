@@ -1,6 +1,6 @@
 // crafting.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Making things at work stations (RECIPES in data/recipes.js): grinding
-//  grain into flour at a mill, baking bread in an oven. Idle villagers do it
+//  grain into flour at a mill, baking bread in an oven, cooking. Idle villagers do it
 //  while the village has less than the stock target. (Methods of the colony scene.)
 
 Object.assign(ColonyScene.prototype, {
@@ -53,8 +53,12 @@ Object.assign(ColonyScene.prototype, {
     return Math.max(0, (this.stock[item] || 0) - (needs[item] || 0));
   },
 
-  // The items one "uses" line of a recipe can be: [item] or the whole group.
+  // The items one "uses" line of a recipe can be: [item], the whole group, or
+  // any raw food.
   usesItems(use) {
+    if (use.raw) {
+      return FOOD_ITEMS.filter((item) => !ITEMS[item].safe);
+    }
     return use.group ? itemsInGroup(use.group) : [use.item];
   },
 
@@ -66,7 +70,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Take what a recipe uses out of the stockpile (for a group, from what
-  // there's most of first). Returns what was taken, { wheat: 3, rye: 1 },
+  // there's most of first; raw food: what spoils fastest first). Returns what was taken, { wheat: 3, rye: 1 },
   // or null if there isn't enough (then nothing is taken).
   takeCraftInputs(recipe) {
     if (!this.hasCraftInputs(recipe)) {
@@ -76,7 +80,9 @@ Object.assign(ColonyScene.prototype, {
     const took = {};
     for (const use of recipe.uses) {
       let left = use.n;
-      const items = this.usesItems(use).sort((a, b) => this.spareOf(b, needs) - this.spareOf(a, needs));
+      const spoils = (item) => (use.raw && ITEMS[item].spoils) || 0;
+      const items = this.usesItems(use).sort((a, b) =>
+        spoils(b) - spoils(a) || this.spareOf(b, needs) - this.spareOf(a, needs));
       for (const item of items) {
         const n = Math.min(left, this.spareOf(item, needs));
         if (n > 0) {
@@ -102,17 +108,17 @@ Object.assign(ColonyScene.prototype, {
     return ((this.tilesByKind && this.tilesByKind[kind]) || []).filter((t) => this.isStationFree(t.x, t.y));
   },
 
-  // What a villager's craftTarget needs: the station tile, what to fetch
-  // ("uses", as in RECIPES), the job done there, and the "Fetching..." text.
-  // That's a recipe, or wood for a hearth (fuel: true, see warmth.js).
+  // What a villager's craftTarget needs: the station tiles that will do, what
+  // to fetch ("uses", as in RECIPES), the job done there, and the "Fetching..."
+  // text. That's a recipe, or wood for a fire (fuel: true, see warmth.js).
   // null if it's no longer known.
   craftPlan(target) {
     if (target.fuel) {
-      return { station: 'hearth', uses: [{ item: 'wood', n: target.n }], job: 'refuel',
+      return { stations: Object.keys(FIRES), uses: [{ item: 'wood', n: target.n }], job: 'refuel',
                fetching: 'Fetching wood for the fire' };
     }
     const r = RECIPES[target.recipe];
-    return r ? { station: r.station, uses: r.uses, job: r.job,
+    return r ? { stations: recipeStations(r), uses: r.uses, job: r.job,
                  fetching: 'Fetching for ' + ITEMS[target.recipe].name.toLowerCase() } : null;
   },
 
@@ -126,7 +132,7 @@ Object.assign(ColonyScene.prototype, {
         continue;
       }
       const distance = (t) => Math.abs(t.x - villager.tileX) + Math.abs(t.y - villager.tileY);
-      const stations = this.freeStations(recipe.station).sort((a, b) => distance(a) - distance(b));
+      const stations = recipeStations(recipe).flatMap((kind) => this.freeStations(kind)).sort((a, b) => distance(a) - distance(b));
       for (const s of stations) {
         if (this.shortestPath(villager, this.sidesOf(s.x, s.y)) !== null) {
           villager.craftTarget = { x: s.x, y: s.y, recipe: key, took: null };
@@ -140,7 +146,7 @@ Object.assign(ColonyScene.prototype, {
 
   // The next part of making something: fetch what it uses from the
   // stockpile, then walk next to the station and work there (the recipe's
-  // job). Works like continuePlant. (Bringing wood to a hearth uses this
+  // job). Works like continuePlant. (Bringing wood to a fire uses this
   // too, see craftPlan.) When it can't go on, they give up, and
   // anything they carry goes back to the stockpile (nextAction).
   continueCraft(villager) {
@@ -151,7 +157,7 @@ Object.assign(ColonyScene.prototype, {
       this.nextAction(villager);
     };
     // The station is gone (taken down, broken...): give up.
-    if (!recipe || !this.isTile(target.x, target.y, recipe.station)) {
+    if (!recipe || !recipe.stations.some((kind) => this.isTile(target.x, target.y, kind))) {
       giveUp();
       return;
     }

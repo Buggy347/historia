@@ -714,6 +714,18 @@ const HEARTH = {
   burnTime: 20000,   // ms one wood lasts while it burns (a day is DAY_LENGTH)
   refuelTime: 1500,  // ms to put the wood on
 };
+// Campfires (see warmth.js): a small open fire outdoors. While it has wood
+// and it's cold outdoors, it burns and warms the ground around it.
+const CAMPFIRE_COST = 3;     // wood one campfire needs
+const CAMPFIRE_REFUND = 1;
+const CAMPFIRE = {
+  heat: 14,          // °C warmer the open ground close to it is while it burns (more fires don't add up)
+  radius: 2,         // how close, in tiles
+  maxWood: 6, refuelAt: 3, burnTime: 20000,   // (as in HEARTH)
+};
+// Every kind of fire that holds wood (its tile in TILES: its settings).
+// Villagers bring them wood, and some recipes are cooked at them.
+const FIRES = { hearth: HEARTH, campfire: CAMPFIRE };
 const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
@@ -923,6 +935,7 @@ const MOOD_CAUSES = {
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },
   ateBread:      { text: 'Ate fresh bread',              value: 4,   lasts: DAY_LENGTH },
   ateTreat:      { text: 'Had a treat with a meal',      value: 3,   lasts: DAY_LENGTH },
+  ateStew:       { text: 'Had a hot meal',               value: 2,   lasts: DAY_LENGTH },
   catharsis:     { text: 'Let it all out (a mood break)', value: 10, lasts: 3 * DAY_LENGTH },
   // Churches (see CHURCH and facilities.js): the check gives the value (by
   // the tier), "name" a colony method for {name}.
@@ -1098,8 +1111,10 @@ const JOBS = {
   deconstructTradingPost: { tile: 'tradingPostRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildHearth:      { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
-  // Putting wood on a hearth (see warmth.js and crafting.js).
-  refuel: { tile: 'hearth', done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime,
+  buildCampfire:       { tile: 'campfirePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructCampfire: { tile: 'campfireRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  // Putting wood on a fire (FIRES; see warmth.js and crafting.js).
+  refuel: { tile: 'hearth', also: Object.keys(FIRES), done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime,
             going: 'Going to tend the fire', doing: 'Putting wood on the fire' },
   // (Grinding and baking are added by data/recipes.js, one job per recipe.)
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.

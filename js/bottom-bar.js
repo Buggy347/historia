@@ -345,8 +345,8 @@ Object.assign(UIScene.prototype, {
     }
     // What villagers make at it (RECIPES with this station).
     for (const [key, recipe] of Object.entries(RECIPES)) {
-      if (recipe.station === name) {
-        const uses = recipe.uses.map((u) => u.n + ' ' + (u.item ? ITEMS[u.item].unit : 'any ' + u.group)).join(' + ');
+      if (recipeStations(recipe).includes(name)) {
+        const uses = recipe.uses.map((u) => u.n + ' ' + (u.item ? ITEMS[u.item].unit : u.raw ? 'raw food' : 'any ' + u.group)).join(' + ');
         const locked = this.colony.isUnlocked(recipe.tech) ? '' : ' (needs ' + TECHS[recipe.tech].name + ')';
         lines.push('Makes: ' + recipe.makes + ' ' + ITEMS[key].name.toLowerCase() + ' from ' + uses + locked);
       }

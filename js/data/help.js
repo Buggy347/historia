@@ -58,7 +58,7 @@ const HINTS = [
   { id: 'build', on: 'panel:build',
     text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag a box to cancel plans (start it on a building to take buildings down). Shift + click plans to number them: they are built first.' },
   { id: 'badFood', on: 'badFood',
-    text: 'Raw grain and food going off can make villagers sick. Bake bread (a mill and an oven), and keep the stockpile under a roof.' },
+    text: 'Raw grain and food going off can make villagers sick. Cook stew over a campfire or hearth, bake bread (a mill and an oven), and keep the stockpile under a roof.' },
   { id: 'zone', on: 'panel:zone',
     text: 'Pick a zone, then drag a box to draw it; right-drag removes it. The stockpile holds what villagers gather, the graveyard is where the dead are laid to rest, and Fields grow crops.' },
   { id: 'farm', on: 'zone:field',

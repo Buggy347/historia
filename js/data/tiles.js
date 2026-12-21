@@ -428,7 +428,7 @@ const TILES = {
   },
   hearth: {
     name: 'Hearth', letter: 'H', walkable: false, removeAs: 'hearthRemove',
-    build: { label: 'Hearth', group: 'furniture', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold.' },
+    build: { label: 'Hearth', group: 'furniture', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold. Villagers cook stew at it.' },
     art: [
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x9babb2, outline: 0x625565, width: 2 },   // the stones
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3e3546 },                         // ash
@@ -440,6 +440,35 @@ const TILES = {
     name: 'Hearth (marked to take down)', letter: 'Z', walkable: false,
     like: 'hearth', overlay: REMOVE_MARK, restoreTo: 'hearth',
     takeDown: { job: 'deconstructHearth', refund: HEARTH_REFUND },
+  },
+
+  // Campfires: a small ring of stones with crossed logs, for outdoors (see
+  // CAMPFIRE and warmth.js; the flames are drawn on top, as for hearths).
+  campfirePlan: {
+    name: 'Campfire plan (needs {cost} wood)', letter: '5', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'circle', x: TS / 2, y: TS / 2, r: 7, outline: 0x8fd3ff }],
+    plan: { job: 'buildCampfire', cost: CAMPFIRE_COST, becomes: 'campfire' },
+  },
+  campfire: {
+    name: 'Campfire', letter: '6', walkable: false, removeAs: 'campfireRemove',
+    build: { label: 'Campfire', group: 'furniture', plan: 'campfirePlan',
+      about: 'For outdoors: burns wood to warm the ground around it when it is cold. Villagers cook stew at it.' },
+    art: [
+      { shape: 'circle', x: TS / 2, y: TS / 2, r: 9, color: 0x3e3546 },                 // ash
+      { shape: 'circle', x: 16, y: 6, r: 3, color: 0x9babb2, outline: 0x625565 },       // the ring of stones
+      { shape: 'circle', x: 24, y: 11, r: 3, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'circle', x: 24, y: 21, r: 3, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'circle', x: 16, y: 26, r: 3, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'circle', x: 8, y: 21, r: 3, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'circle', x: 8, y: 11, r: 3, color: 0x9babb2, outline: 0x625565 },
+      { shape: 'line', x1: 11, y1: 12, x2: 21, y2: 20, color: 0x6e2727, width: 3 },     // logs
+      { shape: 'line', x1: 21, y1: 12, x2: 11, y2: 20, color: 0x6e2727, width: 3 },
+    ],
+  },
+  campfireRemove: {
+    name: 'Campfire (marked to take down)', letter: '7', walkable: false,
+    like: 'campfire', overlay: REMOVE_MARK, restoreTo: 'campfire',
+    takeDown: { job: 'deconstructCampfire', refund: CAMPFIRE_REFUND },
   },
 
   // Mills: a round millstone on a wooden frame, with a handle to turn it.

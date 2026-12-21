@@ -435,9 +435,10 @@ Object.assign(UIScene.prototype, {
           ['Worn out (10%)', () => colony.devSetSoil(10)],
           ['Rich (100%)', () => colony.devSetSoil(100)],
         ] },
-        { label: 'Hearths', buttons: [
-          ['Fill', () => colony.devSetHearths(HEARTH.maxWood)],
-          ['Empty', () => colony.devSetHearths(0)],
+        { label: 'Fires', buttons: [
+          ['Campfire at screen centre', withNote(() => colony.devCampfireHere())],
+          ['Fill', () => colony.devSetHearths(true)],
+          ['Empty', () => colony.devSetHearths(false)],
         ], status: () => (colony.hearths || []).filter((h) => colony.isBurning(h.x, h.y)).length + ' of ' +
           (colony.hearths || []).length + ' burning, ' + Math.round(colony.outdoorTemperature()) + ' °C outdoors' },
         { heading: 'Fighters' },
