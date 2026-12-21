@@ -22,6 +22,9 @@ Object.assign(ColonyScene.prototype, {
         .map((m) => ({ key: m.key, until: m.until }))
       : [];
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
+    // The settlement's tier (a key of SETTLEMENT.tiers). Older saves: none,
+    // set from the headcount by the first checkSettlement (no banner).
+    this.settlement = save && SETTLEMENT.tiers[save.settlement] ? save.settlement : null;
     // The policies in force (keys of POLICIES): one per group of
     // POLICY_GROUPS, in that order. A group with none saved (or one no longer
     // in the table) is on its default.
@@ -117,11 +120,61 @@ Object.assign(ColonyScene.prototype, {
       ? Math.min(target, this.stability + step)
       : Math.max(target, this.stability - step);
     this.updatePower();
+    this.checkSettlement();   // a bigger or smaller settlement (hamlet, village...)
     this.updateIdeology();   // support moves, maybe a new ideology (see ideology.js)
     this.showStability();
     this.checkLeader();   // a new leader if the old one is gone (see leader.js)
     this.checkLeaving();
     this.checkStrike();
+  },
+
+  // ----- SETTLEMENT TIERS (see SETTLEMENT in data/politics.js) -----
+
+  // The tier a settlement of this many people reaches (the biggest whose
+  // "from" it has; the first tier at the least).
+  settlementFor(count) {
+    const keys = Object.keys(SETTLEMENT.tiers);
+    return keys.filter((key) => count >= SETTLEMENT.tiers[key].from).pop() || keys[0];
+  },
+
+  // Once a day (and quietly at the start): grow to a bigger tier as soon as
+  // the headcount reaches it; shrink only once it is SETTLEMENT.shrinkMargin
+  // below the tier's "from". A change shows a banner (and a chronicle line).
+  // quiet: no banner, only set it if unset (at the start, or an older save).
+  checkSettlement(quiet) {
+    const keys = Object.keys(SETTLEMENT.tiers);
+    const count = this.headcount();
+    const before = this.settlement;
+    let index = keys.indexOf(this.settlement);
+    if (index < 0) {
+      index = keys.indexOf(this.settlementFor(count));
+    } else if (!quiet) {
+      index = Math.max(index, keys.indexOf(this.settlementFor(count)));
+      while (index > 0 && count < SETTLEMENT.tiers[keys[index]].from - SETTLEMENT.shrinkMargin) {
+        index--;
+      }
+    }
+    this.settlement = keys[index];
+    if (before && before !== this.settlement && !quiet) {
+      const tier = SETTLEMENT.tiers[this.settlement];
+      const grew = keys.indexOf(before) < index;
+      const title = (grew ? 'Now a ' : 'Only a ') + tier.name.toLowerCase();
+      const text = (grew ? tier.grow : tier.shrink) +
+        '\n(' + count + ' people, at home and away.)';
+      this.showEvent(title, text, false, null, 'village', grew ? tier.grow : tier.shrink);
+    }
+    this.showSettlement();
+  },
+
+  // Tell the UI the settlement: { tier, count, next, shrinkBelow } (next:
+  // the next tier's key, or null; shrinkBelow: the headcount it shrinks
+  // below, or 0), shown in the top bar.
+  showSettlement() {
+    const keys = Object.keys(SETTLEMENT.tiers);
+    const index = keys.indexOf(this.settlement);
+    this.registry.set('settlement', { tier: this.settlement, count: this.headcount(),
+      next: keys[index + 1] || null,
+      shrinkBelow: index > 0 ? SETTLEMENT.tiers[this.settlement].from - SETTLEMENT.shrinkMargin : 0 });
   },
 
   // ----- STRIKE (see STRIKE in data/politics.js) -----

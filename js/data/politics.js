@@ -252,6 +252,29 @@ const SPIRITS = {
 // Leaving: when stability is very low, the unhappiest grown-up may give up
 // on the village and leave for good, with their partner and their children
 // (see checkLeaving in politics.js). Checked once a day.
+// How big the settlement is, from its headcount (see headcount in away.js:
+// villagers at home and away). It grows a tier as soon as it reaches that
+// tier's "from", and shrinks only once it is shrinkMargin people below it,
+// so one death at the edge doesn't flip it back and forth (see
+// checkSettlement in politics.js). Shown in the top bar. grow / shrink:
+// the banner's text when it grows or shrinks into this tier. A new tier is one more
+// entry (in order, smallest first). The keys are saved: never change them.
+const SETTLEMENT = {
+  shrinkMargin: 2,
+  tiers: {
+    hamlet:  { name: 'Hamlet',  from: 1,   // (where every settlement starts: no grow text)
+      shrink: 'So many have gone that the village is a hamlet again: a few households and empty houses.' },
+    village: { name: 'Village', from: 10,
+      grow: 'The hamlet has grown into a village: enough households to call it a village of its own.',
+      shrink: 'The town has dwindled back into a village.' },
+    town:    { name: 'Town',    from: 25,
+      grow: 'The village has grown into a town. People come from round about to see it.',
+      shrink: 'The city has shrunk back into a town.' },
+    city:    { name: 'City',    from: 50,
+      grow: 'The town has grown into a city, the greatest place for many days around.' },
+  },
+};
+
 const LEAVING = {
   below: 20,           // stability below this: someone may leave
   chancePerDay: 0.3,   // the chance each day that someone does

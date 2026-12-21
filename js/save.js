@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 33;
+const SAVE_VERSION = 34;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -251,6 +251,8 @@ const SAVE_MIGRATIONS = {
   // 32 -> 33: merchants walk onto the map (fighters of the side 'traders',
   // with merchant, goods, rare and stayLeft). Older saves have none: nothing to change.
   32: () => {},
+  // 33 -> 34: saves hold the settlement's tier (none: worked out from the headcount, see makeStability).
+  33: () => {},
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -614,6 +616,8 @@ Object.assign(ColonyScene.prototype, {
       villageMemories: this.villageMemories.map((m) => ({ key: m.key, until: m.until })),
       // Political power (see politics.js). Version 11 saves: none.
       power: this.power,
+      // The settlement's tier: a key of SETTLEMENT.tiers. Version 33 saves: none.
+      settlement: this.settlement,
       // The policies in force: keys of POLICIES, one per group (version 29 saves: any number).
       policies: [...this.policies],
       // The day each group's policy was adopted (see checkPolicySpirits). Version 29 saves: none.

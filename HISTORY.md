@@ -1252,3 +1252,11 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - **Saves:** tile save letters can be any one character (they no longer run out); a saved map of another size is fitted to the map on load; a save without a map is "damaged"; choosing the autosave slot only peeks at each save's time.
 - The keys that must never change are listed in DESIGN.md's decision log.
 - To test: let a builder get hungry mid-build (they eat, then finish); trigger the flux or Saint Anthony's fire in the dev tools (the count fits); trigger two dues on one day and pay both; lose a common tech (dev tools), then welcome a newcomer; save, load, and let autosaves run.
+
+## Settlement tiers: Hamlet, Village, Town, City
+
+- The settlement has a tier from its headcount (at home and away): Hamlet, Village from 10, Town from 25, City from 50 (`SETTLEMENT` in data/politics.js; a new tier is one more line). Shown in the top bar left of stability, with a house icon ("Village (12)"; hover for the next tier and when it shrinks).
+- It grows as soon as it reaches a threshold, and shrinks only once it is 2 below one (`shrinkMargin`), checked each morning; each change shows a banner and a chronicle line (Village kind). Only a label for now: no effects.
+- The village cap is now 60 (was 30); past 28 villagers, newcomer colours are picked at random from the list.
+- Saved (save version 34; older saves get the tier from their headcount).
+- To test: start a game (Hamlet); dev tools, Village tab, Add 10, wait a day (Village banner); kill villagers down to 8 (still Village), then 7 (Hamlet); save and load (the tier stays).

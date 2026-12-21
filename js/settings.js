@@ -1204,7 +1204,7 @@ function foodColor(food) {
 // to join if the stockpile holds at least this much food per villager.
 const NEWCOMER_FOOD_PER_VILLAGER = 10;
 const VILLAGE_NAME_LENGTH = 24;   // the longest village name you can type on the start screen
-const MAX_VILLAGERS = 30;   // the village never grows bigger than this (newcomers and births)
+const MAX_VILLAGERS = 60;   // the village never grows bigger than this (newcomers and births)
 // Rows shown at once in the villager list (right; 40 pixels each, more
 // scroll) and in the Villagers table (bottom bar; 24 each): as many as fit
 // the UI size's height (12 and 18 at the Normal size).
@@ -1212,7 +1212,7 @@ const VILLAGER_LIST_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - TOP_BAR
 const VILLAGER_LIST_WIDTH = 260; // how wide the villager list is, in pixels (room for full names)
 const VILLAGER_TABLE_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 4 - TOP_BAR_HEIGHT - 8 - 62) / 24);
 // Each newcomer gets a color nobody else has (the first free one in this
-// list; enough for a full village): purple, orange, teal, pink, white,
+// list; past 28 villagers a random one from it): purple, orange, teal, pink, white,
 // brown, then more.
 const NEWCOMER_COLORS = [0x905ea9, 0xf79617, 0x0eaf9b, 0xf04f78, 0xffffff, 0x966c6c, 0xfbff86,
   0x8fd3ff, 0x8ff8e2, 0xae2334, 0x6b3e75, 0x1ebc73, 0xfb6b1d, 0x4d65b4,

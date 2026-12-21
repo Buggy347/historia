@@ -88,7 +88,7 @@ Object.assign(ColonyScene.prototype, {
     return {
       sex: sex, firstName: firstName, surname: surname,
       name: fullName(firstName, surname, this.placeKey),
-      color: NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || NEWCOMER_COLORS[0],
+      color: NEWCOMER_COLORS.find((c) => !usedColors.includes(c)) || Phaser.Utils.Array.GetRandom(NEWCOMER_COLORS),
       age: Phaser.Math.Between(AGE.startMin, AGE.startMax),
     };
   },

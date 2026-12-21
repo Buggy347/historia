@@ -34,6 +34,14 @@ const UI_ICONS = {
     playIcon(-10, -2, 6), playIcon(-3, 5, 6),
     { shape: 'rect', x: 6, y: -6, w: 3, h: 12, color: ICON_WHITE, outline: ICON_INK },
   ],
+  // Settlement (hamlet, village, town, city): two houses, a big one in front.
+  settlement: [
+    { shape: 'poly', points: [[2, -1], [6, -6], [10, -1]], color: 0x9e4539, outline: ICON_INK },
+    { shape: 'rect', x: 3, y: -1, w: 6, h: 8, color: ICON_WOOD, outline: ICON_INK },
+    { shape: 'poly', points: [[-10, 0], [-3, -8], [4, 0]], color: 0xb33831, outline: ICON_INK },
+    { shape: 'rect', x: -8, y: 0, w: 10, h: 9, color: 0xfdcbb0, outline: ICON_INK },
+    { shape: 'rect', x: -4, y: 4, w: 3, h: 5, color: ICON_DARK_WOOD },
+  ],
   // Stability: a pair of scales.
   stability: [
     { shape: 'rect', x: -1, y: -8, w: 2, h: 14, color: ICON_GOLD },

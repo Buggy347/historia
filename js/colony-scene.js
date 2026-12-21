@@ -253,6 +253,7 @@ class ColonyScene extends Phaser.Scene {
 
     // Start the UI scene: a see-through layer on top of the game for
     // things that stay put on screen (the counters, the controls help).
+    this.checkSettlement(true);   // the settlement's tier, without a banner (see politics.js)
     this.scene.launch('UI');
 
     // ----- CAMERA -----
