@@ -1,5 +1,7 @@
 // villagers-window.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The Villagers panel (Villagers on the bottom bar): a table with one row
+//  The Villagers panel (Villagers on the bottom bar), in two tabs
+//  (VILLAGER_TABS): People (this file) and Work (who does which job, see
+//  work-grid.js). The filters count for both. People: a table with one row
 //  per villager: what they're doing, food, health, what they carry, and
 //  Find, Follow and Draft buttons. As wide as the screen (over the villager
 //  list); as many rows as fit (VILLAGER_TABLE_ROWS), and more scroll.
@@ -8,7 +10,13 @@
 //  what shows: colony.villagers keeps its order (the number keys).
 //  Methods of the UI scene.
 
-// Where each column starts, in pixels inside a panel this wide: Name, Trade,
+// The panel's tabs, left to right.
+const VILLAGER_TABS = [
+  { key: 'people', label: 'People' },
+  { key: 'work', label: 'Work' },
+];
+
+// Where each column starts, in pixels inside a panel this wide: Name, Job,
 // Food, Health and the buttons keep their width; Doing and Carrying share the rest.
 function villagerTableColumns(width) {
   const c = { name: 10 };
@@ -40,7 +48,7 @@ const VILLAGER_FILTERS = [
 const VILLAGER_SORTS = [
   { key: 'number', label: '#', column: 'name', value: (ui, v, n) => n },
   { key: 'name', label: 'Name', column: 'name', value: (ui, v) => v.name.toLowerCase() },
-  { key: 'trade', label: 'Trade', column: 'trade', value: (ui, v) => (TRADES[v.trade] ? TRADES[v.trade].name : '') },
+  { key: 'trade', label: 'Job', column: 'trade', value: (ui, v) => ui.mainJobName(v) },
   { key: 'doing', label: 'Doing', column: 'doing', value: (ui, v) => ui.villagerStatusText(v).toLowerCase() },
   { key: 'food', label: 'Food', column: 'food', value: (ui, v) => Math.round(v.food) },
   { key: 'health', label: 'Health', column: 'health', value: (ui, v) => Math.floor(v.health) },
@@ -59,11 +67,17 @@ Object.assign(UIScene.prototype, {
     panel.filter = VILLAGER_FILTERS[0].key;
     panel.sort = { key: VILLAGER_SORTS[0].key, up: true };
 
-    // The filters, on the title line.
-    const filters = uiTabs(this, panel.container, 110, 4, VILLAGER_FILTERS.map((f) => f.label), (i) => {
+    // The tabs and the filters, on the title line.
+    const tabs = uiTabs(this, panel.container, 100, 4, VILLAGER_TABS.map((t) => t.label),
+      (i) => panel.showTab(VILLAGER_TABS[i].key), { size: 'tab' });
+    const lastTab = tabs.buttons[tabs.buttons.length - 1];
+    const show = uiText(this, lastTab.x + lastTab.width + 24, 6, 'Show:', 'small', { color: THEME.color.dim });
+    panel.container.add(show);
+    const filters = uiTabs(this, panel.container, show.x + show.width + 6, 4, VILLAGER_FILTERS.map((f) => f.label), (i) => {
       panel.filter = VILLAGER_FILTERS[i].key;
       panel.scroll = 0;
-      this.layoutVillagerTable();
+      panel.work.scroll = 0;
+      this.layoutVillagersTab();
     }, { size: 'small' });
     filters.select(0);
 
@@ -79,7 +93,8 @@ Object.assign(UIScene.prototype, {
       this.showVillagerSort(panel);
       this.layoutVillagerTable();
     }, look));
-    panel.container.add([...panel.sortButtons, uiText(this, c.carrying, 25, 'Carrying', 'tiny')]);
+    const carryingHead = uiText(this, c.carrying, 25, 'Carrying', 'tiny');
+    panel.container.add([...panel.sortButtons, carryingHead]);
     this.showVillagerSort(panel);
 
     panel.rows = [];
@@ -94,7 +109,44 @@ Object.assign(UIScene.prototype, {
     panel.container.add([panel.scrollText, panel.emptyText]);
     this.addWheelTarget((x, y) => this.openPanel === 'villagers' && rectContains(panel.area, x, y),
       (dx, dy) => this.scrollVillagerTable(dy), 10);
+
+    // Show one tab (by its key or label; screenshots: "villagers:work").
+    this.makeWorkGrid(panel);
+    panel.showTab = (name) => {
+      const tab = VILLAGER_TABS.find((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
+      if (!tab) {
+        return;
+      }
+      panel.tab = tab.key;
+      tabs.select(VILLAGER_TABS.indexOf(tab));
+      const people = tab.key === 'people';
+      [...panel.sortButtons, carryingHead].forEach((p) => p.setVisible(people));
+      if (!people) {
+        panel.rows.forEach((row) => row.container.setVisible(false).setY(-2000));
+      }
+      this.showWorkGrid(panel, !people);
+      if (this.openPanel === 'villagers') {
+        this.layoutVillagersTab();
+        this.showHint('tab:' + tab.key);
+      }
+    };
+    panel.tab = VILLAGER_TABS[0].key;
+    tabs.select(0);
     return panel;
+  },
+
+  // Lay out the tab that shows.
+  layoutVillagersTab() {
+    if (this.panels.villagers.tab === 'work') {
+      this.fillWorkGrid(true);
+    } else {
+      this.layoutVillagerTable();
+    }
+  },
+
+  // A villager's main job by name (children have none yet).
+  mainJobName(v) {
+    return this.colony.isChild(v) ? '' : TRADES[v.trade].name;
   },
 
   // The headings: the sorted one is yellow, with ▲ or ▼. ('#' and Name
@@ -196,7 +248,7 @@ Object.assign(UIScene.prototype, {
     const scrolls = list.length > VILLAGER_TABLE_ROWS;
     panel.scrollText.setVisible(scrolls).setY(42 + shown * 24);
     panel.scrollText.setText(scrollLabel(panel.scroll, shown, list.length));
-    panel.emptyText.setVisible(list.length === 0);
+    panel.emptyText.setVisible(list.length === 0).setY(44);
     const height = 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0);
     if (panel.area.height !== height) {
       this.setPanelHeight(panel, height);
@@ -206,16 +258,21 @@ Object.assign(UIScene.prototype, {
   // Scroll the Villagers table by "rows" (positive: down, negative: up).
   scrollVillagerTable(rows) {
     const panel = this.panels.villagers;
-    panel.scroll += rows;
-    this.layoutVillagerTable();   // (keeps it in range)
+    (panel.tab === 'work' ? panel.work : panel).scroll += rows;
+    this.layoutVillagersTab();   // (keeps it in range)
   },
 
   // Every frame (while the panel is open): fill in the table, and put the
   // rows in order again when the sort or filter gives another order (food
   // drops, someone falls sick...).
-  updateVillagersPanel() {
+  // opening: a panel just opened or closed (see setOpenPanel).
+  updateVillagersPanel(opening) {
     const panel = this.panels.villagers;
     if (this.openPanel !== 'villagers') {
+      return;
+    }
+    if (panel.tab === 'work') {
+      this.fillWorkGrid(opening === true);
       return;
     }
     // Someone died (or the game was loaded): make the rows again.
@@ -224,7 +281,7 @@ Object.assign(UIScene.prototype, {
     }
     for (const row of panel.rows) {
       const v = row.villager;
-      row.trade.setText(TRADES[v.trade] ? TRADES[v.trade].name : '');
+      row.trade.setText(this.mainJobName(v));
       row.doing.setText(this.villagerStatusText(v));
       row.food.setText(Math.round(v.food) + '%')
         .setColor(colorText(foodColor(v.food)));

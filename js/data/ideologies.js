@@ -37,7 +37,8 @@ const IDEOLOGY = {
 //   power:       political power it adds (or takes) each day
 //   factors:     what it changes, as factors (see villageFactor in politics.js):
 //                  work, meal, tiring, catchChance, and the job groups
-//                  build, farm, gather, research, craft (see JOB_GROUPS)
+//                  build, farm, gather, research, craft (see JOB_GROUPS);
+//                  changeJob: what a new main job costs (see jobRules in work.js)
 //   policies:    optional, { group: policy }: the free default of a policy
 //                group while the village follows it (see POLICIES; none =
 //                the table's default; see groupDefault in politics.js)
@@ -53,19 +54,19 @@ const IDEOLOGIES = {
     name: 'Chiefdom', title: 'Chief', succession: 'heir', eras: ['prehistory', 'classical'],
     text: 'One strong family rules, and its eldest child after it.',
     needs: { population: 8 },
-    pull: 30, stability: -3, power: 0.5, factors: { build: 0.85 }, policies: { trades: 'allHands' },
+    pull: 30, stability: -3, power: 0.5, factors: { build: 0.85, changeJob: 0.5 }, policies: { trades: 'allHands' },
   },
   lordship: {
     name: 'Lordship', title: 'Lord', succession: 'heir', eras: ['medieval', 'earlyModern'],
     text: 'A lord holds the land; the villagers owe work and obedience.',
     needs: { population: 10, techs: ['carpentry'] },
-    pull: 30, stability: -6, power: 1, factors: { work: 0.9 }, policies: { trades: 'allHands' },
+    pull: 30, stability: -6, power: 1, factors: { work: 0.9, changeJob: 0.5 }, policies: { trades: 'allHands' },
   },
   freeCommune: {
     name: 'Free commune', title: 'Mayor', succession: 'election', eras: ['medieval', 'modern'],
     text: 'The villagers keep their own charter and choose their own head.',
     needs: { population: 12, techs: ['writing'] },
-    pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9 }, policies: { trades: 'ownTradeOnly' },
+    pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9, changeJob: 1.5 }, policies: { trades: 'ownTradeOnly' },
   },
   ruleOfTheFaithful: {
     name: 'Rule of the faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],

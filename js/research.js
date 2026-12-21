@@ -130,6 +130,39 @@ Object.assign(ColonyScene.prototype, {
     return this.techLock(key) === null ? 'available' : 'locked';
   },
 
+  // The techs that can be picked now (see techState).
+  availableTechs() {
+    return Object.keys(TECHS).filter((key) => this.techState(key) === 'available');
+  },
+
+  // What makes research on a tech faster now: the effects going on ("research"
+  // in EFFECTS). { times: 2, name: the effect's name }; times 1 and no name
+  // when nothing does. Effects don't add up: the strongest one counts.
+  researchBoost(key) {
+    let best = { times: 1, name: null };
+    for (const e of this.effects) {
+      const times = (EFFECTS[e.key].research || {})[key];
+      if (times > best.times) {
+        best = { times: times, name: EFFECTS[e.key].name };
+      }
+    }
+    return best;
+  },
+
+  // An event taught the village something (its "lesson", a key of EFFECTS):
+  // research on some techs is faster for a while. An alert names those the
+  // village could research now.
+  learnLesson(effectKey) {
+    const effect = EFFECTS[effectKey];
+    this.addEffect(effectKey, effect.days);
+    const names = Object.keys(effect.research)
+      .filter((key) => !this.knows(key) && this.techLock(key) === null)
+      .map((key) => TECHS[key].name);
+    if (names.length > 0) {
+      this.alert(effect.name + ': faster research on ' + names.join(' and ') + ' (T)', null, COLORS.good);
+    }
+  },
+
   // Points done on a tech so far.
   researchDone(key) {
     return this.researchProgress[key] || 0;

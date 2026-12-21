@@ -129,7 +129,8 @@ Object.assign(ColonyScene.prototype, {
       const child = this.isChild(villager);
       if (villager.wasChild && !child) {
         this.showEvent(villager.name + ' has grown up',
-          villager.name + ' is ' + age + ' now, and from today works like everyone else.', false, null, 'people',
+          villager.name + ' is ' + age + ' now, and from today works like everyone else. Their calling: ' +
+          TRADES[villager.calling].name + ' (see Villagers > Work).', false, null, 'people',
           this.lineFor('grownUp', { name: villager.name }));
       }
       villager.wasChild = child;
@@ -297,7 +298,7 @@ Object.assign(ColonyScene.prototype, {
       sex: sex, born: dateFromNumber(this.todayNumber()),
       parentIds: parents.map((p) => p.id), parentNames: parents.map((p) => p.name),
       traits: this.rollTraits(parents),   // may take after a parent (see TRAITS)
-      trade: this.rollTrade(parents),     // the same
+      calling: this.rollCalling(parents),   // the same (also their main job when they grow up, see work.js)
     });
     const name = child.name;
     this.villagers.push(child);

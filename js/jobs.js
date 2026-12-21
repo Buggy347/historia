@@ -34,14 +34,13 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // May this villager do work of this group (a key of JOB_GROUPS, like
-  // 'gather') on their own right now? Not on strike, and not if the Trades
-  // policy says "own trade only" and it's another trade's work. (The same
-  // rules as findWork.)
+  // 'gather') on their own right now? Not on strike; one of their own jobs
+  // (see hasJob in work.js), or a job nobody able has. (The same rules as findWork.)
   mayDoGroup(villager, group) {
     if (this.onStrike(villager)) {
       return false;
     }
-    return this.workOrder() !== 'only' || !TRADES[villager.trade] || !group || group === villager.trade;
+    return !group || this.hasJob(villager, group) || !this.isCovered(group);
   },
 
   // ----- CARRYING (fewer trips to the stockpile, see CARRY) -----
@@ -114,27 +113,25 @@ Object.assign(ColonyScene.prototype, {
 
   // Look for work, in the order of the WORK table. Returns true if this
   // villager took some on (the first finder that has something wins).
-  // The Trades policy (workOrder in politics.js) decides the order: 'any' =
-  // the WORK order; 'trade' = everyone's work (no "group") and the
-  // villager's own trade first, then the rest; 'only' = just those. A
-  // villager with no trade does everything. (Orders don't come through here,
-  // so they're always obeyed.)
+  // First everyone's work (no "group") and their main job, then their side
+  // jobs (see work.js); with the Trades policy's workOrder 'any' all of those
+  // together, the most needed first. Last, jobs that nobody able has (they
+  // cover for them, slowly). Work that never runs out ("endless": research)
+  // waits until after that, unless it's their main job. (Orders don't come
+  // through here, so they're always obeyed.)
   findWork(villager) {
     // (On strike: only what's marked duringStrike, see politics.js.)
     const striking = this.onStrike(villager);
     const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) && this[work.find](villager));
-    const order = this.workOrder();
-    if (order === 'any' || !TRADES[villager.trade]) {
-      return tryWork(WORK);
-    }
-    const mine = WORK.filter((work) => !work.group || work.group === villager.trade);
-    return tryWork(mine) || (order !== 'only' && tryWork(WORK.filter((work) => !mine.includes(work))));
-  },
-
-  // How long a job takes for this villager because of their trade: the
-  // Trades policy's "trade" factor for a job of their own trade (see JOB_GROUPS), else 1.
-  tradeFactor(villager, jobInfo) {
-    return jobInfo.group && jobInfo.group === villager.trade ? this.policyFactor('trade') : 1;
+    const main = (work) => !work.group || work.group === villager.trade;
+    const helps = this.activeHelps(villager);
+    const side = (work) => helps.includes(work.group);
+    const inOrder = this.workOrder() === 'any'
+      ? tryWork(WORK.filter((work) => main(work) || (side(work) && !work.endless)))
+      : tryWork(WORK.filter(main)) || tryWork(WORK.filter((work) => side(work) && !work.endless));
+    return inOrder ||
+      tryWork(WORK.filter((work) => !main(work) && !side(work) && !this.isCovered(work.group))) ||
+      tryWork(WORK.filter((work) => side(work) && work.endless));
   },
 
   // Bring everything carried to the stockpile: drop it off if we're standing
@@ -437,7 +434,7 @@ Object.assign(ColonyScene.prototype, {
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor() *
         this.traitFactor(villager, 'work') *   // (hard-working: faster, see TRAITS)
-        this.tradeFactor(villager, jobInfo) *   // (their own trade: faster, see TRADES)
+        this.workTimeFactor(villager, jobInfo) *   // (main job and calling: faster, not their job: slower, see work.js)
         (jobInfo.group ? this.villageFactor(jobInfo.group) : 1),   // (building faster... see JOB_GROUPS)
       onComplete: () => this.finishJob(villager),
     });
@@ -471,7 +468,7 @@ Object.assign(ColonyScene.prototype, {
       // A research session at the table: points for the village's project
       // (see research.js). The map doesn't change, so no redraw.
       if (this.isJobTile(job)) {
-        this.addResearch(RESEARCH.pointsPerSession, villager);
+        this.addResearch(RESEARCH.pointsPerSession * this.researchBoost(this.researchCurrent).times, villager);
       }
     } else if (this.isJobTile(job)) {
       if (JOBS[job.type].done) {

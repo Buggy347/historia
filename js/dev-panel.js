@@ -371,6 +371,12 @@ Object.assign(UIScene.prototype, {
           ['Reroll', withNote(() => colony.devRerollTraits())],
           ...Object.keys(TRAITS).sort().map((t) => [TRAITS[t].name, withNote(() => colony.devGiveTrait(t))]),
         ] },
+        // Jobs (see work.js).
+        { label: 'Work', buttons: [
+          ['Reroll callings', withNote(() => colony.devRerollCallings())],
+          ['Nobody farms', withNote(() => colony.devNobodyDoes('farm'))],
+          ['Calling neglected (half a year)', withNote(() => colony.devNeglectCalling())],
+        ] },
         // Mood breaks (see MOOD_BREAKS): the selected break down now, or stop.
         { label: 'Mood break', buttons: [
           ...Object.keys(MOOD_BREAKS).sort().map((k) => [MOOD_BREAKS[k].name, withNote(() => colony.devMoodBreak(k))]),
@@ -454,10 +460,12 @@ Object.assign(UIScene.prototype, {
           ['School at screen centre', withNote(() => colony.devFacilityHere('school'))],
           ['Hospital at screen centre', withNote(() => colony.devFacilityHere('hospital'))],
           ['Church at screen centre', withNote(() => colony.devFacilityHere('church'))],
-          ['Allow a service again today', () => { colony.service = null; }],
+          ['Allow a service again today', () => { colony.service = { day: colony.todayNumber() - 1, tier: colony.service ? colony.service.tier : 0 }; }],
+          ['Piety: one service short of Pious', () => { colony.piety = CHURCH.piousAfter - 1; }],
         ], status: () => USE_ZONES.map((k) => ZONES[k].label + ': ' + colony.registry.get(ZONES[k].size)).join(', ')
           + ' · teach until ' + colony.teachWanted() + ' know · last service: '
-          + (colony.service ? colony.tierName(colony.service.tier) + ', day ' + colony.service.day + ' (today ' + colony.todayNumber() + ')' : 'none') },
+          + (colony.service ? colony.tierName(colony.service.tier) + ', day ' + colony.service.day + ' (today ' + colony.todayNumber() + ')' : 'none')
+          + ' · piety ' + colony.piety + '/' + CHURCH.piousAfter + (colony.hasSpirit('pious') ? ' (Pious)' : '') },
         { note: 'A finished room with its furniture and zone, on open ground (a hospital gets one sickbed: build more; a church a shrine: an altar in a bigger room makes a church). Make someone a Teacher, Healer or Priest in their info window (I). ' +
           'Patients: Village > Diseases, or Health 10% (below ' + HOSPITAL.hurtAt + '). Medicine: Research tab.' },
         { heading: 'Burials' },
@@ -484,6 +492,10 @@ Object.assign(UIScene.prototype, {
           ['+10', withNote(() => colony.devAddResearch(10))],
           ['Finish project', withNote(() => colony.devAddResearch(0, true))],
         ] },
+        { label: 'Lessons', buttons: Object.keys(EFFECTS).filter((key) => EFFECTS[key].days && EFFECTS[key].research).sort()
+          .map((key) => [EFFECTS[key].name, () => colony.learnLesson(key)]),
+        status: () => Object.keys(TECHS).filter((key) => colony.researchBoost(key).times > 1)
+          .map((key) => TECHS[key].name + ' ' + colony.researchBoost(key).times + '×').join(', ') || 'nothing faster' },
         { label: 'Knowledge', buttons: [
           ['Learn all', () => colony.devSetKnown(Object.keys(TECHS))],
           ['Forget all', () => colony.devSetKnown([])],

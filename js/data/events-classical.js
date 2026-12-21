@@ -70,6 +70,7 @@ Object.assign(EVENTS, {
   romanPestilence: {
     places: { europe: 1, asia: 1 },   // (the Han empire too: see hanPestilence)
     run: 'startOutbreak', effects: ['pestilence'], seasons: ['Spring', 'Summer', 'Autumn'],
+    lesson: 'plagueLessons',
     chancePerDay: 0.01, disease: 'smallpox', firstSick: 1,
     title: 'The pestilence',
     chronicle: 'Pestilence in the village.',
@@ -186,6 +187,7 @@ Object.assign(EVENTS, {
   antoninePlague: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 166, season: 'Autumn', day: 2 },
     title: 'A pestilence from the East',
     chronicle: 'The legions brought a pestilence from the East.',
@@ -199,6 +201,7 @@ Object.assign(EVENTS, {
   hanPestilence: {
     places: { asia: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 171, season: 'Spring', day: 4 },
     title: 'A great pestilence',
     chronicle: 'A great pestilence through the empire.',
@@ -237,6 +240,7 @@ Object.assign(EVENTS, {
   plagueCyprian: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 252, season: 'Summer', day: 2 },
     title: 'Pestilence again',
     chronicle: 'Pestilence again through the Empire.',

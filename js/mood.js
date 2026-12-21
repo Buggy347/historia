@@ -126,7 +126,7 @@ Object.assign(ColonyScene.prototype, {
     for (const cause of Object.values(MOOD_CAUSES)) {
       const got = cause.check && this[cause.check](v);
       if (got) {
-        list.push({ text: cause.text.replace('{name}', cause.name ? this[cause.name]() : ''),
+        list.push({ text: cause.text.replace('{name}', cause.name ? this[cause.name](v) : ''),
                     value: typeof got === 'number' ? got : cause.value });
       }
     }

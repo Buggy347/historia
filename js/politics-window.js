@@ -333,6 +333,7 @@ Object.assign(UIScene.prototype, {
       work: jobs('Work'),
       build: jobs('Building'), farm: jobs('Farming'), gather: jobs('Gathering'),
       research: jobs('Research'), craft: jobs('Crafting'), teach: jobs('Teaching'),   // (see JOB_GROUPS)
+      changeJob: (f) => 'A new main job costs ' + percent(f) + (f > 1 ? ' more' : ' less'),   // (see jobRules in work.js)
       meal: (f) => 'Meals use ' + percent(f) + (f > 1 ? ' more' : ' less') + ' food',
       tiring: (f) => 'Villagers tire ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       catchChance: (f) => 'Sickness spreads ' + percent(f) + (f > 1 ? ' more' : ' less') + ' easily',

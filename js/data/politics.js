@@ -85,10 +85,16 @@ const POWER_CAUSES = {
 //                   no refugees either)
 //                 raidSize: how many raiders come
 //                 strike, leaving: the chance of a strike, of someone leaving
-//                 trade:  how long jobs of a villager's own trade take
-//   workOrder:  optional (Trades): how idle villagers pick work, see
-//               findWork in jobs.js: 'trade' (their trade first), 'any'
-//               (the WORK order), 'only' (their trade only)
+//                 trade:  how often merchants come (0 = never)
+//                 mainJob: how long jobs of a villager's main job take
+//                 changeJob: what giving someone a new main job costs
+//   workOrder:  (Trades) how idle villagers pick work among their own jobs,
+//               see findWork in jobs.js: 'main' (their main job first, then
+//               side jobs) or 'any' (the most needed first: the WORK order)
+//   jobs:       (Trades) the limits on the Work tab, see jobRules in work.js:
+//               { helps: how many side jobs each may have (null = any number),
+//               cost: the power a new main job costs }. Not in a settlement
+//               tier with freeWork (see SETTLEMENT)
 //   The group's default (or the ideology's, see "policies" in IDEOLOGIES)
 //   is always free, with no upkeep (see policyCost in politics.js).
 //   seedCorn:   optional, true: the hungry may eat the seed kept back for
@@ -109,7 +115,7 @@ const POLICY_GROUPS = {
   work:      { name: 'Work', text: 'How long and how hard the village works.' },
   newcomers: { name: 'Newcomers', text: 'Who may come to live in the village.' },
   order:     { name: 'Order', text: 'How the village keeps the peace.' },
-  trades:    { name: 'Trades', text: 'How villagers share out the work (see each villager\'s trade).' },
+  trades:    { name: 'Trades', text: 'Who may do which jobs (see Villagers > Work). A hamlet has no limits.' },
 };
 const POLICIES = {
   // Food.
@@ -188,18 +194,18 @@ const POLICIES = {
   // see "policies" in IDEOLOGIES).
   preferTrade: {
     group: 'trades', default: true, name: 'Prefer your trade',
-    text: 'Villagers look for work of their own trade first, and help with the rest when there is none. Work in their own trade is 10% faster.',
-    cost: 20, upkeep: 0.25, stability: 0, modifiers: { trade: 0.9 }, workOrder: 'trade',
+    text: 'Each has a main job and up to 3 side jobs. Main-job work is 10% faster. A new main job costs 5 power.',
+    cost: 20, upkeep: 0.25, stability: 0, modifiers: { mainJob: 0.9 }, workOrder: 'main', jobs: { helps: 3, cost: 5 },
   },
   allHands: {
     group: 'trades', name: 'All hands',
-    text: 'Everyone does what is most needed, whatever their trade. No one is faster at their own trade.',
-    cost: 20, upkeep: 0.25, stability: -3, modifiers: {}, workOrder: 'any',
+    text: 'Any number of side jobs, and new main jobs are free. Everyone does what is most needed first, and no one is faster at their main job.',
+    cost: 20, upkeep: 0.25, stability: -3, modifiers: {}, workOrder: 'any', jobs: { helps: null, cost: 0 },
   },
   ownTradeOnly: {
-    group: 'trades', name: 'Own trade only',
-    text: 'Each sticks to their own trade: work in it is 25% faster, but other work waits for someone of that trade. (Tending, burying, fires and spears are everyone\'s work; your orders are always obeyed.)',
-    cost: 25, upkeep: 0.25, stability: 0, modifiers: { trade: 0.75 }, workOrder: 'only',
+    group: 'trades', name: 'Strict trades',
+    text: 'Each sticks to their main job, with one side job at most. Main-job work is 25% faster. A new main job costs 10 power.',
+    cost: 25, upkeep: 0.25, stability: 0, modifiers: { mainJob: 0.75 }, workOrder: 'main', jobs: { helps: 1, cost: 10 },
   },
 };
 // The default policy of a group (see "default" above).
@@ -244,7 +250,7 @@ const SPIRITS = {
   },
   pious: {
     name: 'Pious', icon: 'P', years: 20,
-    text: 'The village keeps its holy days and finds comfort in them, though they take time from work.',
+    text: 'The village keeps its holy days and finds comfort in them, though they take time from work. Church services cheer them more, and they miss them when none are held.',
     stability: 5, factors: { work: 1.05 },
   },
 };
@@ -257,12 +263,14 @@ const SPIRITS = {
 // tier's "from", and shrinks only once it is shrinkMargin people below it,
 // so one death at the edge doesn't flip it back and forth (see
 // checkSettlement in politics.js). Shown in the top bar. grow / shrink:
-// the banner's text when it grows or shrinks into this tier. A new tier is one more
+// the banner's text when it grows or shrinks into this tier. freeWork: true:
+// so small that the Trades policy's limits on jobs don't count (see jobRules
+// in work.js). A new tier is one more
 // entry (in order, smallest first). The keys are saved: never change them.
 const SETTLEMENT = {
   shrinkMargin: 2,
   tiers: {
-    hamlet:  { name: 'Hamlet',  from: 1,   // (where every settlement starts: no grow text)
+    hamlet:  { name: 'Hamlet',  from: 1, freeWork: true,   // (where every settlement starts: no grow text)
       shrink: 'So many have gone that the village is a hamlet again: a few households and empty houses.' },
     village: { name: 'Village', from: 10,
       grow: 'The hamlet has grown into a village: enough households to call it a village of its own.',

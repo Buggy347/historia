@@ -132,6 +132,9 @@ Object.assign(ColonyScene.prototype, {
     } finally {
       this.eventKey = null;
     }
+    if (EVENTS[key].lesson) {
+      this.learnLesson(EVENTS[key].lesson);   // research on some techs is faster for a while
+    }
   },
 
   // Does today fit everything the event asks for (see EVENTS)? The chance
@@ -154,6 +157,9 @@ Object.assign(ColonyScene.prototype, {
       if (typeof this[e.run] !== 'function') wrong.push('no method ' + e.run);
       for (const x of [...(e.effects || []), ...(e.notDuring || []), e.effect, e.refuseEffect]) {
         if (x !== undefined && !EFFECTS[x]) wrong.push('no effect ' + x);
+      }
+      if (e.lesson !== undefined && !(EFFECTS[e.lesson] && EFFECTS[e.lesson].research && EFFECTS[e.lesson].days)) {
+        wrong.push('no lesson ' + e.lesson + ' (an effect with research and days)');
       }
       for (const x of [e.memory, e.refuseMemory]) {
         if (x !== undefined && !MOOD_CAUSES[x]) wrong.push('no mood ' + x);
@@ -190,6 +196,9 @@ Object.assign(ColonyScene.prototype, {
     for (const [key, effect] of Object.entries(EFFECTS)) {
       for (const event of Object.keys(effect.chance || {})) {
         if (!EVENTS[event]) console.error('EFFECTS.' + key + ' changes the chance of an unknown event: ' + event);
+      }
+      for (const tech of Object.keys(effect.research || {})) {
+        if (!TECHS[tech]) console.error('EFFECTS.' + key + ' speeds up an unknown tech: ' + tech);
       }
     }
     return problems;
@@ -443,6 +452,11 @@ Object.assign(ColonyScene.prototype, {
     }
     if (fx.work && fx.work !== 1) {
       rules.push('Every job takes ' + Math.round((fx.work - 1) * 100) + '% longer.');
+    }
+    for (const [tech, times] of Object.entries(fx.research || {})) {
+      if (TECHS[tech]) {
+        rules.push('Research on ' + TECHS[tech].name + ' is ' + asMuch(times) + ' fast as usual.');
+      }
     }
     return rules;
   },

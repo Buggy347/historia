@@ -776,6 +776,13 @@ const CHURCH = {
   ],
   names: ['Shrine', 'Temple', 'Great temple'],
   serviceTime: 8000,     // ms one service lasts
+  // The Pious spirit (SPIRITS in data/politics.js): a year of services
+  // makes the village Pious, and services keep it so. A Pious village gets
+  // more from each service, and is sad when they stop.
+  piousAfter: 40,        // services held (one a day) before the village becomes Pious (a year of them)
+  piousYears: 5,         // after each service, Pious lasts at least this many more years
+  piousMood: 2,          // a Pious village's services add this much more mood
+  missedDays: 2,         // a Pious village with no service for more days than this is sad ("noServices")
 };
 
 // Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
@@ -905,6 +912,9 @@ const MOOD_CAUSES = {
   unburiedRaiders: { text: "Raiders' bodies left to rot", value: -3, check: 'moodUnburiedRaiders' },
   cheerful:      { text: 'Cheerful by nature',           value: 8,   check: 'moodCheerful' },     // (traits, see TRAITS)
   gluttonHungry: { text: 'A glutton, and hungry',        value: -4,  check: 'moodGluttonHungry' },
+  // Callings (see CALLING in data/work.js and work.js). "name": as for the churches below.
+  calling:       { text: 'Works at their calling ({name})', value: 3, check: 'moodCalling', name: 'callingName' },
+  offCalling:    { text: 'Longs for their calling ({name})', value: -4, check: 'moodOffCalling', name: 'callingName' },
   sleptInBed:    { text: 'Slept in their own bed',       value: 4,   lasts: DAY_LENGTH },
   sleptOnGround: { text: 'Slept on the ground',          value: -6,  lasts: DAY_LENGTH },
   mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH },
@@ -918,6 +928,7 @@ const MOOD_CAUSES = {
   // the tier), "name" a colony method for {name}.
   worship:       { text: 'Services at the {name}',      value: 0,   check: 'moodWorship', name: 'worshipName' },
   prayed:        { text: 'Prayed at the {name}',         value: 4,   lasts: DAY_LENGTH },
+  noServices:    { text: 'Pious, but no services held',  value: -4,  check: 'moodNoServices' },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
@@ -1122,53 +1133,6 @@ const JOBS = {
           going: 'Carrying the dead', doing: 'Laying to rest' },
 };
 
-// Job groups: kinds of work that policies, spirits and leader traits can
-// speed up or slow down together ("factors": { build: 0.8 } = building 20%
-// faster; see villageFactor in politics.js). Each job here gets its "group".
-// (Recipe jobs are 'craft', see data/recipes.js.) A job in no group is only
-// changed by "work".
-const JOB_GROUPS = {
-  build: ['build', 'deconstruct', 'buildDoor', 'convertDoor', 'convertStoneDoor', 'deconstructDoor',
-    'buildStoneWall', 'deconstructStoneWall', 'buildBed', 'deconstructBed', 'buildResearchTable',
-    'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
-    'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth',
-    'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
-    'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
-  farm: ['plow', 'sow', 'reap'],
-  gather: ['chop', 'harvest', 'uproot', 'mine', 'plant'],
-  research: ['research', 'write', 'read'],
-  teach: ['teach', 'teachClass'],
-  heal: ['treat'],
-  worship: ['service'],
-  craft: [],
-};
-for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
-  for (const job of jobs) {
-    if (JOBS[job]) JOBS[job].group = group;
-    else console.warn('JOB_GROUPS.' + group + ': no job ' + job);
-  }
-}
-
-// Trades: each villager has one (villager.trade, a key of JOB_GROUPS). The
-// Trades policy (see POLICY_GROUPS) decides how much it matters: whether
-// villagers look for work of their trade first, only, or not at all, and how
-// much faster they are at it ("trade" in a policy's modifiers). The WORK
-// entries with that "group" are the trade's work. A new trade is one more
-// line here (and its job group).
-const TRADES = {
-  build:    { name: 'Builder',  about: 'Builds and takes things down.' },
-  farm:     { name: 'Farmer',   about: 'Plows, sows and reaps the fields.' },
-  gather:   { name: 'Gatherer', about: 'Chops trees, picks berries, mines rock and plants trees.' },
-  research: { name: 'Scholar',  about: 'Researches, writes and reads.' },
-  craft:    { name: 'Crafter',  about: 'Works the mill, the oven and the workbench.' },
-  teach:    { name: 'Teacher',  about: 'Teaches what they know, and holds classes in a school.' },
-  heal:     { name: 'Healer',   about: 'Treats the sick in a hospital, quicker than others, and bandages wounds better.' },
-  worship:  { name: 'Priest',   about: 'Holds the daily service at the shrine or church, quicker than others.' },
-};
-for (const key of Object.keys(TRADES)) {
-  if (!JOB_GROUPS[key]) console.warn('TRADES.' + key + ': no job group ' + key);
-}
-
 // ----- MENU GROUPS -----
 // The Build and Actions panels show their choices in groups (one button per
 // group, see makeGroupedChoices in bottom-bar.js). "groups" is the table of
@@ -1265,36 +1229,6 @@ const ACTION_GROUPS = {
   mining: 'Mining',
 };
 const ACTION_MENU = menuGroups(ACTION_GROUPS, Object.entries(ACTIONS).map(([name, action]) => [name, action.group]));
-
-// ----- WORK -----
-// The jobs an idle villager looks for on their own, in order of importance:
-// the first one that finds something to do wins. Each entry: a name (for
-// showing in the game later) and "find", the name of the colony method that
-// looks for that work and returns true if the villager took it on. Adding a
-// kind of work is adding an entry here, and the method (see villagers.js).
-// (duringStrike: still done during a strike, see politics.js: looking
-// after people, not work for the village.)
-// (group: the trade whose work it is, see TRADES; none = everyone's work,
-// done whatever the Trades policy.)
-const WORK = [
-  { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
-  { name: 'Treat',     find: 'findTreatWork', group: 'heal' },           // a patient in a hospital sickbed due a treatment (see facilities.js)
-  { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
-  { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
-  { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
-  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth is low on wood (see warmth.js)
-  { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
-  { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
-  { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
-  { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
-  { name: 'Craft',     find: 'findCraftWork', group: 'craft' },         // grind or bake: below the stock target (see RECIPES)
-  { name: 'Service',   find: 'findServiceWork', group: 'worship' },      // a working church, and no service yet today (see facilities.js)
-  { name: 'Class',     find: 'findClassWork', group: 'teach' },          // a working school with a free lectern, and a tech to teach (see facilities.js)
-  { name: 'Teach',     find: 'findTeachWork', group: 'teach' },         // a tech fewer than TEACH.wanted know (see research.js)
-  { name: 'Read',      find: 'findReadWork', group: 'research' },          // the same, but learning it from a book in the stockpile
-  { name: 'Write',     find: 'findWriteWork', group: 'research' },         // a tech with fewer than RECORD_COPIES written copies
-  { name: 'Research',  find: 'findResearchWork', group: 'research' },      // a project is picked and a research table is free
-];
 
 // The color of a food bar: green when fed, yellow when hungry (below
 // HUNGRY_AT, so yellow always means "going to eat if there's food"),
@@ -1444,8 +1378,8 @@ const SICKNESS_CHECK_TIME = 10000;
 // Each entry: a title, "lines", the name of the UI method that returns
 // the section's text lines for a villager (see villager-info.js), and "tab",
 // the tab it shows in (a key of VILLAGER_INFO_TABS; none: the first tab).
-// Optional "button": { label, run }: a small button beside the title that
-// calls the colony method "run" with the villager (Trade: Change).
+// Optional "button": { label, open }: a small button beside the title that
+// calls the UI method "open" with the villager (Work: Change).
 // A new system (age, knowledge, family...) adds a section here.
 const VILLAGER_INFO_TABS = [
   { key: 'overview', label: 'Overview' },
@@ -1455,7 +1389,7 @@ const VILLAGER_INFO_TABS = [
 const VILLAGER_INFO = [
   { title: 'About',    lines: 'infoAbout',     tab: 'overview' },
   { title: 'Doing',    lines: 'infoStatus',    tab: 'overview' },
-  { title: 'Trade',    lines: 'infoTrade',     tab: 'overview', button: { label: 'Change', run: 'cycleTrade' } },
+  { title: 'Work',     lines: 'infoWork',      tab: 'overview', button: { label: 'Change', open: 'openWorkTab' } },
   { title: 'Traits',   lines: 'infoTraits',    tab: 'overview' },
   { title: 'Needs',    lines: 'infoNeeds',     tab: 'overview' },
   { title: 'Health',   lines: 'infoHealth',    tab: 'overview' },

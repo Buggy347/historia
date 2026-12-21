@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 37;
+const SAVE_VERSION = 39;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -261,6 +261,18 @@ const SAVE_MIGRATIONS = {
   35: () => {},
   // 36 -> 37: the last church service (none: null when missing, see facilities.js).
   36: () => {},
+  // 37 -> 38: piety, services held toward the Pious spirit (0 when missing, see facilities.js).
+  37: () => {},
+  // 38 -> 39: a calling, a main job and side jobs instead of one trade (see
+  // work.js), also for those away. The old trade is both the calling and the
+  // main job; the side jobs are picked after loading (see helpsOf).
+  38: (save) => {
+    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
+      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
+    for (const v of all) {
+      if (v && !v.calling) v.calling = v.trade;
+    }
+  },
 };
 const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
 
@@ -528,7 +540,8 @@ Object.assign(ColonyScene.prototype, {
       careLeft: v.careLeft || 0,   // a hospital treatment (version 35 saves: none)
       sickness: v.sickness ? { ...v.sickness } : null, immune: [...v.immune],   // (older saves: none)
       traits: [...v.traits],   // see TRAITS (older saves: rolled when loaded)
-      trade: v.trade,   // see TRADES (version 31 saves: rolled)
+      trade: v.trade,   // their main job, see TRADES (version 31 saves: rolled)
+      calling: v.calling, helps: v.helps ? [...v.helps] : null, offCallingSince: v.offCallingSince,   // see work.js (version 38 saves: from trade)
       moodBreak: v.moodBreak ? { ...v.moodBreak } : null, breakCooldown: v.breakCooldown,   // see mood.js (older saves: none)
       knows: [...v.knows],   // the techs they know (see research.js; version 2 saves: the village's)
       learning: { ...v.learning },   // learning points per tech being taught (version 3 saves: none)
@@ -686,6 +699,7 @@ Object.assign(ColonyScene.prototype, {
       // The graveyard zone's tiles: [{ x, y }].
       // Zones for a room's use (see facilities.js): [{ x, y, kind }]. Version 34 saves: none.
       service: this.service ? { day: this.service.day, tier: this.service.tier } : null,   // the last church service (version 36 saves: none)
+      piety: this.piety,   // services toward the Pious spirit (version 37 saves: none)
       useZones: Object.keys(this.useZones).map((key) => {
         const [x, y] = key.split(',').map(Number);
         return { x: x, y: y, kind: this.useZones[key] };

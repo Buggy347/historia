@@ -47,24 +47,17 @@ Object.assign(ColonyScene.prototype, {
         // all get hungry together.
         food: Phaser.Math.Between(60, 100), health: 100,
         knows: this.startingKnowledge(),   // what a village of this era knows (see research.js)
-        trade: firstTrades[i % firstTrades.length],   // all different (see TRADES)
+        calling: firstTrades[i % firstTrades.length],   // all different (see TRADES; also their main job)
       });
     });
   },
 
-  // A trade (a key of TRADES): with parents (a child), half the time a
-  // parent's, otherwise any at random.
-  rollTrade(parents) {
+  // A calling (a key of TRADES, see CALLING): with parents (a child), half
+  // the time a parent's main job, otherwise any at random.
+  rollCalling(parents) {
     const fromParents = (parents || []).map((p) => p.trade).filter((t) => TRADES[t]);
     return fromParents.length > 0 && Math.random() < 0.5
       ? Phaser.Utils.Array.GetRandom(fromParents) : Phaser.Utils.Array.GetRandom(Object.keys(TRADES));
-  },
-
-  // The player changes a villager's trade (the info window's Change): the
-  // next one in TRADES.
-  cycleTrade(villager) {
-    const keys = Object.keys(TRADES);
-    villager.trade = keys[(keys.indexOf(villager.trade) + 1) % keys.length];
   },
 
   // Called on the first day of spring, summer and autumn: if the village is
@@ -207,6 +200,8 @@ Object.assign(ColonyScene.prototype, {
     const info = { name: fullName(firstName, surname, this.placeKey), color: s.color };
     const x = s.tileX;
     const y = s.tileY;
+    // The job they'd like (a key of TRADES, see work.js): newcomers get one now.
+    const calling = TRADES[s.calling] ? s.calling : this.rollCalling();
     {
       // The villager's body: a colored circle with a dark outline.
       const circle = this.add.circle(this.tileCenter(x), this.tileCenter(y), 10, info.color)
@@ -286,9 +281,13 @@ Object.assign(ColonyScene.prototype, {
         // Their traits (keys of TRAITS, see data/traits.js). New villagers
         // and older saves: rolled now.
         traits: Array.isArray(s.traits) ? s.traits.filter((k) => TRAITS[k]) : this.rollTraits(),
-        // Their trade (a key of TRADES): newcomers and older saves get one
-        // rolled now; the player can change it (the info window).
-        trade: TRADES[s.trade] ? s.trade : this.rollTrade(),
+        // Their jobs (see work.js): the calling, the main job (the calling at
+        // first), the side jobs (null: picked when they're first needed) and
+        // the day number since when they're kept from their calling (or null).
+        calling: calling,
+        trade: TRADES[s.trade] ? s.trade : calling,
+        helps: Array.isArray(s.helps) ? s.helps.filter((key) => TRADES[key] && key !== (TRADES[s.trade] ? s.trade : calling)) : null,
+        offCallingSince: typeof s.offCallingSince === 'number' ? s.offCallingSince : null,
         // A mood break going on, { kind, timeLeft }, and ms until another can
         // come (see mood.js). Older saves: none.
         moodBreak: s.moodBreak && MOOD_BREAKS[s.moodBreak.kind] ? { kind: s.moodBreak.kind, timeLeft: s.moodBreak.timeLeft } : null,

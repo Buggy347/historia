@@ -190,6 +190,12 @@ function uiIconButton(scene, x, y, icon, onClick, opts = {}) {
   return button.placeIcon();
 }
 
+// A small blue dot with its middle at (x, y), for the corner of a button or
+// tab: "something to do here". Hidden until setVisible(true).
+function uiBadge(scene, x, y) {
+  return scene.add.circle(x, y, 4, 0x4d9be6).setStrokeStyle(1.5, 0x2e222f).setVisible(false);
+}
+
 // Colour a button for its state: 'normal', 'picked', 'locked', 'danger',
 // 'go', 'pale', 'tab', 'tabOn' or 'devTab' (see THEME.paint). Only redraws when the state changes, so
 // it can be called every frame.

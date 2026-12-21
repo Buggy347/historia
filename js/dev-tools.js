@@ -108,6 +108,7 @@ Object.assign(ColonyScene.prototype, {
   // How long an effect lasts when it's started from the dev tools: as long
   // as the event that starts it says (effectDays or refuseEffectDays).
   devEffectDays(key) {
+    if (EFFECTS[key].days) return EFFECTS[key].days;   // (a lesson)
     for (const e of Object.values(EVENTS)) {
       if (e.effect === key && e.effectDays) return e.effectDays;
       if (e.refuseEffect === key && e.refuseEffectDays) return e.refuseEffectDays;

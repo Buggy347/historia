@@ -24,6 +24,9 @@
 //            of the era's, see startRaid)
 //   work:    jobs take this many times as long while it lasts (1.15 = 15%
 //            longer; see effectFactor and stabilityWorkFactor)
+//   research: { tech: times }: research on these techs (keys of TECHS) goes
+//            this many times as fast (see researchBoost in research.js)
+//   days:    how long it lasts when it comes as an event's "lesson"
 const EFFECTS = {
   wetYear: {
     name: 'A wet year', harvest: { good: 0.5, bad: 2 },
@@ -38,13 +41,20 @@ const EFFECTS = {
   },
   warNearby: {
     name: 'War nearby', chance: { raid: 2, flux: 2, merchants: 0.5 },
+    research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'The fighting is close. Soldiers forage, deserters take to the woods, and sickness follows the armies.',
     endNote: 'The war has moved away from the village.',
   },
   armyNearby: {
     name: 'An army nearby', chance: { raid: 4, flux: 3, merchants: 0.5 },
+    research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'The army\'s foragers ride from farm to farm, taking what they please, and the flux follows in their wake.',
     endNote: 'The army has moved on.',
+  },
+  // What a plague teaches: the "lesson" of the plague events, for 5 years.
+  plagueLessons: {
+    name: 'Lessons of the plague', days: 200, research: { medicine: 2, quarantine: 2 },
+    endNote: 'The lessons of the plague are fading from memory.',
   },
   // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).
   strike: {
@@ -215,6 +225,9 @@ const AWAY_GROUPS = {
 //   spirit:       optional, any event: when it happens the village gets this
 //                 lasting spirit (a key of SPIRITS in data/politics.js)...
 //   spiritYears:  ...for this many years (default: the spirit's own; 0 = for good)
+//   lesson:       optional, any event: what the village learns from it, an
+//                 effect (a key of EFFECTS with "research" and "days") that
+//                 makes research on some techs faster for a while
 // A news event (run: 'showNews', see calendar.js) only needs:
 //   title, text:  the banner
 //   memory:       optional, a key of MOOD_CAUSES every villager gets...
@@ -653,6 +666,7 @@ const EVENTS = {
     date: { year: 1348, season: 'Summer', day: 5 }, once: true,
     disease: 'plague', firstSick: 1,
     spirit: 'plagueScarred',   // (for 40 years: two generations remember it)
+    lesson: 'plagueLessons',
     title: 'The Black Death',
     chronicle: 'The great pestilence came to the village.',
     text: 'For months, travelers have told of a great pestilence in the ports of the south. ' +

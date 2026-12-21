@@ -115,6 +115,7 @@ Object.assign(EVENTS, {
   plagueLyon: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1628, season: 'Summer', day: 9 },
     title: 'Plague at Lyon',
     chronicle: 'Plague at Lyon, brought by soldiers from Italy.',
@@ -255,6 +256,7 @@ Object.assign(EVENTS, {
   plagueProvence: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1720, season: 'Summer', day: 5 },
     memory: 'badNews', about: 'the plague at Marseille',
     title: 'Plague at Marseille',

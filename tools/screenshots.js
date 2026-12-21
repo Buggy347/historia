@@ -26,7 +26,7 @@ const { spawn } = require('child_process');
 const SHOTS = [
   'start', 'start:settings',
   'colony',
-  'villagers', 'villagers?villagers=12',
+  'villagers', 'villagers?villagers=12', 'villagers:work', 'villagers:work?villagers=12',
   'build', 'build:structure', 'build:production', 'gather', 'gather:plants',
   'zone', 'zone:field', 'production', 'production:stock', 'production:flow',
   'research', 'research:prehistory', 'research:classical', 'research:medieval',

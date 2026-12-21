@@ -22,6 +22,7 @@ Object.assign(ColonyScene.prototype, {
         .map((m) => ({ key: m.key, until: m.until }))
       : [];
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
+    this.missingTold = [];   // jobs the player was told nobody has (see checkWork in work.js; not saved)
     // The settlement's tier (a key of SETTLEMENT.tiers). Older saves: none,
     // set from the headcount by the first checkSettlement (no banner).
     this.settlement = save && SETTLEMENT.tiers[save.settlement] ? save.settlement : null;
@@ -121,6 +122,7 @@ Object.assign(ColonyScene.prototype, {
       : Math.max(target, this.stability - step);
     this.updatePower();
     this.checkSettlement();   // a bigger or smaller settlement (hamlet, village...)
+    this.checkWork();   // callings, and jobs nobody has (see work.js)
     this.updateIdeology();   // support moves, maybe a new ideology (see ideology.js)
     this.showStability();
     this.checkLeader();   // a new leader if the old one is gone (see leader.js)
@@ -159,8 +161,13 @@ Object.assign(ColonyScene.prototype, {
       const tier = SETTLEMENT.tiers[this.settlement];
       const grew = keys.indexOf(before) < index;
       const title = (grew ? 'Now a ' : 'Only a ') + tier.name.toLowerCase();
+      // (The limits on jobs start or end, see jobRules in work.js.)
+      const wasFree = !!SETTLEMENT.tiers[before].freeWork;
+      const jobsText = wasFree === this.workIsFree() ? ''
+        : wasFree ? '\n\nFrom now on the Trades policy limits who does which jobs (Villagers > Work). ' + this.jobRulesText()
+          : '\n\nThere are no limits on jobs any more (Villagers > Work).';
       const text = (grew ? tier.grow : tier.shrink) +
-        '\n(' + count + ' people, at home and away.)';
+        '\n(' + count + ' people, at home and away.)' + jobsText;
       this.showEvent(title, text, false, null, 'village', grew ? tier.grow : tier.shrink);
     }
     this.showSettlement();
@@ -349,7 +356,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // One kind of factor ('work', 'meal', 'tiring', 'catchChance', 'newcomers',
-  // 'raidSize', 'strike', 'leaving', 'trade' (merchants' visits), 'spoil',
+  // 'raidSize', 'strike', 'leaving', 'trade' (merchants' visits), 'changeJob', 'spoil',
   // 'cold' (warmth lost outdoors), or a job group: 'build', 'farm'... see
   // JOB_GROUPS) from everything that changes the whole village: policies,
   // spirits, the leader's traits, the ideology, supplies in the stockpile
@@ -453,7 +460,11 @@ Object.assign(ColonyScene.prototype, {
   // One kind of modifier ('work', 'meal', 'tiring'...) from every policy in
   // force, multiplied together (1 = no change).
   policyFactor(kind) {
-    return (this.policies || []).reduce((f, key) => f * (POLICIES[key].modifiers[kind] || 1), 1);
+    // (0 counts: Close the village lets nobody in.)
+    return (this.policies || []).reduce((f, key) => {
+      const m = POLICIES[key].modifiers[kind];
+      return m === undefined ? f : f * m;
+    }, 1);
   },
 
   hasPolicy(key) {
@@ -486,8 +497,8 @@ Object.assign(ColonyScene.prototype, {
     return this.isGroupDefault(key) ? 0 : POLICIES[key].upkeep || 0;
   },
 
-  // How idle villagers pick work (the Trades policy's "workOrder"):
-  // 'trade', 'any' or 'only' (see findWork in jobs.js).
+  // How idle villagers pick work among their own jobs (the Trades policy's
+  // "workOrder"): 'main' or 'any' (see findWork in jobs.js).
   workOrder() {
     return POLICIES[this.policyIn('trades')].workOrder || 'any';
   },

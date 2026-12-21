@@ -126,6 +126,8 @@ Object.assign(UIScene.prototype, {
       const button = uiButton(this, 0, TREE.tabsY, '', () => this.showResearchTab(era));
       panel.tabButtons[era] = button;
       panel.tabs.add(button);
+      button.badge = uiBadge(this, 0, TREE.tabsY + 2);   // something to pick there (see refreshResearchTabs)
+      panel.tabs.add(button.badge);
     }
     panel.tabLine = uiTabLine(this, panel.tabs, THEME.paint.tabOn.text);   // (they look like tabs, see uiTabs)
     panel.scrollNote = uiText(this, width - 10, TREE.tabsY + 4, 'Mouse wheel: scroll (Shift: sideways)', 'tiny')
@@ -143,9 +145,9 @@ Object.assign(UIScene.prototype, {
     panel.container.add([panel.detailTitle, panel.detailText]);
     this.showTechDetails(null);
 
-    // Keep it up to date: progress, new knowledge, and a new day (a year
-    // lock may have opened).
-    for (const key of ['research', 'known', 'date']) {
+    // Keep it up to date: progress, new knowledge, a new day (a year lock
+    // may have opened), and effects (they can make research faster).
+    for (const key of ['research', 'known', 'date', 'effects']) {
       this.listen(key, () => this.refreshResearchPanel());
     }
     // The mouse wheel over the tree scrolls it (Shift + wheel: sideways).
@@ -154,6 +156,18 @@ Object.assign(UIScene.prototype, {
       this.scrollResearchTree(sideways ? dy : dx, sideways ? 0 : dy);
     }, 10);
     return panel;
+  },
+
+  // The words for the dot on the Research button (see "badge" in
+  // BOTTOM_PANELS): nothing is being researched, and something could be.
+  // null: no dot.
+  researchBadge() {
+    if (this.colony.researchCurrent) {
+      return null;
+    }
+    const count = this.colony.availableTechs().length;
+    return count === 0 ? null
+      : 'Nothing is being researched: ' + count + (count === 1 ? ' tech' : ' techs') + ' to pick from';
   },
 
   // Fill in every box (only while the panel is open). The tree and tabs
@@ -183,15 +197,17 @@ Object.assign(UIScene.prototype, {
       const done = Math.floor(colony.researchDone(box.key));
       box.background.setFillStyle(colors.fill).setStrokeStyle(state === 'current' ? 3 : 1.5, colors.edge);
       box.name.setColor(colors.name);
+      const boost = colony.researchBoost(box.key).times;   // (an effect going on: "2× speed")
       let status;
       if (state === 'known') {
         // Who knows it (see research.js): it's lost if they all die.
         const knowers = colony.knowersOf(box.key);
         status = knowers.length === 1 ? 'Known by ' + knowers[0].name + ' only' : 'Known by ' + knowers.length;
       } else if (state === 'current') {
-        status = 'Researching   ' + done + ' / ' + tech.cost;
+        status = 'Researching   ' + done + ' / ' + tech.cost + (boost > 1 ? '   ' + boost + '×' : '');
       } else if (state === 'available') {
-        status = done > 0 ? done + ' / ' + tech.cost + ' · click to go on' : tech.cost + ' points · click to start';
+        status = (done > 0 ? done + ' / ' + tech.cost : tech.cost + ' points') +
+          (boost > 1 ? ' · ' + boost + '× speed now' : done > 0 ? ' · click to go on' : ' · click to start');
       } else {
         status = colony.techLock(box.key);
       }
@@ -316,7 +332,8 @@ Object.assign(UIScene.prototype, {
   },
 
   // The tabs' words ("Classical 2/2": known of all), side by side, the open
-  // one with yellow text and a line under it (like uiTabs); and the scroll
+  // one with yellow text and a line under it (like uiTabs); a dot on each tab
+  // with a tech to pick, while nothing is being researched; and the scroll
   // note when the tab is bigger than the window.
   refreshResearchTabs() {
     const panel = this.researchPanel;
@@ -325,6 +342,8 @@ Object.assign(UIScene.prototype, {
       const keys = panel.boxes.filter((box) => box.era === era).map((box) => box.key);
       const known = keys.filter((key) => this.colony.techState(key) === 'known').length;
       button.setText(eraData(this.colony.placeKey, era).name + '  ' + known + '/' + keys.length).setX(x);
+      button.badge.setX(x + button.width - 2)
+        .setVisible(!this.colony.researchCurrent && keys.some((key) => this.colony.techState(key) === 'available'));
       x += button.width + 6;
     }
     for (const [era, button] of Object.entries(panel.tabButtons)) {
@@ -396,7 +415,7 @@ Object.assign(UIScene.prototype, {
         'Green: someone in your village knows it (lost if they all die).   Blue: you can research it (click to start).   Grey: not yet.\n' +
         'Villagers with nothing else to do research at a research table (Build panel, B). ' +
         'More tables, more researchers at once.\n' +
-        'Point at a box to read about it. The tabs above are the eras. T or Esc closes the tree.');
+        'Point at a box to read about it. The tabs above are the eras (a blue dot: something to pick there). T or Esc closes the tree.');
       return;
     }
     const tech = TECHS[key];
@@ -433,7 +452,10 @@ Object.assign(UIScene.prototype, {
     // How many written copies the village has (see RECORDS).
     const copies = this.colony.recordCopies(key);
     const written = copies === 0 ? '' : '   ·   ' + copies + ' written ' + (copies === 1 ? 'copy' : 'copies');
-    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + known + written);
+    // An effect that makes it faster ("2× speed: Lessons of the plague").
+    const boost = this.colony.researchBoost(key);
+    const faster = boost.times > 1 && knowers.length === 0 ? '   ·   ' + boost.times + '× speed: ' + boost.name : '';
+    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + faster + known + written);
     panel.detailText.setText(lines.join('\n'));
   },
 });

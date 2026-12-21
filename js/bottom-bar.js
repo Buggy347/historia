@@ -17,8 +17,11 @@
 //   mode:    (optional) the panel IS a mode of the colony: flag is the
 //            colony's field and registry key, set the method that switches
 //            it. The panel opens and closes with the mode.
+//   badge:   (optional) a dot on the button when there's something to do in
+//            the panel: text is a UI scene method giving the words for its
+//            tooltip (null = no dot), on the registry keys that may change it
 const BOTTOM_PANELS = [
-  { key: 'villagers', label: 'Villagers', icon: 'villagers', about: 'Every villager: what they do, food, health, Find and Follow',
+  { key: 'villagers', label: 'Villagers', icon: 'villagers', about: 'Every villager: what they do, food, health; and Work: who has which job',
     make: 'makeVillagersPanel', refresh: 'updateVillagersPanel' },
   { key: 'build', label: 'Build', icon: 'build', hotkey: 'B', about: 'Walls, doors, beds and workplaces',
     make: 'makeBuildPanel', mode: { flag: 'buildMode', set: 'setBuildMode' } },
@@ -29,7 +32,8 @@ const BOTTOM_PANELS = [
   { key: 'production', label: 'Production', icon: 'zone', hotkey: 'X', about: 'Stock targets, what is in stock, gain and use',
     make: 'makeProductionPanel', refresh: 'refreshProductionPanel' },
   { key: 'research', label: 'Research', icon: 'research', hotkey: 'T', about: 'The research tree',
-    make: 'makeResearchPanel', refresh: 'refreshResearchPanel' },
+    make: 'makeResearchPanel', refresh: 'refreshResearchPanel',
+    badge: { text: 'researchBadge', on: ['research', 'known', 'date'] } },
   { key: 'chronicle', label: 'Chronicle', icon: 'chronicle', hotkey: 'C', about: 'The village\'s story',
     make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
   { key: 'politics', label: 'Politics', icon: 'politics', hotkey: 'P', about: 'Stability, political power and policies',
@@ -63,8 +67,17 @@ Object.assign(UIScene.prototype, {
     for (const entry of BOTTOM_PANELS) {
       const button = uiIconButton(this, x, barY + BOTTOM_BAR_HEIGHT / 2, entry.icon, () => this.togglePanel(entry.key),
         { width: 36, height: BOTTOM_BAR_HEIGHT - 6, origin: [0, 0.5] });
-      this.addTooltip(button, () => entry.label + (entry.hotkey ? '  (' + entry.hotkey + ')' : '') + '\n' + entry.about);
+      this.addTooltip(button, () => {
+        const todo = entry.badge ? this[entry.badge.text]() : null;
+        return entry.label + (entry.hotkey ? '  (' + entry.hotkey + ')' : '') + '\n' + entry.about + (todo ? '\n' + todo : '');
+      });
       this.barButtons[entry.key] = button;
+      if (entry.badge) {
+        const dot = uiBadge(this, x + button.width - 5, barY + 8);
+        const update = () => dot.setVisible(this[entry.badge.text]() !== null);
+        entry.badge.on.forEach((key) => this.listen(key, update));
+        update();
+      }
       x += button.width + THEME.gap;
       const panel = this[entry.make](barY);
       panel.container.add(uiCloseButton(this, panel.area.width - 5, 5, () => this.togglePanel(entry.key)));

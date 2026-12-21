@@ -21,6 +21,7 @@ const CONTROLS = [
   ['Z', 'Areas and Zones (stockpile, graveyard, fields, school, hospital, church)'],
   ['F', 'Areas and Zones, on Fields'],
   ['X', 'Production (stock targets, what is in stock, gain and use)'],
+  ['Click / right-click', 'In Villagers > Work: a side job on or off / make it their main job'],
   ['R', 'Draft / undraft (then right-click a raider)'],
   ['I', 'Info window of the selected villager'],
   ['T', 'Research tree'],
@@ -41,6 +42,7 @@ const CONTROLS = [
 //   'body'           someone dies and leaves a body (see burial.js)
 //   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, production,
 //                    villagers, research, chronicle, politics)
+//   'tab:work'       the Work tab of the Villagers panel opens
 //   'zone:<key>'     a zone is picked in the Areas and Zones panel (a key of ZONES)
 // "after": only once that other hint has been shown (to chain them).
 // A new hint is one more entry here.
@@ -66,7 +68,10 @@ const HINTS = [
   { id: 'research', on: 'panel:research',
     text: 'Pick a tech to research. Villagers with nothing else to do study at a research table (build one with B).' },
   { id: 'villagers', on: 'panel:villagers',
-    text: 'Every villager at a glance. Click a row to find them; press I for one villager\'s full info.' },
+    text: 'Every villager at a glance. Click a row to find them; press I for one villager\'s full info. The Work tab says who does what.' },
+  { id: 'work', on: 'tab:work',
+    text: 'Click a job to have someone help with it, right-click to make it their main job. ★ is their calling: they are happier and faster at it. ' +
+      'A hamlet has no limits; from 10 people on, the Trades policy (Politics, P) sets them.' },
   { id: 'chronicle', on: 'panel:chronicle',
     text: 'The chronicle writes down everything that happens to your village, with its date.' },
   { id: 'politics', on: 'panel:politics',

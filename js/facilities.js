@@ -5,6 +5,7 @@
 //  Then it's a facility, and its work is done there: classes in a school.
 //  (Methods of the colony scene.)
 //  this.service: { day, tier }: the last church service (saved), see CHURCH.
+//  this.piety: services held toward the Pious spirit (saved), see CHURCH.piousAfter.
 //  A patient keeps their sickbed in villager.sickbed ({ x, y }, not saved:
 //  taken again after loading); villager.careLeft: ms their last treatment
 //  still helps (saved).
@@ -32,6 +33,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.facilityRooms = {};
     this.service = (save && save.service) || null;
+    this.piety = save && typeof save.piety === 'number' ? save.piety : 0;
   },
 
   // ----- THE ZONES -----
@@ -470,6 +472,15 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.floatText(priest, 'service held', '#f9c22b');
+    // Piety: a year of services makes the village Pious (see SPIRITS), and
+    // each service keeps it so for CHURCH.piousYears more. (Pious from Holy
+    // days keeps its own years if they're longer.)
+    if (this.hasSpirit('pious')) {
+      this.addSpirit('pious', CHURCH.piousYears);
+    } else if (++this.piety >= CHURCH.piousAfter) {
+      this.piety = 0;
+      this.addSpirit('pious', CHURCH.piousYears);
+    }
     const s = this.chronicleStats;
     const key = 'worship:' + CHURCH.tiers[tier].key;
     if (s && !s.firstBuilt[key]) {
@@ -497,10 +508,17 @@ Object.assign(ColonyScene.prototype, {
     return this.joinGathering(villager, church, 'At the service', 'Going to the service');
   },
 
-  // Mood (MOOD_CAUSES "worship"): for a day after a service, its tier's mood (else 0).
+  // Mood (MOOD_CAUSES "worship"): for a day after a service, its tier's mood,
+  // more in a Pious village (else 0).
   moodWorship(v) {
     const tier = this.service && CHURCH.tiers[this.service.tier];
-    return tier && this.todayNumber() - this.service.day <= 1 ? tier.mood : 0;
+    return tier && this.todayNumber() - this.service.day <= 1
+      ? tier.mood + (this.hasSpirit('pious') ? CHURCH.piousMood : 0) : 0;
+  },
+  // Mood (MOOD_CAUSES "noServices"): a Pious village with no service for
+  // more than CHURCH.missedDays days (or none ever).
+  moodNoServices(v) {
+    return this.hasSpirit('pious') && (!this.service || this.todayNumber() - this.service.day > CHURCH.missedDays);
   },
   worshipName() {
     return this.service ? this.tierName(this.service.tier).toLowerCase() : '';

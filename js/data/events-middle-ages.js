@@ -48,6 +48,7 @@ Object.assign(EVENTS, {
   justinianPlague: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 543, season: 'Summer', day: 3 },
     memory: 'badNews', about: 'the pestilence',
     title: 'The pestilence in Gaul',
@@ -240,6 +241,7 @@ Object.assign(EVENTS, {
   plagueReturns: {
     places: { europe: 1, asia: 0.8, africa: 0.7 },   // (Asia and Africa: see plagueWave)
     run: 'startOutbreak', effects: ['plagueNearby'], seasons: ['Spring', 'Summer', 'Autumn'],
+    lesson: 'plagueLessons',
     chancePerDay: 0.01, disease: 'plague', firstSick: 1,
     title: 'The plague is back',
     chronicle: 'The plague came back to the village.',
@@ -251,6 +253,7 @@ Object.assign(EVENTS, {
   plagueWave: {
     places: { asia: 0.8, africa: 0.7 },
     run: 'showNews', years: [[1350, 1450]],
+    lesson: 'plagueLessons',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.0015, notDuring: ['plagueNearby'],
     title: 'The pestilence again',
     chronicle: 'The pestilence broke out again along the trade roads.',
@@ -348,6 +351,7 @@ Object.assign(EVENTS, {
   plagueAgain: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1361, season: 'Spring', day: 6 },
     title: 'The pestilence again',
     chronicle: 'The pestilence came back, and took the children above all.',
@@ -370,6 +374,7 @@ Object.assign(EVENTS, {
   plague1374: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1374, season: 'Summer', day: 2 },
     title: 'The plague comes back',
     chronicle: 'The plague was on the roads once more.',
@@ -393,6 +398,7 @@ Object.assign(EVENTS, {
   plague1400: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1400, season: 'Summer', day: 3 },
     title: 'Plague in the towns',
     chronicle: 'Plague in the towns. The rich fled to the country.',
@@ -503,6 +509,7 @@ Object.assign(EVENTS, {
   hunger1438: {
     places: { europe: 1 },
     run: 'showNews', once: true,
+    lesson: 'plagueLessons',
     date: { year: 1438, season: 'Spring', day: 5 },
     memory: 'badNews', about: 'hunger and plague',
     title: 'Hunger and plague',

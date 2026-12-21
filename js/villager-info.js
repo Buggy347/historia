@@ -50,12 +50,11 @@ Object.assign(UIScene.prototype, {
       const bad = uiText(this, 10, 0, '', 'small', wrap);
       this.infoWindow.add([title, body, good, bad]);
       // A button beside the title (see "button" in VILLAGER_INFO): it calls
-      // the colony method with the villager showing.
+      // the UI method with the villager showing.
       let button = null;
       if (section.button) {
         button = uiButton(this, width - 10, 0, section.button.label, () => {
-          if (this.infoVillager) this.colony[section.button.run](this.infoVillager);
-          this.updateInfoWindow();
+          if (this.infoVillager) this[section.button.open](this.infoVillager);
         }, { size: 'small', origin: [1, 0] });
         this.infoWindow.add(button);
       }
@@ -227,16 +226,20 @@ Object.assign(UIScene.prototype, {
     return lines;
   },
 
-  // Their trade (see TRADES), and what the Trades policy makes of it.
-  infoTrade(v) {
-    const trade = TRADES[v.trade];
-    if (!trade) return ['None: does any work'];
-    const lines = [trade.name + ': ' + trade.about.toLowerCase()];
+  // Their main job, side jobs and calling (see work.js).
+  infoWork(v) {
     const colony = this.colony;
-    if (colony.isChild(v)) lines.push('(When grown up)');
-    const faster = Math.round((1 - colony.policyFactor('trade')) * 100);
-    if (faster > 0) lines.push('+' + faster + '% faster at it (' + POLICIES[colony.policyIn('trades')].name + ')');
-    if (colony.workOrder() === 'only') lines.push('-Does no other work (' + POLICIES[colony.policyIn('trades')].name + ')');
+    const calling = TRADES[v.calling].name;
+    if (colony.isChild(v)) return ['Calling: ' + calling + ' (when grown up)'];
+    const helps = colony.activeHelps(v);
+    const lines = ['Main job: ' + TRADES[v.trade].name + ' (' + TRADES[v.trade].about.replace(/\.$/, '').toLowerCase() + ')',
+      'Helps as: ' + (helps.length > 0 ? helps.map((key) => TRADES[key].name).join(', ') : 'nothing else'),
+      'Calling: ' + calling];
+    const percent = (f) => Math.round((1 - f) * 100) + '%';
+    const main = colony.policyFactor('mainJob');
+    if (main < 1) lines.push('+' + percent(main) + ' faster at the main job (' + POLICIES[colony.policyIn('trades')].name + ')');
+    if (colony.hasJob(v, v.calling)) lines.push('+' + percent(CALLING.work) + ' faster at their calling');
+    else lines.push('-Kept from their calling');
     return lines;
   },
 

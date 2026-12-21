@@ -1289,3 +1289,31 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved (save version 37: the last service).
 - Dev tools: World > Facilities, "Church at screen centre" (with a shrine) and "Allow a service again today"; the status shows the last service.
 - To test: Church at screen centre; make someone a Priest; watch the service, villagers coming in, and the banner; check mood (I) for both causes; build an altar in a room of 16+ tiles for a church, and a 40-tile stone room for a cathedral; save and load.
+
+## The church and the Pious spirit
+
+- A year of church services (40, one a day) makes the village **Pious** (the spirit from Holy days: stability +5, work 5% slower). Each service keeps it Pious for at least 5 more years, so it fades only once services stop (`piousAfter`, `piousYears` in `CHURCH`).
+- A Pious village gets more from each service (mood +2 on top of the tier's), and is sad when no service has been held for more than 2 days ("Pious, but no services held", -4). This also counts for a village made Pious by Holy days.
+- Saved (save version 38: `piety`, the services counted so far).
+- Dev tools: World > Facilities, "Piety: one service short of Pious"; the status shows piety. "Allow a service again today" now counts the last service as yesterday's.
+- To test: Church at screen centre, make someone a Priest; press "Piety: one service short", then let a service happen (Pious note, Politics > Spirits); check mood for the higher "Services at the …" value; stop services (no priest work) for 3 days and look for "Pious, but no services held"; save and load.
+
+## Jobs: the Work tab, callings and limits from politics
+
+- Villagers panel: two tabs, **People** (the old table) and **Work**: a row per villager, a column per job. Click a job: a side job on or off; right-click: make it their main job. ★ marks their calling. Villagers do main-job work first, then side jobs.
+- **Callings** (`CALLING` in the new `data/work.js`): the old trade is now what each villager would like, and never changes. Work in it is 10% faster; mood +3 when it's their main job, -4 after half a year without it.
+- **Limits from politics:** the Trades policy sets how many side jobs count and what a new main job costs: Prefer your trade 3 and 5 power, All hands any and free, Strict trades (was Own trade only) 1 and 10 power. Chiefdom and Lordship halve the cost, Free commune adds half. Their calling is always free. A Hamlet has no limits; the "Now a village" banner says they start. Side jobs over the limit wait, greyed.
+- **Missing jobs:** when nobody able has a job, idle villagers cover it (work that isn't their own job takes 50% longer), its column turns red when there's such work, and an alert says so once.
+- Fixed: Close the village now really keeps newcomers and merchants out; Wary of strangers no longer makes work faster, and Prefer your trade no longer makes merchants rarer.
+- Saved (save version 39; in older saves the trade becomes the calling and the main job).
+- Dev tools: Village > Work (Reroll callings, Nobody farms, Calling neglected).
+- To test: new game, Villagers > Work, change jobs (free in a hamlet); Village > Add 10 and wait a day (banner, greyed side jobs, main jobs cost power); change the Trades policy (P) and look again; draw a field and press Nobody farms (red column, an alert, someone farms slowly); check mood (I); save and load.
+
+## Research markers, and events that speed up research
+
+- **Markers:** while nothing is being researched and something could be, a blue dot shows on the Research button (its tooltip says how many techs there are to pick from) and on each era tab that has one. Any bottom-bar panel can have such a dot (`badge` in `BOTTOM_PANELS`).
+- **Faster research:** an effect can speed up research on some techs (`research` in `EFFECTS`; the strongest one counts), and an event can leave a `lesson`: such an effect, for its own `days`. Every plague event leaves **Lessons of the plague**: Medicine and Quarantine twice as fast for 5 years. War or an army nearby: Smithing, Plate armour and Hand cannon 1.5 times as fast while it lasts (a gameplay guess).
+- Shown in the tech's box and details, in the tooltip of the effects top-left, and in an alert when a lesson starts.
+- Saved with the other effects (no new save version).
+- Dev tools: Research > Lessons.
+- To test: new game, look for the dot on Research and in the tree (T), pick a tech (the dots go); dev tools, Research > Lessons of the plague (an alert, top-left line, "2× speed" on Medicine), research Medicine at a research table; End it in Effects; save and load while it's on.
