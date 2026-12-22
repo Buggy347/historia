@@ -17,9 +17,11 @@ const JOB_GROUPS = {
     'buildCampfire', 'deconstructCampfire', 'buildDryingRack', 'deconstructDryingRack',
     'buildWatchtower', 'deconstructWatchtower',
     'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
-    'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
+    'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar',
+    'buildFence', 'deconstructFence', 'buildGate', 'convertGate', 'deconstructGate', 'buildLoom', 'deconstructLoom'],
   farm: ['plow', 'sow', 'reap'],
   hunt: ['hunt', 'butcher'],
+  herd: ['collect', 'leadHome', 'slaughter'],
   gather: ['chop', 'harvest', 'pickHerbs', 'uproot', 'mine', 'plant'],
   research: ['research', 'read'],
   teach: ['teach', 'teachClass'],
@@ -60,8 +62,9 @@ const TRADES = {
   farm:     { name: 'Farmer',   column: 'Farm',    wanted: 'wantedFarm',     about: 'Plows, sows and reaps the fields.' },
   gather:   { name: 'Gatherer', column: 'Gather',  wanted: 'wantedGather',   about: 'Chops trees, picks berries, mines rock and plants trees.' },
   hunt:     { name: 'Hunter',   column: 'Hunt',    wanted: 'wantedHunt',     like: 'gather', about: 'Hunts the marked animals for meat and hides, and as a main job hits more often.' },
+  herd:     { name: 'Herder',   column: 'Herd',    wanted: 'wantedHerd',     like: 'farm', about: 'Fetches strays, collects milk, eggs and wool, and butchers the animals above the number to keep (Production, X).' },
   research: { name: 'Scholar',  column: 'Study',   wanted: 'wantedResearch', about: 'Researches and reads.' },
-  craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, dries food, bakes, and carves wooden spears.' },
+  craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, dries food, bakes, weaves, and carves wooden spears.' },
   teach:    { name: 'Teacher',  column: 'Teach',   wanted: 'wantedTeach',    about: 'Teaches what they know, and holds classes in a school.' },
   heal:     { name: 'Healer',   column: 'Heal',    wanted: 'wantedHeal',     about: 'Treats the sick in a hospital, brings herbal remedies, and as a main job bandages wounds better.' },
   worship:  { name: 'Priest',   column: 'Pray',    wanted: 'wantedWorship',  about: 'Holds the daily service at the shrine or church.' },
@@ -122,6 +125,7 @@ const WORK = [
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
   { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
+  { name: 'Herd',      find: 'findHerdWork', group: 'herd' },         // a stray, an animal too many, or milk, eggs or wool to collect (see herding.js)
   { name: 'Hunt',      find: 'findHuntWork', group: 'hunt' },         // an animal is marked, or lies there to be butchered (see hunting.js)
   { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed

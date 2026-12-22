@@ -215,6 +215,7 @@ Object.assign(ColonyScene.prototype, {
     this.findRooms();
     this.findFacilities();   // which school (etc.) zones work, see facilities.js
     this.updateHomes();
+    this.findPasture();      // where livestock can graze, and whether it's closed in, see livestock.js
 
     // The picture is made in layers, bottom to top:
     //  1. the ground: grass's sprite (see sprites.js) repeated over the
@@ -258,6 +259,9 @@ Object.assign(ColonyScene.prototype, {
           art = UNEXPLORED_ROCK.art;
         } else if (art && (tile.art ? tile.turns : tile.like && TILES[tile.like].turns)) {
           art = turnShapes(art, this.tileTurn(x, y));
+        }
+        if (tile.links && !tile.gate) {
+          this.drawLinks(g, x, y);
         }
         if (sprite) {
           spriteTiles.push([sprite, px, py]);
@@ -335,11 +339,31 @@ Object.assign(ColonyScene.prototype, {
 
     // The graveyard, drawn the same way in grey-purple (see burial.js).
     this.drawGraveyard(g);
+    this.drawPasture(g);   // (see livestock.js)
     // Zones for a room's use (school...), each in its colour (see facilities.js).
     this.drawUseZones(g);
 
     // Take the "photo": add the top layer to the picture.
     this.mapPicture.draw(g);
+  },
+
+  // The rails of a fence at (x, y): two to each side where a fence,
+  // gate, wall or door stands ("links" and "encloses" in TILES). One on its
+  // own gets short rails left and right.
+  drawLinks(g, x, y) {
+    const middle = TILE_SIZE / 2;
+    const linked = DIRECTIONS.filter((d) => { const t = this.tileInfo(x + d.dx, y + d.dy); return t && (t.links || t.encloses); });
+    const reach = linked.length > 0 ? middle : 8;
+    for (const d of linked.length > 0 ? linked : DIRECTIONS.filter((side) => side.dy === 0)) {
+      for (const [color, width] of [[0x6e2727, 4], [0xe6904e, 2]]) {   // (a dark edge, then the rail)
+        g.lineStyle(width, color);
+        for (const off of [-3, 4]) {
+          const fromX = x * TILE_SIZE + middle + (d.dx === 0 ? off : 0);
+          const fromY = y * TILE_SIZE + middle + (d.dy === 0 ? off : 0);
+          g.lineBetween(fromX, fromY, fromX + d.dx * reach, fromY + d.dy * reach);
+        }
+      }
+    }
   },
 
   // The ground picture made from grass's sprite: the sprite on every tile,
@@ -541,7 +565,7 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked + this.reachText(tileX, tileY) + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
+    return name + marked + this.pastureTileText(tileX, tileY) + this.reachText(tileX, tileY) + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
       this.hearthText(tileX, tileY) + this.watchText(tileX, tileY) + this.blazeText(tileX, tileY) + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
@@ -572,7 +596,7 @@ Object.assign(ColonyScene.prototype, {
 
   // How many quarter turns (0 to 3, clockwise) the picture at (x, y) is
   // turned (see "turns" in TILES): a door turns to the walls next to it
-  // (walls, or plans of them, above or below and none left or right: a wall
+  // (walls and fences, or plans of them, above or below and none left or right: a wall
   // going up and down), a bed the way the player placed it (tileTurns).
   tileTurn(x, y) {
     const tile = this.tileInfo(x, y);
@@ -583,7 +607,7 @@ Object.assign(ColonyScene.prototype, {
     if (turns === 'walls') {
       const wall = (nx, ny) => {
         const t = this.tileInfo(nx, ny);
-        return !!t && (t.encloses || (!!t.plan && !!TILES[t.plan.becomes].encloses));
+        return !!t && (t.encloses || t.links || (!!t.plan && !!(TILES[t.plan.becomes].encloses || TILES[t.plan.becomes].links)));
       };
       const upDown = wall(x, y - 1) || wall(x, y + 1);
       const sides = wall(x - 1, y) || wall(x + 1, y);

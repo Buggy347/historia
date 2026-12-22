@@ -1,7 +1,9 @@
 // animals.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Wild animals (ANIMALS in data/animals.js, HUNT in settings.js): making and
 //  drawing them, grazing, running away, charging a hunter, dying, and new
-//  ones each spring. Hunting them is in hunting.js. (Methods of the colony scene.)
+//  ones each spring. Hunting them is in hunting.js. The village's own animals
+//  (tame: true) are in the same list and share the drawing and walking here;
+//  the rest of theirs is in livestock.js. (Methods of the colony scene.)
 //
 //  They have their own list, this.animals, apart from the villagers and the
 //  fighters: nobody flees from them, and they are never in anyone's way (a
@@ -30,6 +32,14 @@ Object.assign(ColonyScene.prototype, {
     for (const kind of this.animalKinds()) {
       this.addHerds(kind, ANIMALS[kind].count);
     }
+    if (!save) {
+      this.addStartLivestock();   // (a new village has a few of its own, see livestock.js)
+    }
+  },
+
+  // The entry of a kind, wild or tame.
+  animalInfo(kind) {
+    return ANIMALS[kind] || LIVESTOCK[kind];
   },
 
   // The kinds that live in this place in this era.
@@ -40,7 +50,7 @@ Object.assign(ColonyScene.prototype, {
 
   // One animal, from plain data (a save, or { kind, herd, tileX, tileY }).
   addAnimal(s) {
-    const info = ANIMALS[s.kind];
+    const info = this.animalInfo(s.kind);
     const picture = this.add.graphics();
     drawShapes(picture, info.art, 0, 0);
     const ring = this.add.circle(0, 0, 15).setStrokeStyle(2, ACTIONS.hunt.color).setVisible(!!s.marked);
@@ -53,9 +63,15 @@ Object.assign(ColonyScene.prototype, {
       picture: picture, ring: ring,
       timer: null, moving: false, fleeLeft: 0, fleeFrom: null, charge: null,
     };
+    if (LIVESTOCK[s.kind]) {   // (what these are: see livestock.js)
+      Object.assign(animal, { tame: true,
+        born: typeof s.born === 'number' ? s.born : this.todayNumber() - PASTURE.growDays,
+        ready: s.ready || 0, hungry: s.hungry || 0, strayDay: typeof s.strayDay === 'number' ? s.strayDay : null, homing: s.homing === true });
+    }
     if (Math.random() < 0.5) {
       picture.scaleX = -1;   // looking left
     }
+    this.sizeAnimal(animal);
     if (animal.dead) {
       this.layDown(animal);
     } else {
@@ -83,8 +99,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A herd of "count" animals on and around the tile (x, y). Returns how many
-  // fitted. herd (optional): the herd's number, to add young to one that's there.
-  addHerdAt(kind, count, x, y, herd) {
+  // fitted. herd (optional): the herd's number, to add young to one that's
+  // there. extra (optional): more for each animal's data (see addAnimal).
+  addHerdAt(kind, count, x, y, herd, extra) {
     const number = herd !== undefined ? herd : this.animals.reduce((most, a) => Math.max(most, a.herd), 0) + 1;
     let made = 0;
     for (let r = 0; r <= 3 && made < count; r++) {
@@ -94,7 +111,7 @@ Object.assign(ColonyScene.prototype, {
           // And not behind a wall or a river from the rest.)
           if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) === r && this.canAnimalStand(tx, ty) &&
               this.canReach(tx, ty, [{ x: x, y: y }])) {
-            this.addAnimal({ kind: kind, herd: number, tileX: tx, tileY: ty });
+            this.addAnimal({ kind: kind, herd: number, tileX: tx, tileY: ty, ...extra });
             made++;
           }
         }
@@ -133,9 +150,12 @@ Object.assign(ColonyScene.prototype, {
 
   // For hover info: "Wild boar (health 60%, dangerous, marked to hunt)".
   animalText(animal) {
-    const info = ANIMALS[animal.kind];
+    const info = this.animalInfo(animal.kind);
+    if (animal.tame && !animal.dead) {
+      return this.livestockText(animal);
+    }
     if (animal.dead) {
-      return 'Dead ' + info.name.toLowerCase() + ' (' + (animal.marked ? 'waiting to be butchered' : 'not marked: nobody fetches it') + ', rots soon)';
+      return 'Dead ' + (animal.tame ? info.one.replace(/^an? /, '') : info.name.toLowerCase()) + ' (' + (animal.marked ? 'waiting to be butchered' : 'not marked: nobody fetches it') + ', rots soon)';
     }
     const notes = [];
     if (animal.health < info.health) notes.push('health ' + Math.ceil(animal.health / info.health * 100) + '%');
@@ -197,13 +217,16 @@ Object.assign(ColonyScene.prototype, {
       this.chargeStep(animal);
       return;
     }
+    if (animal.tame && this.livestockThink(animal)) {
+      return;   // (grazing on the pasture, or walking home; a stray goes on below)
+    }
     const steps = this.animalSteps(animal);
     if (steps.length === 0) {
       animal.fleeLeft = 0;   // boxed in
       this.restAnimal(animal);
       return;
     }
-    const info = ANIMALS[animal.kind];
+    const info = this.animalInfo(animal.kind);
     if (animal.fleeLeft > 0) {
       // Running: the step that gets furthest from what scared it. (A bit of
       // chance, so a herd doesn't run in one line.)
@@ -213,7 +236,7 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     // Grazing: a step anywhere, or back toward the herd when it has strayed.
-    const mates = this.animals.filter((a) => a !== animal && !a.dead && a.herd === animal.herd && a.kind === animal.kind);
+    const mates = animal.tame ? [] : this.animals.filter((a) => a !== animal && !a.dead && a.herd === animal.herd && a.kind === animal.kind);
     let step = Phaser.Utils.Array.GetRandom(steps);
     if (mates.length > 0) {
       const mx = mates.reduce((sum, a) => sum + a.tileX, 0) / mates.length;
@@ -250,7 +273,7 @@ Object.assign(ColonyScene.prototype, {
       targets: animal.circle, x: this.tileCenter(to.x), y: this.tileCenter(to.y), duration: duration, ease: 'Linear',
       onComplete: () => {
         animal.moving = false;
-        if (animal.fleeLeft > 0 || animal.charge) {
+        if (animal.fleeLeft > 0 || animal.charge || (animal.homing && animal.way && animal.way.length > 0)) {
           this.animalThink(animal);
         } else {
           this.restAnimal(animal);
@@ -262,8 +285,15 @@ Object.assign(ColonyScene.prototype, {
   // Look left or right, toward tile column x.
   faceAnimal(animal, x) {
     if (x !== animal.tileX) {
-      animal.picture.scaleX = x > animal.tileX ? 1 : -1;
+      animal.picture.scaleX = Math.abs(animal.picture.scaleX) * (x > animal.tileX ? 1 : -1);
     }
+  },
+
+  // Draw it as big as it is ("size" in LIVESTOCK, young ones smaller), still
+  // looking the same way.
+  sizeAnimal(animal) {
+    const size = (this.animalInfo(animal.kind).size || 1) * (this.isYoung(animal) ? PASTURE.youngSize : 1);
+    animal.picture.setScale(animal.picture.scaleX < 0 ? -size : size, size);
   },
 
   // It thinks again right now, instead of grazing on. (In the middle of a step:
@@ -344,7 +374,7 @@ Object.assign(ColonyScene.prototype, {
     animal.charge = null;
     animal.fleeLeft = 0;
     this.layDown(animal);
-    if (this.livingAnimals(animal.kind).length === 0) {
+    if (!animal.tame && this.livingAnimals(animal.kind).length === 0) {
       const many = ANIMALS[animal.kind].many;
       this.alert('No ' + many + ' are left here', animal, ALERTS.warning);
       this.addChronicle('Hunted out', 'The last of the ' + many + ' here was killed.', 'event', this.lineFor('huntedOut', { animals: many }));
@@ -361,7 +391,7 @@ Object.assign(ColonyScene.prototype, {
   rotCarcasses() {
     for (const animal of this.animals.filter((a) => a.dead && this.todayNumber() - a.diedDay > HUNT.rotDays)) {
       if (animal.marked) {
-        this.alert('Nobody fetched ' + ANIMALS[animal.kind].one + ' in time: it rotted away', animal, ALERTS.warning);
+        this.alert('Nobody fetched ' + this.animalInfo(animal.kind).one + ' in time: it rotted away', animal, ALERTS.warning);
       }
       this.removeAnimal(animal);
     }
@@ -395,7 +425,8 @@ Object.assign(ColonyScene.prototype, {
   // For a save: plain data only.
   animalsToSave() {
     return this.animals.map((a) => ({ id: a.id, kind: a.kind, herd: a.herd, tileX: a.tileX, tileY: a.tileY,
-      health: a.health, marked: a.marked, dead: a.dead, diedDay: a.diedDay }));
+      health: a.health, marked: a.marked, dead: a.dead, diedDay: a.diedDay,
+      ...(a.tame ? { born: a.born, ready: a.ready, hungry: a.hungry, strayDay: a.strayDay, homing: a.homing } : {}) }));   // (livestock, see livestock.js)
   },
 
   // ----- DEV TOOLS (see the World tab in dev-panel.js) -----
@@ -424,7 +455,7 @@ Object.assign(ColonyScene.prototype, {
     return marked.length > 0 ? null : 'No animals are marked (Actions, G > Animals)';
   },
   devRemoveAnimals() {
-    [...this.animals].forEach((a) => this.removeAnimal(a));
+    this.animals.filter((a) => !a.tame).forEach((a) => this.removeAnimal(a));
   },
   // "12 red deer, 4 wild boar": the living ones, per kind.
   devAnimalCounts() {

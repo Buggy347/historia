@@ -87,13 +87,18 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Gathering or reaping close by (within CARRY.nearby tiles): marked trees,
-  // bushes, rocks and animals, and ripe fields. Returns true if they took one on.
+  // bushes, rocks and animals, livestock with something to collect, and ripe fields. Returns true if they took one on.
   keepGathering(villager) {
     const near = (x, y) => Math.abs(x - villager.tileX) + Math.abs(y - villager.tileY) <= CARRY.nearby;
     const targets = [];
     // Marked animals close by (see hunting.js): a Hunter first, others last.
     const hunt = () => this.mayDoGroup(villager, 'hunt') && this.findHuntWork(villager, CARRY.nearby);
     if (villager.trade === 'hunt' && hunt()) {
+      return true;
+    }
+    // The same for the village's own animals (see herding.js): a Herder goes on to the next one.
+    const herd = () => this.mayDoGroup(villager, 'herd') && this.findHerdWork(villager, CARRY.nearby);
+    if (villager.trade === 'herd' && herd()) {
       return true;
     }
     if (this.mayDoGroup(villager, 'gather')) {
@@ -113,7 +118,8 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
-    return (targets.length > 0 && this.takeClosestJob(villager, targets)) || (villager.trade !== 'hunt' && hunt());
+    return (targets.length > 0 && this.takeClosestJob(villager, targets)) ||
+      (villager.trade !== 'herd' && herd()) || (villager.trade !== 'hunt' && hunt());
   },
 
   // Look for work, in the order of the WORK table. Returns true if this

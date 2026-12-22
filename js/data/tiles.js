@@ -59,6 +59,10 @@
 //              also when marked to take down). Left out: it never burns
 //   watch:     (a finished building) true: from it, raids are seen coming
 //              (see WATCH in settings.js)
+//   links:     (fences, gates) fences draw their rails to it, and to walls and
+//              doors (see drawLinks in map.js)
+//   gate:      (gates) livestock on its way home may walk through it (see
+//              livestock.js), though it's villageOnly
 //   turns:     its picture can be turned (see tileTurn in map.js): 'walls' =
 //              it turns by itself to the walls next to it (doors), 'player' =
 //              the player turns it with Q / E before placing it (beds). Its own
@@ -406,6 +410,30 @@ const TILES = {
     takeDown: { job: 'deconstructWorkbench', refund: WORKBENCH_REFUND },
   },
 
+  // Looms: a wooden frame with threads, and a strip of blue cloth.
+  loomPlan: {
+    name: 'Loom plan (needs {cost} wood)', letter: 'é', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 5, y: 4, w: TS - 10, h: TS - 8, outline: 0x8fd3ff }],
+    plan: { job: 'buildLoom', cost: LOOM_COST, becomes: 'loom' },
+  },
+  loom: {
+    name: 'Loom (weaves wool into cloth)', letter: 'è', burns: 'furniture', walkable: false, removeAs: 'loomRemove',
+    build: { label: 'Loom', group: 'production', about: 'Villagers weave wool into cloth here (stock target in Production, X).', plan: 'loomPlan', tech: 'carpentry' },
+    art: [
+      { shape: 'rect', x: 4, y: 3, w: 3, h: TS - 6, color: 0x6e2727 },                        // the posts
+      { shape: 'rect', x: TS - 7, y: 3, w: 3, h: TS - 6, color: 0x6e2727 },
+      ...[10, 13, 16, 19, 22].map((x) => ({ shape: 'line', x1: x, y1: 6, x2: x, y2: 18, color: 0xffffff })),   // the threads
+      { shape: 'rect', x: 8, y: 17, w: TS - 16, h: 8, color: 0x4d9be6, outline: 0x323353 },   // the cloth
+      { shape: 'rect', x: 2, y: 4, w: TS - 4, h: 3, color: 0xe6904e, outline: 0x6e2727 },     // the beams
+      { shape: 'rect', x: 2, y: 25, w: TS - 4, h: 3, color: 0xe6904e, outline: 0x6e2727 },
+    ],
+  },
+  loomRemove: {
+    name: 'Loom (marked to take down)', letter: 'ê', walkable: false,
+    like: 'loom', overlay: REMOVE_MARK, restoreTo: 'loom',
+    takeDown: { job: 'deconstructLoom', refund: LOOM_REFUND },
+  },
+
   // Trading posts: a market stall with a striped awning. Merchants come more
   // often (see data/merchants.js): "factors" change a village factor for
   // each one built, up to "factorsUpTo" of them (see buildingFactor in rooms.js).
@@ -640,6 +668,56 @@ const TILES = {
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
     ],
     plan: { job: 'convertStoneDoor', cost: DOOR_COST, becomes: 'door', giveBack: { item: 'stone', amount: STONE_WALL_REFUND } },
+  },
+
+  // Fences and gates: they keep animals in, but don't make a room (no
+  // "encloses"). A fence is a post; its rails go to what's next to it
+  // ("links"). Villagers walk through a gate; raiders must break it.
+  fencePlan: {
+    name: 'Fence plan (needs {cost} wood)', letter: 'à', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'line', x1: 4, y1: 13, x2: TS - 4, y2: 13, color: 0x8fd3ff }, { shape: 'line', x1: 4, y1: 20, x2: TS - 4, y2: 20, color: 0x8fd3ff }],
+    plan: { job: 'buildFence', cost: FENCE_COST, becomes: 'fence' },
+  },
+  fence: {
+    name: 'Fence', letter: 'â', burns: 'wood', walkable: false, removeAs: 'fenceRemove', links: true,
+    health: FENCE_HEALTH, breaksTo: 'grass',
+    build: { label: 'Fence', group: 'structure', plan: 'fencePlan', about: 'Keeps animals in. It doesn\'t make a room.' },
+    art: [{ shape: 'rect', x: 13, y: 8, w: 6, h: 17, color: 0xcd683d, outline: 0x6e2727 }],
+  },
+  fenceRemove: {
+    name: 'Fence (marked to take down)', letter: 'ä', walkable: false, links: true,
+    like: 'fence', overlay: REMOVE_MARK, restoreTo: 'fence', health: FENCE_HEALTH, breaksTo: 'grass',
+    takeDown: { job: 'deconstructFence', refund: FENCE_REFUND },
+  },
+  gatePlan: {
+    name: 'Gate plan (needs {cost} wood)', letter: 'ë', walkable: true, cancelTo: 'grass', turns: 'walls',
+    art: [PLAN_BOX, { shape: 'rect', x: 5, y: 10, w: TS - 10, h: 12, outline: 0x8fd3ff }],
+    plan: { job: 'buildGate', cost: GATE_COST, becomes: 'gate' },
+  },
+  // A fence that will become a gate.
+  fenceGatePlan: {
+    name: 'Fence, to become a gate (needs {cost} more wood)', letter: 'î', walkable: false, turns: 'walls', links: true,
+    like: 'fence', cancelTo: 'fence', health: FENCE_HEALTH, breaksTo: 'grass',
+    overlay: [{ shape: 'rect', x: 5, y: 10, w: TS - 10, h: 12, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 }],
+    plan: { job: 'convertGate', cost: GATE_COST - FENCE_COST, becomes: 'gate' },
+  },
+  gate: {
+    name: 'Gate', letter: 'ï', burns: 'wood', walkable: true, removeAs: 'gateRemove', turns: 'walls', links: true, gate: true,
+    health: FENCE_HEALTH, breaksTo: 'grass', villageOnly: true,
+    build: { label: 'Gate', group: 'structure', plan: 'gatePlan', onTile: { fence: 'fenceGatePlan' },
+      about: 'Lets villagers through a fence, but not the animals. It can go on a fence.' },
+    art: [
+      { shape: 'rect', x: 1, y: 7, w: 4, h: 18, color: 0xcd683d, outline: 0x6e2727 },
+      { shape: 'rect', x: TS - 5, y: 7, w: 4, h: 18, color: 0xcd683d, outline: 0x6e2727 },
+      { shape: 'line', x1: 6, y1: 21, x2: TS - 6, y2: 12, color: 0x9e4539, width: 2 },
+      { shape: 'line', x1: 5, y1: 12, x2: TS - 5, y2: 12, color: 0xe6904e, width: 3 },
+      { shape: 'line', x1: 5, y1: 21, x2: TS - 5, y2: 21, color: 0xe6904e, width: 3 },
+    ],
+  },
+  gateRemove: {
+    name: 'Gate (marked to take down)', letter: 'ô', walkable: true, links: true, gate: true,
+    like: 'gate', overlay: REMOVE_MARK, restoreTo: 'gate', health: FENCE_HEALTH, breaksTo: 'grass', villageOnly: true,
+    takeDown: { job: 'deconstructGate', refund: GATE_REFUND },
   },
 
   // Graves (see BURIAL_STYLES and burial.js): one per burial style. Made by

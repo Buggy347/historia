@@ -22,7 +22,7 @@ const WORK_GRID = {
 const WORK_CELLS = {
   main:  { text: 'Main',    paint: 'picked', sort: 0 },
   helps: { text: 'Helps',   paint: 'normal', sort: 1 },
-  waits: { text: '(Helps)', paint: 'locked', sort: 2 },
+  waits: { text: '(Help)', paint: 'locked', sort: 2 },
   none:  { text: '–',       paint: 'locked', sort: 3 },
   locked: { text: '',       paint: 'locked', sort: 4 },
   child: { text: '',        paint: 'locked', sort: 5 },
@@ -159,7 +159,7 @@ Object.assign(UIScene.prototype, {
     for (const [key, button] of Object.entries(work.heads)) {
       const on = work.sort.key === key;
       const label = TRADES[key] ? TRADES[key].column : key === 'number' ? '#' : key === 'name' ? 'Name' : 'Prefers';
-      button.setText(label + (on ? (work.sort.up ? ' ▲' : ' ▼') : ''));
+      button.setText(label + (on ? (work.sort.up ? '▲' : '▼') : ''));
       paintButton(button, on ? 'picked' : work.missing[key] ? 'danger' : TRADES[key] && !colony.tradeUnlocked(key) ? 'locked' : 'normal');
     }
     work.heads.name.setX(Math.max(WORK_GRID.name, work.heads.number.x + work.heads.number.width + 4));
@@ -187,7 +187,7 @@ Object.assign(UIScene.prototype, {
       row.calling.setText(TRADES[v.calling].name);
       for (const [key, cell] of Object.entries(row.cells)) {
         const look = WORK_CELLS[this.workCellState(v, key)];
-        cell.setText((v.calling === key ? '★ ' : '') + look.text);
+        cell.setText((v.calling === key ? '★' : '') + look.text);
         paintButton(cell, look.paint);
       }
     });

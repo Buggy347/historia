@@ -738,6 +738,16 @@ const WORKBENCH_REFUND = 7;
 // Drying racks: one tile each. Villagers smoke and dry food at them (see RECIPES).
 const DRYING_RACK_COST = 10;
 const DRYING_RACK_REFUND = 5;
+// Looms: one tile each. Villagers weave wool into cloth at them (see RECIPES).
+const LOOM_COST = 15;
+const LOOM_REFUND = 7;
+// Fences and gates: they keep animals in (or out), but don't make a room.
+const FENCE_COST = 1;           // wood one fence tile needs
+const FENCE_REFUND = 0;
+const FENCE_TIME = 1200;        // ms to build one fence or gate
+const FENCE_HEALTH = 40;        // damage before raiders break through
+const GATE_COST = 2;
+const GATE_REFUND = 1;
 const TRADING_POST_COST = 25;   // a trading post (merchants come more often, see data/merchants.js)
 const TRADING_POST_REFUND = 12;
 // Watchtowers (tiles with "watch" in TILES): with one, a raid is seen coming
@@ -878,6 +888,25 @@ const HUNT = {
   season: 'Spring',      // on its first day the animals have young:
   growth: 0.5,           // this share of how many are left (0.5: 8 become 12), up to "count" in ANIMALS
   returnChance: 0.3,     // chance each spring that a kind that's gone comes back from the edge
+};
+// The village's own animals (see LIVESTOCK in data/livestock.js, livestock.js
+// and herding.js): what every kind shares.
+const PASTURE = {
+  color: 0x91db69,       // the zone on the map
+  growDays: 20,          // days until a young one is grown up (half a year)
+  youngSize: 0.6,        // how big a young one is drawn
+  season: 'Spring',      // on its first day they have young ("young" in LIVESTOCK)
+  most: 60,              // livestock in all: no more are born above this
+  starveDays: 5,         // days without food until one dies
+  strayChance: 0.03,     // chance a day that an animal walks off, if the pasture isn't closed in...
+  straySteps: 12,        // ...this many tiles at first, away from the village
+  strayDays: 4,          // days before a stray nobody fetched is gone for good
+  looseRange: 8,         // tiles: with no pasture drawn they stay this close to the stockpile
+  homeStep: 450,         // ms per tile, walking home to the pasture
+  lookAgain: 4000,       // ms before one that found no way in looks again
+  collectTime: 1500,     // ms to milk, shear or collect the eggs of one animal
+  leadTime: 800,         // ms to catch a stray
+  slaughterTime: 3000,   // ms to butcher one
 };
 // Healing herbs (see HERBS in sickness.js): wild plants on open ground, picked
 // with the Actions panel. With the Herbalism tech a villager (a Healer first)
@@ -1159,6 +1188,9 @@ const ZONES = {
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
     sizeText: (n) => n + ' tiles', options: 'crops' },
+  pasture: { label: 'Pasture', color: PASTURE.color, set: 'setPastureArea', size: 'pastureInfo',
+    sizeText: (info) => info || 'none',
+    about: 'The village\'s animals live and graze here. Put a fence and a gate round it (Build), or they stray. Too small, and some eat from the stores; in winter all of them do.' },
   // Zones for a room's use (use: true, see facilities.js): one only works in
   // a closed room that holds one of its "needs" (tile families). The zone can
   // cover any floor tile, furniture included. size: the panel's line.
@@ -1218,6 +1250,17 @@ const JOBS = {
   // Hunting (see hunting.js): throwing at an animal close by, and butchering it once it's down.
   hunt:    { check: 'canHunt', done: 'finishThrow', sameMap: true, duration: HUNT.aimTime, going: 'Hunting', doing: 'Taking aim' },
   butcher: { check: 'canButcher', done: 'finishButcher', sameMap: true, duration: HUNT.butcherTime, going: 'Going to butcher', doing: 'Butchering' },
+  // Herding (see herding.js): aimed at one of the village's animals, like hunting.
+  collect:   { check: 'canHerd', done: 'finishCollect', sameMap: true, duration: PASTURE.collectTime, going: 'Going to the animals', doing: 'Tending the animals' },
+  leadHome:  { check: 'canHerd', done: 'finishLeadHome', sameMap: true, duration: PASTURE.leadTime, going: 'Fetching a stray', doing: 'Catching a stray' },
+  slaughter: { check: 'canHerd', done: 'finishSlaughter', sameMap: true, duration: PASTURE.slaughterTime, going: 'Going to butcher', doing: 'Butchering' },
+  buildFence:       { tile: 'fencePlan', duration: FENCE_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructFence: { tile: 'fenceRemove', duration: FENCE_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildGate:        { tile: 'gatePlan', duration: FENCE_TIME, going: 'Going to build', doing: 'Building' },
+  convertGate:      { tile: 'fenceGatePlan', duration: FENCE_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructGate:  { tile: 'gateRemove', duration: FENCE_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildLoom:        { tile: 'loomPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructLoom:  { tile: 'loomRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   mine:    { tile: 'rock', also: 'ironRock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },

@@ -1,8 +1,9 @@
 // production-window.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Production panel (X, a bottom-bar panel): what the village makes and
 //  holds, in tabs (PRODUCTION_TABS): Stock targets (how much villagers make,
-//  see RECIPES), In stock (what the stockpile holds) and Gain & use (what
-//  comes in and goes out each day, see STOCK_FLOW). (Moved out of the old
+//  see RECIPES), In stock (what the stockpile holds), Gain & use (what
+//  comes in and goes out each day, see STOCK_FLOW) and Livestock (how many
+//  animals to keep, the pasture and the winter feed, see livestock.js). (Moved out of the old
 //  Stockpile panel; the zones are in the Areas and Zones panel, bottom-bar.js.)
 //  Methods of the UI scene.
 
@@ -11,6 +12,7 @@ const PRODUCTION_TABS = [
   { key: 'targets', label: 'Stock targets' },  // how much villagers make (RECIPES)
   { key: 'stock', label: 'In stock' },         // what the stockpile holds
   { key: 'flow', label: 'Gain & use' },        // what comes in and goes out each day (STOCK_FLOW)
+  { key: 'livestock', label: 'Livestock' },    // the village's animals: how many to keep, pasture, winter feed (LIVESTOCK)
 ];
 
 Object.assign(UIScene.prototype, {
@@ -170,6 +172,65 @@ Object.assign(UIScene.prototype, {
     this.listen('stockFlowDay', fillFlow);
     panel.fillFlow = fillFlow;   // (also when the panel opens)
 
+    // Livestock (see livestock.js): the pasture and the winter feed, then one
+    // line per kind that lives here or that the village has, with − and + for
+    // how many to keep.
+    const pastureLine = uiText(this, 10, top, '', 'body', { wordWrap: { width: width - 20 } });
+    const feedLine = uiText(this, 10, top, '', 'body', { wordWrap: { width: width - 20 } });
+    const herdNote = uiText(this, 10, top, 'A Herder butchers grown animals above the number to keep. Two or more of a kind have young in spring. Hover a line for what they need and give.',
+      'small', { color: THEME.color.dim, wordWrap: { width: width - 20 } });
+    const herdRows = Object.keys(LIVESTOCK).map((kind) => {
+      const plus = uiButton(this, width - 10, top, '+', () => { this.colony.changeLivestockKeep(kind, 1); fillLivestock(); }, look);
+      const minus = uiButton(this, plus.x - plus.width - 6, top, '−', () => { this.colony.changeLivestockKeep(kind, -1); fillLivestock(); }, look);
+      const line = uiText(this, 10, top, ' ', 'body');
+      const info = LIVESTOCK[kind];
+      const gives = info.gives && info.gives.item;
+      this.addTooltip(line, () => info.name + ': each needs ' + info.tiles + (info.tiles === 1 ? ' pasture tile' : ' pasture tiles') + ', or ' + info.feed +
+        ' food a day from the stores (in winter always). Young ones: half.\nButchered: ' + info.meat + ' meat' +
+        (info.hides > 0 ? ', ' + info.hides + ' hides' : '') + '.' + (gives ? ' Gives ' + gives + '.' : ''));
+      return { kind: kind, line: line, plus: plus, minus: minus };
+    });
+    pages.livestock = { parts: [pastureLine, feedLine, herdNote, ...herdRows.flatMap((r) => [r.line, r.minus, r.plus])], bottom: top + 60 };
+    const fillLivestock = () => {
+      if (panel.tab !== 'livestock' || this.openPanel !== 'production') {
+        return;
+      }
+      const colony = this.colony;
+      const need = Math.ceil(colony.winterFeedNeed());
+      const spare = Math.floor(colony.spareFeed());
+      pastureLine.setText('Pasture: ' + colony.pastureText() + (colony.pastureTiles.length === 0 ? ' (draw one in Areas and Zones, Z)' : ''))
+        .setColor(colony.pastureNeed() > colony.pastureTiles.length && !colony.grazesFreely() ? COLORS.warning : THEME.color.text);
+      feedLine.setText('A winter takes ' + need + ' crops from the stores (' + spare + ' to spare now, without the seed).')
+        .setColor(colony.winterFeedLeft() < 0 ? COLORS.danger : THEME.color.text)
+        .setY(pastureLine.y + pastureLine.height + 4);
+      let y = feedLine.y + feedLine.height + 10;
+      for (const row of herdRows) {
+        const all = colony.livestock(row.kind);
+        const show = all.length > 0 || placeSeverity(LIVESTOCK[row.kind], colony.placeKey) > 0;
+        [row.line, row.plus, row.minus].forEach((p) => p.setVisible(show));
+        if (!show) {
+          continue;
+        }
+        const young = all.filter((a) => colony.isYoung(a)).length;
+        const strays = all.filter((a) => a.strayDay !== null).length;
+        const notes = [young > 0 ? young + ' young' : '', strays > 0 ? strays + ' strayed' : ''].filter(Boolean).join(', ');
+        fitText(row.line, LIVESTOCK[row.kind].name + ': ' + all.length + (notes ? ' (' + notes + ')' : '') + ', keep ' + colony.livestockKeep[row.kind],
+          row.minus.x - row.minus.width - 20).setY(y + 2);
+        if (row.line.input) {
+          row.line.input.hitArea.setSize(row.line.width, row.line.height);   // (it changes with the words)
+        }
+        row.plus.setY(y);
+        row.minus.setY(y);
+        y += 26;
+      }
+      herdNote.setY(y + 4);
+      pages.livestock.bottom = herdNote.y + herdNote.height + 9;
+      if (panel.area.height !== pages.livestock.bottom) {
+        this.setPanelHeight(panel, pages.livestock.bottom);
+      }
+    };
+    panel.fillLivestock = fillLivestock;   // (twice a second, see tickProductionPanel)
+
     // Show one tab (by its key or label; screenshots: "production:stock").
     panel.showTab = (name) => {
       const tab = PRODUCTION_TABS.find((t) => t.key === name || t.label.toLowerCase() === String(name).toLowerCase());
@@ -185,6 +246,7 @@ Object.assign(UIScene.prototype, {
       panel.fillTargets();
       fillStock();
       fillFlow();
+      fillLivestock();
     };
     for (const page of Object.values(pages)) {
       panel.container.add(page.parts);
@@ -194,13 +256,14 @@ Object.assign(UIScene.prototype, {
     return panel;
   },
 
-  // Every frame (from update): while the Stock targets tab shows, it fills in
+  // Every frame (from update): while the Stock targets or Livestock tab shows, it fills in
   // again twice a second (a mill was built, the grain ran out...).
   tickProductionPanel() {
     const panel = this.productionPanel;
     if (panel && this.openPanel === 'production' && this.time.now >= (panel.nextRefresh || 0)) {
       panel.nextRefresh = this.time.now + 500;
       panel.fillTargets();
+      panel.fillLivestock();
     }
   },
 
@@ -210,6 +273,7 @@ Object.assign(UIScene.prototype, {
       this.productionPanel.fillTargets();
       this.productionPanel.fillStock();
       this.productionPanel.fillFlow();
+      this.productionPanel.fillLivestock();
     }
   },
 });

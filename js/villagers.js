@@ -316,6 +316,9 @@ Object.assign(ColonyScene.prototype, {
         // The animal they're hunting or butchering (its id, see hunting.js), or
         // null. Version 47 saves: none.
         huntTargetId: s.huntTargetId != null ? s.huntTargetId : null,
+        // The animal of ours they're working with: { id, type } (see
+        // herding.js), or null. Version 48 saves: none.
+        herdTarget: s.herdTarget && HERD_WORK.includes(s.herdTarget.type) ? { ...s.herdTarget } : null,
         eyes: eyes,          // their two eyes
         // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
         // dy: -1 } is up... New villagers (and older saves) face down.
@@ -493,6 +496,9 @@ Object.assign(ColonyScene.prototype, {
     } else if (villager.huntTargetId != null && !this.onStrike(villager)) {
       // 4e. Hunting: walk closer, throw, or butcher it (see hunting.js).
       this.continueHunt(villager);
+    } else if (villager.herdTarget && !this.onStrike(villager)) {
+      // 4f. Herding: walk to one of our animals, then milk it, lead it home... (see herding.js).
+      this.continueHerd(villager);
     } else if (this.isCarrying(villager) && this.carryOn(villager)) {
       // 5. Carrying something and no orders left: use it for the next job,
       // keep gathering close by while their hands aren't full, or bring it

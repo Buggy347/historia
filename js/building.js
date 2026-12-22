@@ -220,13 +220,14 @@ Object.assign(ColonyScene.prototype, {
     return this.takeClosestJob(villager, targets);
   },
 
-  // Stop building, planting or hunting (the plan or mark stays, so someone
+  // Stop building, planting, hunting or herding (the plan or mark stays, so someone
   // else can take it on).
   releaseBuild(villager) {
     villager.buildTarget = null;
     villager.plantTarget = null;
     villager.craftTarget = null;   // (what they fetched for it goes back to the stockpile)
     this.dropHunt(villager);       // (see hunting.js)
+    this.dropHerding(villager);    // (see herding.js)
     this.dropBody(villager);       // a burial: the body they carry is put down (see burial.js)
   },
 });

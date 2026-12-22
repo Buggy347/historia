@@ -12,6 +12,8 @@
 // and effects like war nearby).
 const MERCHANT = {
   goods: 4,           // kinds of goods they bring (picked at random from "goods")
+  animals: 2,         // kinds of livestock they bring (picked at random, see "animals")...
+  animalCount: [1, 3],   // ...and how many of each: [fewest, most]
   rareChance: 0.6,    // the chance they bring a rare good too, if one is due
   rareWorth: 40,      // what a rare good is worth (see ITEM_WORTH in data/items.js)
   markup: 1.25,       // they ask this much more than their goods are worth
@@ -38,6 +40,8 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //              or 'grain' (any grain). The village pays in the one it has
 //              most of (never the seed kept back for the fields).
 //   goods:     what they sell: [{ item, amount: [fewest, most] }]
+//   animals:   livestock they bring (see LIVESTOCK): 'local' = the kinds of
+//              this place, or a list of kinds. They also buy yours. Left out: none
 //   rare:      rare goods that teach a tech: [{ tech, label }]. Offered only
 //              when the village could research it now (see techLock) and
 //              doesn't know it. One grown-up learns it.
@@ -54,6 +58,7 @@ const MERCHANTS = {
     },
     text: 'A peddler has come up the road with a heavy pack, and opens it by the stockpile.',
     wants: ['wood', 'stone', 'grain', 'hides'],
+    animals: 'local',
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [4, 8] }, { item: 'cloth', amount: [2, 5] },
       { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10] },
@@ -85,6 +90,7 @@ const MERCHANTS = {
     text: 'Merchants have come with two heavy carts: casks of wine from the south, salt from the coast, ' +
       'bolts of cloth and iron from the towns.',
     wants: ['grain', 'wood', 'stone', 'ironOre'],
+    animals: 'local',
     goods: [
       { item: 'wine', amount: [4, 8] }, { item: 'salt', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] },
       { item: 'ironOre', amount: [5, 10] },
@@ -104,6 +110,7 @@ const MERCHANTS = {
     text: 'A caravan of camels and carts has stopped by the village on the long road, with silk and cloth, ' +
       'salt, rice wine and good iron.',
     wants: ['grain', 'wood', 'stone', 'hides'],
+    animals: 'local',
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'salt', amount: [4, 8] }, { item: 'wine', amount: [4, 8] },
       { item: 'ironSpear', amount: [1, 2] },
@@ -122,6 +129,7 @@ const MERCHANTS = {
     chronicle: 'A caravan came out of the desert with slabs of salt.',
     text: 'A caravan has come out of the desert with slabs of salt on its camels, and cloth and honey besides.',
     wants: ['grain', 'wood', 'stone', 'hides'],
+    animals: 'local',
     goods: [
       { item: 'salt', amount: [5, 10] }, { item: 'cloth', amount: [2, 5] }, { item: 'honey', amount: [3, 6] },
     ],
@@ -148,6 +156,7 @@ const MERCHANTS = {
     text: 'Traders from the coast have come with iron tools, wool blankets and brandy. ' +
       'They sometimes bring sickness with them.',
     wants: ['grain', 'wood', 'hides'],
+    animals: ['sheep', 'cattle', 'pig', 'hen'],   // (from Europe)
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
       { item: 'salt', amount: [3, 6] },
@@ -163,6 +172,7 @@ const MERCHANTS = {
     chronicle: 'A llama caravan came down from the high passes.',
     text: 'A line of llamas has come down from the high passes, loaded with salt and alpaca wool.',
     wants: ['grain', 'wood', 'stone'],
+    animals: 'local',
     goods: [
       { item: 'salt', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'honey', amount: [2, 4] },
     ],
@@ -175,6 +185,7 @@ const MERCHANTS = {
     text: 'Traders have come up from the coast with mules: wine, cloth and iron from across the sea. ' +
       'People are wary of catching something from them.',
     wants: ['grain', 'wood', 'stone', 'hides'],
+    animals: ['sheep', 'cattle', 'pig', 'hen'],   // (from Europe)
     goods: [
       { item: 'wine', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'ironOre', amount: [5, 10] },
       { item: 'ironSpear', amount: [1, 2] },
@@ -190,6 +201,7 @@ const MERCHANTS = {
     chronicle: 'Canoes came from another island with cloth and stone.',
     text: 'Great canoes have come from another island, with bark cloth, sea salt and good stone for tools.',
     wants: ['taro', 'yams', 'wood'],
+    animals: 'local',
     goods: [
       { item: 'cloth', amount: [2, 5] }, { item: 'salt', amount: [3, 6] }, { item: 'stone', amount: [8, 15] },
     ],
@@ -202,6 +214,7 @@ const MERCHANTS = {
     text: 'A whaling ship has put in at the bay. The crew want food and wood, and will give iron, cloth and ' +
       'spirits for them. Whalers often bring sickness with them.',
     wants: ['taro', 'yams', 'sweetPotato', 'wood'],
+    animals: ['sheep', 'cattle', 'goat', 'pig'],   // (ships carried them for food)
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
       { item: 'salt', amount: [3, 6] },

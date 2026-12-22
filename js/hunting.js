@@ -13,11 +13,12 @@ Object.assign(ColonyScene.prototype, {
   // ----- MARKING -----
 
   // Mark (or unmark) every animal in a box of tiles, as part of markGatherArea
-  // (map.js). Returns true if anything changed.
+  // (map.js). Returns true if anything changed. (Not the village's own living
+  // animals: the Herder butchers those, see herding.js.)
   markAnimals(left, top, right, bottom, mark) {
     let changed = false;
     for (const animal of this.animalsIn(left, top, right, bottom)) {
-      if (animal.marked !== mark) {
+      if (animal.marked !== mark && !(mark && animal.tame && !animal.dead)) {
         this.setAnimalMark(animal, mark);
         changed = true;
       }
@@ -48,7 +49,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Too badly hurt to take on this animal? (Only the ones that fight back.)
   tooHurtToHunt(villager, animal) {
-    return !animal.dead && !!ANIMALS[animal.kind].danger && villager.health < HUNT.breakOffHealth;
+    return !animal.dead && !!this.animalInfo(animal.kind).danger && villager.health < HUNT.breakOffHealth;
   },
 
   // The WORK finder: the closest marked animal nobody is after yet (a carcass
@@ -131,20 +132,31 @@ Object.assign(ColonyScene.prototype, {
     // 3. Walk closer, a few steps at a time: the animal moves too. After many
     // tries without a hit they give it a rest and look for other work first.
     villager.huntTries = (villager.huntTries || 0) + 1;
-    const path = villager.huntTries <= HUNT.maxTries ? this.shortestPath(villager, this.huntSpots(animal)) : null;
-    if (path === null || path.length === 0) {
-      this.cannotHunt(villager, villager.huntTries > HUNT.maxTries ? ANIMALS[animal.kind].one + ' got away' : undefined);
-      return;
+    const one = this.animalInfo(animal.kind).one;
+    if (villager.huntTries > HUNT.maxTries || !this.walkToAnimal(villager, animal, HUNT.range, 'Hunting ' + one)) {
+      this.cannotHunt(villager, villager.huntTries > HUNT.maxTries ? one + ' got away' : undefined);
     }
-    const steps = Phaser.Math.Clamp(this.tilesApart(villager, animal) - HUNT.range, 1, HUNT.stepsAtOnce);
+  },
+
+  // Walk a few steps closer to an animal that may move, to within "range"
+  // tiles (also for herding, see herding.js). task: what they say they're
+  // doing. Returns false if there's no way there.
+  walkToAnimal(villager, animal, range, task) {
+    const path = this.shortestPath(villager, this.huntSpots(animal));
+    if (path === null || path.length === 0) {
+      return false;
+    }
+    const steps = Phaser.Math.Clamp(this.tilesApart(villager, animal) - range, 1, HUNT.stepsAtOnce);
     villager.path = path.slice(0, steps);
-    villager.task = 'Hunting ' + ANIMALS[animal.kind].one;
+    villager.task = task;
     villager.marker.setPosition(this.tileCenter(animal.tileX), this.tileCenter(animal.tileY));
     villager.marker.setVisible(true);
     this.takeStep(villager);
+    return true;
   },
 
   // Take on a part of the hunt as a job (see JOBS), after the path there.
+  // (Herding uses it too.)
   startHuntJob(villager, type, animal) {
     villager.job = { type: type, x: animal.tileX, y: animal.tileY, animalId: animal.id };
     villager.task = JOBS[type].going;
@@ -207,7 +219,7 @@ Object.assign(ColonyScene.prototype, {
   // hunts on close by while their hands aren't full, see keepGathering).
   finishButcher(villager, job) {
     const animal = this.animalById(job.animalId);
-    const info = ANIMALS[animal.kind];
+    const info = this.animalInfo(animal.kind);
     this.addCarried(villager, 'meat', info.meat);
     if (info.hides > 0) {
       this.addCarried(villager, 'hides', info.hides);
@@ -239,7 +251,7 @@ Object.assign(ColonyScene.prototype, {
     }
     for (const villager of hunters) {
       if (this.tooHurtToHunt(villager, animal)) {
-        ui.showNote(villager.name + ' is too badly hurt to hunt ' + ANIMALS[animal.kind].one);
+        ui.showNote(villager.name + ' is too badly hurt to hunt ' + this.animalInfo(animal.kind).one);
         continue;
       }
       this.dropEverything(villager);

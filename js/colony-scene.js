@@ -117,6 +117,8 @@ class ColonyScene extends Phaser.Scene {
     // The graveyard, the graves and the bodies waiting for burial (see
     // burial.js). Older saves have none.
     this.setupBurials(save);
+    // The pasture and how many animals to keep (see livestock.js). Older saves have none.
+    this.setupPasture(save);
     // Zones for a room's use: school... (see facilities.js). Older saves have none.
     this.setupFacilities(save);
 
@@ -186,6 +188,7 @@ class ColonyScene extends Phaser.Scene {
     }
     // The wild animals (see animals.js): saved ones, or the first herds.
     this.makeAnimals(save);
+    this.livestockChanged();   // (the pasture's line in the panels, see livestock.js)
     // A raid going on right now (see startRaid): how it's going, or null.
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.

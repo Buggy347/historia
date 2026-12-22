@@ -159,6 +159,9 @@ Object.assign(ColonyScene.prototype, {
     for (const animal of this.animals.filter((a) => a.marked && !this.hunterOf(a, v))) {
       add('hunt', animal.tileX, animal.tileY);
     }
+    for (const { animal } of this.herdWork(v)) {
+      add('herd', animal.tileX, animal.tileY);
+    }
     for (const key of Object.keys(this.fields)) {
       const [x, y] = key.split(',').map(Number);
       if (this.canReap(x, y) || this.canPlow(x, y)) {

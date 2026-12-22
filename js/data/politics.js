@@ -323,6 +323,8 @@ const STRIKE = {
 const WARNINGS = {
   food:    { value: 'foodDaysLeft', below: STABILITY_FOOD.shortDays, again: STABILITY_FOOD.shortDays + 2, hint: 'famine',
              text: 'Food is running low: {days} left' },
+  feed:    { value: 'winterFeedLeft', below: 0, again: 10, hint: 'winterFeed',   // (see livestock.js)
+             text: 'Too few crops in store to feed the livestock through the winter (Production, X)' },
   strike:  { value: 'stabilityNow', below: STRIKE.below, again: STRIKE.below + 5, hint: 'unrest', unless: 'isStrike',
              text: 'Unrest: the villagers may go on strike (stability {n})' },
   leaving: { value: 'stabilityNow', below: LEAVING.below, again: LEAVING.below + 5, hint: 'unrest',

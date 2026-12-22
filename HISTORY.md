@@ -1467,3 +1467,14 @@ How the last features work together (and with the older ones), checked in the co
 - Save version 48 (animals, hunt targets). Older saves get herds, and whoever gathers also helps with hunting.
 - Dev tools: World > Wild animals (a herd here, a spring of young, kill the marked, remove all, counts).
 - To test: mark some deer and watch the hunt; mark a boar with and without a spear; unmark with a right-drag; Draft or Stop a hunter halfway; save during a hunt and load; load an older save; start a game on another continent; check the Work tab at each UI size.
+
+## Animals, step 2: livestock (part A)
+
+- **Animals of your own:** 8 kinds (`LIVESTOCK` in `data/livestock.js`). A new village starts with a few (Europe: 2 sheep, 3 hens); merchants who trade in animals sell and buy them, from Early Modern on also European ones in the Americas and Oceania.
+- **Pasture** (Areas and Zones, Z), **fence** and **gate** (Build > Structure; a gate can also go on a fence). Without a closed fence animals stray (about 3% a day each); a **Herder** (new job) or a right-click fetches them; after 4 days they're gone for good. Numbers in `PASTURE` (settings.js).
+- **Feed:** each kind needs some pasture tiles; those that don't fit, and all of them in winter, eat crops from the stores (never the seed). Without food they die in about 5 days. A new village's animals graze freely in the first season.
+- **Milk, eggs, wool:** milk is drunk as it is and spoils fast, eggs are raw food, 3 wool make 1 cloth at the new **loom**.
+- **Production > Livestock:** how many to keep of each kind, the pasture, and what a winter takes. The Herder butchers grown animals above that number. Young come each spring.
+- Save version 49 (livestock, pasture, numbers to keep, herding targets). Older saves have no animals of their own, and whoever farms also helps with herding.
+- Dev tools: World > Add 2 livestock, and World > Livestock (fill milk, eggs and wool, young, grow up, one strays, hungry for a day, remove all).
+- To test: draw and fence a pasture with a gate; fill the products and watch the Herder; make cloth at a loom; open the fence and let one stray; set a number to keep to 1; go to winter with and without crops; trade animals with merchants; save and load, also an older save; start on another continent; check the Work tab at each UI size.

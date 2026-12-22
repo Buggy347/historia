@@ -43,6 +43,10 @@ const RECIPES = {
     station: ['campfire', 'hearth'], uses: [{ raw: true, n: 6 }, { item: 'wood', n: 1 }], makes: 6, time: 5000, keep: 20,
     job: 'cook', going: 'Going to cook', doing: 'Cooking stew',
   },
+  cloth: {
+    station: 'loom', uses: [{ item: 'wool', n: 3 }], makes: 1, time: 6000, keep: 5,
+    job: 'weave', going: 'Going to weave', doing: 'Weaving cloth',
+  },
   // (A weapon's target counts the ones villagers hold too: see craftAmount.)
   spear: {
     station: 'workbench', uses: [{ item: 'wood', n: 3 }], makes: 1, time: 6000, keep: 3,

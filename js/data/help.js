@@ -75,6 +75,12 @@ const HINTS = [
     text: 'Pick a zone, then drag a box to draw it; right-drag removes it. The stockpile holds what villagers gather, the graveyard is where the dead are laid to rest, and Fields grow crops.' },
   { id: 'farm', on: 'zone:field',
     text: 'Pick a crop, then drag a box to make a field. Each crop is sown only in some seasons: hover a crop to see when.' },
+  { id: 'pasture', on: 'zone:pasture',
+    text: 'Drag a box to draw a pasture for your animals. Put a fence and a gate round it (Build, B), or they stray. ' +
+      'Each kind needs its own room to graze; the ones that don\'t fit eat from your stores. Production (X) > Livestock shows it all.' },
+  { id: 'winterFeed', on: 'winterFeed',
+    text: 'In winter your animals eat crops from the stores (never the seed). Too few? Keep fewer animals (Production, X > Livestock): ' +
+      'a Herder butchers the ones above the number to keep. Hungry animals die in about ' + PASTURE.starveDays + ' days.' },
   { id: 'production', on: 'panel:production',
     text: 'Set stock targets for what villagers make (bread, spears...), see what the stockpile holds, and how fast each thing comes in and goes out.' },
   { id: 'research', on: 'panel:research',

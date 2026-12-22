@@ -177,7 +177,7 @@ function cleanSave(save) {
   }
 
   if (Array.isArray(save.animals)) {
-    save.animals = save.animals.filter((a) => a && (ANIMALS[a.kind] || (drop('animal ' + a.kind), false)));
+    save.animals = save.animals.filter((a) => a && (ANIMALS[a.kind] || LIVESTOCK[a.kind] || (drop('animal ' + a.kind), false)));
   }
 
   for (const v of save.villagers || []) {
@@ -297,7 +297,7 @@ Object.assign(ColonyScene.prototype, {
       job: v.job ? { type: v.job.type, x: v.job.x, y: v.job.y, patientId: v.job.patientId,
         learnerId: v.job.learnerId, tech: v.job.tech,   // (a lesson: who, and which tech)
         item: v.job.item, duration: v.job.duration,   // (writing or reading: which copy, how long)
-        animalId: v.job.animalId } : null,   // (hunting: which animal)
+        animalId: v.job.animalId } : null,   // (hunting, herding: which animal)
       buildTarget: tile(v.buildTarget),
       plantTarget: tile(v.plantTarget),
       // Grinding or baking (see crafting.js): the station, the recipe and
@@ -309,6 +309,7 @@ Object.assign(ColonyScene.prototype, {
       // A burial (see burial.js): the body (an id), the plot and the style. Version 15 saves: none.
       buryTarget: v.buryTarget ? { bodyId: v.buryTarget.bodyId, x: v.buryTarget.x, y: v.buryTarget.y,
         style: v.buryTarget.style } : null,
+      herdTarget: v.herdTarget ? { ...v.herdTarget } : null,   // the animal of ours they work with (see herding.js). Version 48 saves: none.
       huntTargetId: v.huntTargetId,   // the animal they hunt, by id (see hunting.js). Version 47 saves: none.
       queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
       bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
@@ -375,7 +376,13 @@ Object.assign(ColonyScene.prototype, {
         ...(f.merchant ? { merchant: f.merchant, goods: { ...f.goods }, rare: f.rare ? { ...f.rare } : null, stayLeft: f.stayLeft } : {}),
       })),
       // Wild animals and carcasses (see animals.js): [{ id, kind, herd, tileX, tileY, health, marked, dead, diedDay }]. Version 47 saves: none.
+      // (Livestock too, with born, ready, hungry, strayDay and homing. Version 48 saves: none.)
       animals: this.animalsToSave(),
+      // The pasture's tiles [{ x, y }], how many to keep of each kind, and until when
+      // a new village's animals need no pasture (see livestock.js). Version 48 saves: none.
+      pasture: this.pastureToSave(),
+      livestockKeep: { ...this.livestockKeep },
+      freeGrazeUntil: this.freeGrazeUntil,
       // A raid going on: { killed, escaped, stolen, captives }, or null.
       eventsDone: [...this.eventsDone],   // one-off events that already happened
       // The chronicle (see chronicle.js): [{ date, year, season, title, text, kind, line, chosen }], and the run's numbers.

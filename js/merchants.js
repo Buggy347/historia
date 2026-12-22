@@ -4,7 +4,7 @@
 //  goal 'trade'): they wait by a trading post or the stockpile, then leave.
 //  Click one for a card with a Trade button (trade-window.js): a villager
 //  walks over (the job 'trade'), and the barter window opens. Prices come
-//  from "worth" in ITEMS. Traders may leave a sickness behind.
+//  from "worth" in ITEMS (and LIVESTOCK). Traders may leave a sickness behind.
 //  (Methods of the colony scene.)
 
 Object.assign(ColonyScene.prototype, {
@@ -48,6 +48,11 @@ Object.assign(ColonyScene.prototype, {
     // teaches a tech the village could research now (see techLock).
     for (const g of Phaser.Utils.Array.Shuffle([...(m.goods || [])]).slice(0, MERCHANT.goods)) {
       trader.goods[g.item] = Phaser.Math.Between(g.amount[0], g.amount[1]);
+    }
+    // ...and some livestock (see "animals" in MERCHANTS).
+    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => placeSeverity(LIVESTOCK[k], this.placeKey) > 0) : m.animals || [];
+    for (const kind of Phaser.Utils.Array.Shuffle([...kinds]).slice(0, MERCHANT.animals)) {
+      trader.goods[kind] = Phaser.Math.Between(MERCHANT.animalCount[0], MERCHANT.animalCount[1]);
     }
     const due = (m.rare || []).filter((r) => TECHS[r.tech] && !this.knows(r.tech) && !this.techLock(r.tech));
     trader.rare = due.length > 0 && Math.random() < MERCHANT.rareChance ? { ...Phaser.Utils.Array.GetRandom(due) } : null;
@@ -179,29 +184,38 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- TRADING -----
 
-  // The items a merchant takes in return: their "wants" (an item, or a group
-  // like 'grain'), each with a worth.
+  // What a merchant takes in return: their "wants" (an item, or a group like
+  // 'grain'), each with a worth. (Livestock too, see livestockWanted.)
   traderWants(trader) {
     const m = MERCHANTS[trader.merchant];
     return [...new Set((m ? m.wants : []).flatMap((w) => (ITEMS[w] ? [w] : itemsInGroup(w))))]
       .filter((item) => ITEMS[item] && ITEMS[item].worth);
   },
 
+  // The kinds of livestock this merchant buys: all of them, if they trade in animals.
+  livestockWanted(trader) {
+    const m = MERCHANTS[trader.merchant];
+    return m && m.animals ? Object.keys(LIVESTOCK) : [];
+  },
+
   // "wood, stone or grain"
   merchantWantsText(m) {
-    const names = m.wants.map((w) => (ITEMS[w] ? ITEMS[w].unit : w));
+    const names = m.wants.map((w) => (ITEMS[w] ? ITEMS[w].unit : w)).concat(m.animals ? ['livestock'] : []);
     return names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
   },
 
   // How much of an item the village can trade away: its stock, less the seed
-  // kept back for the fields (see seedNeeds).
+  // kept back for the fields (see seedNeeds). Livestock: the grown ones at home.
   spareForTrade(item) {
+    if (LIVESTOCK[item]) {
+      return this.livestockToSell(item).length;
+    }
     return Math.max(0, (this.stock[item] || 0) - (this.seedNeeds()[item] || 0));
   },
 
   // What a list of items is worth ({ salt: 2, wood: 5 }).
   worthOf(items) {
-    return Object.entries(items).reduce((sum, [item, n]) => sum + n * (ITEMS[item] ? ITEMS[item].worth || 0 : 0), 0);
+    return Object.entries(items).reduce((sum, [item, n]) => sum + n * ((tradeInfo(item) || {}).worth || 0), 0);
   },
 
   // What the merchant asks for what they give: their goods (and the rare
@@ -217,14 +231,17 @@ Object.assign(ColonyScene.prototype, {
     const m = MERCHANTS[trader.merchant];
     const ui = this.scene.get('UI');
     for (const [item, n] of Object.entries(give)) {
-      this.addStock(item, -n);
+      if (LIVESTOCK[item]) this.sellLivestock(item, n);
+      else this.addStock(item, -n);
     }
     for (const [item, n] of Object.entries(get)) {
-      this.addStock(item, n);
+      if (!n) continue;
+      if (LIVESTOCK[item]) this.addLivestock(item, n, trader.tileX, trader.tileY);   // (they walk to the pasture)
+      else this.addStock(item, n);
       trader.goods[item] = Math.max(0, (trader.goods[item] || 0) - n);
     }
     const list = (items) => Object.entries(items).filter(([, n]) => n > 0)
-      .map(([item, n]) => n + ' ' + ITEMS[item].unit).join(', ');
+      .map(([item, n]) => (LIVESTOCK[item] && n === 1 ? LIVESTOCK[item].one : n + ' ' + tradeInfo(item).unit)).join(', ');
     const got = [list(get)];
     if (rare && trader.rare) {
       const tech = trader.rare.tech;

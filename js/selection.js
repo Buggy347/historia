@@ -127,8 +127,14 @@ Object.assign(ColonyScene.prototype, {
 
     // On a wild animal: hunt it (see hunting.js). (Only drafted villagers or
     // children selected: they just walk there.)
+    // One of our own: fetch it if it has strayed (see herding.js), or else just walk there.
     const animal = this.animalNear(world.x, world.y);
-    if (animal && group.some((v) => !v.drafted && !this.isChild(v))) {
+    const ours = animal && animal.tame && !animal.dead;
+    if (ours && this.needsHerding(animal, 'leadHome') && group.some((v) => !v.drafted && !this.isChild(v))) {
+      this.orderLeadHome(group, animal);
+      return;
+    }
+    if (animal && !ours && group.some((v) => !v.drafted && !this.isChild(v))) {
       this.orderHunt(group, animal, pointer.event.shiftKey);
       return;
     }

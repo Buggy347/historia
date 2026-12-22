@@ -120,7 +120,7 @@ Object.assign(UIScene.prototype, {
 
     // One row: the name, how many there are, its worth, and − count +.
     const row = (x, y, item, have, chosen) => {
-      put(uiText(this, x, y + 3, ITEMS[item].name + ' (' + have + ')', 'body'));
+      put(uiText(this, x, y + 3, tradeInfo(item).name + ' (' + have + ')', 'body'));
       const look = { size: 'small', origin: [1, 0], pad: { x: 8, y: 2 } };
       const step = (pointer) => (pointer && pointer.event && pointer.event.shiftKey ? 10 : 1);
       const change = (n) => {
@@ -131,13 +131,17 @@ Object.assign(UIScene.prototype, {
       const count = put(uiText(this, plus.x - plus.width - 18, y + 3, String(chosen[item] || 0), 'body',
         { color: chosen[item] ? THEME.color.title : THEME.color.text }).setOrigin(0.5, 0));
       put(uiButton(this, count.x - 18, y, '−', (p) => change(-step(p)), look));
-      put(uiText(this, plus.x - plus.width - 72, y + 4, 'worth ' + ITEMS[item].worth, 'tiny').setOrigin(1, 0));
+      put(uiText(this, plus.x - plus.width - 72, y + 4, 'worth ' + tradeInfo(item).worth, 'tiny').setOrigin(1, 0));
     };
-    const rowHeight = 28;
+    // What can go each way (items, then livestock). (Long lists: tighter rows.)
+    const theirs = [...ITEM_ORDER, ...Object.keys(LIVESTOCK)].filter((i) => t.trader.goods[i] > 0);
+    const yours = [...ITEM_ORDER.filter((i) => colony.traderWants(t.trader).includes(i)), ...colony.livestockWanted(t.trader)]
+      .filter((i) => colony.spareForTrade(i) > 0);
+    const rowHeight = Math.max(theirs.length, yours.length) > 9 ? 23 : 28;
 
     // Theirs: their goods left, and the rare good.
     let left = top;
-    for (const item of ITEM_ORDER.filter((i) => t.trader.goods[i] > 0)) {
+    for (const item of theirs) {
       row(10, left, item, t.trader.goods[item], t.get);
       left += rowHeight;
     }
@@ -158,7 +162,7 @@ Object.assign(UIScene.prototype, {
 
     // Yours: what they take that the village can spare (not the seed kept back).
     let right = top;
-    for (const item of ITEM_ORDER.filter((i) => colony.traderWants(t.trader).includes(i) && colony.spareForTrade(i) > 0)) {
+    for (const item of yours) {
       row(20 + colWidth, right, item, colony.spareForTrade(item), t.give);
       right += rowHeight;
     }
@@ -204,7 +208,8 @@ Object.assign(UIScene.prototype, {
   },
 
   // Balance: add to what you give until it's worth what they ask, from the
-  // things they take that you have the most of (by worth).
+  // things they take that you have the most of (by worth). Never livestock:
+  // that's for the player to pick.
   balanceTrade() {
     const t = this.trade;
     const colony = this.colony;

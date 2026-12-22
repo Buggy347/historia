@@ -47,6 +47,7 @@ Object.assign(ColonyScene.prototype, {
     if (c.day === 1 && SEASONS[c.season] === HUNT.season) {
       this.breedAnimals();
     }
+    this.livestockDay();   // the village's own animals: feed, milk, young, strays (see livestock.js)
 
     // The old may die of old age; two villagers may become a couple (see family.js).
     if (!this.gameOver) {

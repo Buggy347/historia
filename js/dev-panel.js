@@ -433,6 +433,17 @@ Object.assign(UIScene.prototype, {
           ['Kill the marked', withNote(() => colony.devKillMarkedAnimals())],
           ['Remove all', () => colony.devRemoveAnimals()],
         ], status: () => colony.devAnimalCounts() },
+        // The village's own animals (see livestock.js).
+        { label: 'Add 2 livestock', buttons: Object.keys(LIVESTOCK).sort((a, b) => LIVESTOCK[a].name.localeCompare(LIVESTOCK[b].name))
+          .map((kind) => [LIVESTOCK[kind].name, withNote(() => colony.devAddLivestock(kind))]), status: () => 'at the screen centre' },
+        { label: 'Livestock', buttons: [
+          ['Fill milk, eggs, wool', () => colony.devFillLivestock()],
+          ['A spring of young', () => colony.birthLivestock()],
+          ['Grow up', () => colony.devGrowLivestock()],
+          ['One strays', withNote(() => colony.devStray())],
+          ['Hungry for a day', () => colony.devHungryLivestock()],
+          ['Remove all', () => colony.devRemoveLivestock()],
+        ], status: () => colony.devLivestockCounts() },
         // Rock deep inside hills is hidden (see isUnexplored in map.js).
         { label: 'Inside hills', buttons: [
           ['Show / hide', () => { colony.devShowHills = !colony.devShowHills; colony.drawMap(); }],

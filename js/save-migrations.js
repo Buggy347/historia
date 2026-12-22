@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 48;
+const SAVE_VERSION = 49;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -325,6 +325,16 @@ const SAVE_MIGRATIONS = {
     for (const v of all) {
       if (!v || !Array.isArray(v.helps)) continue;   // (none picked yet: see helpsOf)
       if ((v.trade === 'gather' || v.helps.includes('gather')) && !v.helps.includes('hunt')) v.helps.push('hunt');
+    }
+  },
+  // 48 -> 49: livestock. None yet (they come with merchants), no pasture; and
+  // whoever farms (main or side job) helps with herding.
+  48: (save) => {
+    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
+      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
+    for (const v of all) {
+      if (!v || !Array.isArray(v.helps)) continue;   // (none picked yet: see helpsOf)
+      if ((v.trade === 'farm' || v.helps.includes('farm')) && !v.helps.includes('herd')) v.helps.push('herd');
     }
   },
 };
