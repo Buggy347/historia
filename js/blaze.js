@@ -89,7 +89,7 @@ Object.assign(ColonyScene.prototype, {
     this.alert('Fire!', { tileX: x, tileY: y });
     this.hint('fire');
     this.showEvent('Fire!', fillIn(text, { thing: burns.stack ? 'the stockpile' : burns.field ? 'a field' : 'a ' + burns.name }) +
-      '\n\nVillagers close by will try to put it out. It spreads to whatever burns right next to it.', false, null, null, line);
+      '\n\nVillagers close by will try to put it out. It spreads to whatever burns right next to it.', false, null, null, line, 'danger');
     return true;
   },
 
@@ -226,7 +226,7 @@ Object.assign(ColonyScene.prototype, {
     const burned = Object.entries(this.blaze.burned).map(([name, n]) => n + ' × ' + name).join(', ');
     if (this.blaze.village) {
       this.addVillageMemory('burned');   // (see STABILITY_CAUSES)
-      this.showEvent('The fire is out', 'Lost to the flames: ' + burned + '.', false, null, null, this.lineFor('fireEnds'));
+      this.showEvent('The fire is out', 'Lost to the flames: ' + burned + '.', false, null, null, this.lineFor('fireEnds'), 'danger');
     } else {
       this.scene.get('UI').showNote('The fire is out' + (burned ? '. Burned: ' + burned : ': nothing was lost'));
     }

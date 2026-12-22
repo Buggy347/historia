@@ -219,7 +219,7 @@ Object.assign(UIScene.prototype, {
 
   // What they're doing right now.
   infoStatus(v) {
-    const lines = [v.task];
+    const lines = [this.colony.statusText(v)];
     if (v.drafted) lines.push('Drafted (fights, does not work)');
     if (v.held) lines.push('Stopped');
     if (v.queue.length > 0) lines.push(v.queue.length + ' more order' + (v.queue.length === 1 ? '' : 's') + ' queued');

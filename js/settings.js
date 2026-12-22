@@ -27,8 +27,20 @@ const TEXT_RESOLUTION = SCREEN_ZOOM;   // texts are drawn this many times finer
 const BOTTOM_BAR_HEIGHT = 34;   // the bar along the bottom of the screen (Villagers, Build)
 const TOP_BAR_HEIGHT = 32;      // the bar along the top (Menu, speed, date, stability, food)
 
+// The speed buttons on the top bar, in order (+ and - step through them):
+// speed 0 = paused; icon: a key of UI_ICONS (data/icons.js).
+const GAME_SPEEDS = [
+  { speed: 0, icon: 'pause', name: 'Pause (Space)' },
+  { speed: 1, icon: 'speed1', name: 'Normal speed (1×)' },
+  { speed: 2, icon: 'speed2', name: 'Fast (2×)' },
+  { speed: 3, icon: 'speed3', name: 'Faster (3×)' },
+  { speed: 5, icon: 'speed5', name: 'Very fast (5×)' },
+  { speed: 10, icon: 'speed10', name: 'Fastest (10×): let the years go by' },
+];
+
 const CAMERA_SPEED = 500;  // how fast the camera moves, in pixels per second
 const MIN_ZOOM = 0.5;      // most zoomed out (see more of the map)
+const RIGHT_DRAG = 10;     // pixels the mouse moves with the right button down before it's a drag, not a click
 const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 
 // The places you can found your village in, chosen on the start screen:
@@ -507,6 +519,8 @@ const DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length;   // 40
 // ----- AUTOSAVE ----- (see save.js)
 // The game saves itself every few days into its own slots, taking turns
 // (the oldest is written over). The manual Save button has its own slot.
+// The player's own saves (the Save page): how many, and the longest name one can have.
+const SAVE_GAMES = { slots: 5, nameLength: 20 };
 const AUTOSAVE = {
   slots: 3,       // how many autosaves are kept
   everyDays: 5,   // game days between autosaves (0 = off)
@@ -534,6 +548,25 @@ const CHRONICLE = {
     burial: 'Burials',
     knowledge: 'Knowledge',   // research
   },
+};
+
+// Which event banners pause the game (Settings > Banners that pause; the
+// player's choice is options.quietBanners). A group that doesn't pause shows
+// as a line on the left instead (showNews in alerts.js). Questions always pause.
+//   groups:  one On / Off row each: key: label (options keep the keys)
+//   ofKind:  the group of each kind of chronicle entry (CHRONICLE.kinds);
+//            showEvent can name another group (danger, deaths), or false:
+//            always pause
+const BANNERS = {
+  groups: {
+    danger: 'Raids, fires and sickness',
+    deaths: 'Deaths, and villagers leaving',
+    people: 'Couples, and children grown up',
+    event: 'History, harvests and other events',
+    village: 'Village growth and politics',
+    knowledge: 'Finished research',
+  },
+  ofKind: { event: 'event', people: 'people', village: 'village', building: 'village', burial: 'deaths', knowledge: 'knowledge' },
 };
 
 // ----- AGE ----- (see family.js)
@@ -1021,6 +1054,7 @@ const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minute
 const ALERTS = {
   max: 5,              // at most this many at once (the oldest goes)
   time: 8000,          // ms (real time, counted only while the game runs) each one stays before fading
+  newsTime: 30000,     // the same for an event that doesn't pause the game (see BANNERS)
   top: 176,            // where the stack starts on screen (px from the top; lower if effects lines reach it)
   // Their colours come from the palette (COLORS in options.js).
   get danger() { return COLORS.danger; },    // red: someone's life is at risk

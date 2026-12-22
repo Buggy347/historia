@@ -30,8 +30,12 @@ const UI_ICONS = {
   speed1: [playIcon(-5, 6, 7)],
   speed2: [playIcon(-8, 0, 6), playIcon(0, 8, 6)],
   speed3: [playIcon(-9, -3, 5), playIcon(-3, 3, 5), playIcon(3, 9, 5)],
-  speed10: [
+  speed5: [
     playIcon(-10, -2, 6), playIcon(-3, 5, 6),
+    { shape: 'rect', x: 6, y: -6, w: 3, h: 12, color: ICON_WHITE, outline: ICON_INK },
+  ],
+  speed10: [
+    playIcon(-11, -5, 6), playIcon(-6, 0, 6), playIcon(-1, 5, 6),
     { shape: 'rect', x: 6, y: -6, w: 3, h: 12, color: ICON_WHITE, outline: ICON_INK },
   ],
   // Settlement (hamlet, village, town, city): two houses, a big one in front.

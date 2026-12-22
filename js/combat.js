@@ -347,7 +347,7 @@ Object.assign(ColonyScene.prototype, {
       text += '\n\n' + fillIn(kind.went, { names: this.namesText(r.taken), has: r.taken.length === 1 ? 'has' : 'have' }) +
         this.awayKnowledgeText(r.lost.filter((key) => !this.knows(key)), kind);
     }
-    this.showEvent('The raid is over', text, false, null, null, line);
+    this.showEvent('The raid is over', text, false, null, null, line, 'danger');
   },
 
   // ----- CAPTIVES -----

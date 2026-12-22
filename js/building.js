@@ -4,14 +4,9 @@
 Object.assign(ColonyScene.prototype, {
 
   // ----- BUILDING -----
-  // Look for a wall blueprint to build. Returns true if this villager took
-  // one on. Only if there's wood (or stone, see "item" on the plan) in the
-  // stockpile for it: every builder who hasn't fetched theirs yet has their
-  // plan's cost "promised" to them. What this villager carries counts too
-  // (they only fetch the rest). With onlyItem: only plans built from that
-  // item, and only if they carry some (see useCarried in jobs.js).
-  findBuildWork(villager, onlyItem) {
-    // Wood, stone... already promised to builders who haven't fetched it yet.
+  // Wood, stone... in the stockpile already promised to builders who haven't
+  // fetched it yet: { wood: 15 }.
+  promisedMaterials() {
     const promised = {};
     for (const v of this.villagers) {
       if (v.buildTarget) {
@@ -22,6 +17,17 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
+    return promised;
+  },
+
+  // Look for a wall blueprint to build. Returns true if this villager took
+  // one on. Only if there's wood (or stone, see "item" on the plan) in the
+  // stockpile for it: every builder who hasn't fetched theirs yet has their
+  // plan's cost "promised" to them. What this villager carries counts too
+  // (they only fetch the rest). With onlyItem: only plans built from that
+  // item, and only if they carry some (see useCarried in jobs.js).
+  findBuildWork(villager, onlyItem) {
+    const promised = this.promisedMaterials();
 
     // Every plan (wall, door, or wall-to-door; see BUILD_PLANS) that nobody
     // else is building yet, and that what's left over can pay for...
@@ -136,7 +142,7 @@ Object.assign(ColonyScene.prototype, {
         if (path === null) {
           this.releaseBuild(villager);   // can't reach the stockpile
           villager.marker.setVisible(false);
-          this.waitThenStep(villager);
+          this.waitThenStep(villager, 'can\'t reach the stockpile');
           return;
         }
         villager.task = 'Fetching ' + ITEMS[item].unit;

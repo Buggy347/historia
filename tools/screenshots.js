@@ -33,7 +33,7 @@ const SHOTS = [
   'research:earlyModern', 'research:modern',
   'chronicle', 'chronicle:people', 'politics', 'politics:policies',
   'info', 'info:home', 'info:knows',
-  'menu', 'menu:load', 'menu:controls', 'menu:settings', 'menu:quit',
+  'menu', 'menu:load', 'menu:save', 'menu:controls', 'menu:settings', 'menu:quit',
   'banner',
   'dev:Time', 'dev:Events', 'dev:Timeline', 'dev:Effects', 'dev:Village',
   'dev:Stock', 'dev:World', 'dev:Research', 'dev:Politics',

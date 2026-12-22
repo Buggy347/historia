@@ -17,6 +17,7 @@ const OPTION_DEFAULTS = {
   fullscreen: false,   // go fullscreen at the first click
   hints: true,         // tutorial hints (see hints.js)
   hintsSeen: [],       // ids of the HINTS already shown
+  quietBanners: [],    // groups of event banners that don't pause the game (keys of BANNERS.groups)
 };
 
 // UI size = the size the game is drawn at, before it is stretched to fill
@@ -68,6 +69,7 @@ try {
 if (!UI_SIZES[options.uiSize]) options.uiSize = 'normal';
 if (!PALETTES[options.palette]) options.palette = 'normal';
 if (!Array.isArray(options.hintsSeen)) options.hintsSeen = [];
+if (!Array.isArray(options.quietBanners)) options.quietBanners = [];
 
 // Change one option and remember it.
 function setOption(key, value) {

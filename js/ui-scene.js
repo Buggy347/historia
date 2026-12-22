@@ -224,6 +224,7 @@ class UIScene extends Phaser.Scene {
     // A box to type a name in (a newborn's), shown for questions with a name
     // to offer (ask.name, see ASKS.nameChild). Enter = the first answer.
     this.bannerNameBox = uiTextBox(this, { x: width / 2, width: 260, maxLength: FAMILY.nameLength,
+      active: () => !this.menuOpen,   // (not under the pause menu, which has a name box of its own)
       onEnter: () => { if (this.bannerChoices.length > 0) this.chooseBanner(0); } });
     this.bannerNameBox.setVisible(false);
     this.banner.add(this.bannerNameBox.objects);
@@ -332,11 +333,18 @@ class UIScene extends Phaser.Scene {
     box.clear();
     box.setSuggestion(name || '');
     box.setVisible(!!name);
+    this.updateColonyKeys();
+  }
+
+  // The colony's keys are off while there's a name to type (a newborn's, or a
+  // save's in the pause menu).
+  updateColonyKeys() {
+    const typing = [this.bannerNameBox, this.saveNameBox].some((box) => box && box.box.visible);
     const keys = this.colony.input.keyboard;
-    if (!name && !keys.enabled) {
+    if (!typing && !keys.enabled) {
       keys.resetKeys();   // (no key left "held down" from before)
     }
-    keys.enabled = !name;
+    keys.enabled = !typing;
   }
 
   // Make the banner tall enough for its text (220 at least), still in the
@@ -524,8 +532,9 @@ class UIScene extends Phaser.Scene {
   // One row per villager: color dot, name, what they're doing, food bar,
   // and health bar. Click a row to select them and find them.
   // At most VILLAGER_LIST_ROWS rows show at once (as many as fit the UI
-  // size). With more villagers, the list scrolls with the mouse wheel, and a
-  // line at the bottom says which rows show ("1-12 of 20").
+  // size). With more villagers, the list scrolls with the mouse wheel. The line
+  // at the bottom says which rows show ("1-12 of 20") and how many villagers
+  // are idle (click it, or N: go to the next one).
   makeVillagerPanel() {
     // The colony scene, so we can read its villagers and move its camera.
     this.colony = this.scene.get('Colony');
@@ -538,7 +547,7 @@ class UIScene extends Phaser.Scene {
     const y = TOP_BAR_HEIGHT + 8;       // just below the top bar
     const shown = Math.min(villagers.length, VILLAGER_LIST_ROWS);
     const scrolls = villagers.length > VILLAGER_LIST_ROWS;
-    const footer = scrolls ? 18 : 0;    // room for the "1-12 of 20" line
+    const footer = 18;   // room for the "1-12 of 20" and "3 idle" line
     // The first row showing (kept when the list is made again, if it still fits).
     this.villagerScroll = Phaser.Math.Clamp(this.villagerScroll || 0, 0, villagers.length - shown);
     // Remember where the list is, so clicks on it can be ignored by the map.
@@ -559,10 +568,17 @@ class UIScene extends Phaser.Scene {
     // layoutVillagerRows).
     this.rows = villagers.map((villager) => this.makeRow(villager, x + 4, width - 8, rowHeight - 4));
     this.scrollText = null;
+    const footerY = y + shown * rowHeight + 5;
     if (scrolls) {
-      this.scrollText = uiText(this, x + width / 2, y + shown * rowHeight + 5, '', 'tiny').setOrigin(0.5, 0);
+      this.scrollText = uiText(this, x + 8, footerY, '', 'tiny');
       this.panelContainer.add(this.scrollText);
     }
+    this.idleText = uiText(this, x + width - 8, footerY, '', 'tiny').setOrigin(1, 0)
+      .setInteractive({ useHandCursor: true });
+    this.idleText.on('pointerdown', () => this.colony.selectNextIdle());
+    this.addTooltip(this.idleText, () => 'Grown-ups with nothing to do.\nClick (or N): go to the next one');
+    this.panelContainer.add(this.idleText);
+    this.showIdleCount();
     this.layoutVillagerRows();
   }
 
@@ -576,7 +592,18 @@ class UIScene extends Phaser.Scene {
       row.container.setVisible(showing).setY(showing ? top + place * this.rowHeight : -1000);
     });
     if (this.scrollText) {
-      this.scrollText.setText(scrollLabel(this.villagerScroll, VILLAGER_LIST_ROWS, this.rows.length));
+      const first = this.villagerScroll;
+      this.scrollText.setText((first + 1) + '-' + Math.min(this.rows.length, first + VILLAGER_LIST_ROWS) +
+        ' of ' + this.rows.length + '  (scroll)');
+    }
+  }
+
+  // "3 idle", under the list. (Checked every frame, redrawn when it changes.)
+  showIdleCount() {
+    const label = this.colony.idleVillagers().length + ' idle';
+    if (this.idleText.text !== label) {
+      this.idleText.setText(label);
+      this.idleText.input.hitArea.setSize(this.idleText.width, this.idleText.height);
     }
   }
 
@@ -597,11 +624,12 @@ class UIScene extends Phaser.Scene {
 
   // What a villager is doing, for the list and the Villagers table:
   // "Chopping +2 (starving) (sick)". "+2": two more orders wait in their queue.
+  // Someone waiting or stuck also says why (statusText, status.js).
   villagerStatusText(v) {
     const queued = v.queue.length > 0 ? ' +' + v.queue.length : '';
     const starving = this.colony.isStarving(v) ? ' (starving)' : '';
     const sick = v.sickness && !v.task.startsWith('Sick') ? ' (sick)' : '';
-    return v.task + queued + starving + sick;
+    return this.colony.statusText(v) + queued + starving + sick;
   }
 
   // Build one row of the list, at x, in its own container (layoutVillagerRows
@@ -704,6 +732,7 @@ class UIScene extends Phaser.Scene {
     this.refreshPoliticsPanel();   // (every half second while it's open)
     this.tickProductionPanel();    // (the same)
     this.updateInfoWindow();
+    this.showIdleCount();
     for (const row of this.rows) {
       const v = row.villager;
       const starving = this.colony.isStarving(v);
@@ -711,7 +740,9 @@ class UIScene extends Phaser.Scene {
       // Status line, in red when they're starving.
       // (setText only redraws when the text changes. Changing a color always
       // redraws, so we only do it when "starving" actually flips.)
-      row.status.setText(this.villagerStatusText(v));
+      if (row.container.visible) {   // (not the rows scrolled out of sight)
+        row.status.setText(this.villagerStatusText(v));
+      }
       if (row.wasStarving !== starving) {
         row.status.setColor(starving ? COLORS.danger : THEME.color.soft);
         row.wasStarving = starving;

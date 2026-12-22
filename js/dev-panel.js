@@ -221,6 +221,7 @@ Object.assign(UIScene.prototype, {
           ['Pause', () => colony.setSpeed(0)],
           ['1×', () => colony.setSpeed(1)],
           ['3×', () => colony.setSpeed(3)],
+          ['5×', () => colony.setSpeed(5)],
           ['10×', () => colony.setSpeed(10)],
         ] },
         { label: 'Autosave', buttons: [

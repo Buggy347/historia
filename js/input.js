@@ -18,6 +18,26 @@ Object.assign(ColonyScene.prototype, {
     // each time the key is pressed.
     this.cursors.space.on('down', () => this.togglePause());
 
+    // + and -: faster and slower, on the main keys and the number pad. (Key
+    // codes: Firefox has its own for the main ones. Not with Ctrl, which is
+    // the browser's own zoom.)
+    for (const [codes, step] of [[[187, 61, 107], 1], [[189, 173, 109], -1]]) {
+      for (const code of codes) {
+        this.input.keyboard.addKey(code).on('down', (key, event) => {
+          if (!event.ctrlKey && !event.metaKey) {
+            this.stepSpeed(step);
+          }
+        });
+      }
+    }
+
+    // N: the next idle villager (see status.js).
+    this.input.keyboard.addKey('N').on('down', () => {
+      if (!this.scene.get('UI').menuOpen) {
+        this.selectNextIdle();
+      }
+    });
+
     // Number keys 1, 2, 3: select that villager and slide the camera to
     // them, just like clicking their row in the panel. Key 1 is whoever is
     // FIRST in the list right now, key 2 the second, and so on. (So if
@@ -130,12 +150,12 @@ Object.assign(ColonyScene.prototype, {
         return;
       }
 
-      // RIGHT-click: give the selected villager(s) an order.
+      // RIGHT button: a click gives the selected villager(s) an order (when
+      // it's let go, see finishDrag); a drag draws a box that cancels plans
+      // and marks (see startCancelBox). It never changes the selection.
       if (pointer.rightButtonDown()) {
-        if (this.selection.length > 0) {
-          this.orderSelection(pointer);
-        }
-        return; // right-clicks never change the selection
+        this.rightPress = { x: at.x, y: at.y, tile: this.tileUnderPointer(pointer) };
+        return;
       }
 
       // LEFT-press on empty ground (not on a villager): start a selection box.
@@ -287,6 +307,17 @@ Object.assign(ColonyScene.prototype, {
     // right-drag in build mode) grows to wherever the mouse is; in build
     // mode a left-drag stretches the line of walls.
     this.input.on('pointermove', (pointer) => {
+      if (this.rightPress) {
+        const at = viewPoint(pointer);
+        if (Phaser.Math.Distance.Between(this.rightPress.x, this.rightPress.y, at.x, at.y) <= RIGHT_DRAG) {
+          return;   // still a click
+        }
+        if (this.buildMode || this.gatherMode || this.zoneMode) {
+          this.rightPress = null;   // (a mode was turned on in between)
+        } else {
+          this.startCancelBox(pointer);
+        }
+      }
       if (this.selectBox) {
         this.updateSelectBox(pointer);
         return;
@@ -308,6 +339,14 @@ Object.assign(ColonyScene.prototype, {
     // a gather box (everything inside it gets marked or unmarked) or a line
     // of walls (the blueprints are placed).
     const finishDrag = (pointer) => {
+      if (this.rightPress) {
+        // The right button, not dragged: an order.
+        this.rightPress = null;
+        if (pointer.button === 2 && this.selection.length > 0 && !this.scene.get('UI').menuOpen &&
+            !this.buildMode && !this.gatherMode && !this.zoneMode) {
+          this.orderSelection(pointer);
+        }
+      }
       if (this.selectBox) {
         this.finishSelectBox(pointer);
       }
@@ -323,6 +362,7 @@ Object.assign(ColonyScene.prototype, {
     this.input.on('pointerup', finishDrag);
     this.input.on('pointerupoutside', finishDrag);
     this.gatherBox = null;   // the box being dragged right now (null = none)
+    this.rightPress = null;  // the right button is down, not dragged yet: { x, y, tile } (null = no)
     // (Both drag previews are drawn under the villagers, at depth 4.5:
     // villagers are at 5, so they stay clearly visible on top.)
     this.gatherBoxGraphics = this.add.graphics().setDepth(4.5);   // draws it

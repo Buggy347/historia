@@ -1421,3 +1421,13 @@ How the last features work together (and with the older ones), checked in the co
 - Two history mistakes fixed: Charlemagne was still king in 799 (not emperor), and the bishop of Lyon wasn't killed in the amphitheatre (177).
 - Nothing changes in saves; chronicle entries already written keep their old words.
 - To test: dev tools > Events: start `caesarInGaul`, `newsCrecy`, `newcomer` and `tithe`, and read the banners.
+
+## Idle villagers, speed keys, named saves and quieter banners
+
+- **Speed:** a 5× button, and + / − for faster and slower (− at 1× pauses).
+- **Idle villagers:** the line under the villager list counts them ("3 idle"); N or a click goes to the next one.
+- **Why they wait:** the list, the map hover, the Villagers table and the info window say why someone is idle or stuck ("Idle: not enough wood", "Going to chop (blocked by Ada)", "Sleeping on the ground (no bed)"). See status.js.
+- **Right-drag** with no mode on: a red box that cancels plans, take-down marks and action marks. Orders (right-click) are now given when the button is let go.
+- **Banners that pause** (Settings): On / Off for 6 groups (`BANNERS`). One that doesn't pause is a line on the left for 30 seconds; click it to read. Questions always pause.
+- **Save page:** 5 slots with names; a used slot asks for a second click. Load leaves out empty slots. Save version 45 (`saveName`); the upgrade steps moved to save-migrations.js.
+- To test: press + and −; press N; hover an idle villager; mark trees (G), plan a wall (B), press Esc and right-drag over them; Settings > Banners that pause > Finished research Off, then finish a tech with the dev tools; Esc > Save, type a name, save, and Load it (also an older save).

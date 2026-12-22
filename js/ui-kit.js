@@ -376,11 +376,12 @@ function uiModal(scene, opts) {
 
 // A box to type a name in (the village's name, a newborn's): the player types
 // (letters, digits, spaces, ' - and .; Backspace; up to maxLength) and a caret
-// blinks. While it's empty it shows a grey suggestion. Enter calls onEnter.
-// Keys only count while it's visible (setVisible). opts: x (its centre),
-// width, maxLength, suggestion, onEnter. Returns { box, label, objects (to put
+// blinks. While it's empty it shows a grey suggestion. Enter calls onEnter,
+// Esc calls onEscape. Keys only count while it's visible (setVisible) and
+// "active" (if given) returns true. opts: x (its centre), width, maxLength,
+// suggestion, onEnter, onEscape, active. Returns { box, label, objects (to put
 // in a container), height, value() (the typed text, or the suggestion if
-// none), setSuggestion(text), clear(), at(y) (its top), setVisible(on) }.
+// none), typed() (only what was typed), setSuggestion(text), clear(), at(y) (its top), setVisible(on) }.
 function uiTextBox(scene, opts) {
   const o = Object.assign({ x: 0, width: 300, maxLength: 24, suggestion: '' }, opts);
   const height = 32;
@@ -403,9 +404,13 @@ function uiTextBox(scene, opts) {
     show();
   } });
   const onKey = (event) => {
-    if (!visible) return;
+    if (!visible || (o.active && !o.active())) return;
     if (event.key === 'Enter') {
       if (o.onEnter) o.onEnter();
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (o.onEscape) o.onEscape();
       return;
     }
     if (event.key === 'Backspace') {
@@ -426,6 +431,7 @@ function uiTextBox(scene, opts) {
   return {
     box: box, label: label, objects: [box, label], height: height,
     value: () => typed.trim() || suggestion,
+    typed: () => typed.trim(),
     setSuggestion: (text) => { suggestion = text; show(); },
     clear: () => { typed = ''; caretOn = true; show(); },
     at: (y) => { box.setY(y + height / 2); label.setY(y + height / 2); },

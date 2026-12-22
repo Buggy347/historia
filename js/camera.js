@@ -27,8 +27,8 @@ Object.assign(ColonyScene.prototype, {
     // (The camera's bounds stop it from going past the map edges.)
   },
 
-  // Set the game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple,
-  // 10 = years go by quickly. Phaser has a "timeScale" for its timers (this.time: rests, berry
+  // Set the game speed: 0 = paused, 1 = normal, 2 = double... 10 = years go
+  // by quickly (GAME_SPEEDS). Phaser has a "timeScale" for its timers (this.time: rests, berry
   // regrowth) and its animations (this.tweens: walking, work bars).
   // Setting both to 2 makes everything happen twice as fast, and 0 freezes
   // it all. The camera doesn't use either, so it keeps working while paused.
@@ -46,6 +46,23 @@ Object.assign(ColonyScene.prototype, {
     this.time.timeScale = speed;
     this.tweens.timeScale = speed;
     this.registry.set('speed', speed);   // the UI highlights the right button
+  },
+
+  // + and -: one speed faster or slower (GAME_SPEEDS). Slower than 1× is a
+  // pause; + carries on from a pause, at the speed from before.
+  stepSpeed(step) {
+    const ui = this.scene.get('UI');
+    if (ui.menuOpen || ui.tradeOpen) {
+      return;
+    }
+    if (this.speed === 0) {
+      if (step > 0) {
+        this.setSpeed(this.lastSpeed);
+      }
+      return;
+    }
+    const at = GAME_SPEEDS.findIndex((s) => s.speed === this.speed) + step;
+    this.setSpeed(GAME_SPEEDS[Phaser.Math.Clamp(at, 0, GAME_SPEEDS.length - 1)].speed);
   },
 
   // Space bar: pause, or go back to the speed we had before pausing.

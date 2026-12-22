@@ -167,7 +167,7 @@ const ASKS = {
       action: () => {
         this.runOutcomes(c.outcomes, ask.key);
         if (c.then) {
-          this.showEvent(e.title, c.then, false, null, null, false);   // (no second chronicle entry)
+          this.showEvent(e.title, c.then, false, null, null, false, false);   // (no second chronicle entry; always pauses: it's the answer to a choice)
         }
       },
     }));

@@ -1,6 +1,6 @@
 // settings-menu.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The Settings page: volumes, UI size, fullscreen, colourblind colours,
-//  tutorial hints.
+//  tutorial hints, and a second page: which event banners pause the game.
 //  The options themselves live in options.js. The page is used by the pause
 //  menu (Esc) and the start screen.
 
@@ -32,9 +32,14 @@ function fullscreenOnFirstClick(scene) {
 // inGame: true in the pause menu, where changing the UI size asks before
 // reloading the page (unsaved progress would be lost).
 // The settings are a list of rows (SETTINGS_ROWS below): a new setting is
-// one more entry there.
+// one more entry there. page.showRows() goes back to them from the second
+// page (the banners).
 function makeSettingsPage(scene, cx, top, onBack, inGame) {
   const page = scene.add.container(0, 0);
+  const rows = scene.add.container(0, 0);                         // the settings
+  const banners = scene.add.container(0, 0).setVisible(false);    // which banners pause
+  page.add([rows, banners]);
+  let into = rows;   // where the makers below put their things
   const left = cx - SETTINGS_PAGE.width / 2;
   const right = cx + SETTINGS_PAGE.width / 2;
   // A button of the page, centred on x. (onUp: it acts when the mouse
@@ -45,7 +50,7 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
     if (onUp) {
       b.on('pointerup', action);
     }
-    page.add(b);
+    into.add(b);
     return b;
   };
   // An On / Off button on the right of a row.
@@ -63,7 +68,7 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
   const volume = (y, key) => {
     const value = uiText(scene, right - 70, y + 6, '', 'heading', { color: THEME.color.title, fixedWidth: 56, align: 'center' })
       .setOrigin(0.5, 0);
-    page.add(value);
+    into.add(value);
     const show = () => value.setText(Math.round(options[key] * 100) + '%');
     const change = (step) => {
       setOption(key, Math.round(Phaser.Math.Clamp(options[key] + step, 0, 1) * 10) / 10);
@@ -78,7 +83,7 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
   // a note and a Reload button show under the row when it has changed.
   const uiSize = (y) => {
     const note = uiText(scene, cx, y + 34, '', 'small', { color: THEME.color.dim, align: 'center' }).setOrigin(0.5, 0);
-    page.add(note);
+    into.add(note);
     const reload = button(right - 40, y + 32, 'Reload', 80, () => location.reload()).setVisible(false);
     const sizeKeys = Object.keys(UI_SIZES);
     const sizeWidth = 82;
@@ -139,6 +144,14 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
     });
   };
 
+  // Which event banners pause the game: opens the second page.
+  const pausing = (y) => {
+    button(right - 50, y, 'Choose', 100, () => {
+      rows.setVisible(false);
+      banners.setVisible(true);
+    });
+  };
+
   // The rows, top to bottom: a label on the left, the controls on the
   // right; "more": extra room under the row.
   const SETTINGS_ROWS = [
@@ -148,14 +161,36 @@ function makeSettingsPage(scene, cx, top, onBack, inGame) {
     { label: 'Fullscreen', make: fullscreen },
     { label: 'Colourblind colours', make: colorblind },
     { label: 'Tutorial hints', make: hints },
+    { label: 'Banners that pause', make: pausing },
   ];
   let y = top;
   for (const row of SETTINGS_ROWS) {
-    page.add(uiText(scene, left, y + 6, row.label, 'heading'));
+    rows.add(uiText(scene, left, y + 6, row.label, 'heading'));
     row.make(y);
     y += SETTINGS_PAGE.rowHeight + (row.more || 0);
   }
   const back = button(cx, y + 14, 'Back', 160, onBack);
   page.pageHeight = back.y + back.height - top;
+
+  // The second page: a row for each group of banners (BANNERS). Its Back
+  // button is in the same place, so the window doesn't have to change.
+  into = banners;
+  banners.add(uiText(scene, cx, top, 'Off: the game goes on, and the event is a line on the left (click it to read).\nQuestions always pause.',
+    'small', { color: THEME.color.dim, align: 'center' }).setOrigin(0.5, 0));
+  const groups = Object.keys(BANNERS.groups);
+  const step = Math.min(SETTINGS_PAGE.rowHeight, (back.y - top - 44) / groups.length);
+  groups.forEach((key, i) => {
+    const rowY = Math.round(top + 42 + i * step);
+    banners.add(uiText(scene, left, rowY + 6, BANNERS.groups[key], 'heading'));
+    toggle(rowY, () => !options.quietBanners.includes(key), () => {
+      const quiet = options.quietBanners;
+      setOption('quietBanners', quiet.includes(key) ? quiet.filter((k) => k !== key) : [...quiet, key]);
+    });
+  });
+  page.showRows = () => {
+    rows.setVisible(true);
+    banners.setVisible(false);
+  };
+  button(cx, back.y, 'Back', 160, page.showRows);
   return page;
 }

@@ -597,7 +597,7 @@ Object.assign(ColonyScene.prototype, {
     this.hint('raid');
     const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };
     this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values) + warning, false, null, null,
-      this.voiced(o.chronicle || EVENTS.raid.chronicle, values));
+      this.voiced(o.chronicle || EVENTS.raid.chronicle, values), 'danger');
   },
 
   // The raiders are here: they appear at the edge spot ("edge", from
@@ -729,10 +729,18 @@ Object.assign(ColonyScene.prototype, {
   // entry of "kind" (optional, a key of CHRONICLE.kinds; none: 'event'),
   // in the chronicler's words "line" (optional; none: the words of the
   // event being started, see startEvent, else the title; false: no entry).
-  showEvent(title, text, final, ask, kind, line) {
+  // "group" (optional): which setting decides if it pauses the game (see
+  // BANNERS; none: from its kind; false: always pauses). When it doesn't, it's
+  // a line on the left to click instead of a banner. Questions always pause.
+  showEvent(title, text, final, ask, kind, line, group) {
     if (line !== false) {
       const own = this.eventKey && EVENTS[this.eventKey] ? this.voiced(EVENTS[this.eventKey].chronicle) : '';
       this.addChronicle(title, text, kind, line || own);
+    }
+    const setting = group === undefined ? BANNERS.ofKind[kind || 'event'] : group;
+    if (!final && !ask && setting && options.quietBanners.includes(setting)) {
+      this.scene.get('UI').showNews(title, text);
+      return;
     }
     this.setSpeed(0);
     this.scene.get('UI').showBanner({ title: title, text: text, final: !!final, ask: ask || null });

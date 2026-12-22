@@ -128,7 +128,7 @@ Object.assign(ColonyScene.prototype, {
         + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village',
         line + ' ' + this.lineFor('villageGone'));
     } else {
-      this.showEvent(villager.name + ' has died', message, false, null, 'people', line);
+      this.showEvent(villager.name + ' has died', message, false, null, 'people', line, 'deaths');
     }
   },
 

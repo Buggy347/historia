@@ -1,5 +1,5 @@
 // pause-menu.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The pause menu (Esc, or the Menu button): Resume, Save, Load, Controls,
+//  The pause menu (Esc, or the Menu button): Resume, Save (named saves), Load, Controls,
 //  Settings, Quit to start screen. One window (uiModal) with a page for
 //  each; the window fits the page showing. Methods of the UI scene.
 
@@ -12,24 +12,36 @@ const MENU = { width: 460, top: 70, bottom: 24, gap: 14, buttonWidth: 210 };
 // A screen too short for all of them shows some, and the mouse wheel scrolls.
 const CONTROLS_ROW = 20;   // the height of one row
 
-// The list of save slots to load from (one button each, see SAVE_SLOTS),
-// used by the pause menu and the start screen. Empty or broken slots are
-// grey. Clicking one calls onPick with its key ('manual', 'auto1'...).
-const LOAD_ROW_HEIGHT = 56;
+// The rows of save slots (Save and Load): their height and width.
+const LOAD_ROW_HEIGHT = 46;
+const LOAD_ROW_WIDTH = 410;
+// One slot's button: two lines (name, then when), centred on cx.
+function makeSlotButton(scene, cx, y, first, second, paint, onClick) {
+  return uiButton(scene, cx, y, first + '\n' + second, onClick,
+    { size: 'big', bold: false, pad: { x: 0, y: 3 }, width: LOAD_ROW_WIDTH, origin: [0.5, 0], paint: paint });
+}
+
+// The list of saves to load from (one button each, see SAVE_SLOTS), used by
+// the pause menu and the start screen. Empty slots are left out, broken ones
+// are grey. Clicking one calls onPick with its key ('manual', 'auto1'...).
+// list.listHeight: how tall it is.
 function makeLoadList(scene, cx, top, onPick) {
   const list = scene.add.container(0, 0);
-  const slots = saveSlotInfo();
+  const slots = saveSlotInfo().filter((s) => !s.empty);
   const newest = Math.max(...slots.map((s) => s.savedAt));
   slots.forEach((slot, i) => {
-    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '')
-      + (slot.ok ? '  ·  ' + formatSize(slot.size) : '');
-    const b = uiButton(scene, cx, top + i * LOAD_ROW_HEIGHT, name + '\n' + slot.text, () => onPick(slot.key),
-      { size: 'big', bold: false, pad: { x: 0, y: 6 }, width: 360, origin: [0.5, 0], paint: slot.ok ? 'normal' : 'locked' });
+    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '');
+    const b = makeSlotButton(scene, cx, top + i * LOAD_ROW_HEIGHT, name, slot.text, slot.ok ? 'normal' : 'locked',
+      () => onPick(slot.key));
     if (!slot.ok) {
       b.disableInteractive();
     }
     list.add(b);
   });
+  if (slots.length === 0) {
+    list.add(uiText(scene, cx, top + 10, 'No saved games yet', 'large').setOrigin(0.5, 0));
+  }
+  list.listHeight = Math.max(1, slots.length) * LOAD_ROW_HEIGHT;
   return list;
 }
 
@@ -70,7 +82,13 @@ Object.assign(UIScene.prototype, {
     this.saveSizeLine = uiText(this, 0, 0, '', 'body', { color: THEME.color.dim, align: 'center' });
     const mainItems = [
       button('Resume', () => this.closeMenu()),
-      button('Save', () => { colony.saveGame(); this.updateSaveSize(); }),
+      button('Save', () => {
+        if (colony.gameOver) {
+          colony.saveGame();   // (only says there's nothing to save)
+        } else {
+          this.showMenuPage('save');
+        }
+      }),
       button('Load', () => this.showMenuPage('load')),
       button('Controls', () => this.showMenuPage('controls')),
       button('Settings', () => this.showMenuPage('settings')),
@@ -105,7 +123,7 @@ Object.assign(UIScene.prototype, {
       load.removeAll(true);
       const list = makeLoadList(this, cx, MENU.top + 10, (key) => colony.loadGame(key));
       const back = button('Back', () => this.showMenuPage('main'));
-      loadBottom = stackCentred([back], cx, MENU.top + 10 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 8, 0);
+      loadBottom = stackCentred([back], cx, MENU.top + 10 + list.listHeight + 8, 0);
       load.add([list, back]);
     };
     this.menuPageBottom.load = () => loadBottom;
@@ -114,14 +132,89 @@ Object.assign(UIScene.prototype, {
     const settings = makeSettingsPage(this, cx, MENU.top + 10, () => this.showMenuPage('main'), true);
     this.menuPageBottom.settings = () => MENU.top + 10 + settings.pageHeight;
 
-    win.container.add([main, controls, quit, load, settings]);
-    this.menuPages = { main: main, controls: controls, quit: quit, load: load, settings: settings };
-    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load', settings: 'Settings' };
+    // Page 6: Save, with a box for the name and the slots.
+    const save = this.makeSavePage(button);
+
+    win.container.add([main, controls, quit, load, settings, save]);
+    this.menuPages = { main: main, controls: controls, quit: quit, load: load, settings: settings, save: save };
+    this.menuTitles = { main: 'PAUSED', controls: 'Controls', quit: 'Quit?', load: 'Load', settings: 'Settings', save: 'Save' };
 
     // While the menu is open, its dark layer covers the whole screen, so the
     // map ignores clicks and hover info hides (see isOverUI).
     this.menuArea = { x: 0, y: 0, width: VIEW_WIDTH, height: VIEW_HEIGHT, hidden: true };
     this.uiAreas.push(this.menuArea);
+  },
+
+  // The Save page: a box to type a name in, and one button per manual slot
+  // (SAVE_GAMES). An empty slot is used at once; a slot with a save in it asks
+  // for a second click. Enter: the first empty slot.
+  makeSavePage(button) {
+    const page = this.add.container(0, 0);
+    const cx = MENU.width / 2;
+    const rowsTop = MENU.top + 66;
+    const label = uiText(this, cx, MENU.top - 4, 'Type a name if you like, then pick a place', 'body', { color: THEME.color.dim })
+      .setOrigin(0.5, 0);
+    const list = this.add.container(0, 0);
+    const box = uiTextBox(this, { x: cx, width: 300, maxLength: SAVE_GAMES.nameLength,
+      onEnter: () => this.saveToFreeSlot(), onEscape: () => this.showMenuPage('main') });
+    box.at(MENU.top + 20);
+    box.setVisible(false);
+    this.saveNameBox = box;
+    const back = button('Back', () => this.showMenuPage('main'));
+    const slotCount = SAVE_SLOTS.filter((s) => !s.auto).length;
+    const bottom = stackCentred([back], cx, rowsTop + slotCount * LOAD_ROW_HEIGHT + 8, 0);
+    page.add([label, ...box.objects, list, back]);
+    this.menuPageBottom.save = () => bottom;
+
+    // Filled each time it's shown.
+    this.fillSavePage = () => {
+      list.removeAll(true);
+      box.clear();
+      box.setSuggestion(this.colony.villageName);
+      this.saveSlotsShown = saveSlotInfo().filter((s) => !s.auto);
+      let asked = null;   // the used slot clicked once: { slot, b }
+      const showSlot = (slot, b) => {
+        b.setText(slot.empty ? 'Empty\n ' : slot.name + '\n' + slot.text);
+        paintButton(b, 'normal');
+      };
+      this.saveSlotsShown.forEach((slot, i) => {
+        const b = makeSlotButton(this, cx, rowsTop + i * LOAD_ROW_HEIGHT, '', '', 'normal', () => {
+          if (slot.empty || (asked && asked.slot === slot)) {
+            this.saveIntoSlot(slot);
+            return;
+          }
+          if (asked) {
+            showSlot(asked.slot, asked.b);
+          }
+          asked = { slot: slot, b: b };
+          b.setText('Replace "' + (slot.saveName || slot.villageName || slot.name) + '"?\nClick again to save over it');
+          paintButton(b, 'danger');
+        });
+        showSlot(slot, b);
+        list.add(b);
+      });
+    };
+    return page;
+  },
+
+  // Save into this slot (from saveSlotInfo), under the name typed. Nothing
+  // typed: the save keeps its name if it's of this village, else it gets the
+  // village's name. Then back to the main page (it warns if saving failed).
+  saveIntoSlot(slot) {
+    const village = this.colony.villageName;
+    const old = slot.villageName === village ? slot.saveName : null;
+    this.colony.saveGame(slot.key, this.saveNameBox.typed() || old || village);
+    this.showMenuPage('main');
+  },
+
+  // Enter in the name box: the first empty slot, if there is one.
+  saveToFreeSlot() {
+    const free = this.saveSlotsShown.find((s) => s.empty);
+    if (free) {
+      this.saveIntoSlot(free);
+    } else {
+      this.showNote('No empty place: click the save to replace');
+    }
   },
 
   // The Controls page: KEY and WHAT IT DOES, one row per entry of CONTROLS,
@@ -196,12 +289,20 @@ Object.assign(UIScene.prototype, {
     this.layoutControls();
   },
 
-  // Show one page of the menu: 'main', 'controls', 'quit', 'load' or
+  // Show one page of the menu: 'main', 'controls', 'quit', 'load', 'save' or
   // 'settings'. The window fits it.
   showMenuPage(name) {
     if (name === 'load') {
       this.fillLoadPage();
     }
+    if (name === 'save') {
+      this.fillSavePage();
+    }
+    if (name === 'settings') {
+      this.menuPages.settings.showRows();
+    }
+    this.saveNameBox.setVisible(name === 'save');
+    this.updateColonyKeys();   // (off while typing a name)
     if (name === 'main') {
       this.updateSaveSize();
     }
@@ -251,6 +352,8 @@ Object.assign(UIScene.prototype, {
     this.menuOpen = false;
     this.menu.setVisible(false);
     this.menuArea.hidden = true;
+    this.saveNameBox.setVisible(false);
+    this.updateColonyKeys();
     this.colony.setSpeed(this.speedBeforeMenu);
   },
 

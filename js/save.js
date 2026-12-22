@@ -1,325 +1,9 @@
 // save.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Saving and loading: where saves are kept, and turning the game into
-//  plain data and back.
+//  plain data and back. (The save version and upgrading old saves:
+//  save-migrations.js.)
 
-// ----- SAVING -----
-// A save is plain data (numbers, text, lists), never Phaser objects. See
-// ColonyScene.makeSaveData() for what's in it. If the format of a save
-// changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
-// old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 44;
-
-// MIGRATIONS: how to upgrade a save by one version. The step under 1
-// turns a version 1 save into version 2, the step under 2 (later) turns
-// 2 into 3, and so on. A save is upgraded one step at a time until it's
-// the current version, so even a very old save gets every step it missed.
-// Each step changes the plain save data in place. (The saved text itself
-// stays as it was until the game is saved again.)
-// Fields added before versions existed are still filled in where they're
-// loaded ("older saves: ..." in create() and makeVillager()).
-const SAVE_MIGRATIONS = {
-  // 1 -> 2: saves now hold dateText and savedAt (for the Load list).
-  1: (save) => {
-    const c = save.calendar;
-    if (save.dateText === undefined && c) {
-      save.dateText = SEASONS[c.season] + ', Day ' + c.day + ', ' + formatYear(c.year);
-    }
-    if (save.savedAt === undefined) {
-      save.savedAt = 0;   // unknown
-    }
-  },
-  // 2 -> 3: knowledge moved from the whole village ("known") into each
-  // villager's head ("knows"). Everyone gets what the village knew, so
-  // nothing is lost. (Saves from before research had no "known": they get
-  // the founding year's knowledge.)
-  2: (save) => {
-    let known = save.known;
-    if (!Array.isArray(known)) {
-      const era = ERAS[save.era] || ERAS[DEFAULT_ERA];
-      // (Saves this old are all from France: Europe.)
-      known = Object.keys(TECHS).filter((key) => placeValue(TECHS[key].knownFrom, 'europe') !== undefined
-        && placeValue(TECHS[key].knownFrom, 'europe') <= era.startYear);
-    }
-    for (const v of save.villagers || []) {
-      if (!Array.isArray(v.knows)) {
-        v.knows = [...known];
-      }
-    }
-    delete save.known;
-  },
-  // 3 -> 4: villagers can be taught (see research.js): learning points per tech.
-  3: (save) => {
-    for (const v of save.villagers || []) {
-      if (!v.learning) {
-        v.learning = {};
-      }
-    }
-  },
-  // 4 -> 5: a new tech, Milling and baking, known since long before any
-  // founding year: everyone who knows anything knows it too (children who
-  // know nothing yet stay that way).
-  4: (save) => {
-    for (const v of save.villagers || []) {
-      if (Array.isArray(v.knows) && v.knows.length > 0 && !v.knows.includes('milling')) {
-        v.knows.push('milling');
-      }
-    }
-  },
-  // 5 -> 6: rocks (mined for stone). Maps from before have none, so some
-  // hills are raised on open ground when the game loads (see raiseHills, terrain.js).
-  5: (save) => {
-    save.addRocks = true;
-  },
-  // 6 -> 7: the chronicle (see chronicle.js). Older games start one with
-  // "The chronicle begins", counted from today (see setupChronicle).
-  6: (save) => {
-    save.chronicle = [];
-    save.chronicleStats = { foundedYear: save.calendar ? save.calendar.year : undefined };
-  },
-  // 7 -> 8: continents replace France. Every save from before was in
-  // France (or one of its old regions): now Europe, which keeps France's
-  // land, eras and history.
-  7: (save) => {
-    save.place = 'europe';
-  },
-  // 8 -> 9: the village has a name (picked on the start screen) and
-  // villagers have surnames. Older villages get a name that fits their place
-  // and founding era; their villagers keep their one name (no surname, see
-  // makeVillager).
-  8: (save) => {
-    if (!save.villageName) {
-      save.villageName = randomVillageName(save.place || DEFAULT_PLACE, save.era || DEFAULT_ERA);
-    }
-  },
-  // 9 -> 10: iron ore is now in the rocks (ironRock in TILES) instead of a
-  // lucky find when mining. Old maps keep their scattered rocks, and about
-  // 1 in 7 of them get iron ore, so an old village isn't left without iron.
-  9: (save) => {
-    if (Array.isArray(save.map)) {
-      save.map = save.map.map((line) => line.split('').map((letter) =>
-        (letter === TILE_LETTERS.rock && Math.random() < 1 / 7 ? TILE_LETTERS.ironRock : letter)).join(''));
-    }
-  },
-  // 10 -> 11: the village's stability (see politics.js). An old village
-  // starts where its villagers' moods are, and with no village memories.
-  10: (save) => {
-    const moods = Array.isArray(save.villagers) ? save.villagers.map((v) => v.mood).filter((m) => typeof m === 'number') : [];
-    if (typeof save.stability !== 'number') {
-      save.stability = moods.length > 0 ? Math.round(moods.reduce((a, b) => a + b, 0) / moods.length) : STABILITY.start;
-    }
-    if (!Array.isArray(save.villageMemories)) {
-      save.villageMemories = [];
-    }
-  },
-  // 11 -> 12: political power (see politics.js). An old village starts with none.
-  11: (save) => {
-    if (typeof save.power !== 'number') {
-      save.power = POWER.start;
-    }
-  },
-  // 12 -> 13: policies (see POLICIES). An old village has none in force.
-  12: (save) => {
-    if (!Array.isArray(save.policies)) {
-      save.policies = [];
-    }
-  },
-  // 13 -> 14: decisions (see DECISIONS). An old village can take them all now.
-  13: (save) => {
-    if (!save.decisionReady || typeof save.decisionReady !== 'object') {
-      save.decisionReady = {};
-    }
-  },
-  // 14 -> 15: villagers who left (see leaveVillage), counted in the
-  // chronicle's summary. An old village: nobody has left.
-  14: (save) => {
-    if (save.chronicleStats && typeof save.chronicleStats.left !== 'number') {
-      save.chronicleStats.left = 0;
-    }
-  },
-  // 15 -> 16: bodies, graves and the graveyard (see burial.js). An old
-  // village has none (its dead from before were never left lying).
-  15: (save) => {
-    if (!Array.isArray(save.bodies)) save.bodies = [];
-    if (!Array.isArray(save.graves)) save.graves = [];
-    if (!Array.isArray(save.graveyard)) save.graveyard = [];
-    if (typeof save.nextBodyId !== 'number') save.nextBodyId = 1;
-    if (save.chronicleStats && typeof save.chronicleStats.buried !== 'number') {
-      save.chronicleStats.buried = 0;
-    }
-  },
-  // 16 -> 17: beds can be turned (tileTurns, see tileTurn in map.js), and
-  // banners on screen are saved (banners, see bannersToSave). An old save:
-  // every bed the usual way, and no banners waiting.
-  16: (save) => {
-    if (!Array.isArray(save.tileTurns)) save.tileTurns = [];
-    if (!Array.isArray(save.banners)) save.banners = [];
-  },
-  // 17 -> 18: chronicle entries have a kind (see CHRONICLE.kinds), for the
-  // panel's filters. Old entries are all events.
-  17: (save) => {
-    for (const e of Array.isArray(save.chronicle) ? save.chronicle : []) {
-      if (e && !e.kind) e.kind = 'event';
-    }
-  },
-  // 18 -> 19: villagers away from home (see away.js), and raids that take
-  // captives. Older saves: nobody away, no captives.
-  18: (save) => {
-    if (!Array.isArray(save.away)) save.away = [];
-    if (save.raid && typeof save.raid.captives !== 'number') save.raid.captives = 0;
-  },
-  // 19 -> 20: the storyteller (see STORYTELLERS). Older saves play as
-  // Steady (the chances they always had), with no quiet spell going on.
-  19: (save) => {
-    if (!STORYTELLERS[save.storyteller]) save.storyteller = DEFAULT_STORYTELLER;
-    if (typeof save.quietUntil !== 'number') save.quietUntil = 0;
-  },
-  // 20 -> 21: villager traits (see TRAITS). Older saves: nothing to change,
-  // villagers without traits get random ones in makeVillager.
-  20: (save) => {},
-  // 21 -> 22: village spirits (see SPIRITS). Older saves: none.
-  21: (save) => {
-    if (!Array.isArray(save.spirits)) save.spirits = [];
-  },
-  // 22 -> 23: the gain and use of each item per day (see STOCK_FLOW). Older
-  // saves: nothing counted yet.
-  22: (save) => {
-    if (!save.stockFlow) save.stockFlow = { today: {}, days: [] };
-  },
-  // 23 -> 24: mood breaks (see MOOD_BREAKS). Older saves: nothing to change,
-  // villagers without them get none in makeVillager.
-  23: (save) => {},
-  // 24 -> 25: the village's leader (see leader.js). Older saves: none, so a
-  // succession starts when the game is loaded.
-  24: (save) => {
-    if (save.leader === undefined) save.leader = null;
-  },
-  // 25 -> 26: ideologies (see ideology.js). Older saves: none, so the village
-  // starts with the one that fits best, and the leader's leaning is rolled.
-  25: (save) => {},
-  // 26 -> 27: plans numbered to be built first (see BUILD ORDER in
-  // building.js). Older saves: none.
-  26: (save) => {
-    if (!Array.isArray(save.buildOrder)) save.buildOrder = [];
-  },
-  // 27 -> 28: raiders carry villagers off for real (see CAPTIVES in
-  // combat.js). Older saves: nobody being carried, nobody taken yet.
-  27: (save) => {
-    if (save.raid) {
-      if (!Array.isArray(save.raid.taken)) save.raid.taken = [];
-      if (!Array.isArray(save.raid.lost)) save.raid.lost = [];
-    }
-  },
-  // 28 -> 29: berries come back once a year, on the first day of summer
-  // (see regrowBerries): the picked bushes' timers are dropped.
-  28: (save) => {
-    delete save.regrowing;
-  },
-  // 29 -> 30: policies come in groups, one in force per group, and the
-  // decisions are gone (see POLICY_GROUPS). An old village keeps the first
-  // of its policies in each group; the rest of each group is on its default
-  // (see makeStability).
-  29: (save) => {
-    delete save.decisionReady;
-    if (!save.policySince || typeof save.policySince !== 'object') save.policySince = {};
-  },
-  // 30 -> 31: chronicle entries in the chronicler's words (line, see
-  // data/chronicle.js), with their year and season for the era's way of
-  // dating, and the choice made. Old entries: the title as their line, and
-  // the year and season read from their date ("Summer, Day 5, 1348 AD").
-  30: (save) => {
-    for (const e of Array.isArray(save.chronicle) ? save.chronicle : []) {
-      if (!e) continue;
-      if (!e.line) e.line = e.title;
-      const m = /^(\w+), Day \d+, (\d+) (AD|BC)$/.exec(e.date || '');
-      if (m && SEASONS.includes(m[1]) && typeof e.year !== 'number') {
-        e.year = m[3] === 'BC' ? -Number(m[2]) : Number(m[2]);
-        e.season = SEASONS.indexOf(m[1]);
-      }
-    }
-  },
-  // 31 -> 32: each villager has a trade (see TRADES), also those away.
-  // Older villagers get a random one; the Trades policy group starts on the
-  // ideology's default (see makeIdeology).
-  31: (save) => {
-    const keys = Object.keys(TRADES).filter((key) => !TRADES[key].tech);
-    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
-      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager).filter(Boolean) : [])];
-    for (const v of all) {
-      if (v && !TRADES[v.trade]) v.trade = keys[Math.floor(Math.random() * keys.length)];
-    }
-  },
-  // 32 -> 33: merchants walk onto the map (fighters of the side 'traders',
-  // with merchant, goods, rare and stayLeft). Older saves have none: nothing to change.
-  32: () => {},
-  // 33 -> 34: saves hold the settlement's tier (none: worked out from the headcount, see makeStability).
-  33: () => {},
-  // 34 -> 35: zones for a room's use (school..., see facilities.js): none yet.
-  34: (save) => {
-    if (!Array.isArray(save.useZones)) save.useZones = [];
-  },
-  // 35 -> 36: villagers have careLeft, a hospital treatment (none: 0 when missing).
-  35: () => {},
-  // 36 -> 37: the last church service (none: null when missing, see facilities.js).
-  36: () => {},
-  // 37 -> 38: piety, services held toward the Pious spirit (0 when missing, see facilities.js).
-  37: () => {},
-  // 38 -> 39: a calling, a main job and side jobs instead of one trade (see
-  // work.js), also for those away. The old trade is both the calling and the
-  // main job; the side jobs are picked after loading (see helpsOf).
-  38: (save) => {
-    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
-      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
-    for (const v of all) {
-      if (v && !v.calling) v.calling = v.trade;
-    }
-  },
-  // 39 -> 40: new techs, Drying and Salting. Villagers who know anything also
-  // know these, if they were common in their place by the save's year.
-  39: (save) => teachNewTechs(save, ['drying', 'salting']),
-  // 40 -> 41: healing herbs (the first ones come up when the game loads, see
-  // growHerbs) and Herbalism, known like the techs above. Remedies: none yet.
-  40: (save) => {
-    save.addHerbs = true;
-    teachNewTechs(save, ['herbalism']);
-  },
-  // 41 -> 42: raids seen coming from a watchtower. An old save has none.
-  41: (save) => {
-    if (!save.raidComing) save.raidComing = null;
-  },
-  // 42 -> 43: new jobs, Smith, Scribe and Guard. Whoever did that work as a
-  // Crafter or a Scholar (main or side job) goes on helping with it. Nobody
-  // has kept watch yet (lastWatch: null when missing).
-  42: (save) => {
-    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
-      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
-    for (const v of all) {
-      if (!v || !Array.isArray(v.helps)) continue;   // (none picked yet: see helpsOf)
-      for (const [old, now] of [['craft', 'smith'], ['research', 'scribe']]) {
-        if ((v.trade === old || v.helps.includes(old)) && !v.helps.includes(now)) v.helps.push(now);
-      }
-    }
-  },
-  // 43 -> 44: spreading fire (see makeBlaze in blaze.js): nothing burns when missing.
-  43: () => {},
-};
-// For a step that adds techs: villagers (also those away) who know anything
-// learn those that were common in their place by the save's year.
-function teachNewTechs(save, keys) {
-  const place = save.place || DEFAULT_PLACE;
-  const year = save.calendar && typeof save.calendar.year === 'number' ? save.calendar.year : ERAS[DEFAULT_ERA].startYear;
-  const common = keys.filter((key) => {
-    const from = placeValue(TECHS[key].knownFrom, place);
-    return from !== undefined && from <= year;
-  });
-  const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
-    ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
-  for (const v of all) {
-    if (v && Array.isArray(v.knows) && v.knows.length > 0) {
-      v.knows.push(...common.filter((key) => !v.knows.includes(key)));
-    }
-  }
-}
-const SAVE_KEY = 'historia-save-1';   // the manual save slot (see SAVE_SLOTS)
+const SAVE_KEY = 'historia-save-1';   // the first manual save slot (see SAVE_SLOTS)
 
 // Each map tile is saved as one letter, so the whole map is just text.
 // ('r' = a wall marked to be taken down. Older saves simply don't have any
@@ -345,11 +29,15 @@ for (const [kind, tile] of Object.entries(TILES)) {
   LETTER_TILES[tile.letter] = kind;
 }
 
-// SAVE SLOTS: the manual slot (the Save button) and the autosave slots.
+// SAVE SLOTS: the manual slots (the Save page, each with a name the player
+// gives it: saveName in the save) and the autosave slots.
 // Autosaves take turns (the oldest one is written over), so one bad write
-// can never destroy every copy of a long game. The manual slot keeps the
-// old key, so saves from before autosaves still load.
+// can never destroy every copy of a long game. The first manual slot keeps
+// the old key, so saves from before autosaves still load.
 const SAVE_SLOTS = [{ key: 'manual', name: 'Saved game', storageKey: SAVE_KEY }];
+for (let i = 2; i <= SAVE_GAMES.slots; i++) {
+  SAVE_SLOTS.push({ key: 'manual' + i, name: 'Saved game ' + i, storageKey: 'historia-save-slot-' + i });
+}
 for (let i = 1; i <= AUTOSAVE.slots; i++) {
   SAVE_SLOTS.push({ key: 'auto' + i, name: 'Autosave ' + i, storageKey: 'historia-autosave-' + i, auto: true });
 }
@@ -529,7 +217,9 @@ function cleanSave(save) {
   }
 }
 
-// What's in each slot, for the Load lists: [{ key, name, ok, text, savedAt, size }].
+// What's in each slot, for the Save and Load lists: [{ key, auto, empty, ok,
+// name, saveName, villageName, text, savedAt, size }]. "name" is the player's
+// name for it (or "Autosave 1"), with the village's name if that's another;
 // "text" is the game date and the real time it was saved, or why it can't
 // be loaded. (This reads every save in full. Fine while saves are small;
 // see the IndexedDB to-do in DESIGN.md.)
@@ -537,13 +227,19 @@ function saveSlotInfo() {
   return SAVE_SLOTS.map((slot) => {
     const result = readSaveData(slot.key);
     if (result.error) {
-      return { key: slot.key, name: slot.name, ok: false, text: result.error, savedAt: 0, size: 0 };
+      return { key: slot.key, auto: !!slot.auto, empty: readSaveText(slot.key) === null, ok: false, name: slot.name,
+        saveName: null, villageName: null, text: result.error, savedAt: 0, size: 0 };
     }
     const save = result.save;
-    const when = save.savedAt ? new Date(save.savedAt).toLocaleString() : 'saved earlier';
-    const upgraded = save.upgradedFrom ? '  ·  old save (v' + save.upgradedFrom + ')' : '';
-    return { key: slot.key, name: slot.name, ok: true, savedAt: save.savedAt || 0, size: saveTextSize(slot.key),
-      text: (save.dateText ? save.dateText + '  ·  ' : '') + when + upgraded };
+    const size = saveTextSize(slot.key);
+    const when = save.savedAt
+      ? new Date(save.savedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'saved earlier';
+    const village = typeof save.villageName === 'string' ? save.villageName : '';
+    const own = slot.auto ? slot.name : typeof save.saveName === 'string' && save.saveName ? save.saveName : village || slot.name;
+    return { key: slot.key, auto: !!slot.auto, empty: false, ok: true,
+      name: own + (village && village !== own ? '  ·  ' + village : ''),
+      saveName: save.saveName || null, villageName: village, savedAt: save.savedAt || 0, size: size,
+      text: [save.dateText, when, formatSize(size), save.upgradedFrom ? 'v' + save.upgradedFrom : ''].filter((t) => t).join('  ·  ') };
   });
 }
 
@@ -621,11 +317,12 @@ Object.assign(ColonyScene.prototype, {
   // Make a snapshot of the game as plain data: only numbers, text, true/false,
   // lists and simple objects, never Phaser objects. Anything that points at
   // something else is saved as an ID: villagers by their id number, tiles by
-  // their x and y.
-  makeSaveData() {
+  // their x and y. saveName: the player's name for this save (autosaves: none).
+  makeSaveData(saveName) {
     const cam = this.cameras.main;
     return {
       version: SAVE_VERSION,
+      saveName: saveName || null,   // for the Save and Load lists only (version 44 saves: none)
       place: this.registry.get('place') || DEFAULT_PLACE,
       era: this.registry.get('era') || DEFAULT_ERA,
       storyteller: this.storytellerKey,   // (see STORYTELLERS; version 19 saves: Steady)
@@ -783,16 +480,18 @@ Object.assign(ColonyScene.prototype, {
     };
   },
 
-  // Save button: snapshot -> text -> storage.
-  saveGame() {
+  // The Save page: snapshot -> text -> storage, into this slot (a key of
+  // SAVE_SLOTS) under this name (none: the village's). Returns true if it worked.
+  saveGame(slotKey, saveName) {
     const ui = this.scene.get('UI');
     if (this.gameOver) {
       ui.showNote('Nothing to save: the village is gone');
       return;
     }
-    const ok = this.writeSave('manual');
+    const name = saveName || this.villageName;
+    const ok = this.writeSave(slotKey || 'manual', name);
     if (ok) {
-      ui.showNote(savesNearlyFull() ? 'Game saved, but saves are nearly full (' + saveSizeText() + ')' : 'Game saved');
+      ui.showNote(savesNearlyFull() ? 'Game saved, but saves are nearly full (' + saveSizeText() + ')' : 'Saved as "' + name + '"');
     } else {
       ui.showNote('Could not save: your earlier save is still there');
     }
@@ -802,12 +501,12 @@ Object.assign(ColonyScene.prototype, {
 
   // Write the game into a slot. Returns false if the browser refused.
   // (The dev tools can make the next write fail, to test the warnings.)
-  writeSave(slotKey) {
+  writeSave(slotKey, saveName) {
     if (this.devFailNextSave) {
       this.devFailNextSave = false;
       return false;
     }
-    return writeSaveText(JSON.stringify(this.makeSaveData()), slotKey);
+    return writeSaveText(JSON.stringify(this.makeSaveData(saveName)), slotKey);
   },
 
   // Autosave (every AUTOSAVE.everyDays game days, from nextDay): into the
@@ -823,7 +522,8 @@ Object.assign(ColonyScene.prototype, {
       // A banner, not just a note: the player must know their game isn't safe.
       this.showEvent('Autosave failed',
         'The browser refused to save the game. Its storage may be full ('
-        + saveSizeText() + ').\n\nYour earlier saves are still there. Try Save in the menu (Esc).');
+        + saveSizeText() + ').\n\nYour earlier saves are still there. Try Save in the menu (Esc).',
+        false, null, null, undefined, false);   // (always pauses)
     }
   },
 

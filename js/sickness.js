@@ -268,7 +268,7 @@ Object.assign(ColonyScene.prototype, {
     if (event.throwAway && this.stock[event.throwAway] > 0) {
       this.showEvent(event.title, text, false, { kind: 'throwAway', key: key });   // (see ASKS)
     } else {
-      this.showEvent(event.title, text);
+      this.showEvent(event.title, text, false, null, null, undefined, 'danger');
     }
   },
 

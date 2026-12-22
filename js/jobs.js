@@ -358,7 +358,7 @@ Object.assign(ColonyScene.prototype, {
         if (path === null) {
           this.releaseBuild(villager);
           villager.marker.setVisible(false);
-          this.waitThenStep(villager);
+          this.waitThenStep(villager, 'can\'t reach the stockpile');
           return;
         }
         villager.task = 'Fetching ' + ITEMS[item].name.toLowerCase();

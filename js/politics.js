@@ -329,7 +329,7 @@ Object.assign(ColonyScene.prototype, {
     this.showEvent(villager.name + ' has left',
       'Unhappy with how things are in ' + this.villageName + ', ' + villager.name + ' has packed up and gone' + withText +
       '. They won\'t come back.\n\nWhile stability stays below ' + LEAVING.below + ', more may follow.' +
-      this.knowledgeLostText(lost), false, null, 'people', this.lineFor('left', { name: villager.name, with: withText }));
+      this.knowledgeLostText(lost), false, null, 'people', this.lineFor('left', { name: villager.name, with: withText }), 'deaths');
   },
 
   // ----- POLITICAL POWER -----

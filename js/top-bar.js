@@ -28,19 +28,11 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- MENU AND SPEED BUTTONS (left) -----
-  // The Menu button (the same as Esc), then five speed buttons: Pause, 1x,
-  // 2x, 3x, 10x, as pictures (UI_ICONS) with their names in tooltips. The
-  // current one is yellow. (10x is for letting years go by: villagers grow
-  // up and grow old.) Returns where the row ends.
+  // The Menu button (the same as Esc), then the speed buttons (GAME_SPEEDS in
+  // settings.js: Pause, 1x, 2x...), as pictures (UI_ICONS) with their names in
+  // tooltips. The current one is yellow. Returns where the row ends.
   makeSpeedControls() {
-    const choices = [
-      { icon: 'pause', speed: 0, name: 'Pause (Space)' },
-      { icon: 'speed1', speed: 1, name: 'Normal speed (1×)' },
-      { icon: 'speed2', speed: 2, name: 'Fast (2×)' },
-      { icon: 'speed3', speed: 3, name: 'Faster (3×)' },
-      { icon: 'speed10', speed: 10, name: 'Fastest (10×): let the years go by' },
-    ];
-    const look = { width: 30, height: TOP_BAR_HEIGHT - 6, origin: [0, 0.5] };
+    const look = { width: 26, height: TOP_BAR_HEIGHT - 6, origin: [0, 0.5] };
     const y = TOP_BAR_HEIGHT / 2;
 
     // Menu: Save, Load, Controls, Settings and Quit are in it.
@@ -49,9 +41,9 @@ Object.assign(UIScene.prototype, {
 
     // The speed buttons in a row, to the right of the Menu button.
     let x = 8 + menuButton.width + 8;
-    this.speedButtons = choices.map((choice) => {
+    this.speedButtons = GAME_SPEEDS.map((choice) => {
       const button = uiIconButton(this, x, y, choice.icon, () => this.colony.setSpeed(choice.speed), look);
-      this.addTooltip(button, () => choice.name);
+      this.addTooltip(button, () => choice.name + (choice.speed > 0 ? '\n+ faster, − slower' : ''));
       x += button.width + THEME.gap;   // the next button goes to the right of this one
       return { button: button, speed: choice.speed };
     });

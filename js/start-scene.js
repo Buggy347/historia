@@ -147,7 +147,7 @@ class StartScene extends Phaser.Scene {
   // The Load window: the save slots (see makeLoadList in pause-menu.js) and
   // a Back button.
   openLoadList(loadMessage) {
-    const width = 420;
+    const width = LOAD_ROW_WIDTH + 50;
     const win = uiModal(this, { width: width, title: 'Load', depth: 100 });
     const close = () => win.layer.destroy();
     const list = makeLoadList(this, width / 2, 64, (key) => {
@@ -159,7 +159,7 @@ class StartScene extends Phaser.Scene {
         this.scene.start('Colony', { save: result.save });
       }
     });
-    const back = uiButton(this, width / 2, 64 + SAVE_SLOTS.length * LOAD_ROW_HEIGHT + 10, 'Back', close,
+    const back = uiButton(this, width / 2, 64 + list.listHeight + 10, 'Back', close,
       { size: 'large', pad: { x: 0, y: 6 }, width: 160, origin: [0.5, 0] });
     win.container.add([list, back]);
     win.fit(back.y + back.height + 24);

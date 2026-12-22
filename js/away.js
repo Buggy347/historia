@@ -204,7 +204,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.freePartnerOf(s);
     this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }), false, null, 'people',
-      this.lineFor('diedAway', { name: s.name }));
+      this.lineFor('diedAway', { name: s.name }), 'deaths');
   },
 
   // They settled where they went, and won't come back.
@@ -215,7 +215,7 @@ Object.assign(ColonyScene.prototype, {
     this.chronicleStats.left++;
     this.freePartnerOf(s);
     this.showEvent(s.name + ' will not come back', fillIn(kind.stayed, { name: s.name }), false, null, 'people',
-      this.lineFor('stayedAway', { name: s.name }));
+      this.lineFor('stayedAway', { name: s.name }), 'deaths');
   },
 
   // They come home: they walk in from the edge of the map (see walkIn). With

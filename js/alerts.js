@@ -7,26 +7,36 @@
 Object.assign(UIScene.prototype, {
 
   makeAlerts() {
-    this.alerts = [];   // newest first: { text, label, target, point, timeLeft }
+    this.alerts = [];   // newest first: { text, news, label, target, point, timeLeft }
   },
 
   // Show an alert. "target": a villager or fighter (the camera goes to where
   // they are when clicked), or a point in pixels { x, y }. "color": text colour
   // (ALERTS.danger by default). The same text while it still shows: its time
   // starts again instead of a copy being added.
-  showAlert(text, target, color) {
+  // "news": see showNews.
+  showAlert(text, target, color, news) {
     if (!this.alerts) {
       return;   // the UI isn't made yet (the first frame after loading)
     }
-    const same = this.alerts.find((a) => a.text === text);
+    const same = this.alerts.find((a) => a.text === text && a.news === news);
     if (same) {
       this.removeAlert(same);
     }
     const label = uiText(this, 8, 0, text, 'body', {
       color: color || ALERTS.danger, backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
     }).setDepth(THEME.depth.alert).setInteractive({ useHandCursor: true });
-    const alert = { text: text, label: label, target: target, point: this.alertPoint(target), timeLeft: ALERTS.time };
+    const alert = { text: text, news: news, label: label, target: target, point: this.alertPoint(target),
+      timeLeft: news ? ALERTS.newsTime : ALERTS.time };
     label.on('pointerdown', () => {
+      if (alert.news) {
+        if (!this.tradeOpen) {   // (the trade window has the game paused: read it after)
+          this.removeAlert(alert);
+          this.colony.setSpeed(0);
+          this.showBanner({ title: alert.news.title, text: alert.news.text, final: false, ask: null, unsaved: true });
+        }
+        return;
+      }
       const point = this.alertPoint(alert.target) || alert.point;
       if (point) {
         this.colony.panToPoint(point.x, point.y);
@@ -38,6 +48,13 @@ Object.assign(UIScene.prototype, {
       this.removeAlert(this.alerts[this.alerts.length - 1]);
     }
     this.layoutAlerts();
+  },
+
+  // An event whose banner doesn't pause the game (see BANNERS in settings.js,
+  // and showEvent in calendar.js): its title as an alert. Clicking it opens the
+  // banner with the whole text. (It's in the chronicle too.)
+  showNews(title, text) {
+    this.showAlert(title + '  (click to read)', null, THEME.color.title, { title: title, text: text });
   },
 
   // Every frame (from update): the alerts' time runs out, and they fade. Only

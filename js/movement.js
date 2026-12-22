@@ -118,6 +118,7 @@ Object.assign(ColonyScene.prototype, {
       this.stepAside(blocker, [{ x: villager.tileX, y: villager.tileY }, villager.path[1]]);
     }
     villager.blockedTries = (villager.blockedTries || 0) + 1;
+    villager.blockedBy = blocker;   // (for the screen, see status.js; not saved)
     if (villager.blockedTries > MOVE.blockTries) {
       // Waited long enough. The first time: try once to find a way round
       // the people in the way. The second time (or no way round): stuck.
@@ -173,6 +174,7 @@ Object.assign(ColonyScene.prototype, {
     }
     villager.path = [];
     villager.job = null;
+    villager.blockedBy = null;
     villager.blockedTries = 0;
     villager.rerouted = false;
     villager.marker.setVisible(false);

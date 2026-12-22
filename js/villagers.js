@@ -519,6 +519,7 @@ Object.assign(ColonyScene.prototype, {
       // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);
       this.waitThenStep(villager);
+      villager.idle = true;   // (counted under the villager list, see status.js)
     }
   },
 
@@ -587,8 +588,11 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Pause for a random 0.5 to 2 seconds, then take a step.
-  waitThenStep(villager) {
+  // Pause for a random 0.5 to 2 seconds, then take a step. why: what stops
+  // them from getting on, for the screen (see status.js), if something does.
+  waitThenStep(villager, why) {
+    villager.waitWhy = why || '';
+    villager.idle = false;   // (nextAction says so when there's nothing to do)
     villager.task = this.onStrike(villager) ? 'On strike' : 'Wandering';   // resting between wander steps
     const waitTime = Phaser.Math.Between(500, 2000);
     // We keep the timer so giveOrder() can cancel the pause.
@@ -627,7 +631,7 @@ Object.assign(ColonyScene.prototype, {
 
       // Boxed in? Just wait and try again later.
       if (goodSteps.length === 0) {
-        this.waitThenStep(villager);
+        this.waitThenStep(villager, 'no room to move');
         return;
       }
 

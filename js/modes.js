@@ -267,15 +267,32 @@ Object.assign(ColonyScene.prototype, {
     this.drawGatherBox();
   },
 
-  // A build box's label at the mouse: what letting go will do, like
+  // A right-drag with no mode on: a red box that cancels everything asked for
+  // inside it: building plans, buildings marked to be taken down, and marks
+  // from the Actions panel. Buildings themselves stay. It starts where the
+  // button went down (rightPress, see input.js).
+  startCancelBox(pointer) {
+    const from = this.rightPress.tile;
+    this.rightPress = null;
+    const to = this.tileUnderPointer(pointer);
+    this.gatherBox = { kind: 'cancel', how: 'cancel', unmark: true, zone: null,
+      startX: from.x, startY: from.y, endX: to.x, endY: to.y };
+    this.drawGatherBox();
+  },
+
+  // A build or cancel box's label at the mouse: what letting go will do, like
   // "Cancel 3 plans" or "Take down 4: +32 wood".
   showBuildBoxLabel(area) {
     const how = this.gatherBox.how;
     let plans = 0;
     let marks = 0;
+    let actions = 0;   // marks from the Actions panel (a cancel box only)
     const refund = {};
     for (let y = area.top; y <= area.bottom; y++) {
       for (let x = area.left; x <= area.right; x++) {
+        if (this.gatherBox.kind === 'cancel' && this.isGatherMarked(x, y)) {
+          actions++;
+        }
         const after = this.buildBoxChange(x, y, how);
         if (after === undefined) {
           continue;
@@ -301,9 +318,12 @@ Object.assign(ColonyScene.prototype, {
     } else if (marks > 0) {
       parts.push('Keep ' + marks + (marks === 1 ? ' building' : ' buildings'));
     }
+    if (actions > 0) {
+      parts.push('Unmark ' + actions);
+    }
     const b = this.gatherBox;
     this.wallLineLabel
-      .setText(parts.join('  \u00b7  ') || 'Nothing to remove')
+      .setText(parts.join('  \u00b7  ') || (b.kind === 'cancel' ? 'Nothing to cancel' : 'Nothing to remove'))
       .setPosition(this.tileCenter(b.endX), b.endY * TILE_SIZE - 2)
       .setVisible(true);
   },
@@ -344,7 +364,7 @@ Object.assign(ColonyScene.prototype, {
     g.fillRect(x, y, width, height);
     g.lineStyle(2, color, 0.9);
     g.strokeRect(x, y, width, height);
-    if (kind === 'build') {
+    if (kind === 'build' || kind === 'cancel') {
       this.showBuildBoxLabel(area);
     }
   },
@@ -365,6 +385,10 @@ Object.assign(ColonyScene.prototype, {
       this.applyBuildBox(area, how);
       this.wallLineLabel.setVisible(false);
       this.drawBuildGhost(this.input.activePointer);
+    } else if (kind === 'cancel') {
+      this.applyBuildBox(area, how);
+      this.markGatherArea(area.left, area.top, area.right, area.bottom, false);
+      this.wallLineLabel.setVisible(false);
     } else if (kind === 'zone') {
       const done = this[zone.set](area.left, area.top, area.right, area.bottom, mark, zoneKey);   // (the zone's key: setUseZone serves several)
       if (done === false && zone.limitNote) {

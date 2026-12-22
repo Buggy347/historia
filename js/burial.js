@@ -330,7 +330,7 @@ Object.assign(ColonyScene.prototype, {
   giveUpBurial(villager) {
     this.releaseBuild(villager);   // (puts the body down: see dropBody)
     villager.marker.setVisible(false);
-    this.waitThenStep(villager);
+    this.waitThenStep(villager, 'can\'t finish the burial');
   },
 
   // Forget the burial (from releaseBuild: an order, drafting, sickness,

@@ -30,7 +30,7 @@ Object.assign(ColonyScene.prototype, {
         return false;
       }
       villager.marker.setVisible(false);
-      this.waitThenStep(villager);
+      this.waitThenStep(villager, 'hungry, can\'t reach the food');
       return true;
     }
     villager.stuckAlerted = false;
