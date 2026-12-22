@@ -155,7 +155,7 @@ The colony scene is one big class whose methods live in several files. `colony-s
 1. **Animals**
    - Hunting: done (2026-12-22).
    - Livestock, part A: done (2026-12-22): pasture, fences, Herder, feed, milk, eggs, wool.
-   - Livestock, part B (next; plan it first): raiders and events that drive animals off or kill them (armies, cattle plague), manure for fallow fields.
+   - Livestock, part B (paused 2026-12-22, wait for the user; plan it first): raiders and events that drive animals off or kill them (armies, cattle plague), manure for fallow fields.
    - Horses: bought and sold with merchants, demanded by armies in events (no plowing, pack horses or riding).
 2. **Natural disasters:** flood, earthquake, drought, storm (spreading fire exists: `blaze.js`); mostly more events.
 3. **Religion:** spirits, then shrines, churches and schisms; leans on stability and burials (shrines, churches, services, Pious and burials exist; new are the beliefs and the splits).

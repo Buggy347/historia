@@ -1,6 +1,6 @@
 # Historia: progress summary (handoff for a new Claude session)
 
-*Last updated: 21 December 2026, after the idle villagers, speed keys and named saves step. The code is committed and pushed (`ddcc860`). Save version 45.*
+*Last updated: 22 December 2026, after livestock part A. The code is committed and pushed (`f9def88`). Save version 49. Livestock part B is paused (the user's choice).*
 
 ## What this project is
 
@@ -16,7 +16,7 @@
   - **IDEAS-50.md:** 50 feature ideas inspired by Hearts of Iron 4 and RimWorld (ideas only, nothing started; ask before using one).
   - **PLAN-UI.md:** the UI overhaul plan, all 7 steps done; its "shared rules" (order never changes in game data, sorting only on copies) still hold.
 - **REVIEW.md** (removed on 12 Dec 2026; its fixes are done): a full code review with fix IDs like S1, C1, H5, which some notes below still mention. To read it: `git show 518ef2f:REVIEW.md`.
-- **Size:** 90 script files in `js/` and `js/data/`, about 29,600 lines, with lots of beginner-friendly comments. Plus `tools/` (screenshots, sprite packing).
+- **Size:** 96 script files in `js/` and `js/data/`, about 32,200 lines (without the packed fonts and sprites), with lots of beginner-friendly comments. Plus `tools/` (screenshots, sprite packing).
 
 ## How the user works
 
@@ -177,7 +177,28 @@ Since the last update (7 Dec, after the file splits):
   - **Named saves:** `SAVE_GAMES` (5 slots; the first keeps the key `manual` and its old storage key), `saveName` in the save, the Save page (`makeSavePage`, pause-menu.js). Saves can't be deleted yet, only replaced. The migrations moved to `save-migrations.js`. Save version 45.
   - Only syntax-checked so far: the user hasn't reported testing it yet.
 
-**Next:** the user's choice (DESIGN.md). First, wait for what the user finds when testing the last two steps (warnings and hints; idle villagers and named saves), above all loading an older save. Large files to split when next touched (the rule is about 800 lines): settings.js (1,554), combat.js (902). Ideas for the church: a tie to Rule of the faithful, and names for places of worship outside Europe. The Trello list is done. Ideologies could get events and decisions that push support (the `support` outcome), and policies or decisions could use `whyNotNeeds` for era-gated entries. History now has long gaps (for example Europe 912–1344, Asia after 1650, Oceania before 1851) that could be filled. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise an area from the Later ideas. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
+- **Review fixes, two rounds** (22 Dec, `e162bf7` and `398443c`; details in HISTORY.md):
+  - Mourning adds up to -15 mood at most (`most` in `MOOD_CAUSES`). A raid counts who was hurt and killed (`raid.hurt`, `raid.dead`) for its end banner. Answer buttons say what they do (`describe` in `CHOICE_OUTCOMES`, `about` in `ASKS`). Save version 46.
+  - Faster work search: plans and take-down marks come from a list (`buildTiles`), and `canReach` (pathfinding.js) says without a path search whether a place can be reached.
+  - Quarantined villagers get meals brought to them (`SICK_MEALS`, `findMealWork`). Hearths and builders leave each other's wood alone (`promisedMaterials`). Save version 47 (`spoiled`).
+
+- **Hunting** (22 Dec, `26f472c`; step 1 of the animals roadmap): new `data/animals.js` (`ANIMALS`, 15 kinds), `animals.js`, `hunting.js`, `HUNT` in settings.js, the Hunter job (`hunt`), meat and hides.
+  - `this.animals` is its own list, apart from fighters. Animals never block anyone. The hunt mark is on the animal itself, not on a tile.
+  - `villager.huntTargetId` is saved; `continueHunt` (4e in `nextAction`) walks closer, throws or butchers.
+  - Save version 48. Dev tools World > Wild animals.
+
+- **Livestock, part A** (22 Dec, `f9def88`; the user picked: start with a few and buy more, build it in two parts, wool woven into cloth, pasture tiles per animal, a Herder job, winter feed from the stores):
+  - New `data/livestock.js` (`LIVESTOCK`, 8 kinds; `FEED_ITEMS`; `tradeInfo(key)`), `livestock.js`, `herding.js`, `PASTURE` in settings.js.
+  - Livestock is in `this.animals` too, with `tame: true`. `animalInfo(kind)` looks in both tables, so the two must never share a key. Code for wild animals only has to skip the tame ones.
+  - The pasture is a zone (`this.pasture`). `findPasture` runs in `drawMap` after the rooms and works out which tiles are open to the edge of the map (`pastureOpen`): animals there may stray.
+  - `livestockDay` (from `nextDay`) does strays, feed, milk, eggs and wool, and the young in spring. Feed comes from the stores by itself; nobody carries it.
+  - `villager.herdTarget` `{ id, type }`, `continueHerd` (4f in `nextAction`), jobs `collect`, `leadHome`, `slaughter`.
+  - New tiles: fence, gate and loom. Fences and gates have no `encloses`, so they don't make a room; `links` draws the rails. Their save letters are accented ones (all plain letters and digits are used up).
+  - A merchant's `goods` can hold livestock kinds as well as items (`animals` in `MERCHANTS`).
+  - Save version 49. Dev tools World > Add 2 livestock, and Livestock.
+  - Only checked for syntax and that the data tables fit together: never run in the game by Claude, and the user hasn't reported testing it yet. The test list is in HISTORY.md.
+
+**Next:** the user's choice; ask first. **Livestock part B is paused** (22 Dec, the user's request, before any planning was done): raiders and events that drive off or kill animals, and manure for fallow fields. Don't start it until the user says so, and then plan it first. After it on the roadmap (DESIGN.md) come horses, natural disasters, religion and neighbouring settlements. Listen first for what the user finds when testing livestock part A, above all loading an older save, the 13 columns of the Work tab at the Normal UI size, and long lists in the trade window. The user also hasn't reported testing the warnings and hints or the idle villagers and named saves steps (21 Dec). Large files to split when next touched (the rule is about 800 lines): settings.js (1,653), combat.js (915); calendar.js is at 799. Ideas for the church: a tie to Rule of the faithful, and names for places of worship outside Europe. The Trello list is done. Ideologies could get events and decisions that push support (the `support` outcome), and policies or decisions could use `whyNotNeeds` for era-gated entries. History now has long gaps (for example Europe 912–1344, Asia after 1650, Oceania before 1851) that could be filled. Step 7 of politics, an uprising, waits until combat is unpaused. Otherwise an area from the Later ideas. Sprites: the user may add more PNGs (any tile can take one; walls and rocks that join would need a set of pieces), maybe a grass sprite per place; item and villager sprites aren't supported yet.
 
 ## Technical notes (not written down elsewhere)
 
