@@ -12,15 +12,14 @@ Object.assign(EFFECTS, {
   // 1709, 1740 and 1788.
   famineYear: {
     name: 'A year of hunger', harvest: { good: 0, bad: 4 },
-    text: 'This summer\'s harvest will almost surely be a bad one. Every bit of food stored now will count.',
+    text: 'This summer\'s harvest will almost certainly be bad. Store as much food as you can.',
   },
   // The Great Frost of 1709: far colder than an ordinary hard winter.
   // (Kept short: a room alone isn't warm enough for it.)
   greatFrost: {
     name: 'The Great Frost', cold: 14,
-    text: 'Birds freeze on the branch and the wine turns to ice in the cellars. No one has known a cold like it. ' +
-      'Keep everyone inside, in the warmest rooms.',
-    endNote: 'The great frost has broken at last.',
+    text: 'Keep everyone inside, in the warmest rooms.',
+    endNote: 'The great frost is over.',
   },
 });
 
@@ -34,9 +33,8 @@ Object.assign(EVENTS, {
     disease: 'smallpox', firstSick: 1,
     title: 'Smallpox',
     chronicle: 'Smallpox in the village.',
-    text: '{Sick} {has|have} a high fever and terrible pains in the back, and now red spots are coming out ' +
-      'on the face and hands. It is the small pox.\n\nIt passes easily to those close by. Those who have had it ' +
-      'before, and carry the scars, are safe.',
+    text: '{Sick} {has|have} a high fever and bad pains in the back, and red spots are coming out on the face and ' +
+      'hands. It is smallpox.\n\nIt spreads easily to those close by. Those who have had it before are safe.',
   },
   // The Wars of Religion: the massacre of Protestants at Wassy (1 March
   // 1562) starts thirty-six years of civil war.
@@ -47,9 +45,9 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'war between Catholics and Huguenots',
     title: 'Massacre at Wassy',
     chronicle: 'Protestants massacred at Wassy. The wars of religion began.',
-    text: 'The Duke of Guise\'s men have fallen on the Protestants of Wassy as they sang their psalms in a barn, ' +
-      'and killed dozens of them. The Huguenots, as people call the Protestants, are taking up arms.\n\n' +
-      'Catholic against Protestant, neighbour against neighbour: France is going to war with itself.',
+    text: 'The Duke of Guise\'s men have attacked the Protestants of Wassy while they sang psalms in a barn, and ' +
+      'killed dozens of them. The Protestants, whom people call Huguenots, are taking up arms.\n\nThere will be ' +
+      'war between Catholics and Protestants in France.',
   },
   // Saint Bartholomew's Day (24 August 1572): the massacre of the Huguenots
   // in Paris, then in the towns of the provinces.
@@ -60,9 +58,9 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'the massacre in Paris',
     title: 'Saint Bartholomew\'s Day',
     chronicle: 'The Huguenots murdered in Paris on Saint Bartholomew\'s Day.',
-    text: 'Horrible news from Paris. The Huguenot lords came to the capital for the wedding of the king\'s sister ' +
-      'to their prince, Henri of Navarre. On Saint Bartholomew\'s Day, at dawn, the bells rang and the killing began. ' +
-      'Thousands of Protestants have been murdered in the streets, and the killing is spreading to other towns.',
+    text: 'The Huguenot lords had come to Paris for the wedding of the king\'s sister to their prince, Henri of ' +
+      'Navarre. At dawn on Saint Bartholomew\'s Day the bells rang, and the killing began. Thousands of ' +
+      'Protestants have been murdered in the streets, and it is spreading to other towns.',
   },
   // The Edict of Nantes (April 1598): Henri IV ends the wars of religion.
   edictNantes: {
@@ -72,9 +70,9 @@ Object.assign(EVENTS, {
     memory: 'goodNews', about: 'peace',
     title: 'The Edict of Nantes',
     chronicle: 'The Edict of Nantes signed. Peace between the religions.',
-    text: 'King Henri has signed an edict at Nantes: the Huguenots may worship in their own way, in their own ' +
-      'places, and live in peace. After thirty-six years, the wars of religion are over.\n\n' +
-      'They say the king wants every peasant to have a chicken in the pot on Sundays.',
+    text: 'King Henri has signed an edict at Nantes that lets the Huguenots worship in their own way, in places of ' +
+      'their own. After thirty-six years, the wars of religion are over.\n\nThe king is said to want every peasant ' +
+      'to have a chicken in the pot on Sundays.',
   },
   // The war comes close in the wars of religion (1562-98) and the Fronde
   // (1648-53). The same warNearby effect as in the Middle Ages.
@@ -84,8 +82,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.015, notDuring: ['warNearby', 'armyNearby'],
     title: 'Soldiers in the country',
     chronicle: 'Soldiers plundered villages nearby.',
-    text: 'Armed men are in the country. Whose side they are on hardly matters: unpaid soldiers live off ' +
-      'the villages they pass, and villages a day\'s walk away have been plundered.',
+    text: 'There are armed men in the country. They are not being paid, so whichever side they are on, they live off ' +
+      'the villages they pass. Some nearby have already been plundered.',
     effect: 'warNearby', effectDays: 40,
   },
   // Refugees of the wars of religion, the war with Spain and the Fronde.
@@ -95,10 +93,9 @@ Object.assign(EVENTS, {
     years: [[1562, 1598], [1635, 1659]], chancePerDay: 0.04, food: 20,
     title: '{name}, a refugee',
     chronicle: 'A refugee, {name}, came from a plundered village.',
-    text: '{name} has come down the road with a bundle and nothing else. Soldiers plundered {his} village ' +
-      'and drove off the animals, and {his} family is scattered or dead. Catholic or Huguenot, the king\'s men ' +
-      'or the enemy\'s: to {him} they were all the same. {She} is {age} years old.\n\n' +
-      'Take {him} in, hungry as {she} is, or send {him} on to the next village?',
+    text: '{name} has walked for days to get here. Soldiers plundered {his} village and drove off the animals, and ' +
+      '{his} family is scattered or dead. {She} is {age} years old.\n\nWill you take {him} in, hungry as {she} is, ' +
+      'or send {him} on to the next village?',
   },
   // Henri IV is murdered by Ravaillac in Paris (14 May 1610).
   henriKilled: {
@@ -108,8 +105,8 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'the good king killed',
     title: 'The king is murdered',
     chronicle: 'King Henri murdered in Paris.',
-    text: 'King Henri is dead. His coach was stuck in a narrow street in Paris when a man jumped onto the wheel ' +
-      'and stabbed him with a knife. The new king, Louis, is eight years old.\n\nThe village mourns the good king.',
+    text: 'King Henri is dead. His coach was stuck in a narrow street in Paris when a man jumped onto the wheel and ' +
+      'stabbed him with a knife. The new king, Louis, is eight years old.',
   },
   // A great plague wave (1628-31), from Lyon across much of France.
   plagueLyon: {
@@ -131,8 +128,9 @@ Object.assign(EVENTS, {
     date: { year: 1628, season: 'Autumn', day: 7 },
     title: 'La Rochelle has fallen',
     chronicle: 'La Rochelle surrendered to the king after fourteen months.',
-    text: 'After fourteen months of siege, La Rochelle has surrendered to the king and Cardinal Richelieu. Of the ' +
-      'town\'s people, four in five died of hunger. The Huguenots keep their faith, but no longer their towns or soldiers.',
+    text: 'After a siege of fourteen months, La Rochelle has surrendered to the king and Cardinal Richelieu. Four in ' +
+      'five of its people died of hunger. The Huguenots may keep their faith, but they lose their towns and their ' +
+      'soldiers.',
   },
   // France declares war on Spain (May 1635), joining the Thirty Years' War.
   warWithSpain: {
@@ -142,9 +140,9 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'war with Spain',
     title: 'War with Spain',
     chronicle: 'War declared on the King of Spain.',
-    text: 'A herald has declared war on the King of Spain. Cardinal Richelieu means to break the power of the ' +
-      'Habsburgs, and France is joining the great war that has burned Germany for seventeen years.\n\n' +
-      'There will be soldiers on the roads, and soldiers must be fed and housed somewhere.',
+    text: 'France has declared war on the King of Spain. Cardinal Richelieu wants to break the power of the ' +
+      'Habsburgs, and is joining the great war that has gone on in Germany for seventeen years.\n\nSoldiers will ' +
+      'be passing through, and villages will have to feed and house them.',
   },
   // The year of Corbie: a Spanish army comes out of the Netherlands, takes
   // Corbie (15 August 1636), and its cavalry raids to within a few days of
@@ -168,12 +166,12 @@ Object.assign(EVENTS, {
     take: { food: 0.2, wood: 0.1 },
     title: 'Soldiers billeted',
     chronicle: 'Soldiers billeted on the village for the winter.',
-    text: 'A company of the king\'s soldiers has arrived with an order: they are to spend the winter in the village. ' +
-      'They will eat your food and burn your wood, and their officers make it clear that the order is not a request.',
+    text: 'A company of the king\'s soldiers has arrived with orders to spend the winter in the village. They will ' +
+      'eat your food and burn your wood.',
     pay: 'Feed them', refuse: 'Bar the doors',
     refuseText: 'If you refuse, they will take what they want by force.',
     refuseRaid: { who: 'The soldiers', size: 1.5 },
-    nothing: 'But your stockpile is bare. They curse the village and move on to the next one.',
+    nothing: 'But your stockpile is empty, and they move on to the next village.',
   },
   // The Fronde: Paris rises against Mazarin (the barricades, 26 August 1648),
   // and five years of civil war follow.
@@ -183,10 +181,9 @@ Object.assign(EVENTS, {
     date: { year: 1648, season: 'Summer', day: 10 },
     title: 'Barricades in Paris',
     chronicle: 'Barricades in Paris against Cardinal Mazarin.',
-    text: 'Paris has risen against Cardinal Mazarin, who rules for the young King Louis and his mother. ' +
-      'The streets are full of barricades, and the great princes are choosing sides.\n\n' +
-      'People call it the Fronde, after the slings that the boys of Paris use against the watch. ' +
-      'It may sound like a game, but there will be armies in the country again.',
+    text: 'Paris has risen against Cardinal Mazarin, who rules for the young King Louis and his mother. The streets ' +
+      'are full of barricades, and the great princes are choosing sides.\n\nPeople call it the Fronde, after the ' +
+      'slings that the boys of Paris use against the watch. There will be armies in the country again.',
   },
   // The famine of 1661-62, as Louis XIV began to rule (the crisis of the
   // accession), after a cold, wet year.
@@ -234,8 +231,8 @@ Object.assign(EVENTS, {
     date: { year: 1708, season: 'Winter', day: 5 },
     title: 'The Great Frost',
     chronicle: 'The Great Frost. The wine froze in the barrels.',
-    text: 'On the night after Epiphany the cold came down like nothing anyone has ever known. The wine is freezing ' +
-      'in the barrels, birds fall dead out of the sky, and travellers are found frozen on the roads.',
+    text: 'On the night after Epiphany it turned colder than anyone can remember. The wine is freezing in the ' +
+      'barrels, birds fall dead out of the sky, and travellers are found frozen on the roads.',
     effect: 'greatFrost', effectDays: 5,
   },
   // ...so the harvest of 1709 failed.
@@ -246,8 +243,8 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'the frozen wheat',
     title: 'The wheat is dead',
     chronicle: 'The winter wheat found dead under the snow.',
-    text: 'The snow has melted, and underneath it the winter wheat is black. The frost killed it in the ground. ' +
-      'Many are sowing barley in its place, but it will not be enough.',
+    text: 'The snow has melted, and the winter wheat underneath is black. The frost killed it in the ground. Many ' +
+      'are sowing barley instead, but it will not be enough.',
     effect: 'famineYear', effectDays: 20,
     spirit: 'hardyFolk',   // (those who lived through the frost; a gameplay guess)
   },
@@ -262,8 +259,8 @@ Object.assign(EVENTS, {
     title: 'Plague at Marseille',
     chronicle: 'Plague at Marseille. Provence closed off.',
     text: 'A ship from the East has brought the plague to Marseille, and half the city is dying. The king has sent ' +
-      'soldiers to close off Provence: no one may leave, on pain of death, and there is talk of a wall across ' +
-      'the hills to keep it in.\n\nPeople pray that it holds.',
+      'soldiers to close off Provence. Anyone who tries to leave will be put to death, and there is talk of a wall ' +
+      'across the hills.',
   },
   // The famine of 1740, after the bitter winter of 1739-40.
   famine1740: {
@@ -272,8 +269,8 @@ Object.assign(EVENTS, {
     date: { year: 1740, season: 'Spring', day: 2 },
     title: 'A late spring',
     chronicle: 'A late spring. The autumn sowing died.',
-    text: 'The winter would not end. Snow lay into April, the autumn sowing has died, and what is coming up ' +
-      'is thin and late. The price of bread is climbing every week.',
+    text: 'Snow lay into April this year. The autumn sowing has died, and what is coming up is thin and late. The ' +
+      'price of bread is climbing every week.',
     effect: 'famineYear', effectDays: 20,
   },
   // The Flour War (April-May 1775): riots over the price of bread, after
@@ -298,9 +295,9 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'the hailstorm',
     title: 'Hail',
     chronicle: 'Hail as big as eggs flattened the grain.',
-    text: 'A storm came out of the west with hailstones as big as eggs. In an hour it flattened the grain, ' +
-      'stripped the vines and killed animals in the fields, from the Loire almost to Flanders.\n\n' +
-      'There will be little harvest this year, and people are angry. They say the king must do something.',
+    text: 'A storm came out of the west with hailstones as big as eggs. In an hour it flattened the grain, stripped ' +
+      'the vines and killed animals in the fields, from the Loire almost to Flanders.\n\nPeople are angry, and ' +
+      'want the king to do something.',
     effect: 'famineYear', effectDays: 10,
   },
 
@@ -355,8 +352,9 @@ Object.assign(EVENTS, {
     title: 'The fall of the Ming',
     chronicle: 'The Ming fell. The Manchus took Beijing.',
     text: 'Rebels under Li Zicheng took Beijing this spring, and the last Ming emperor hanged himself on the hill ' +
-      'behind the palace. Then the general guarding the Great Wall opened the gate to the Manchus, and their horsemen ' +
-      'have taken Beijing in turn.\n\nA new dynasty, the Qing, says it rules now. Its armies are marching south.',
+      'behind the palace. Then the general guarding the Great Wall let the Manchus through, and their horsemen ' +
+      'took Beijing in turn.\n\nThe Manchus now rule as a new dynasty, the Qing, and their armies are marching ' +
+      'south.',
     effect: 'warNearby', effectDays: 40,
   },
   // The new dynasty's soldiers take grain and firewood...
@@ -366,12 +364,12 @@ Object.assign(EVENTS, {
     take: { food: 0.2, wood: 0.1 },
     title: 'Banner soldiers',
     chronicle: 'Banner soldiers came for grain.',
-    text: 'Banner soldiers of the new dynasty have come to the village. The armies going south must be fed, and they ' +
-      'have a list of what each village owes.',
+    text: 'Banner soldiers of the new dynasty have come to the village to collect food and firewood for the armies ' +
+      'going south.',
     pay: 'Hand it over', refuse: 'Refuse',
     refuseText: 'If you refuse, they will take it by force.',
     refuseRaid: { who: 'The banner soldiers', size: 1.5 },
-    nothing: 'They search the village, find nothing worth taking, and march on.',
+    nothing: 'They search the village, find no food or wood, and march on.',
   },
   // ...and raise Chinese troops (the Green Standard army) to finish the
   // conquest of the south.
@@ -428,7 +426,7 @@ Object.assign(EVENTS, {
     pay: 'Pay the tribute', refuse: 'Refuse',
     refuseText: 'If you refuse, the tonjon will come and take it.',
     refuseRaid: { who: 'Warriors of Ségou', size: 1.5 },
-    nothing: 'They find nothing worth taking, and paddle on.',
+    nothing: 'They find the stores empty and paddle on.',
   },
 
   // ----- THE AMERICAN REVOLUTION (1775-1783) -----
@@ -440,9 +438,9 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'war in the colonies',
     title: 'War in the colonies',
     chronicle: 'The colonists fought the King\'s soldiers at Lexington.',
-    text: 'At Lexington and Concord, near Boston, the colonists\' militia has fought the King\'s soldiers, and chased ' +
-      'them all the way back to the city. The colonies are rising against the King.\n\nBoth sides will want men and ' +
-      'food, and whoever comes to the village first will ask.',
+    text: 'At Lexington and Concord, near Boston, the colonists\' militia has fought the King\'s soldiers and chased ' +
+      'them all the way back to the city. The colonies are rising against the King.\n\nBoth sides will be looking ' +
+      'for men and food.',
   },
   // A militia company wants men for a season's service. Refusing makes
   // enemies of the hotheads (on one side or the other).
@@ -452,8 +450,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     title: 'The militia',
     chronicle: 'A militia captain came with a drum, looking for men.',
-    text: 'A militia captain has come with a drum and a list. The war needs men for a season\'s service, and he wants ' +
-      'two from this village.',
+    text: 'A militia captain has come with a drum and a list. He needs men for a season\'s service, and wants two ' +
+      'from this village.',
     choices: [
       { label: 'Send two men', outcomes: [{ sendAway: 'militia', who: 'men', count: 2 }] },
       { label: 'Refuse', outcomes: [{ raid: { who: 'Angry militiamen', size: 1 } }] },
@@ -466,12 +464,12 @@ Object.assign(EVENTS, {
     take: { food: 0.2 },
     title: 'Army foragers',
     chronicle: 'Army foragers took cattle and grain for paper money.',
-    text: 'Foragers from one of the armies have come with wagons, driving off cattle and taking grain. They offer paper ' +
-      'money for it, which no one trusts.',
+    text: 'Foragers from one of the armies have come with wagons to take cattle and grain. They pay in paper money, ' +
+      'which no one trusts.',
     pay: 'Hand it over', refuse: 'Refuse',
     refuseText: 'If you refuse, they will take it by force.',
     refuseRaid: { who: 'The foragers', size: 1.5 },
-    nothing: 'They find nothing worth taking, and drive on.',
+    nothing: 'They find the stockpile empty and drive on.',
   },
   // France allies with the Americans (February 1778): news in Europe.
   franceJoinsAmerica: {
@@ -481,7 +479,7 @@ Object.assign(EVENTS, {
     title: 'An alliance with the Americans',
     chronicle: 'The King made an alliance with the American rebels.',
     text: 'The King has signed an alliance with the American rebels, who are fighting the King of England for their ' +
-      'freedom. France is at war with England again, and the sailors of the coast are being called to the fleet.\n\n' +
-      'In the village, people wonder what freedom across the sea will cost in taxes here.',
+      'freedom. France is at war with England again, and the sailors of the coast are being called to the ' +
+      'fleet.\n\nIn the village, people expect higher taxes.',
   },
 });

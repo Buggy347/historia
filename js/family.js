@@ -201,7 +201,7 @@ Object.assign(ColonyScene.prototype, {
       ? 'They now share a home.'
       : 'They have no home together yet: put two beds in one room, then right-click a bed to give it.';
     this.showEvent(a.name + ' and ' + b.name + ' are a couple',
-      a.name + ' and ' + b.name + ' have fallen for each other.\n\n' + home, false, null, 'people',
+      a.name + ' and ' + b.name + ' have fallen in love.\n\n' + home, false, null, 'people',
       this.lineFor('couple', { a: a.name, b: b.name }));
   },
 

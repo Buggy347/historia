@@ -146,7 +146,7 @@ const MERCHANTS = {
     title: 'Fur traders',
     chronicle: 'Fur traders came with iron, cloth and brandy.',
     text: 'Traders from the coast have come with iron tools, wool blankets and brandy. ' +
-      'Where they go, sickness often follows.',
+      'They sometimes bring sickness with them.',
     wants: ['grain', 'wood'],
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
@@ -173,7 +173,7 @@ const MERCHANTS = {
     title: 'Traders from the coast',
     chronicle: 'Traders from the coast came with wine, cloth and iron.',
     text: 'Traders have come up from the coast with mules: wine, cloth and iron from across the sea. ' +
-      'Where they go, sickness often follows.',
+      'People are wary of catching something from them.',
     wants: ['grain', 'wood', 'stone'],
     goods: [
       { item: 'wine', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'ironOre', amount: [5, 10] },
@@ -200,7 +200,7 @@ const MERCHANTS = {
     title: 'A whaling ship',
     chronicle: 'A whaling ship put in to trade iron and cloth.',
     text: 'A whaling ship has put in at the bay. The crew want food and wood, and will give iron, cloth and ' +
-      'spirits for them. Where they go, sickness often follows.',
+      'spirits for them. Whalers often bring sickness with them.',
     wants: ['taro', 'yams', 'sweetPotato', 'wood'],
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },

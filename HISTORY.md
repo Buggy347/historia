@@ -1414,3 +1414,10 @@ How the last features work together (and with the older ones), checked in the co
 - **Stock targets** say in orange why nothing is made: "no oven", "no grain", "only seed left", "on strike"...
 - Nothing new is saved: after loading, a warning that still holds is given again.
 - To test: dev tools: Politics > Power "Set 0", then Strike "Start / end" (Break the strike is grey); Politics > Stability "Set 10", then "A day's move"; sow a field, ripen it and go to Autumn 8, then let the days run into winter; Production (X) without an oven; pause while alerts show.
+
+## Event texts rewritten in plainer words
+
+- About 200 texts reworded: nearly all event banners, plus a few lines for merchants, spirits, settlement tiers, leader traits, ideologies and the chronicle. No more dramatic last lines, and far fewer repeated phrases. Titles, buttons and rules are the same.
+- Two history mistakes fixed: Charlemagne was still king in 799 (not emperor), and the bishop of Lyon wasn't killed in the amphitheatre (177).
+- Nothing changes in saves; chronicle entries already written keep their old words.
+- To test: dev tools > Events: start `caesarInGaul`, `newsCrecy`, `newcomer` and `tithe`, and read the banners.

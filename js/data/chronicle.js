@@ -77,7 +77,7 @@ const CHRONICLE_LINES = {
   },
   villageGone: {
     prehistory: 'The last hearth of {village} went cold.',
-    any: 'The last of {village} died, and the village was no more.',
+    any: 'The last villager of {village} died, and the village stood empty.',
   },
   // {name}
   grownUp: {
@@ -132,12 +132,12 @@ const CHRONICLE_LINES = {
   carriedOff: '{names} {was} carried off.',
   // Fires (see blaze.js; lightning has its own words in EVENTS)
   fireStarts: {
-    prehistory: 'The fire left its ring and ran.',
+    prehistory: 'The fire got out of its ring and spread.',
     any: 'A fire broke out in {village}.',
   },
   fireEnds: {
-    prehistory: 'The fire was beaten down. It had eaten much.',
-    any: 'The fire was put out, but not before it had done its harm.',
+    prehistory: 'We put out the fire, but it had burned much.',
+    any: 'The fire was put out, but it had done much harm.',
   },
   // The first day of winter killed crops in the fields (see growCrops)
   frost: {

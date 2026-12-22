@@ -31,17 +31,17 @@ const LEADER = {
 //               ({ hardWorking: 3 }: 3 more chances for a hard-working one)
 // A new leader trait is one more entry here.
 const LEADER_TRAITS = {
-  builder:    { name: 'Builder', text: 'Drives the village to build, and pushes hard.',
+  builder:    { name: 'Builder', text: 'Pushes the village hard to build.',
                 stability: -3, factors: { build: 0.8 }, from: { hardWorking: 3 } },
-  taskmaster: { name: 'Taskmaster', text: 'Everyone works harder, and resents it.',
+  taskmaster: { name: 'Taskmaster', text: 'Makes everyone work harder, and they resent it.',
                 stability: -8, factors: { work: 0.85 }, from: { hardWorking: 2, brave: 1 } },
-  pious:      { name: 'Pious', text: 'Keeps the holy days, which comforts folk but takes time.',
+  pious:      { name: 'Pious', text: 'Keeps the holy days, which cheers people but takes time.',
                 stability: 5, factors: { work: 1.05 } },
   shrewd:     { name: 'Shrewd', text: 'Knows how to get things done.',
                 power: 0.5, from: { nightOwl: 2 } },
   kindly:     { name: 'Kindly', text: 'Liked by all, but slow to give hard orders.',
                 stability: 4, power: -0.25, from: { cheerful: 3 } },
-  frugal:     { name: 'Frugal', text: 'Nothing is wasted at the table.',
+  frugal:     { name: 'Frugal', text: 'Makes sure no food is wasted.',
                 factors: { meal: 0.9 }, from: { glutton: -1 } },
   healer:     { name: 'Healer', text: 'Knows to keep the sick apart.',
                 factors: { catchChance: 0.8 }, from: { sickly: 2 } },

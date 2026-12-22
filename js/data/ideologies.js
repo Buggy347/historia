@@ -47,7 +47,7 @@ const IDEOLOGY = {
 const IDEOLOGIES = {
   eldersCouncil: {
     name: 'Council of elders', title: 'Elder', succession: 'elders', eras: ['prehistory', 'modern'],
-    text: 'The old heads of the families meet and decide together, slowly.',
+    text: 'The heads of the families meet and decide together, slowly.',
     pull: 30, stability: 5, factors: { work: 1.05 },
   },
   chiefdom: {
@@ -70,7 +70,7 @@ const IDEOLOGIES = {
   },
   ruleOfTheFaithful: {
     name: 'Rule of the faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],
-    text: 'After the great dying, the village turns to its priests for guidance.',
+    text: 'After the great plague, the village turns to its priests for guidance.',
     needs: {
       history: {
         events: ['antoninePlague', 'plagueCyprian', 'justinianPlague', 'blackDeath', 'plagueAgain', 'plague1374',

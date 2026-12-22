@@ -255,7 +255,7 @@ Object.assign(ColonyScene.prototype, {
     const old = this.ideologyNow();
     if (this.stability < STABILITY.unrestAt) {
       this.switchIdeology(rival, true);
-      this.showEvent('Upheaval: ' + e.name, 'In the unrest, the villagers throw off the ' + (old ? old.name.toLowerCase() : 'old ways') +
+      this.showEvent('Upheaval: ' + e.name, 'In the unrest, the villagers have turned against the ' + (old ? old.name.toLowerCase() : 'old ways') +
         '. The village now follows ' + e.name + ': ' + e.text + '\n\n' + this.ideologyChangeText(rival), false, null, 'village',
         this.lineFor('upheaval', { ideology: e.name }));
       return;

@@ -159,7 +159,7 @@ const POLICIES = {
   },
   // Newcomers.
   openToAll: {
-    group: 'newcomers', default: true, name: 'Open to all', text: 'Travelers may ask to join when there is food to spare.',
+    group: 'newcomers', default: true, name: 'Open to all', text: 'Travellers may ask to join when there is food to spare.',
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   welcomeSettlers: {
@@ -242,17 +242,18 @@ for (const [key, p] of Object.entries(POLICIES)) {
 const SPIRITS = {
   plagueScarred: {
     name: 'Plague-scarred', icon: 'Pl', years: 40,
-    text: 'The village remembers the great dying. Folk keep away from the sick, but the fear lingers.',
+    text: 'People still remember the great plague. They keep away from the sick, and they are easily frightened.',
     stability: -3, factors: { catchChance: 0.8 },
   },
   hardyFolk: {
     name: 'Hardy folk', icon: 'H', years: 30,
-    text: 'They lived through the worst winter anyone remembers, and little tires them now.',
+    text: 'They lived through the worst winter anyone remembers, and they tire less easily.',
     stability: 2, factors: { tiring: 0.9 },
   },
   pious: {
     name: 'Pious', icon: 'P', years: 20,
-    text: 'The village keeps its holy days and finds comfort in them, though they take time from work. Church services cheer them more, and they miss them when none are held.',
+    text: 'The village keeps its holy days, which cheers people but takes time from work. Church services cheer them ' +
+      'more, and they miss them when none are held.',
     stability: 5, factors: { work: 1.05 },
   },
 };
@@ -273,15 +274,15 @@ const SETTLEMENT = {
   shrinkMargin: 2,
   tiers: {
     hamlet:  { name: 'Hamlet',  from: 1, freeWork: true,   // (where every settlement starts: no grow text)
-      shrink: 'So many have gone that the village is a hamlet again: a few households and empty houses.' },
+      shrink: 'So many people have gone that the village is only a hamlet again.' },
     village: { name: 'Village', from: 10,
-      grow: 'The hamlet has grown into a village: enough households to call it a village of its own.',
-      shrink: 'The town has dwindled back into a village.' },
+      grow: 'The hamlet has grown into a village.',
+      shrink: 'The town has shrunk back into a village.' },
     town:    { name: 'Town',    from: 25,
-      grow: 'The village has grown into a town. People come from round about to see it.',
+      grow: 'The village has grown into a town, the largest place in the area.',
       shrink: 'The city has shrunk back into a town.' },
     city:    { name: 'City',    from: 50,
-      grow: 'The town has grown into a city, the greatest place for many days around.' },
+      grow: 'The town has grown into a city, the largest for many days\' travel around.' },
   },
 };
 

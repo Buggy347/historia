@@ -12,7 +12,7 @@ Object.assign(EFFECTS, {
   // The Fulani jihad in the Hausa lands (1804-1812).
   jihadWars: {
     name: 'War of the jihad', chance: { raid: 3 }, raiders: 'Fulani horsemen',
-    text: 'The war of the jihad is close, and horsemen raid the villages that have not submitted.',
+    text: 'The horsemen raid villages that have not submitted.',
     endNote: 'The fighting has moved away from the village.',
   },
 });
@@ -26,9 +26,9 @@ Object.assign(EVENTS, {
     date: { year: 1789, season: 'Summer', day: 4 },
     title: 'The Bastille has fallen',
     chronicle: 'The people of Paris stormed the Bastille.',
-    text: 'In Paris, the people have stormed the Bastille, the old fortress where the king kept his prisoners, and ' +
-      'carried its governor\'s head through the streets on a pike. The king has given in to the Assembly.\n\n' +
-      'In the countryside, rumours fly that the lords are hiring brigands to burn the harvest. Nobody knows what will happen next.',
+    text: 'The people of Paris have stormed the Bastille, the old fortress where the king kept his prisoners, and ' +
+      'carried its governor\'s head through the streets on a pike. The king has given in to the Assembly.\n\nIn ' +
+      'the countryside there are rumours that the lords are hiring brigands to burn the harvest.',
   },
   // The night of 4 August 1789: the Assembly abolishes the feudal dues and
   // the tithe (last collected in 1790).
@@ -39,9 +39,8 @@ Object.assign(EVENTS, {
     memory: 'goodNews', about: 'the end of the feudal dues',
     title: 'The end of the dues',
     chronicle: 'The lords\' dues abolished in one night.',
-    text: 'In one night, the National Assembly in Versailles has abolished the lords\' rights and dues, and the tithe ' +
-      'is to end too. Nobles stood up one after another to give up their privileges, in tears.\n\n' +
-      'In the village, people can hardly believe it.',
+    text: 'In one night, the National Assembly in Versailles has abolished the lords\' rights and dues. The tithe is ' +
+      'to end too. Nobles stood up one after another, some of them in tears, to give up their privileges.',
   },
   // The levée en masse (23 August 1793): every young man to the armies.
   leveeEnMasse: {
@@ -62,7 +61,7 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     title: 'The Republic needs soldiers',
     chronicle: 'The Republic called for our young men.',
-    text: 'An official from the district has come with a tricolour sash and a list. The armies of the Republic need ' +
+    text: 'An official in a tricolour sash has come from the district with a list. The armies of the Republic need ' +
       'men, and the village must send two of its young men.',
     choices: [
       { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
@@ -76,12 +75,13 @@ Object.assign(EVENTS, {
     take: { crops: 0.2, wood: 0.1 },
     title: 'Requisition',
     chronicle: 'Commissioners requisitioned grain and wood.',
-    text: 'Commissioners of the Republic have come with soldiers and a printed order: grain and firewood for the armies ' +
-      'and for Paris, at the price the law fixes. Those who hide grain are enemies of the people.',
+    text: 'Commissioners of the Republic have come with soldiers and a printed order. They want grain and firewood ' +
+      'for the armies and for Paris, at the price fixed by law. Anyone who hides grain counts as an enemy of the ' +
+      'people.',
     pay: 'Hand it over', refuse: 'Refuse',
     refuseText: 'If you refuse, the soldiers will search the village and take it.',
     refuseRaid: { who: 'The National Guard', size: 1 },
-    nothing: 'They search the barns, find nothing worth taking, and write the village down as poor.',
+    nothing: 'They search the barns, find them empty, and list the village as poor.',
   },
 
   // ----- NAPOLEON (1804-1815) -----
@@ -92,8 +92,8 @@ Object.assign(EVENTS, {
     date: { year: 1804, season: 'Winter', day: 1 },
     title: 'An emperor',
     chronicle: 'Napoleon crowned himself Emperor at Notre-Dame.',
-    text: 'At Notre-Dame in Paris, before the Pope himself, Napoleon Bonaparte has taken the crown and put it on his ' +
-      'own head. France has an emperor now.\n\nThe old soldiers in the village cheer. The mothers of young men are quieter.',
+    text: 'At Notre-Dame in Paris, with the Pope looking on, Napoleon Bonaparte has crowned himself Emperor.\n\nThe ' +
+      'old soldiers in the village cheer, but families with young sons are worried.',
   },
   // The conscription: every year, the young men of twenty draw lots. A
   // family with money could pay a substitute.
@@ -123,7 +123,7 @@ Object.assign(EVENTS, {
     pay: 'Feed them', refuse: 'Bar the doors',
     refuseText: 'If you refuse, they will take what they want by force.',
     refuseRaid: { who: 'The soldiers', size: 1.5 },
-    nothing: 'But your stockpile is bare. They grumble and march on to the next village.',
+    nothing: 'But your stockpile is empty, and they march on to the next village.',
   },
   // The retreat from Moscow (November-December 1812).
   retreatFromMoscow: {
@@ -133,8 +133,8 @@ Object.assign(EVENTS, {
     memory: 'badNews', about: 'the Grand Army lost',
     title: 'The Grand Army is lost',
     chronicle: 'The Grand Army lost in the Russian snow.',
-    text: 'The Emperor took six hundred thousand men into Russia this summer. Now the bulletins admit it: the army is ' +
-      'retreating through the snow, starving and freezing, with the Cossacks at its heels. Few will come home.',
+    text: 'The Emperor took six hundred thousand men into Russia this summer. Now the army is retreating through the ' +
+      'snow, starving and freezing, with the Cossacks close behind. Few of the men will come home.',
   },
   // Waterloo (18 June 1815): the end of the wars.
   waterloo: {
@@ -144,8 +144,8 @@ Object.assign(EVENTS, {
     memory: 'goodNews', about: 'peace at last',
     title: 'Waterloo',
     chronicle: 'Napoleon beaten at Waterloo.',
-    text: 'At Waterloo, in Belgium, the English and the Prussians have beaten the Emperor for the last time. Napoleon ' +
-      'has given himself up to the English, and the king is coming back.\n\nAfter twenty-three years of war, there is peace.',
+    text: 'The English and the Prussians have beaten the Emperor at Waterloo, in Belgium. Napoleon has given himself ' +
+      'up to the English, and the king is coming back.\n\nAfter twenty-three years of war, France is at peace.',
   },
 
   // ----- THE AMERICAS, AS NEWS -----
@@ -156,9 +156,8 @@ Object.assign(EVENTS, {
     date: { year: 1803, season: 'Winter', day: 4 },
     title: 'Haiti',
     chronicle: 'The slaves of Saint-Domingue won their freedom: Haiti.',
-    text: 'The newspapers from the coast are full of it: the slaves of Saint-Domingue, in the Caribbean, have beaten ' +
-      'Napoleon\'s army and declared themselves free. Their new nation is called Haiti.\n\n' +
-      'Some people talk of it with fear, others with wonder.',
+    text: 'The slaves of Saint-Domingue, in the Caribbean, have beaten Napoleon\'s army and declared themselves ' +
+      'free. Their new nation is called Haiti. The newspapers from the coast write about little else.',
   },
   // The Grito de Dolores (16 September 1810) starts Mexico's war of independence.
   grito: {
@@ -179,8 +178,8 @@ Object.assign(EVENTS, {
     date: { year: 1820, season: 'Autumn', day: 1 },
     title: 'San Martín',
     chronicle: 'San Martín landed to free Peru.',
-    text: 'General San Martín has landed on the coast with an army from Chile, to free Peru from Spain. The viceroy\'s ' +
-      'army is gathering to meet him.\n\nBoth armies will need men, food and mules, and the valleys will pay for it.',
+    text: 'General San Martín has landed on the coast with an army from Chile, to free Peru from Spain. The ' +
+      'viceroy\'s army is gathering to meet him.\n\nBoth armies will take men, food and mules from the valleys.',
   },
   // ...and proclaims independence in Lima (28 July 1821).
   peruIndependence: {
@@ -199,8 +198,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     title: 'The recruiting officers',
     chronicle: 'Recruiting officers came with ropes for our young men.',
-    text: 'Recruiting officers have come to the village, patriots or royalists depending on who holds the valley this ' +
-      'month. They want two young men, and they have brought ropes in case they are not willing.',
+    text: 'Recruiting officers have come to the village, patriots or royalists depending on who holds the valley ' +
+      'this month. They want two young men, and they have brought ropes to tie up anyone who refuses.',
     choices: [
       { label: 'Send two young men', outcomes: [{ sendAway: 'army', who: 'men', count: 2 }] },
       { label: 'Hide them in the hills', outcomes: [{ raid: { who: 'The recruiting soldiers', size: 1 } }] },
@@ -213,12 +212,12 @@ Object.assign(EVENTS, {
     take: { food: 0.2 },
     title: 'An army on the march',
     chronicle: 'An army took grain and animals, for receipts.',
-    text: 'An army is passing through the valley, and its officers want grain and animals. They write out receipts ' +
-      'that a future government may one day pay.',
+    text: 'An army is passing through the valley, and its officers want grain and animals. They pay with receipts, ' +
+      'which a future government may honour one day.',
     pay: 'Hand it over', refuse: 'Refuse',
     refuseText: 'If you refuse, they will take it by force.',
     refuseRaid: { who: 'The soldiers', size: 1.5 },
-    nothing: 'They find nothing worth taking, and march on.',
+    nothing: 'They find the stockpile empty and march on.',
   },
   // Ayacucho (9 December 1824): the last Spanish army in South America surrenders.
   ayacucho: {
@@ -253,8 +252,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.012, notDuring: ['jihadWars'],
     title: 'The war of the jihad',
     chronicle: 'The war of the jihad came close.',
-    text: 'The war of the jihad is close again. Horsemen are in the country, driving off cattle, burning the grain ' +
-      'stores of those who resist, and carrying off captives.',
+    text: 'The war is close again. Horsemen are driving off cattle, burning the grain stores of those who resist, ' +
+      'and taking captives.',
     effect: 'jihadWars', effectDays: 40,
   },
   // ...and families want to flee to the hills until it passes (they come back).
@@ -291,8 +290,8 @@ Object.assign(EVENTS, {
     date: { year: 1849, season: 'Spring', day: 3 },
     title: 'Gold in California!',
     chronicle: 'Gold found in California.',
-    text: 'The newspapers say it is true: there is gold in California, lying in the rivers for anyone to pick up. ' +
-      'Farmers are selling everything they own, and whole villages in the east are emptying as the men head west.',
+    text: 'The newspapers say gold has been found in the rivers of California. Farmers are selling everything they ' +
+      'own, and whole villages in the east are emptying as the men head west.',
   },
   // ...and the colonies of the South Seas (Bathurst and Ballarat, 1851).
   goldAustralia: {
@@ -301,8 +300,8 @@ Object.assign(EVENTS, {
     date: { year: 1851, season: 'Summer', day: 2 },
     title: 'Gold!',
     chronicle: 'Gold found at Ballarat.',
-    text: 'Gold has been found at Bathurst, and now at Ballarat, and they say there is more there than in California. ' +
-      'Shepherds are leaving their flocks, sailors their ships, and clerks their desks. There is hardly a man left to ' +
+    text: 'Gold has been found at Bathurst, and now at Ballarat, and people say there is more there than in ' +
+      'California. Shepherds, sailors and clerks are leaving their work to dig, and there is hardly anyone left to ' +
       'bring in the harvest.',
   },
   // Gold fever: villagers want to go and dig. Some come back, most no
@@ -313,8 +312,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     title: 'Gold fever',
     chronicle: 'Gold fever took hold of two of our people.',
-    text: 'Two of your people have caught gold fever. They talk of nothing but the goldfields, and they want to go ' +
-      'and dig, whatever the village loses while they are away.',
+    text: 'Two of your people have caught gold fever. They want to go to the goldfields and dig, and the village ' +
+      'would have to manage without them.',
     choices: [
       { label: 'Let them go', outcomes: [{ sendAway: 'goldfields', who: 'workers', count: 2 }] },
       { label: 'Persuade them to stay (20 power)', needs: { power: 20 }, outcomes: [{ power: -20 }] },
@@ -326,8 +325,8 @@ Object.assign(EVENTS, {
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.01,
     title: 'Gold fever',
     chronicle: 'Gold fever took hold of two of our people.',
-    text: 'Two of your people have caught gold fever. They talk of nothing but the diggings, and they want to go ' +
-      'and dig, whatever the village loses while they are away.',
+    text: 'Two of your people have caught gold fever. They want to go to the diggings, and the village would have to ' +
+      'manage without them.',
     choices: [
       { label: 'Let them go', outcomes: [{ sendAway: 'goldfields', who: 'workers', count: 2 }] },
       { label: 'Persuade them to stay (20 power)', needs: { power: 20 }, outcomes: [{ power: -20 }] },
