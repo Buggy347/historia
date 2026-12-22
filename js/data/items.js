@@ -72,6 +72,18 @@ const ITEMS = {
       { shape: 'line', x1: 1, y1: -2, x2: 4, y2: 3, color: 0x676633, width: 2 },
     ],
     dot: cropDot(0xe6904e) },
+  // Meat from hunting (see ANIMALS): it goes off fast, so cook or dry it. (A
+  // little slower than stew, so villagers eat the stew first.)
+  meat: {
+    name: 'Meat', unit: 'meat', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.14,
+    // A leg of meat: the bone sticks out.
+    icon: [
+      { shape: 'line', x1: -8, y1: 7, x2: 0, y2: 0, color: 0xfdcbb0, width: 3 },
+      { shape: 'circle', x: -8, y: 7, r: 2, color: 0xfdcbb0, outline: 0x6e2727 },
+      { shape: 'circle', x: 2, y: -2, r: 6.5, color: 0xb33831, outline: 0x6e2727 },
+      { shape: 'circle', x: 4, y: -4, r: 2, color: 0xea4f36 },
+    ],
+    dot: cropDot(0xea4f36) },
   // Stew (see RECIPES): cooked from any raw food at a campfire or hearth. It
   // spoils fast, so it's eaten first; it never makes anyone sick.
   stew: {
@@ -280,6 +292,17 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 5, color: 0x4d9be6, dx: 8, dy: 2 },
   },
+  // Hides from hunting (see ANIMALS): like cloth, but not as warm.
+  hides: {
+    name: 'Hides', unit: 'hides', stack: STACK_SIZE, from: 'end',
+    supply: { factor: 'cold', value: 0.85, perDay: 0.3, seasons: ['Winter'], text: 'In winter, villagers lose warmth 15% slower outdoors' },
+    // A stretched hide.
+    icon: [
+      { shape: 'poly', points: [[-8, -8], [-3, -5], [3, -5], [8, -8], [6, 0], [8, 8], [3, 5], [-3, 5], [-8, 8], [-6, 0]], color: 0xcd683d, outline: 0x4c3e24 },
+      { shape: 'line', x1: 0, y1: -4, x2: 0, y2: 4, color: 0x9e4539 },
+    ],
+    dot: { shape: 'rect', size: 5, color: 0xcd683d, dx: 8, dy: 2 },
+  },
   // Honey and wine: food that keeps and never makes anyone sick, and a
   // happy memory with the meal.
   honey: {
@@ -304,7 +327,7 @@ const ITEMS = {
 // left out can't be traded.
 const ITEM_WORTH = {
   berries: 1, bread: 2, driedFood: 1.5, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1, herbs: 2,
-  spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3,
+  spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3, hides: 2,
 };
 for (const [item, worth] of Object.entries(ITEM_WORTH)) {
   ITEMS[item].worth = worth;
@@ -315,7 +338,7 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'wine', 'salt', 'cloth'];
+const ITEM_ORDER = ['berries', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'wine', 'salt', 'cloth', 'hides'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

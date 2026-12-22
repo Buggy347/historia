@@ -426,6 +426,13 @@ Object.assign(UIScene.prototype, {
           ['Ripen crops', () => colony.devRipenCrops()],
           ['Add a hill', withNote(() => colony.devAddHill())],
         ] },
+        // Wild animals (see animals.js).
+        { label: 'Wild animals', buttons: [
+          ['Herd at screen centre', withNote(() => colony.devHerdHere())],
+          ['A spring of young', () => colony.breedAnimals()],
+          ['Kill the marked', withNote(() => colony.devKillMarkedAnimals())],
+          ['Remove all', () => colony.devRemoveAnimals()],
+        ], status: () => colony.devAnimalCounts() },
         // Rock deep inside hills is hidden (see isUnexplored in map.js).
         { label: 'Inside hills', buttons: [
           ['Show / hide', () => { colony.devShowHills = !colony.devShowHills; colony.drawMap(); }],

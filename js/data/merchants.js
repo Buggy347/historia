@@ -53,7 +53,7 @@ const MERCHANTS = {
       any: 'A peddler came by with his pack.',
     },
     text: 'A peddler has come up the road with a heavy pack, and opens it by the stockpile.',
-    wants: ['wood', 'stone', 'grain'],
+    wants: ['wood', 'stone', 'grain', 'hides'],
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [4, 8] }, { item: 'cloth', amount: [2, 5] },
       { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10] },
@@ -68,7 +68,7 @@ const MERCHANTS = {
     chronicle: 'Traders came up the river with salt and metal.',
     text: 'Traders have come up the river in long boats, with salt from the coast and wool from the hills, ' +
       'and a little bronze and iron from the far south.',
-    wants: ['grain', 'wood', 'stone'],
+    wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
       { item: 'salt', amount: [4, 8] }, { item: 'cloth', amount: [2, 4] }, { item: 'honey', amount: [3, 6] },
     ],
@@ -103,7 +103,7 @@ const MERCHANTS = {
     chronicle: 'A caravan came along the long road with silk and salt.',
     text: 'A caravan of camels and carts has stopped by the village on the long road, with silk and cloth, ' +
       'salt, rice wine and good iron.',
-    wants: ['grain', 'wood', 'stone'],
+    wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'salt', amount: [4, 8] }, { item: 'wine', amount: [4, 8] },
       { item: 'ironSpear', amount: [1, 2] },
@@ -121,7 +121,7 @@ const MERCHANTS = {
     title: 'A salt caravan',
     chronicle: 'A caravan came out of the desert with slabs of salt.',
     text: 'A caravan has come out of the desert with slabs of salt on its camels, and cloth and honey besides.',
-    wants: ['grain', 'wood', 'stone'],
+    wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
       { item: 'salt', amount: [5, 10] }, { item: 'cloth', amount: [2, 5] }, { item: 'honey', amount: [3, 6] },
     ],
@@ -135,7 +135,7 @@ const MERCHANTS = {
     title: 'Traders by canoe',
     chronicle: 'Traders came by canoe with salt and maple sugar.',
     text: 'Traders have come down the river by canoe, with salt from the springs, maple sugar and woven cloth.',
-    wants: ['grain', 'wood', 'stone'],
+    wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [3, 6] }, { item: 'cloth', amount: [2, 4] },
     ],
@@ -147,7 +147,7 @@ const MERCHANTS = {
     chronicle: 'Fur traders came with iron, cloth and brandy.',
     text: 'Traders from the coast have come with iron tools, wool blankets and brandy. ' +
       'They sometimes bring sickness with them.',
-    wants: ['grain', 'wood'],
+    wants: ['grain', 'wood', 'hides'],
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
       { item: 'salt', amount: [3, 6] },
@@ -174,7 +174,7 @@ const MERCHANTS = {
     chronicle: 'Traders from the coast came with wine, cloth and iron.',
     text: 'Traders have come up from the coast with mules: wine, cloth and iron from across the sea. ' +
       'People are wary of catching something from them.',
-    wants: ['grain', 'wood', 'stone'],
+    wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
       { item: 'wine', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'ironOre', amount: [5, 10] },
       { item: 'ironSpear', amount: [1, 2] },

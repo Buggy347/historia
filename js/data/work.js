@@ -19,6 +19,7 @@ const JOB_GROUPS = {
     'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
     'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
   farm: ['plow', 'sow', 'reap'],
+  hunt: ['hunt', 'butcher'],
   gather: ['chop', 'harvest', 'pickHerbs', 'uproot', 'mine', 'plant'],
   research: ['research', 'read'],
   teach: ['teach', 'teachClass'],
@@ -58,6 +59,7 @@ const TRADES = {
   build:    { name: 'Builder',  column: 'Build',   wanted: 'wantedBuild',    about: 'Builds and takes things down.' },
   farm:     { name: 'Farmer',   column: 'Farm',    wanted: 'wantedFarm',     about: 'Plows, sows and reaps the fields.' },
   gather:   { name: 'Gatherer', column: 'Gather',  wanted: 'wantedGather',   about: 'Chops trees, picks berries, mines rock and plants trees.' },
+  hunt:     { name: 'Hunter',   column: 'Hunt',    wanted: 'wantedHunt',     like: 'gather', about: 'Hunts the marked animals for meat and hides, and as a main job hits more often.' },
   research: { name: 'Scholar',  column: 'Study',   wanted: 'wantedResearch', about: 'Researches and reads.' },
   craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, dries food, bakes, and carves wooden spears.' },
   teach:    { name: 'Teacher',  column: 'Teach',   wanted: 'wantedTeach',    about: 'Teaches what they know, and holds classes in a school.' },
@@ -120,6 +122,7 @@ const WORK = [
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
   { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
+  { name: 'Hunt',      find: 'findHuntWork', group: 'hunt' },         // an animal is marked, or lies there to be butchered (see hunting.js)
   { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
   { name: 'Smith',     find: 'findSmithWork', group: 'smith' },         // the smith's recipes ("trade" in RECIPES)

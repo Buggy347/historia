@@ -83,9 +83,11 @@ Object.assign(ColonyScene.prototype, {
   // box are left alone. The map is redrawn only once at the end, so even a big
   // box is quick. "kind" is what the Actions panel has picked: a key of
   // ACTIONS ('gather', 'clear', 'plant'...), which says what it can mark.
+  // (Animals carry their own mark, see markAnimals in hunting.js: Hunt marks
+  // only them; unmarking takes every mark in the box away, theirs too.)
   markGatherArea(left, top, right, bottom, mark, kind) {
     kind = kind || DEFAULT_ACTION;
-    let changed = false;
+    let changed = (!mark || ACTIONS[kind].animals) ? this.markAnimals(left, top, right, bottom, mark) : false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const entry = ACTIONS[kind].tiles[this.map[y][x]];
@@ -133,7 +135,7 @@ Object.assign(ColonyScene.prototype, {
     const parts = [];
     for (const [name, action] of Object.entries(ACTIONS)) {
       for (const part of action.summary) {
-        let count = 0;
+        let count = part.animals ? this.animals.filter((a) => a.marked).length : 0;
         for (const key of Object.keys(this.gatherMarks)) {
           const [x, y] = key.split(',').map(Number);
           if (this.gatherMarks[key] === name && (!part.tiles || part.tiles.includes(this.map[y][x]))) {
@@ -470,6 +472,12 @@ Object.assign(ColonyScene.prototype, {
       const loot = this.lootText(f);
       return f.name + ' (health ' + Math.floor(f.health) + '%' +
         (f.fleeing ? ', running away' : '') + (loot ? ', carrying ' + loot : '') + ')';
+    }
+
+    // A wild animal, or its carcass (see animals.js)?
+    const animal = this.animalNear(worldX, worldY);
+    if (animal) {
+      return this.animalText(animal);
     }
 
     // Otherwise, the tile: first a body lying on it (see burial.js).

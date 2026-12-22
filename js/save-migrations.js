@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 47;
+const SAVE_VERSION = 48;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -315,6 +315,17 @@ const SAVE_MIGRATIONS = {
   // 46 -> 47: the food that spoiled this season is counted. None yet.
   46: (save) => {
     if (!save.spoiled) save.spoiled = {};
+  },
+  // 47 -> 48: wild animals and hunting. The first herds come when it's loaded
+  // (see makeAnimals), and whoever gathers (main or side job) helps with hunting.
+  47: (save) => {
+    save.addAnimals = true;
+    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
+      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
+    for (const v of all) {
+      if (!v || !Array.isArray(v.helps)) continue;   // (none picked yet: see helpsOf)
+      if ((v.trade === 'gather' || v.helps.includes('gather')) && !v.helps.includes('hunt')) v.helps.push('hunt');
+    }
   },
 };
 

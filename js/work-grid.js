@@ -13,7 +13,7 @@ const WORK_GRID = {
   rules: 28, legend: 44,       // the lines at the top (y inside the panel)...
   heads: 62, counts: 80,       // ...the headings, and how many have each job...
   rows: 98, rowHeight: 24,     // ...and the rows
-  number: 10, name: 26, calling: 146, jobs: 198,   // the columns (x); the jobs share the rest
+  number: 10, name: 26, calling: 134, jobs: 186, gap: 2,   // the columns (x); the jobs share the rest
   refresh: 500,                // ms between filling it in again while it's open
 };
 
@@ -59,8 +59,8 @@ Object.assign(UIScene.prototype, {
     head('calling', G.calling, 'Prefers');
     Object.keys(TRADES).forEach((key, i) => {
       const x = G.jobs + i * jobWidth;
-      this.addTooltip(head(key, x, TRADES[key].column, { width: jobWidth - 4, pad: { x: 1, y: 1 } }), () => this.workHeadTip(key));
-      work.counts[key] = uiText(this, x, G.counts, '', 'small', { fixedWidth: jobWidth - 4, align: 'center' });
+      this.addTooltip(head(key, x, TRADES[key].column, { width: jobWidth - G.gap, pad: { x: 1, y: 1 } }), () => this.workHeadTip(key));
+      work.counts[key] = uiText(this, x, G.counts, '', 'small', { fixedWidth: jobWidth - G.gap, align: 'center' });
       work.parts.push(work.counts[key]);
     });
 
@@ -80,7 +80,7 @@ Object.assign(UIScene.prototype, {
       row.calling = uiText(this, G.calling, 2, '', 'small', { color: THEME.color.text, fixedWidth: G.jobs - G.calling - 6 });
       const buttons = Object.keys(TRADES).map((key, j) => {
         const cell = uiButton(this, G.jobs + j * jobWidth, 0, '', (pointer) => this.clickWorkCell(row.villager, key, pointer.rightButtonDown()),
-          { size: 'small', width: jobWidth - 4, pad: { x: 1, y: 2 } });
+          { size: 'small', width: jobWidth - G.gap, pad: { x: 1, y: 2 } });
         this.addTooltip(cell, () => this.workCellTip(row.villager, key));
         row.cells[key] = cell;
         return cell;

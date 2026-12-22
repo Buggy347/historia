@@ -46,6 +46,12 @@ const CHRONICLE_LOWER = ['a', 'an', 'the', 'there', 'this', 'it', 'in', 'on', 'a
 // The chronicler's words for moments the code writes down. Each one's
 // {values} are listed with it.
 const CHRONICLE_LINES = {
+  // {animals}: the kind, "red deer" (the last one here was hunted, see killAnimal)
+  huntedOut: {
+    prehistory: 'The hunters killed the last of the {animals}. The land is quieter now.',
+    medieval: 'In this season the last of the {animals} near {village} was taken.',
+    any: 'The last of the {animals} near {village} was hunted down.',
+  },
   // {names}: the first villagers
   founded: {
     prehistory: '{names} lit the first hearth at {village}.',

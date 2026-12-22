@@ -313,6 +313,9 @@ Object.assign(ColonyScene.prototype, {
         // The body they're laying to rest: { bodyId, x, y, style } (the plot
         // and the burial style, see burial.js), or null. Older saves: none.
         buryTarget: s.buryTarget ? { ...s.buryTarget } : null,
+        // The animal they're hunting or butchering (its id, see hunting.js), or
+        // null. Version 47 saves: none.
+        huntTargetId: s.huntTargetId != null ? s.huntTargetId : null,
         eyes: eyes,          // their two eyes
         // Which way they face, as a step: { dx: 1, dy: 0 } is right, { dx: 0,
         // dy: -1 } is up... New villagers (and older saves) face down.
@@ -487,6 +490,9 @@ Object.assign(ColonyScene.prototype, {
       // 4d. Laying someone to rest: fetch what it needs, then the body, then
       // to the graveyard (see burial.js). Also during a strike.
       this.continueBury(villager);
+    } else if (villager.huntTargetId != null && !this.onStrike(villager)) {
+      // 4e. Hunting: walk closer, throw, or butcher it (see hunting.js).
+      this.continueHunt(villager);
     } else if (this.isCarrying(villager) && this.carryOn(villager)) {
       // 5. Carrying something and no orders left: use it for the next job,
       // keep gathering close by while their hands aren't full, or bring it

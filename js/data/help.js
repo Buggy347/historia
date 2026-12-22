@@ -10,7 +10,7 @@ const CONTROLS = [
   ['Mouse wheel', 'Zoom'],
   ['Left-click', 'Select a villager'],
   ['Left-drag', 'Select a group (Shift: add to it)'],
-  ['Right-click', 'Order: walk, chop, harvest, pick herbs; on a bed: make it theirs'],
+  ['Right-click', 'Order: walk, chop, harvest, pick herbs, hunt; on a bed: make it theirs'],
   ['Shift + right-click', 'Queue an order'],
   ['Right-drag', 'Cancel the plans and marks in the box'],
   ['1 - 9', 'Find a villager (in build mode: pick a building, in the Build panel\'s order)'],
@@ -20,7 +20,7 @@ const CONTROLS = [
   ['B', 'Build mode (walls, doors, workplaces)'],
   ['Q / E', 'In build mode: turn a bed before placing it'],
   ['Shift + click', 'In build mode: number a plan to build it first (again: take the number off)'],
-  ['G', 'Actions (chop, harvest, clear, mine)'],
+  ['G', 'Actions (chop, harvest, clear, mine, hunt)'],
   ['Z', 'Areas and Zones (stockpile, graveyard, fields, school, hospital, church)'],
   ['F', 'Areas and Zones, on Fields'],
   ['X', 'Production (stock targets, what is in stock, gain and use)'],
@@ -52,6 +52,7 @@ const CONTROLS = [
 //                    villagers, research, chronicle, politics)
 //   'tab:work'       the Work tab of the Villagers panel opens
 //   'zone:<key>'     a zone is picked in the Areas and Zones panel (a key of ZONES)
+//   'action:<key>'   an action is picked in the Actions panel (a key of ACTIONS)
 // "after": only once that other hint has been shown (to chain them).
 // A new hint is one more entry here.
 const HINTS = [
@@ -63,6 +64,9 @@ const HINTS = [
     text: 'Villagers carry what they gather to the stockpile, and eat from it. To mark many trees or bushes at once, press G.' },
   { id: 'gather', on: 'panel:gather',
     text: 'Pick an action in the panel below, then drag a box over the map. Idle villagers do the work. Esc leaves.' },
+  { id: 'hunt', on: 'action:hunt',
+    text: 'Drag a box over wild animals to mark them, or right-click one with a villager selected. Meat goes off fast: cook or dry it. ' +
+      'Hunt about a third of a herd each year and it stays as big. Give hunters spears (a workbench) before they go after boar.' },
   { id: 'build', on: 'panel:build',
     text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag a box to cancel plans (start it on a building to take buildings down). Shift + click plans to number them: they are built first.' },
   { id: 'badFood', on: 'badFood',

@@ -1455,3 +1455,15 @@ How the last features work together (and with the older ones), checked in the co
 - **A mother-to-be who dies:** the banner and the chronicle say the child was lost too.
 - Save version 47 (`spoiled`).
 - To test: learn Quarantine (Research), make someone with a bed sick (Village > flux), set them Hungry and watch a meal come; Stop a villager in the evening; plan several walls with little wood and hover them; start a raid with lots in stock, at night with villagers in closed rooms; select a woman, Expecting, then health 0; Stock > Spoil a day a few times, then go to the next season; load an older save.
+
+## Animals, step 1: hunting
+
+- **Wild animals:** 15 kinds, each continent its own (`ANIMALS` in `data/animals.js`), graze in small herds. They stay off the stockpile and out of rooms. Hover one for its name and health.
+- **Hunting:** Actions (G) > Animals > Hunt marks animals with a box, or right-click one with villagers selected (Shift: only mark it). A new job, **Hunter**: walk close, throw (stones, or better a spear), butcher, carry the meat and hides home. A hit or a miss makes the herd run. Numbers in `HUNT` (settings.js).
+- **Danger:** wild boar, warthogs and aurochs may charge. Below 40 health a hunter breaks off.
+- **Meat** spoils fast: stew and the drying rack use it. **Hides** keep villagers a bit warmer in winter, and some merchants want them.
+- **Herds:** each spring a kind grows by half of what's left, up to a full map. Hunted out, it may come back from the edge (30% a spring). A carcass nobody fetches rots.
+- The Work tab's columns are a bit closer together, to fit a 12th job.
+- Save version 48 (animals, hunt targets). Older saves get herds, and whoever gathers also helps with hunting.
+- Dev tools: World > Wild animals (a herd here, a spring of young, kill the marked, remove all, counts).
+- To test: mark some deer and watch the hunt; mark a boar with and without a spear; unmark with a right-drag; Draft or Stop a hunter halfway; save during a hunt and load; load an older save; start a game on another continent; check the Work tab at each UI size.

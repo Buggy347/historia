@@ -87,10 +87,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Gathering or reaping close by (within CARRY.nearby tiles): marked trees,
-  // bushes and rocks, and ripe fields. Returns true if they took one on.
+  // bushes, rocks and animals, and ripe fields. Returns true if they took one on.
   keepGathering(villager) {
     const near = (x, y) => Math.abs(x - villager.tileX) + Math.abs(y - villager.tileY) <= CARRY.nearby;
     const targets = [];
+    // Marked animals close by (see hunting.js): a Hunter first, others last.
+    const hunt = () => this.mayDoGroup(villager, 'hunt') && this.findHuntWork(villager, CARRY.nearby);
+    if (villager.trade === 'hunt' && hunt()) {
+      return true;
+    }
     if (this.mayDoGroup(villager, 'gather')) {
       for (const key of Object.keys(this.gatherMarks)) {
         const [x, y] = key.split(',').map(Number);
@@ -108,7 +113,7 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
-    return targets.length > 0 && this.takeClosestJob(villager, targets);
+    return (targets.length > 0 && this.takeClosestJob(villager, targets)) || (villager.trade !== 'hunt' && hunt());
   },
 
   // Look for work, in the order of the WORK table. Returns true if this

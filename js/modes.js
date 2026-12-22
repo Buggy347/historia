@@ -185,6 +185,9 @@ Object.assign(ColonyScene.prototype, {
     }
     this.actionChoice = choice;
     this.registry.set('actionChoice', choice);   // the Actions panel highlights it
+    if (this.gatherMode) {
+      this.hint('action:' + choice);   // (a tutorial hint for this action, if there is one)
+    }
   },
 
   // Turn gather mode on or off. (Only one of build, gather and zone
@@ -286,7 +289,9 @@ Object.assign(ColonyScene.prototype, {
     const how = this.gatherBox.how;
     let plans = 0;
     let marks = 0;
-    let actions = 0;   // marks from the Actions panel (a cancel box only)
+    // Marks from the Actions panel, on tiles and on animals (a cancel box only).
+    let actions = this.gatherBox.kind === 'cancel'
+      ? this.animalsIn(area.left, area.top, area.right, area.bottom).filter((a) => a.marked).length : 0;
     const refund = {};
     for (let y = area.top; y <= area.bottom; y++) {
       for (let x = area.left; x <= area.right; x++) {

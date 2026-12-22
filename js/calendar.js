@@ -42,6 +42,11 @@ Object.assign(ColonyScene.prototype, {
     if (c.day === 1 && SEASONS[c.season] === HERBS.season) {
       this.growHerbs();
     }
+    // Carcasses nobody fetched rot; in spring the wild animals have young (see animals.js).
+    this.rotCarcasses();
+    if (c.day === 1 && SEASONS[c.season] === HUNT.season) {
+      this.breedAnimals();
+    }
 
     // The old may die of old age; two villagers may become a couple (see family.js).
     if (!this.gameOver) {

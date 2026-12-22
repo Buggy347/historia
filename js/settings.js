@@ -858,6 +858,27 @@ const HOSPITAL = {
   leaveAt: 90,           // ...and stays until they're back to this
   healerTend: 2,         // a Healer's bandage heals this many times WOUND.tendHeal
 };
+// Hunting wild animals (see ANIMALS in data/animals.js, animals.js and hunting.js).
+const HUNT = {
+  range: 3,              // tiles: how close a hunter comes before throwing
+  aimTime: 1100,         // ms to aim and throw once
+  hunterAim: 1.2,        // someone whose main job is Hunter hits this many times as often
+  butcherTime: 3000,     // ms to butcher an animal
+  stepsAtOnce: 3,        // steps before the hunter looks again where the animal is
+  maxTries: 40,          // looks like that without a hit before they let it go for now
+  breakOffHealth: 40,    // below this health nobody hunts an animal that fights back
+  scareRange: 6,         // tiles: the herd this close to the hunted animal runs too...
+  fleeSteps: [4, 7],     // ...this many tiles: [fewest, most]
+  chargeSteps: 8,        // tiles a charging animal comes after the hunter
+  chargeHit: 0.7,        // how often its blow lands
+  graze: [1500, 6000],   // ms an animal stands still between two steps: [shortest, longest]
+  herdRadius: 4,         // tiles: further than this from its herd, an animal walks back
+  awayFromMiddle: 10,    // tiles: the first herds keep this far from the middle of the map
+  rotDays: 1,            // days a carcass lies before it rots
+  season: 'Spring',      // on its first day the animals have young:
+  growth: 0.5,           // this share of how many are left (0.5: 8 become 12), up to "count" in ANIMALS
+  returnChance: 0.3,     // chance each spring that a kind that's gone comes back from the edge
+};
 // Healing herbs (see HERBS in sickness.js): wild plants on open ground, picked
 // with the Actions panel. With the Herbalism tech a villager (a Healer first)
 // brings each sick villager a remedy made from one, wherever they are.
@@ -1194,6 +1215,9 @@ const JOBS = {
   buildStoneWall:       { tile: 'stoneWallPlan', duration: STONE_BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructStoneWall: { tile: 'stoneWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   pickHerbs: { tile: 'herbs', done: 'finishPickHerbs', duration: HERBS.pickTime, going: 'Going to pick herbs', doing: 'Picking herbs' },
+  // Hunting (see hunting.js): throwing at an animal close by, and butchering it once it's down.
+  hunt:    { check: 'canHunt', done: 'finishThrow', sameMap: true, duration: HUNT.aimTime, going: 'Hunting', doing: 'Taking aim' },
+  butcher: { check: 'canButcher', done: 'finishButcher', sameMap: true, duration: HUNT.butcherTime, going: 'Going to butcher', doing: 'Butchering' },
   mine:    { tile: 'rock', also: 'ironRock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
@@ -1311,9 +1335,11 @@ function menuGroupOf(menu, name) {
 //                      the villager fetches from the stockpile first.
 //                hover: what hovering a marked tile says
 //                outsideStockpile: the stockpile can't be marked
+//   animals:   (optional) true: it marks the wild animals in the box, not
+//              tiles (the mark is on the animal, see hunting.js)
 //   summary:   how the count of marks is written in the panel. Each part
 //              counts the marks on "tiles" (all of them if not given), with
-//              "one" or "many" as the word.
+//              "one" or "many" as the word (animals: true: counts marked animals).
 //   group:     its group in the Actions panel (a key of ACTION_GROUPS; left
 //              out = "Other"). about: one line for its button's tooltip.
 const ACTIONS = {
@@ -1368,6 +1394,13 @@ const ACTIONS = {
     },
     summary: [{ one: 'rock', many: 'rocks' }],
   },
+  hunt: {
+    label: 'Hunt', color: 0xea4f36, group: 'animals', animals: true,
+    about: 'Villagers hunt the marked animals for meat and hides (a spear hits better than thrown stones). ' +
+      'Leave enough of each kind: they have young in spring. Boar, warthogs and aurochs fight back.',
+    tiles: {},
+    summary: [{ one: 'animal', many: 'animals', animals: true }],
+  },
 };
 const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 // The groups of the Actions panel, in order (see "group" in ACTIONS). A new
@@ -1375,6 +1408,7 @@ const DEFAULT_ACTION = Object.keys(ACTIONS)[0];   // picked when the game starts
 const ACTION_GROUPS = {
   plants: 'Plants',
   mining: 'Mining',
+  animals: 'Animals',
 };
 const ACTION_MENU = menuGroups(ACTION_GROUPS, Object.entries(ACTIONS).map(([name, action]) => [name, action.group]));
 
@@ -1431,14 +1465,16 @@ const SIDES = {
 //   hitChance: how often a swing lands (0.6 = 60% of the time)
 //   range:    how close (in tiles) they must be to hit; 1 = right next to them
 //   cooldown: ms between two swings (at normal speed)
+//   throwChance: how often a throw hits an animal when hunting (bare hands: a
+//             thrown stone; see finishThrow in hunting.js)
 const WEAPONS = {
-  fists: { name: 'Fists', damage: [4, 8],  hitChance: 0.7, range: 1, cooldown: 1200 },
-  club:  { name: 'Club',  damage: [5, 10], hitChance: 0.6, range: 1, cooldown: 1500 },
+  fists: { name: 'Fists', damage: [4, 8],  hitChance: 0.7, range: 1, cooldown: 1200, throwChance: 0.45 },
+  club:  { name: 'Club',  damage: [5, 10], hitChance: 0.6, range: 1, cooldown: 1500, throwChance: 0.4 },
   // A wooden spear with a fire-hardened point: hits harder, and reaches
   // over one tile (so it also reaches over a wall).
-  spear: { name: 'Spear', damage: [8, 14], hitChance: 0.65, range: 2, cooldown: 1400 },
+  spear: { name: 'Spear', damage: [8, 14], hitChance: 0.65, range: 2, cooldown: 1400, throwChance: 0.7 },
   // A spear with a forged iron head (Smithing): hits harder and more often.
-  ironSpear: { name: 'Iron spear', damage: [11, 18], hitChance: 0.7, range: 2, cooldown: 1400 },
+  ironSpear: { name: 'Iron spear', damage: [11, 18], hitChance: 0.7, range: 2, cooldown: 1400, throwChance: 0.75 },
 };
 
 // Other combat numbers.
