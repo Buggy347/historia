@@ -715,6 +715,10 @@ const WATCH = {
   hours: 12,      // hours of warning with one watchtower (24 = a day)...
   moreHours: 6,   // ...and for each one more...
   upTo: 3,        // ...up to this many towers (the Watchmen policy: times the 'watch' factor)
+  // A Guard (see TRADES in data/work.js) keeping watch by a tower:
+  guard: 1.5,         // times the hours of warning, if anyone kept watch in the last day
+  watchTime: 10000,   // ms one turn of watching lasts (then they look around for food, sleep...)
+  guardDamage: 1.25,  // how much harder a villager hits whose main job is Guard
 };
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
 const HEARTH_REFUND = 2;
@@ -1151,6 +1155,8 @@ const JOBS = {
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
+  // A guard's turn of keeping watch by a watchtower (see calendar.js).
+  watch: { tile: 'watchtower', done: 'finishWatch', sameMap: true, duration: WATCH.watchTime, going: 'Going to keep watch', doing: 'Keeping watch' },
   // Kicking a wall or door in a mood break (see MOOD_BREAKS and mood.js).
   kick: { check: 'isBreakable', done: 'finishKick', sameMap: true, duration: MOOD_BREAK.kickTime,
           going: 'Going to kick a wall', doing: 'Kicking the wall' },

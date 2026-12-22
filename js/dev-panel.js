@@ -452,7 +452,7 @@ Object.assign(UIScene.prototype, {
         { label: 'Watch', buttons: [
           ['Watchtower at screen centre', withNote(() => colony.devWatchtowerHere())],
           ['Raid arrives now', withNote(() => colony.devRaidArrives())],
-        ], status: () => 'warning: ' + colony.watchHours() + ' hours' +
+        ], status: () => 'warning: ' + colony.watchHours() + ' hours' + (colony.isWatchKept() ? ' (watch kept)' : '') +
           (colony.raidComing ? ', a raid is here in ' + colony.raidHoursLeft() : '') },
         { label: 'Villager weapons', buttons: [
           ['Spear for all', () => colony.devSetWeapons('spear')],

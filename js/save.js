@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 42;
+const SAVE_VERSION = 43;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -241,7 +241,7 @@ const SAVE_MIGRATIONS = {
   // Older villagers get a random one; the Trades policy group starts on the
   // ideology's default (see makeIdeology).
   31: (save) => {
-    const keys = Object.keys(TRADES);
+    const keys = Object.keys(TRADES).filter((key) => !TRADES[key].tech);
     const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
       ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager).filter(Boolean) : [])];
     for (const v of all) {
@@ -285,6 +285,19 @@ const SAVE_MIGRATIONS = {
   // 41 -> 42: raids seen coming from a watchtower. An old save has none.
   41: (save) => {
     if (!save.raidComing) save.raidComing = null;
+  },
+  // 42 -> 43: new jobs, Smith, Scribe and Guard. Whoever did that work as a
+  // Crafter or a Scholar (main or side job) goes on helping with it. Nobody
+  // has kept watch yet (lastWatch: null when missing).
+  42: (save) => {
+    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
+      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
+    for (const v of all) {
+      if (!v || !Array.isArray(v.helps)) continue;   // (none picked yet: see helpsOf)
+      for (const [old, now] of [['craft', 'smith'], ['research', 'scribe']]) {
+        if ((v.trade === old || v.helps.includes(old)) && !v.helps.includes(now)) v.helps.push(now);
+      }
+    }
   },
 };
 // For a step that adds techs: villagers (also those away) who know anything
@@ -700,6 +713,7 @@ Object.assign(ColonyScene.prototype, {
         taken: [...this.raid.taken], lost: [...this.raid.lost] } : null,   // who was carried off, and the knowledge with them (see CAPTIVES)
       // A raid seen from a watchtower, on its way: { who, count, captives, x, y, timeLeft }, or null.
       raidComing: this.raidComing ? { ...this.raidComing } : null,
+      lastWatch: this.lastWatch,   // when a guard last kept watch (a day number with a fraction), or null. Version 42 saves: none.
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {
         const [x, y] = key.split(',').map(Number);

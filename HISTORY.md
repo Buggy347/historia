@@ -1367,3 +1367,14 @@ How the last features work together (and with the older ones), checked in the co
 - Saved (save version 42; older saves have no raid on its way).
 - Dev tools: World > Fighters "Watchtower at screen centre", "Raid arrives now".
 - To test: build a watchtower, run Events > raid (dev tools) and close the banner: the countdown runs top-left, and the raiders appear on the side it said. Save and load during the countdown. Without a tower, raids come at once, as before.
+
+## Jobs unlocked by tech: Smith, Scribe, Guard
+
+- Three new jobs (`tech` in `TRADES`, data/work.js), each there once the village knows its tech; the first eight jobs are always open. In the Work tab a locked job's column is grey, and its tooltip says which tech it needs. The research tree lists the job under what a tech unlocks.
+- **Smith** (Smithing): makes the iron spears (was the Crafter's work).
+- **Scribe** (Writing): writes the books (was the Scholar's work). They must know Writing themselves: a new Scribe is taught it first. With a main-job Scribe the village keeps two copies of each book.
+- **Guard** (Carpentry): keeps watch by a watchtower; if anyone did in the last day, raids are seen 50% earlier (hover the tower). A main-job Guard hits 25% harder in a fight. Nobody fills in for a Guard: only those you pick do it.
+- If nobody is a Smith or a Scribe, others fill in slowly, as for other jobs. New villages start with the first eight jobs only; newcomers and children can be born to the new ones.
+- Saved (save version 43; in older saves, Crafters also help as Smiths and Scholars as Scribes).
+- The Priest's column is now called "Pray", so all 11 columns fit.
+- To test: Villagers panel > Work: make someone a Guard with a watchtower built, wait until they've kept watch a while, and hover the tower; make someone a Scribe; start in Prehistory and see Smith and Scribe locked; load an older save.

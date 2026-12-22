@@ -133,6 +133,7 @@ const RECORDS = {
 };
 // How many copies of each tech villagers keep written down (see research.js).
 const RECORD_COPIES = 1;
+const SCRIBE_COPIES = 2;   // with a Scribe (as their main job)
 
 // The item for a copy of a tech in a medium: 'book_masonry'.
 function recordItem(record, tech) {

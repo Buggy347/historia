@@ -510,15 +510,50 @@ Object.assign(ColonyScene.prototype, {
     return !!(this.raid || this.raidComing);
   },
 
+  // Every watchtower on the map: [{ x, y }, ...].
+  watchtowers() {
+    return WATCH_TILES.flatMap((kind) => (this.tilesByKind && this.tilesByKind[kind]) || []);
+  },
+
+  // Work (see WORK): keep watch by a watchtower, one guard at a time (the
+  // 'watch' job). Returns true if they took it on.
+  findWatchWork(villager) {
+    if (this.villagers.some((v) => v !== villager && !v.dead && v.job && v.job.type === 'watch')) {
+      return false;
+    }
+    return this.takeClosestJob(villager, this.watchtowers().map((t) => ({ type: 'watch', x: t.x, y: t.y })));
+  },
+
+  // A turn of watching is over: remember when (in days, like 1234.5).
+  finishWatch() {
+    this.lastWatch = this.todayNumber() + this.calendar.timeToday / DAY_LENGTH;
+  },
+
+  // Has anyone kept watch in the last day? (A guard sleeps and eats too.)
+  isWatchKept() {
+    const now = this.todayNumber() + this.calendar.timeToday / DAY_LENGTH;
+    return this.lastWatch !== null && now >= this.lastWatch && now - this.lastWatch < 1;
+  },
+
+  // For the hover text of a watchtower: how far ahead raids are seen now.
+  watchText(x, y) {
+    const tile = this.tileInfo(x, y);
+    if (!tile || !tile.watch) {
+      return '';
+    }
+    return ' · ' + this.watchHours() + ' hours ahead, ' + (this.isWatchKept() ? 'a guard keeps watch' : 'no guard');
+  },
+
   // How many hours ahead a raid is seen: from the watchtowers built (see
-  // WATCH; more with the Watchmen policy, the 'watch' factor). 0 without one.
+  // WATCH; more with a guard keeping watch, and with the Watchmen policy, the
+  // 'watch' factor). 0 without a tower.
   watchHours() {
-    const towers = WATCH_TILES.reduce((n, kind) => n + ((this.tilesByKind && this.tilesByKind[kind]) || []).length, 0);
+    const towers = this.watchtowers().length;
     if (towers === 0) {
       return 0;
     }
     const hours = WATCH.hours + WATCH.moreHours * (Math.min(towers, WATCH.upTo) - 1);
-    return Math.round(hours * this.villageFactor('watch'));
+    return Math.round(hours * (this.isWatchKept() ? WATCH.guard : 1) * this.villageFactor('watch'));
   },
 
   // A raid: a group of raiders appears at one edge, heading for the stockpile

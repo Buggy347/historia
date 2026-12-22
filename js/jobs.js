@@ -122,7 +122,8 @@ Object.assign(ColonyScene.prototype, {
   findWork(villager) {
     // (On strike: only what's marked duringStrike, see politics.js.)
     const striking = this.onStrike(villager);
-    const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) && this[work.find](villager));
+    const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) &&
+      (!work.group || this.tradeUnlocked(work.group)) && this[work.find](villager));
     const main = (work) => !work.group || work.group === villager.trade;
     const helps = this.activeHelps(villager);
     const side = (work) => helps.includes(work.group);
@@ -130,7 +131,8 @@ Object.assign(ColonyScene.prototype, {
       ? tryWork(WORK.filter((work) => main(work) || (side(work) && !work.endless)))
       : tryWork(WORK.filter(main)) || tryWork(WORK.filter((work) => side(work) && !work.endless));
     return inOrder ||
-      tryWork(WORK.filter((work) => !main(work) && !side(work) && !this.isCovered(work.group))) ||
+      tryWork(WORK.filter((work) => !main(work) && !side(work) &&
+        !TRADES[work.group].optional && !this.isCovered(work.group))) ||
       tryWork(WORK.filter((work) => side(work) && work.endless));
   },
 
@@ -435,7 +437,7 @@ Object.assign(ColonyScene.prototype, {
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor() *
         this.traitFactor(villager, 'work') *   // (hard-working: faster, see TRAITS)
         this.workTimeFactor(villager, jobInfo) *   // (main job and calling: faster, not their job: slower, see work.js)
-        (jobInfo.group ? this.villageFactor(jobInfo.group) : 1),   // (building faster... see JOB_GROUPS)
+        (jobInfo.group ? this.villageFactor(factorGroup(jobInfo.group)) : 1),   // (building faster... see JOB_GROUPS)
       onComplete: () => this.finishJob(villager),
     });
   },

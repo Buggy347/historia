@@ -660,9 +660,9 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     // How hard: a random whole number in the weapon's damage range.
-    // (A brave villager hits harder, see TRAITS.)
+    // (A brave villager hits harder, see TRAITS; and a Guard, see WATCH.)
     const damage = Math.round(Phaser.Math.Between(weapon.damage[0], weapon.damage[1]) *
-      (fighter.side ? 1 : this.traitFactor(fighter, 'damage')));
+      (fighter.side ? 1 : this.traitFactor(fighter, 'damage') * (fighter.trade === 'guard' ? WATCH.guardDamage : 1)));
     this.floatText(enemy, '-' + damage, COLORS.danger);
     // How a death is told: "...died of wounds from a raider" or "(wounds from Ada)".
     const killer = fighter.side ? SIDES[fighter.side].killer : 'wounds from ' + fighter.name;

@@ -6,6 +6,7 @@
 //    helpsOf). Only the first few count: as many as the Trades policy allows
 //    (activeHelps); the rest wait until the rules loosen.
 //  - villager.calling: the job they'd like (never changes).
+//  Some jobs need a tech the village knows ("tech" in TRADES, tradeUnlocked).
 //  - villager.offCallingSince: the day number they were last kept from it, or null.
 //  The limits come from the Trades policy (jobRules), but not in a hamlet.
 //  Looking for the work itself is in jobs.js (findWork).
@@ -49,6 +50,22 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- WHO HAS WHICH JOB -----
 
+  // Can anyone have this job now: does the village know its tech ("tech" in TRADES)?
+  tradeUnlocked(key) {
+    const tech = TRADES[key] && TRADES[key].tech;
+    return !tech || (this.known || []).includes(tech);
+  },
+
+  // Does this villager know what the job asks of them ("own" in TRADES)?
+  knowsJob(v, key) {
+    return !TRADES[key].own || v.knows.includes(TRADES[key].tech);
+  },
+
+  // Why nobody can have this job now, or '' if they can.
+  whyNotTrade(key) {
+    return this.tradeUnlocked(key) ? '' : TRADES[key].name + ': the village must know ' + TECHS[TRADES[key].tech].name + ' first (T)';
+  },
+
   // A grown-up's side jobs, all of them (picked for them the first time, see
   // autoHelps). Children have none yet.
   helpsOf(v) {
@@ -58,10 +75,11 @@ Object.assign(ColonyScene.prototype, {
     return v.helps || [];
   },
 
-  // The side jobs that count: the first ones, up to the limit.
+  // The side jobs that count: the first ones, up to the limit. (Jobs whose
+  // tech the village doesn't know don't take up a place.)
   activeHelps(v) {
     const limit = this.helpLimit();
-    const helps = this.helpsOf(v);
+    const helps = this.helpsOf(v).filter((key) => this.tradeUnlocked(key));
     return limit === null ? helps : helps.slice(0, limit);
   },
 
@@ -76,13 +94,15 @@ Object.assign(ColonyScene.prototype, {
     return !v.dead && !this.isChild(v) && !this.isSick(v) && !v.sickbed && !v.drafted && !v.held;
   },
 
-  // Does anyone able have this job? If not, idle villagers cover it (see findWork).
+  // Does anyone able have this job (and know how to do it)? If not, idle
+  // villagers cover it (see findWork).
   isCovered(group) {
-    return this.villagers.some((v) => this.isAble(v) && this.hasJob(v, group));
+    return this.villagers.some((v) => this.isAble(v) && this.hasJob(v, group) && this.knowsJob(v, group));
   },
 
   // The side jobs a grown-up starts with: every other job, the ones the
   // fewest others have first, so any limit leaves the village a bit of everything.
+  // (Jobs that need a tech come last, and "optional" ones only when the player picks them.)
   autoHelps(v) {
     const count = {};
     for (const key of Object.keys(TRADES)) count[key] = 0;
@@ -92,7 +112,9 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     // (Equal counts keep the order of TRADES.)
-    return Object.keys(TRADES).filter((key) => key !== v.trade).sort((a, b) => count[a] - count[b]);
+    const late = (key) => (TRADES[key].tech ? 1 : 0);
+    return Object.keys(TRADES).filter((key) => key !== v.trade && !TRADES[key].optional)
+      .sort((a, b) => late(a) - late(b) || count[a] - count[b]);
   },
 
   // ----- CHANGING JOBS (the Work tab) -----
@@ -105,6 +127,7 @@ Object.assign(ColonyScene.prototype, {
   // Why this can't become their main job, or '' if it can.
   whyNotMain(v, group) {
     if (this.isChild(v)) return 'Children don\'t work yet';
+    if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     const cost = this.mainJobCost(v, group);
     return this.power < cost ? 'Not enough political power (needs ' + cost + ')' : '';
   },
@@ -136,6 +159,7 @@ Object.assign(ColonyScene.prototype, {
   // A side job on or off. Returns why not, or '' if it's done.
   toggleSideJob(v, group) {
     if (this.isChild(v)) return 'Children don\'t work yet';
+    if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     if (v.trade === group) return 'That is their main job: right-click another job to change it';
     const active = this.activeHelps(v);
     const limit = this.helpLimit();
@@ -169,9 +193,10 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- CALLINGS -----
 
-  // Keep count of when they were last kept from their calling.
+  // Keep count of when they were last kept from their calling. (Not while
+  // the village has no such job: its tech was lost.)
   noteCalling(v) {
-    if (this.isChild(v) || this.hasJob(v, v.calling)) {
+    if (this.isChild(v) || this.hasJob(v, v.calling) || !this.tradeUnlocked(v.calling)) {
       v.offCallingSince = null;
     } else if (v.offCallingSince === null) {
       v.offCallingSince = this.todayNumber();
@@ -195,7 +220,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Is there work for a job that nobody able has? (The Work tab's red columns.)
   isMissing(group) {
-    return !this.isCovered(group) && this[TRADES[group].wanted]();
+    return !TRADES[group].optional && this.tradeUnlocked(group) && !this.isCovered(group) && this[TRADES[group].wanted]();
   },
 
   // Once a day (from updateStability): callings, and an alert for each job
@@ -233,10 +258,19 @@ Object.assign(ColonyScene.prototype, {
   wantedResearch() {
     return !!this.researchCurrent && this.researchTables().length > 0;
   },
-  wantedCraft() {
-    return Object.entries(RECIPES).some(([key, r]) => this.isUnlocked(r.tech) &&
+  wantedCraft(trade = 'craft') {
+    return Object.entries(RECIPES).some(([key, r]) => recipeTrade(r) === trade && this.isUnlocked(r.tech) &&
       recipeStations(r).some((kind) => this.tilesByKind && (this.tilesByKind[kind] || []).length > 0) &&
       this.craftAmount(key) < this.craftKeep[key] && this.hasCraftInputs(r));
+  },
+  wantedSmith() {
+    return this.wantedCraft('smith');
+  },
+  wantedScribe() {
+    return this.researchTables().length > 0 && this.villagers.some((v) => !v.dead && this.techsToWrite(v).length > 0);
+  },
+  wantedGuard() {
+    return this.watchtowers().length > 0;
   },
   wantedTeach() {
     return this.facilities('school').length > 0;
@@ -253,7 +287,7 @@ Object.assign(ColonyScene.prototype, {
   // The selected villagers (or everyone) get another calling at random.
   devRerollCallings() {
     for (const v of this.devTargets()) {
-      v.calling = Phaser.Utils.Array.GetRandom(Object.keys(TRADES).filter((key) => key !== v.calling));
+      v.calling = Phaser.Utils.Array.GetRandom(Object.keys(TRADES).filter((key) => key !== v.calling && this.tradeUnlocked(key)));
       v.offCallingSince = null;
       this.noteCalling(v);
     }

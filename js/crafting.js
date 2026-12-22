@@ -135,13 +135,17 @@ Object.assign(ColonyScene.prototype, {
   // target, with what it uses in the stockpile and a free station: take the
   // closest one we can reach. What's furthest below its target goes first (or
   // stew, eaten as fast as it's cooked, would keep spears from being made).
+  // Only recipes of one job ("trade" in RECIPES: the crafter's or the smith's).
   // Returns true if this villager took it on.
-  findCraftWork(villager) {
+  findSmithWork(villager) {
+    return this.findCraftWork(villager, 'smith');
+  },
+  findCraftWork(villager, trade = 'craft') {
     const filled = {};
     for (const key of Object.keys(RECIPES)) {
       filled[key] = this.craftKeep[key] > 0 ? this.craftAmount(key) / this.craftKeep[key] : 1;
     }
-    const recipes = Object.entries(RECIPES).sort((a, b) => filled[a[0]] - filled[b[0]]);
+    const recipes = Object.entries(RECIPES).filter(([, r]) => recipeTrade(r) === trade).sort((a, b) => filled[a[0]] - filled[b[0]]);
     for (const [key, recipe] of recipes) {
       if (!this.isUnlocked(recipe.tech) ||
           this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {

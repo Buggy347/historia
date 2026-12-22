@@ -22,6 +22,7 @@
 //   job, going, doing: the villager job (added to JOBS below) and what the
 //            villager panel says while walking there / working
 //   tech:    (optional) only made while the village knows this tech (TECHS)
+//   trade:   (optional) whose work it is, a key of TRADES (none: 'craft')
 const RECIPES = {
   flour: {
     station: 'mill', uses: [{ group: 'grain', n: 4 }], makes: 4, time: 4000, keep: 10,
@@ -49,7 +50,7 @@ const RECIPES = {
   },
   ironSpear: {
     station: 'workbench', uses: [{ item: 'wood', n: 2 }, { item: 'ironOre', n: 1 }], makes: 1, time: 8000, keep: 3,
-    tech: 'smithing',
+    tech: 'smithing', trade: 'smith',
     job: 'forgeSpear', going: 'Going to forge a spear', doing: 'Forging an iron spear',
   },
 };
@@ -61,10 +62,15 @@ function recipeStations(recipe) {
   return [].concat(recipe.station);
 }
 
+// Whose work a recipe is (a key of TRADES).
+function recipeTrade(recipe) {
+  return recipe.trade || 'craft';
+}
+
 // One job per recipe, done next to its station (see finishCraft in crafting.js).
 for (const [key, r] of Object.entries(RECIPES)) {
   JOBS[r.job] = {
-    tile: recipeStations(r)[0], also: recipeStations(r), recipe: key, done: 'finishCraft', sameMap: true, group: 'craft',
+    tile: recipeStations(r)[0], also: recipeStations(r), recipe: key, done: 'finishCraft', sameMap: true, group: recipeTrade(r),
     duration: r.time, going: r.going, doing: r.doing,
   };
 }

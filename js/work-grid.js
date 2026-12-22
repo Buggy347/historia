@@ -13,18 +13,19 @@ const WORK_GRID = {
   rules: 28, legend: 44,       // the lines at the top (y inside the panel)...
   heads: 62, counts: 80,       // ...the headings, and how many have each job...
   rows: 98, rowHeight: 24,     // ...and the rows
-  number: 10, name: 26, calling: 150, jobs: 216,   // the columns (x); the jobs share the rest
+  number: 10, name: 26, calling: 146, jobs: 198,   // the columns (x); the jobs share the rest
   refresh: 500,                // ms between filling it in again while it's open
 };
 
 // How a job's cell looks: 'main', 'helps', 'waits' (a side job over the
-// limit) or 'none'. (sort: the order when sorting by that job.)
+// limit), 'none' or 'locked' (the village doesn't know the job's tech). (sort: the order when sorting by that job.)
 const WORK_CELLS = {
   main:  { text: 'Main',    paint: 'picked', sort: 0 },
   helps: { text: 'Helps',   paint: 'normal', sort: 1 },
   waits: { text: '(Helps)', paint: 'locked', sort: 2 },
   none:  { text: '–',       paint: 'locked', sort: 3 },
-  child: { text: '',        paint: 'locked', sort: 4 },
+  locked: { text: '',       paint: 'locked', sort: 4 },
+  child: { text: '',        paint: 'locked', sort: 5 },
 };
 
 Object.assign(UIScene.prototype, {
@@ -58,7 +59,7 @@ Object.assign(UIScene.prototype, {
     head('calling', G.calling, 'Prefers');
     Object.keys(TRADES).forEach((key, i) => {
       const x = G.jobs + i * jobWidth;
-      this.addTooltip(head(key, x, TRADES[key].column, { width: jobWidth - 4 }), () => this.workHeadTip(key));
+      this.addTooltip(head(key, x, TRADES[key].column, { width: jobWidth - 4, pad: { x: 1, y: 1 } }), () => this.workHeadTip(key));
       work.counts[key] = uiText(this, x, G.counts, '', 'small', { fixedWidth: jobWidth - 4, align: 'center' });
       work.parts.push(work.counts[key]);
     });
@@ -79,7 +80,7 @@ Object.assign(UIScene.prototype, {
       row.calling = uiText(this, G.calling, 2, '', 'small', { color: THEME.color.text, fixedWidth: G.jobs - G.calling - 6 });
       const buttons = Object.keys(TRADES).map((key, j) => {
         const cell = uiButton(this, G.jobs + j * jobWidth, 0, '', (pointer) => this.clickWorkCell(row.villager, key, pointer.rightButtonDown()),
-          { size: 'small', width: jobWidth - 4 });
+          { size: 'small', width: jobWidth - 4, pad: { x: 1, y: 2 } });
         this.addTooltip(cell, () => this.workCellTip(row.villager, key));
         row.cells[key] = cell;
         return cell;
@@ -111,6 +112,7 @@ Object.assign(UIScene.prototype, {
   workCellState(v, key) {
     if (this.colony.isChild(v)) return 'child';
     if (v.trade === key) return 'main';
+    if (!this.colony.tradeUnlocked(key)) return 'locked';
     if (this.colony.activeHelps(v).includes(key)) return 'helps';
     return this.colony.helpsOf(v).includes(key) ? 'waits' : 'none';
   },
@@ -158,7 +160,7 @@ Object.assign(UIScene.prototype, {
       const on = work.sort.key === key;
       const label = TRADES[key] ? TRADES[key].column : key === 'number' ? '#' : key === 'name' ? 'Name' : 'Prefers';
       button.setText(label + (on ? (work.sort.up ? ' ▲' : ' ▼') : ''));
-      paintButton(button, on ? 'picked' : work.missing[key] ? 'danger' : 'normal');
+      paintButton(button, on ? 'picked' : work.missing[key] ? 'danger' : TRADES[key] && !colony.tradeUnlocked(key) ? 'locked' : 'normal');
     }
     work.heads.name.setX(Math.max(WORK_GRID.name, work.heads.number.x + work.heads.number.width + 4));
 
@@ -204,7 +206,11 @@ Object.assign(UIScene.prototype, {
   // A heading's tooltip: the job, and what red means.
   workHeadTip(key) {
     const work = this.panels.villagers.work;
-    return TRADES[key].name + ': ' + TRADES[key].about + '\nBelow: main job + helping.' +
+    return TRADES[key].name + ': ' + TRADES[key].about +
+      (this.colony.tradeUnlocked(key) ? '' : '\nLocked: the village must know ' + TECHS[TRADES[key].tech].name + ' first (T).') +
+      (TRADES[key].own ? '\nWhoever does it must know ' + TECHS[TRADES[key].tech].name + ' themselves (they are taught it first).' : '') +
+      (TRADES[key].optional ? '\nOnly those you pick do it: nobody fills in.' : '') +
+      '\nBelow: main job + helping.' +
       (work.missing && work.missing[key]
         ? '\nNeeded, and nobody able has it: idle villagers fill in, ' + Math.round((COVER.slow - 1) * 100) + '% slower.' : '');
   },
@@ -221,10 +227,17 @@ Object.assign(UIScene.prototype, {
     if (state === 'child') {
       return lines[0] + '\nChildren don\'t work yet.';
     }
+    if (state === 'locked') {
+      return lines[0] + '\n' + colony.whyNotTrade(key) + '.';
+    }
     if (state === 'main') lines.push('Their main job: done first.');
+    if (!colony.tradeUnlocked(key)) lines.push(colony.whyNotTrade(key) + '.');
+    else if ((state === 'main' || state === 'helps') && !colony.knowsJob(v, key)) {
+      lines.push('They don\'t know ' + TECHS[TRADES[key].tech].name + ' yet, so they can\'t do it' + (state === 'main' ? ': someone who knows it will teach them.' : '.'));
+    }
     if (state === 'helps') lines.push('A side job: done when the main job has nothing to do.');
     if (state === 'waits') lines.push('Over the limit of side jobs: doesn\'t count now.');
-    if (state === 'none') lines.push('Not their job (they only fill in when nobody has it).');
+    if (state === 'none') lines.push(TRADES[key].optional ? 'Not their job.' : 'Not their job (they only fill in when nobody has it).');
     if (state !== 'main') {
       const cost = colony.mainJobCost(v, key);
       lines.push('Right-click: main job (' + (cost > 0 ? cost + ' power' : 'free') + ')' +

@@ -526,7 +526,7 @@ Object.assign(ColonyScene.prototype, {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
     return name + marked + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
-      this.hearthText(tileX, tileY) + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
+      this.hearthText(tileX, tileY) + this.watchText(tileX, tileY) + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
   // The TILES entry for the tile at (x, y), or undefined if it's off the map.

@@ -20,11 +20,14 @@ const JOB_GROUPS = {
     'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
   farm: ['plow', 'sow', 'reap'],
   gather: ['chop', 'harvest', 'pickHerbs', 'uproot', 'mine', 'plant'],
-  research: ['research', 'write', 'read'],
+  research: ['research', 'read'],
   teach: ['teach', 'teachClass'],
   heal: ['treat', 'fetchHerbs', 'giveRemedy'],
   worship: ['service'],
   craft: [],
+  smith: [],
+  scribe: ['write'],
+  guard: ['watch'],
 };
 for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
   for (const job of jobs) {
@@ -42,19 +45,37 @@ for (const [group, jobs] of Object.entries(JOB_GROUPS)) {
 //   name, about: shown in the game
 //   column:      the heading of its column in the Work tab (short)
 //   wanted:      a colony method (work.js): is there such work now?
+//   tech:        (optional) the tech (a key of TECHS) the village must know
+//                before anyone can have this job (none: always there)
+//   own:         (optional) true: whoever does it must know that tech
+//                themselves (they are taught it first, see jobLearners in research.js)
+//   optional:    (optional) true: nobody covers it, it's never "missing", and
+//                it isn't among the side jobs villagers start with
+//   like:        (optional) the job group whose factors count for it too
+//                (policies, leader traits: "crafting faster" = a smith too)
 // A new job is one more line here (with its job group and WORK entries).
 const TRADES = {
   build:    { name: 'Builder',  column: 'Build',   wanted: 'wantedBuild',    about: 'Builds and takes things down.' },
   farm:     { name: 'Farmer',   column: 'Farm',    wanted: 'wantedFarm',     about: 'Plows, sows and reaps the fields.' },
   gather:   { name: 'Gatherer', column: 'Gather',  wanted: 'wantedGather',   about: 'Chops trees, picks berries, mines rock and plants trees.' },
-  research: { name: 'Scholar',  column: 'Study',   wanted: 'wantedResearch', about: 'Researches, writes and reads.' },
-  craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, and works the mill, the oven and the workbench.' },
+  research: { name: 'Scholar',  column: 'Study',   wanted: 'wantedResearch', about: 'Researches and reads.' },
+  craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, dries food, bakes, and carves wooden spears.' },
   teach:    { name: 'Teacher',  column: 'Teach',   wanted: 'wantedTeach',    about: 'Teaches what they know, and holds classes in a school.' },
   heal:     { name: 'Healer',   column: 'Heal',    wanted: 'wantedHeal',     about: 'Treats the sick in a hospital, brings herbal remedies, and as a main job bandages wounds better.' },
-  worship:  { name: 'Priest',   column: 'Worship', wanted: 'wantedWorship',  about: 'Holds the daily service at the shrine or church.' },
+  worship:  { name: 'Priest',   column: 'Pray',    wanted: 'wantedWorship',  about: 'Holds the daily service at the shrine or church.' },
+  smith:    { name: 'Smith',    column: 'Smith',   wanted: 'wantedSmith',    tech: 'smithing', like: 'craft', about: 'Forges iron spears at the workbench.' },
+  scribe:   { name: 'Scribe',   column: 'Scribe',  wanted: 'wantedScribe',   tech: 'writing', own: true, like: 'research',
+              about: 'Writes down what they know, and as a main job keeps a second copy of each book.' },
+  guard:    { name: 'Guard',    column: 'Guard',   wanted: 'wantedGuard',    tech: 'carpentry', optional: true,
+              about: 'Keeps watch by a watchtower, so raids are seen earlier, and as a main job hits harder in a fight.' },
 };
 for (const key of Object.keys(TRADES)) {
   if (!JOB_GROUPS[key]) console.warn('TRADES.' + key + ': no job group ' + key);
+}
+
+// The job group whose village factors count for a job of this group (see "like").
+function factorGroup(group) {
+  return (TRADES[group] && TRADES[group].like) || group;
 }
 
 // Callings: the job each villager would like (villager.calling, a key of
@@ -100,11 +121,13 @@ const WORK = [
   { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
+  { name: 'Smith',     find: 'findSmithWork', group: 'smith' },         // the smith's recipes ("trade" in RECIPES)
   { name: 'Craft',     find: 'findCraftWork', group: 'craft' },         // grind, bake, cook...: below the stock target (see RECIPES)
   { name: 'Service',   find: 'findServiceWork', group: 'worship' },      // a working church, and no service yet today (see facilities.js)
   { name: 'Class',     find: 'findClassWork', group: 'teach' },          // a working school with a free lectern, and a tech to teach (see facilities.js)
   { name: 'Teach',     find: 'findTeachWork', group: 'teach' },         // a tech fewer than TEACH.wanted know (see research.js)
   { name: 'Read',      find: 'findReadWork', group: 'research' },          // the same, but learning it from a book in the stockpile
-  { name: 'Write',     find: 'findWriteWork', group: 'research' },         // a tech with fewer than RECORD_COPIES written copies
+  { name: 'Write',     find: 'findWriteWork', group: 'scribe' },         // a tech with too few written copies (see copiesWanted in research.js)
   { name: 'Research',  find: 'findResearchWork', group: 'research', endless: true },      // a project is picked and a research table is free
+  { name: 'Watch',     find: 'findWatchWork', group: 'guard', endless: true },      // a watchtower where nobody keeps watch (see calendar.js)
 ];

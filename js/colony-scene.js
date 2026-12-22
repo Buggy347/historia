@@ -211,6 +211,8 @@ class ColonyScene extends Phaser.Scene {
     // A raid seen from a watchtower, on its way (see startRaid): { who, count,
     // captives, x, y, timeLeft }, or null. Version 41 saves: none.
     this.raidComing = save && save.raidComing ? { ...save.raidComing } : null;
+    // When a guard last kept watch (see finishWatch), or null. Version 42 saves: never.
+    this.lastWatch = save && typeof save.lastWatch === 'number' ? save.lastWatch : null;
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
     // The village's wood and stored food. We write them in the "registry",

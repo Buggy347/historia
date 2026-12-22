@@ -80,7 +80,8 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The names of what a tech unlocks: buildings ("tech" on their "build" in
-  // TILES), actions ("tech" in ACTIONS) and things made ("tech" in RECIPES).
+  // TILES), actions ("tech" in ACTIONS), things made ("tech" in RECIPES)
+  // and jobs ("tech" in TRADES).
   // Like ['Door', 'Bed'].
   techUnlocks(key) {
     const names = [];
@@ -97,6 +98,11 @@ Object.assign(ColonyScene.prototype, {
     for (const [item, recipe] of Object.entries(RECIPES)) {
       if (recipe.tech === key) {
         names.push(ITEMS[item].name);
+      }
+    }
+    for (const trade of Object.values(TRADES)) {
+      if (trade.tech === key) {
+        names.push(trade.name + ' (a job)');
       }
     }
     return names;
@@ -241,20 +247,23 @@ Object.assign(ColonyScene.prototype, {
   // Work (see WORK): teach a tech this villager knows that fewer than
   // teachWanted() villagers know (TEACH.wanted, more with a school; the rarest first), to the closest villager
   // who can learn it. The teacher walks over (like tending a wound) and
-  // gives one lesson (the 'teach' job). Returns true if they took it on.
+  // gives one lesson (the 'teach' job). Those whose main job needs the tech
+  // are taught first, however many know it. Returns true if they took it on.
   findTeachWork(teacher) {
     if (this.teacherOf(teacher)) {
       return false;   // they're being taught themselves: they wait for it
     }
-    const techs = teacher.knows.filter((key) => TECHS[key] && this.knowersOf(key).length < this.teachWanted());
+    const wanted = (key) => this.knowersOf(key).length < this.teachWanted();
+    const techs = teacher.knows.filter((key) => TECHS[key] && (wanted(key) || this.jobLearners(key).length > 0));
     if (techs.length === 0) {
       return false;
     }
     techs.sort((a, b) => this.knowersOf(a).length - this.knowersOf(b).length);
     const distance = (v) => Math.abs(v.tileX - teacher.tileX) + Math.abs(v.tileY - teacher.tileY);
     for (const key of techs) {
-      const learners = this.villagers.filter((v) => this.canLearn(v, key) && v !== teacher);
-      learners.sort((a, b) => distance(a) - distance(b));
+      const forJob = this.jobLearners(key);
+      const learners = (wanted(key) ? this.villagers : forJob).filter((v) => this.canLearn(v, key) && v !== teacher);
+      learners.sort((a, b) => forJob.includes(b) - forJob.includes(a) || distance(a) - distance(b));
       for (const learner of learners) {
         const path = this.shortestPath(teacher, this.sidesOf(learner.tileX, learner.tileY));
         if (path !== null) {
@@ -269,6 +278,13 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return false;
+  },
+
+  // Who needs this tech for their main job and doesn't know it yet ("own" in
+  // TRADES: a new Scribe who can't write).
+  jobLearners(key) {
+    return this.villagers.filter((v) => !v.dead && !this.isChild(v) && TRADES[v.trade].own &&
+      TRADES[v.trade].tech === key && !v.knows.includes(key));
   },
 
   // Can this villager be taught a tech right now? Alive, old enough, awake,
@@ -354,18 +370,29 @@ Object.assign(ColonyScene.prototype, {
     return count;
   },
 
-  // Work (see WORK): write down a tech this villager knows that has fewer
-  // than RECORD_COPIES copies (the rarest first), at the closest free
-  // research table. Only villagers who know the medium's skill (Writing)
-  // can. Returns true if they took it on.
-  findWriteWork(villager) {
+  // How many copies of each tech the village keeps: more with a Scribe.
+  copiesWanted() {
+    return this.villagers.some((v) => v.trade === 'scribe' && this.isAble(v) && this.knowsJob(v, 'scribe'))
+      ? SCRIBE_COPIES : RECORD_COPIES;
+  },
+
+  // The techs this villager could write down now: they know them, there are
+  // too few copies, and they know the medium's skill (Writing).
+  techsToWrite(villager) {
     const record = this.currentRecord();
     if (!record || !villager.knows.includes(RECORDS[record].needs)) {
-      return false;
+      return [];
     }
     // (Not the skill itself: a book of Writing can't be read without Writing.)
-    const techs = villager.knows.filter((key) => TECHS[key] && key !== RECORDS[record].needs
-      && this.recordCopies(key) < RECORD_COPIES);
+    const wanted = this.copiesWanted();
+    return villager.knows.filter((key) => TECHS[key] && key !== RECORDS[record].needs && this.recordCopies(key) < wanted);
+  },
+
+  // Work (see WORK): write down a tech (see techsToWrite, the rarest first),
+  // at the closest free research table. Returns true if they took it on.
+  findWriteWork(villager) {
+    const record = this.currentRecord();
+    const techs = this.techsToWrite(villager);
     if (techs.length === 0) {
       return false;
     }

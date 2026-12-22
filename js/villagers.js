@@ -24,7 +24,8 @@ Object.assign(ColonyScene.prototype, {
     const used = { f: 0, m: 0 };
     // Each a different surname: they are strangers, not family.
     const surnames = Phaser.Utils.Array.Shuffle([...(era.surnames || [])]);
-    const firstTrades = Phaser.Utils.Array.Shuffle(Object.keys(TRADES));
+    // (Jobs that need a tech come later: a new village has no work for them yet.)
+    const firstTrades = Phaser.Utils.Array.Shuffle(Object.keys(TRADES).filter((key) => !TRADES[key].tech));
     return VILLAGERS.map((info, i) => {
       const list = pools[info.sex];
       const name = list[used[info.sex]++ % list.length];
@@ -53,11 +54,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A calling (a key of TRADES, see CALLING): with parents (a child), half
-  // the time a parent's main job, otherwise any at random.
+  // the time a parent's main job, otherwise any at random. (Only jobs the
+  // village can have now, see tradeUnlocked in work.js.)
   rollCalling(parents) {
-    const fromParents = (parents || []).map((p) => p.trade).filter((t) => TRADES[t]);
+    const fromParents = (parents || []).map((p) => p.trade).filter((t) => TRADES[t] && this.tradeUnlocked(t));
     return fromParents.length > 0 && Math.random() < 0.5
-      ? Phaser.Utils.Array.GetRandom(fromParents) : Phaser.Utils.Array.GetRandom(Object.keys(TRADES));
+      ? Phaser.Utils.Array.GetRandom(fromParents) : Phaser.Utils.Array.GetRandom(Object.keys(TRADES).filter((t) => this.tradeUnlocked(t)));
   },
 
   // Called on the first day of spring, summer and autumn: if the village is
