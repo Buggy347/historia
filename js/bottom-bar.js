@@ -21,22 +21,22 @@
 //            the panel: text is a UI scene method giving the words for its
 //            tooltip (null = no dot), on the registry keys that may change it
 const BOTTOM_PANELS = [
-  { key: 'villagers', label: 'Villagers', icon: 'villagers', about: 'Every villager: what they do, food, health; and Work: who has which job',
+  { key: 'villagers', label: 'Villagers', icon: 'villagers', about: 'Your people and their jobs',
     make: 'makeVillagersPanel', refresh: 'updateVillagersPanel' },
-  { key: 'build', label: 'Build', icon: 'build', hotkey: 'B', about: 'Walls, doors, beds and workplaces',
+  { key: 'build', label: 'Build', icon: 'build', hotkey: 'B', about: 'Place buildings and furniture',
     make: 'makeBuildPanel', mode: { flag: 'buildMode', set: 'setBuildMode' } },
-  { key: 'gather', label: 'Actions', icon: 'gather', hotkey: 'G', about: 'Mark trees, bushes and rocks for villagers to work',
+  { key: 'gather', label: 'Actions', icon: 'gather', hotkey: 'G', about: 'Mark work on the map',
     make: 'makeGatherPanel', mode: { flag: 'gatherMode', set: 'setGatherMode' } },
-  { key: 'zone', label: 'Areas and Zones', icon: 'areas', hotkey: 'Z', about: 'Draw the stockpile, the graveyard, fields (F) and rooms for a use (school, hospital, church)',
+  { key: 'zone', label: 'Areas and Zones', icon: 'areas', hotkey: 'Z', about: 'Choose what land and rooms are for',
     make: 'makeZonePanel', mode: { flag: 'zoneMode', set: 'setZoneMode' } },
-  { key: 'production', label: 'Production', icon: 'zone', hotkey: 'X', about: 'Stock targets, what is in stock, gain and use',
+  { key: 'production', label: 'Production', icon: 'zone', hotkey: 'X', about: 'Your goods and what to make',
     make: 'makeProductionPanel', refresh: 'refreshProductionPanel' },
-  { key: 'research', label: 'Research', icon: 'research', hotkey: 'T', about: 'The research tree',
+  { key: 'research', label: 'Research', icon: 'research', hotkey: 'T', about: 'Discover new technologies',
     make: 'makeResearchPanel', refresh: 'refreshResearchPanel',
     badge: { text: 'researchBadge', on: ['research', 'known', 'date'] } },
-  { key: 'chronicle', label: 'Chronicle', icon: 'chronicle', hotkey: 'C', about: 'The village\'s story',
+  { key: 'chronicle', label: 'Chronicle', icon: 'chronicle', hotkey: 'C', about: 'The story of your village',
     make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
-  { key: 'politics', label: 'Politics', icon: 'politics', hotkey: 'P', about: 'Stability, political power and policies',
+  { key: 'politics', label: 'Politics', icon: 'politics', hotkey: 'P', about: 'How your village is run',
     make: 'makePoliticsPanel', refresh: 'refreshPoliticsPanel' },
 ];
 
