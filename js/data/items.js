@@ -84,6 +84,18 @@ const ITEMS = {
       { shape: 'circle', x: 3, y: -2, r: 1.5, color: 0x91db69 },
     ],
     dot: cropDot(0x9e4539) },
+  // Dried food (see RECIPES): made at a drying rack from food that spoils. It
+  // keeps, so it's eaten last (food for the winter), and never makes anyone sick.
+  driedFood: {
+    name: 'Dried food', unit: 'dried food', stack: STACK_SIZE, from: 'start', food: true, safe: true,
+    // Three dark strips tied together.
+    icon: [
+      { shape: 'rect', x: -7, y: -7, w: 4, h: 14, color: 0x9e4539, outline: 0x4c3e24 },
+      { shape: 'rect', x: -2, y: -7, w: 4, h: 14, color: 0xcd683d, outline: 0x4c3e24 },
+      { shape: 'rect', x: 3, y: -7, w: 4, h: 14, color: 0x9e4539, outline: 0x4c3e24 },
+      { shape: 'line', x1: -8, y1: -2, x2: 8, y2: -2, color: 0xfbb954, width: 2 },
+    ],
+    dot: cropDot(0xcd683d) },
   // Grains (see CROPS): a sheaf each, in its own colours. Dry grain keeps.
   // group: 'grain': the mill grinds any of them (see RECIPES).
   barley: { name: 'Barley', unit: 'barley', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
@@ -277,7 +289,7 @@ const ITEMS = {
 // for goods worth as much as what they give (times MERCHANT.markup). Items
 // left out can't be traded.
 const ITEM_WORTH = {
-  berries: 1, bread: 2, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1,
+  berries: 1, bread: 2, driedFood: 1.5, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1,
   spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3,
 };
 for (const [item, worth] of Object.entries(ITEM_WORTH)) {
@@ -289,7 +301,7 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'stew', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'honey', 'wine', 'salt', 'cloth'];
+const ITEM_ORDER = ['berries', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'honey', 'wine', 'salt', 'cloth'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);
@@ -315,7 +327,7 @@ const BAD_FOOD = {
   raw: 0.02,         // raw grain (items with group 'grain')
   // Other food: its "spoils" share (ITEMS) times the season and the roof
   // (as in SPOIL) times this. Berries in summer, out in the open: 0.15 x 0.1.
-  // Items with "safe: true" (bread, stew) never make anyone sick.
+  // Items with "safe: true" (bread, stew, dried food) never make anyone sick.
   perSpoil: 0.1,
 };
 

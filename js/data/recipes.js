@@ -1,6 +1,6 @@
 // data/recipes.js - part of Historia (see DESIGN.md for how the files fit together).
 //  What villagers make at work stations (RECIPES): flour at a mill, bread
-//  in an oven, stew over a fire. See crafting.js. Loads after items.js and tiles.js.
+//  in an oven, stew over a fire, dried food. See crafting.js. Loads after items.js and tiles.js.
 
 // ----- RECIPES -----
 // One entry per thing made. Its key is the item it makes. Idle villagers make
@@ -12,8 +12,9 @@
 //   uses:    what they fetch from the stockpile first: { item, n } for one
 //            item, or { group, n } for any items of a group (see "group" in
 //            ITEMS), mixed, or { raw: true, n } for any raw food (all food
-//            that isn't "safe" in ITEMS), what spoils fastest first. Never
-//            the seed kept back for the fields.
+//            that isn't "safe" in ITEMS), what spoils fastest first (and
+//            spoiling: true: only food that spoils). Never the seed kept back
+//            for the fields.
 //   makes:   how many of the item one batch makes
 //   time:    ms one batch takes (at normal speed)
 //   keep:    the stock target a new game starts with
@@ -28,6 +29,13 @@ const RECIPES = {
   bread: {
     station: 'oven', uses: [{ item: 'flour', n: 4 }, { item: 'wood', n: 1 }], makes: 5, time: 5000, keep: 20,
     job: 'bake', going: 'Going to bake', doing: 'Baking bread',
+  },
+  // (Before stew: stew is eaten as fast as it's cooked, and would leave
+  // nothing to dry.)
+  driedFood: {
+    station: 'dryingRack', uses: [{ raw: true, spoiling: true, n: 6 }, { item: 'wood', n: 1 }], makes: 5, time: 6000, keep: 20,
+    tech: 'drying',
+    job: 'dryFood', going: 'Going to dry food', doing: 'Drying and smoking food',
   },
   stew: {
     station: ['campfire', 'hearth'], uses: [{ raw: true, n: 6 }, { item: 'wood', n: 1 }], makes: 6, time: 5000, keep: 20,

@@ -54,10 +54,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The items one "uses" line of a recipe can be: [item], the whole group, or
-  // any raw food.
+  // any raw food (spoiling: only what spoils).
   usesItems(use) {
     if (use.raw) {
-      return FOOD_ITEMS.filter((item) => !ITEMS[item].safe);
+      return FOOD_ITEMS.filter((item) => !ITEMS[item].safe && (!use.spoiling || ITEMS[item].spoils > 0));
     }
     return use.group ? itemsInGroup(use.group) : [use.item];
   },

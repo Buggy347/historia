@@ -360,11 +360,11 @@ Object.assign(ColonyScene.prototype, {
   // 'cold' (warmth lost outdoors), or a job group: 'build', 'farm'... see
   // JOB_GROUPS) from everything that changes the whole village: policies,
   // spirits, the leader's traits, the ideology, supplies in the stockpile
-  // (see supplyFactor) and buildings (see buildingFactor), multiplied
-  // together (1 = no change).
+  // (see supplyFactor), buildings (see buildingFactor) and techs (see
+  // techFactor), multiplied together (1 = no change).
   villageFactor(kind) {
     return this.policyFactor(kind) * this.spiritFactor(kind) * this.leaderFactor(kind) * this.ideologyFactor(kind) *
-      this.supplyFactor(kind) * this.buildingFactor(kind);
+      this.supplyFactor(kind) * this.buildingFactor(kind) * this.techFactor(kind);
   },
 
   // What the village still lacks of a "needs" (see IDEOLOGIES): a list of

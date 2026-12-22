@@ -140,7 +140,7 @@ Object.assign(ColonyScene.prototype, {
   spoilFood() {
     const roofed = this.stockUnderRoof();
     const factor = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof) *
-      this.villageFactor('spoil');   // (salt: slower, see supplyFactor)
+      this.villageFactor('spoil');   // (salt, some techs: slower)
     const needs = this.seedNeeds();
     const lost = [];
     for (const item of ITEM_ORDER) {

@@ -53,6 +53,12 @@ Object.assign(ColonyScene.prototype, {
     return this.known.includes(key);
   },
 
+  // A village factor from the techs the village knows ("factors" in TECHS),
+  // multiplied together (1 = no change). See villageFactor.
+  techFactor(kind) {
+    return (this.known || []).reduce((f, key) => f * ((TECHS[key].factors || {})[kind] || 1), 1);
+  },
+
   // The living villagers who know a tech.
   knowersOf(key) {
     return this.villagers.filter((v) => !v.dead && v.knows.includes(key));

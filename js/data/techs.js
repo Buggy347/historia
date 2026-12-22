@@ -22,6 +22,9 @@
 //   places:     (optional) the only places it can be known (see placeSeverity)
 //   does:       (optional) what knowing it does, besides what it unlocks
 //               (like "The sick keep to their beds")
+//   factors:    (optional) village factors it changes while the village knows
+//               it (see villageFactor in politics.js): { spoil: 0.75 }. Say
+//               what they do in "does".
 //   later:      what it will do once that part of the game exists
 // What a tech unlocks is written on the thing itself: "tech" on a building's
 // "build" in TILES, or on an entry of ACTIONS or RECIPES.
@@ -45,6 +48,24 @@ const TECHS = {
   milling: {
     name: 'Milling and baking', cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
     text: 'Grinding grain into flour between stones, and baking it into bread in an oven.',
+  },
+  drying: {
+    name: 'Drying and smoking', cost: 15, knownFrom: -4000,   // far older than any village
+    text: 'Hanging food in the sun and in the smoke of a slow fire, so it keeps through the winter.',
+  },
+  salting: {
+    name: 'Salting and pickling', cost: 25, needs: ['drying'],
+    // About when salted and pickled food was common there (rough dates: the
+    // salt mines of Hallstatt, pickles in Zhou China, salt over the Sahara,
+    // the salt pans of the Andes; the rest with the Europeans).
+    knownFrom: { europe: -800, asia: -1000, africa: 1000, northAmerica: 1650, southAmerica: 800, oceania: 1800 },
+    text: 'Keeping food in salt, brine or sour juice, packed tight in jars and barrels.',
+    does: 'Food in the stockpile spoils 25% slower', factors: { spoil: 0.75 },
+  },
+  canning: {
+    name: 'Canning', cost: 40, needs: ['salting'], fromYear: 1810,   // Nicolas Appert's book, 1810
+    text: 'Sealing food in jars and boiling them, as the French cook Nicolas Appert showed in 1810. No one yet knows why it works.',
+    does: 'Food in the stockpile spoils 40% slower', factors: { spoil: 0.6 },
   },
   masonry: {
     name: 'Masonry', era: 'classical',   // (mortared stone came to Gaul with the Romans; no date, see era)

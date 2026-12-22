@@ -702,6 +702,9 @@ const OVEN_REFUND = 7;
 // Workbenches: one tile each. Villagers make spears at them (see RECIPES).
 const WORKBENCH_COST = 15;
 const WORKBENCH_REFUND = 7;
+// Drying racks: one tile each. Villagers smoke and dry food at them (see RECIPES).
+const DRYING_RACK_COST = 10;
+const DRYING_RACK_REFUND = 5;
 const TRADING_POST_COST = 25;   // a trading post (merchants come more often, see data/merchants.js)
 const TRADING_POST_REFUND = 12;
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
@@ -1111,6 +1114,8 @@ const JOBS = {
   deconstructTradingPost: { tile: 'tradingPostRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildHearth:      { tile: 'hearthPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildDryingRack:       { tile: 'dryingRackPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructDryingRack: { tile: 'dryingRackRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildCampfire:       { tile: 'campfirePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructCampfire: { tile: 'campfireRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // Putting wood on a fire (FIRES; see warmth.js and crafting.js).

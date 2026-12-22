@@ -471,6 +471,34 @@ const TILES = {
     takeDown: { job: 'deconstructCampfire', refund: CAMPFIRE_REFUND },
   },
 
+  // Drying racks: poles with strips of food hanging over a smoky fire (see
+  // RECIPES: dried food).
+  dryingRackPlan: {
+    name: 'Drying rack plan (needs {cost} wood)', letter: '8', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'line', x1: 5, y1: 9, x2: TS - 5, y2: 9, color: 0x8fd3ff, width: 2 }],
+    plan: { job: 'buildDryingRack', cost: DRYING_RACK_COST, becomes: 'dryingRack' },
+  },
+  dryingRack: {
+    name: 'Drying rack (dries and smokes food, so it keeps)', letter: '9', walkable: false, removeAs: 'dryingRackRemove',
+    build: { label: 'Drying rack', group: 'production', about: 'Dries and smokes food that would spoil, so it keeps for the winter.',
+      plan: 'dryingRackPlan', tech: 'drying' },
+    art: [
+      { shape: 'circle', x: TS / 2, y: TS - 6, r: 4, color: 0x3e3546, outline: 0x625565 },     // the smoky fire
+      { shape: 'circle', x: TS / 2, y: TS - 7, r: 2, color: 0xfb6b1d },
+      { shape: 'line', x1: 5, y1: 5, x2: 5, y2: TS - 3, color: 0x6e2727, width: 3 },           // the posts
+      { shape: 'line', x1: TS - 5, y1: 5, x2: TS - 5, y2: TS - 3, color: 0x6e2727, width: 3 },
+      { shape: 'line', x1: 3, y1: 7, x2: TS - 3, y2: 7, color: 0x9e4539, width: 3 },           // the pole
+      { shape: 'rect', x: 8, y: 9, w: 4, h: 9, color: 0xb33831, outline: 0x4c3e24 },           // food hanging from it
+      { shape: 'rect', x: 14, y: 9, w: 4, h: 11, color: 0xcd683d, outline: 0x4c3e24 },
+      { shape: 'rect', x: 20, y: 9, w: 4, h: 8, color: 0xb33831, outline: 0x4c3e24 },
+    ],
+  },
+  dryingRackRemove: {
+    name: 'Drying rack (marked to take down)', letter: '0', walkable: false,
+    like: 'dryingRack', overlay: REMOVE_MARK, restoreTo: 'dryingRack',
+    takeDown: { job: 'deconstructDryingRack', refund: DRYING_RACK_REFUND },
+  },
+
   // Mills: a round millstone on a wooden frame, with a handle to turn it.
   // Villagers stand next to it to grind grain into flour (see RECIPES).
   millPlan: {

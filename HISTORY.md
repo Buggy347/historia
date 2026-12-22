@@ -1326,3 +1326,12 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved with the map, the fires' wood and the stock targets (no new save version; older saves get the stew target of 20, and their hearths can cook).
 - Dev tools: World > Fires (Campfire at screen centre, Fill, Empty).
 - To test: build a campfire near the stockpile (B), give the village berries and wood (dev tools, Stock), watch someone cook, and look at Production (X) and at the mood (I) of someone who ate; set a target of 0 to stop it. Then skip to winter: hover the campfire ("burning"), and watch cold villagers without a home gather round it. Save and load while it burns.
+
+## Preserving food: drying, salting, canning
+
+- **Drying and smoking** (a tech every village starts with; it can be lost): the **Drying rack** (Build > Production, 10 wood). Crafters turn 6 raw food that spoils + 1 wood into 5 **dried food**, up to a stock target (20 at the start), what spoils soonest first. Dried food keeps, is eaten last and never gives the flux: the summer's berries can feed the winter.
+- **Salting and pickling** (25 points, needs Drying): food in the stockpile spoils 25% slower. Known at the start where and when it was common (Europe from 800 BC, so not in Prehistory; rough dates per place in `TECHS`), else researched.
+- **Canning** (40 points, needs Salting, from 1810): 40% slower. They multiply with each other, a roof and salt.
+- A tech can now change any village factor (`factors` in `TECHS`, `techFactor` in research.js).
+- Saved (save version 40: villagers in older saves know Drying, and Salting if it was common there by then).
+- To test: build a drying rack (B), add berries and wood (dev tools, Stock), watch someone dry food, and see it in Production (X); wait some days: the berries rot, the dried food doesn't. Start in Prehistory and research Salting (T); start in Modern and research Canning. Load an older save: Drying is known.

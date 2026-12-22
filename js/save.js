@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 39;
+const SAVE_VERSION = 40;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -271,6 +271,23 @@ const SAVE_MIGRATIONS = {
       ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
     for (const v of all) {
       if (v && !v.calling) v.calling = v.trade;
+    }
+  },
+  // 39 -> 40: new techs, Drying and Salting. Villagers who know anything also
+  // know these, if they were common in their place by the save's year.
+  39: (save) => {
+    const place = save.place || DEFAULT_PLACE;
+    const year = save.calendar && typeof save.calendar.year === 'number' ? save.calendar.year : ERAS[DEFAULT_ERA].startYear;
+    const common = ['drying', 'salting'].filter((key) => {
+      const from = placeValue(TECHS[key].knownFrom, place);
+      return from !== undefined && from <= year;
+    });
+    const all = [...(Array.isArray(save.villagers) ? save.villagers : []),
+      ...(Array.isArray(save.away) ? save.away.map((a) => a && a.villager) : [])];
+    for (const v of all) {
+      if (v && Array.isArray(v.knows) && v.knows.length > 0) {
+        v.knows.push(...common.filter((key) => !v.knows.includes(key)));
+      }
     }
   },
 };
