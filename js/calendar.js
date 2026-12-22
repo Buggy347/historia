@@ -31,6 +31,10 @@ Object.assign(ColonyScene.prototype, {
     if (c.day === 1 && SEASONS[c.season] === BERRY_SEASON) {
       this.regrowBerries();
     }
+    // The first day of spring: new healing herbs (see growHerbs).
+    if (c.day === 1 && SEASONS[c.season] === HERBS.season) {
+      this.growHerbs();
+    }
 
     // The old may die of old age; two villagers may become a couple (see family.js).
     if (!this.gameOver) {

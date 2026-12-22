@@ -419,6 +419,7 @@ Object.assign(UIScene.prototype, {
       World: [
         { label: 'Nature', buttons: [
           ['Regrow all bushes', () => colony.devRegrowAll()],
+          ['Grow herbs', () => colony.growHerbs()],
           ['Grow saplings', () => colony.devGrowAll()],
           ['Ripen crops', () => colony.devRipenCrops()],
           ['Add a hill', withNote(() => colony.devAddHill())],

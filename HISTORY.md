@@ -1335,3 +1335,12 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - A tech can now change any village factor (`factors` in `TECHS`, `techFactor` in research.js).
 - Saved (save version 40: villagers in older saves know Drying, and Salting if it was common there by then).
 - To test: build a drying rack (B), add berries and wood (dev tools, Stock), watch someone dry food, and see it in Production (X); wait some days: the berries rot, the dried food doesn't. Start in Prehistory and research Salting (T); start in Modern and research Canning. Load an older save: Drying is known.
+
+## Herbalism: healing herbs and remedies
+
+- **Healing herbs** grow wild on open ground (45 on a map, new ones each spring, `HERBS` in settings.js). Pick them with Actions > Pick herbs (G; needs Herbalism) or a right-click: 2 herbs a plant, and they keep. They never block anything: a building, field or zone simply goes over them (`openGround` in `TILES`).
+- **Herbalism** (a tech, 20 points): known at the start from 1000 BC, so only Prehistory researches it. Medicine now needs it too, and the lessons of the plague speed it up.
+- **Remedies:** for each sick villager, someone (a Healer first) takes a herb from the stockpile and brings it to them, wherever they are; the patient waits. For a day the sickness hurts 15% less and passes 15% faster. Weaker than a hospital, and it adds to a hospital's care.
+- Saved (save version 41: older saves get herbs on the map when loaded, and villagers know Herbalism if it was common by then).
+- Dev tools: World > Nature "Grow herbs".
+- To test: find the pale flowers on the map, mark them (G, Pick herbs), and see herbs in Production (X); make a villager sick (dev tools, Village > Diseases) and watch someone bring a remedy ("remedy" over the patient, and a line in their info, I); build a wall over some herbs; start in Prehistory (the action is locked) and research Herbalism; load an older save.

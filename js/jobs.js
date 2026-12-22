@@ -529,6 +529,14 @@ Object.assign(ColonyScene.prototype, {
     this.nextAction(villager);
   },
 
+  // Healing herbs picked (the 'pickHerbs' job): the plant is gone, and new
+  // ones come up somewhere else next spring (see growHerbs).
+  finishPickHerbs(villager, job) {
+    this.map[job.y][job.x] = 'grass';
+    this.addCarried(villager, 'herbs', HERBS.perPlant);
+    this.clearGatherMark(job.x, job.y);
+  },
+
   // A rock broken up (the 'mine' job, see finishJob): open ground, and the
   // villager carries what it gave (its "mined" in TILES: stone, and iron ore
   // from an ore rock) to the stockpile (see nextAction).

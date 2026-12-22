@@ -772,6 +772,20 @@ const HOSPITAL = {
   leaveAt: 90,           // ...and stays until they're back to this
   healerTend: 2,         // a Healer's bandage heals this many times WOUND.tendHeal
 };
+// Healing herbs (see HERBS in sickness.js): wild plants on open ground, picked
+// with the Actions panel. With the Herbalism tech a villager (a Healer first)
+// brings each sick villager a remedy made from one, wherever they are.
+const HERBS = {
+  perMap: 45,            // plants on a new map, and again each year on the first day of...
+  season: 'Spring',
+  perPlant: 2,           // herbs one plant gives
+  pickTime: 1500,        // ms to pick one
+  remedyTime: DAY_LENGTH,   // ms a remedy helps
+  damage: 0.85,          // while it helps, sickness hurts this many times as much...
+  recover: 1.15,         // ...and passes this many times as fast (also on top of a hospital's care)
+  fetchTime: 500,        // ms to take a herb from the stockpile
+  giveTime: 3000,        // ms to give the remedy
+};
 // Churches (a Church zone in a closed room with a shrine or an altar, see
 // facilities.js): once a day a villager holds a service there (a Priest is
 // quicker). Everyone in the room prays (a memory), and for a day after it
@@ -1090,6 +1104,7 @@ const JOBS = {
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildStoneWall:       { tile: 'stoneWallPlan', duration: STONE_BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructStoneWall: { tile: 'stoneWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  pickHerbs: { tile: 'herbs', done: 'finishPickHerbs', duration: HERBS.pickTime, going: 'Going to pick herbs', doing: 'Picking herbs' },
   mine:    { tile: 'rock', also: 'ironRock', done: 'finishMine', duration: MINE_TIME, going: 'Going to mine', doing: 'Mining' },
   plant:   { tile: 'grass', plant: 'tree', duration: PLANT_TIME, going: 'Going to plant', doing: 'Planting' },
   buildBed:    { tile: 'bedBlueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
@@ -1139,6 +1154,11 @@ const JOBS = {
   // Treating a patient in a hospital sickbed (see facilities.js).
   treat: { check: 'canTreat', done: 'finishTreat', sameMap: true, duration: HOSPITAL.treatTime,
            going: 'Going to treat the sick', doing: 'Treating' },
+  // A herbal remedy for a sick villager: fetch a herb, then give it (see sickness.js).
+  fetchHerbs: { check: 'canFetchHerbs', done: 'finishFetchHerbs', sameMap: true, duration: HERBS.fetchTime,
+                going: 'Fetching herbs', doing: 'Fetching herbs' },
+  giveRemedy: { check: 'canGiveRemedy', done: 'finishRemedy', sameMap: true, duration: HERBS.giveTime,
+                going: 'Bringing a remedy', doing: 'Giving a remedy' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"
   // (the medium's writeTime or readTime) is used instead of this one.
   write:   { tile: 'researchTable', done: 'finishWriting', sameMap: true, duration: 30000, going: 'Going to write', doing: 'Writing' },
@@ -1213,6 +1233,14 @@ const ACTIONS = {
       emptyBush: { hover: 'marked to harvest' },
     },
     summary: [{ one: 'bush', many: 'bushes' }],
+  },
+  herbs: {
+    label: 'Pick herbs', color: 0x8ff8e2, group: 'plants', tech: 'herbalism',
+    about: 'Villagers pick the marked healing herbs, to make remedies for the sick. New ones grow each spring.',
+    tiles: {
+      herbs: { job: 'pickHerbs', hover: 'marked to pick' },
+    },
+    summary: [{ one: 'herb plant', many: 'herb plants' }],
   },
   clear: {
     label: 'Clear bushes', color: 0xf79617, group: 'plants',

@@ -239,6 +239,20 @@ const ITEMS = {
     ],
     dot: { shape: 'circle', size: 3, color: 0xf9c22b, dx: 0, dy: -12 },
   },
+  // Healing herbs (picked wild, see HERBS): for remedies. Dried, so they keep.
+  herbs: {
+    name: 'Healing herbs', unit: 'herbs', stack: STACK_SIZE, from: 'end',
+    // A tied bunch with pale flowers.
+    icon: [
+      { shape: 'line', x1: 0, y1: 8, x2: -5, y2: -4, color: 0x239063, width: 2 },
+      { shape: 'line', x1: 0, y1: 8, x2: 0, y2: -5, color: 0x239063, width: 2 },
+      { shape: 'line', x1: 0, y1: 8, x2: 5, y2: -4, color: 0x239063, width: 2 },
+      { shape: 'circle', x: -5, y: -5, r: 2.5, color: 0xffffff, outline: 0xa884f3 },
+      { shape: 'circle', x: 0, y: -7, r: 2.5, color: 0xffffff, outline: 0xa884f3 },
+      { shape: 'circle', x: 5, y: -5, r: 2.5, color: 0xffffff, outline: 0xa884f3 },
+    ],
+    dot: { shape: 'circle', size: 4, color: 0x91db69, dx: -8, dy: -8 },
+  },
   // ----- Trade goods (brought by merchants, see data/merchants.js) -----
   // Salt: a supply (see "supply" above): while the stockpile has some, food
   // spoils slower. A little is used up each day.
@@ -289,7 +303,7 @@ const ITEMS = {
 // for goods worth as much as what they give (times MERCHANT.markup). Items
 // left out can't be traded.
 const ITEM_WORTH = {
-  berries: 1, bread: 2, driedFood: 1.5, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1,
+  berries: 1, bread: 2, driedFood: 1.5, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1, herbs: 2,
   spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3,
 };
 for (const [item, worth] of Object.entries(ITEM_WORTH)) {
@@ -301,7 +315,7 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'honey', 'wine', 'salt', 'cloth'];
+const ITEM_ORDER = ['berries', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'wine', 'salt', 'cloth'];
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

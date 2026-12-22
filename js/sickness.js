@@ -1,7 +1,9 @@
 // sickness.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Sickness: villagers catching a disease (see DISEASES in settings.js), being
 //  sick (no work, losing health), passing it to villagers close by, and
-//  getting better (then immune). Methods of the colony scene.
+//  getting better (then immune). Herbal remedies (HERBS), brought to the sick.
+//  villager.herbsLeft: ms their last remedy still helps.
+//  Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
 
@@ -57,7 +59,11 @@ Object.assign(ColonyScene.prototype, {
     const ms = delta * this.speed;
     const s = villager.sickness;
     const disease = DISEASES[s.disease];
-    // (In a hospital sickbed it hurts less and passes sooner: careFactor in facilities.js.)
+    // (In a hospital sickbed, or with a remedy, it hurts less and passes
+    // sooner: careFactor in facilities.js.)
+    if (villager.herbsLeft > 0) {
+      villager.herbsLeft -= ms;
+    }
     this.hurt(villager, (ms / DAY_LENGTH) * s.damagePerDay * this.careFactor(villager, 'damage'), disease.cause);
     if (villager.dead) {
       return;
@@ -91,6 +97,9 @@ Object.assign(ColonyScene.prototype, {
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // cold: somewhere warm (see warmth.js)
+    } else if (this.remedyBringerOf(villager) && !villager.wasAsleep) {
+      this.holdStill(villager);   // someone is bringing a remedy (someone lying in bed just stays there)
+      villager.task = 'Sick (waiting for a remedy)';
     } else if (this.wantsSickbed(villager) && this.goToSickbed(villager)) {
       // in a hospital sickbed, day and night (see facilities.js)
     } else if (this.wantsSleep(villager)) {
@@ -109,6 +118,97 @@ Object.assign(ColonyScene.prototype, {
       this.waitThenStep(villager);
       villager.task = 'Sick (resting)';   // (after waitThenStep, which says "Wandering")
     }
+  },
+
+  // ----- HERBAL REMEDIES (see HERBS; needs the Herbalism tech) -----
+  // Work (see WORK): bring the closest sick villager without a remedy one,
+  // wherever they are. First a herb from the stockpile (the 'fetchHerbs'
+  // job), then to them (the 'giveRemedy' job). Returns true if this villager
+  // took it on.
+  findRemedyWork(villager) {
+    if (!this.isRemedyWanted(villager)) {
+      return false;
+    }
+    const patients = this.villagers.filter((p) => p !== villager && this.needsRemedy(p) && p.path.length === 0
+      && !this.remedyBringerOf(p));
+    const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
+    patients.sort((a, b) => distance(a) - distance(b));
+    for (const patient of patients) {
+      if (this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY)) === null) {
+        continue;
+      }
+      const path = this.shortestPath(villager, this.stockpileTiles());
+      if (path === null) {
+        return false;
+      }
+      const goal = path.length > 0 ? path[path.length - 1] : { x: villager.tileX, y: villager.tileY };
+      villager.path = path;
+      villager.job = { type: 'fetchHerbs', x: goal.x, y: goal.y, patientId: patient.id };
+      villager.task = JOBS.fetchHerbs.going;
+      villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
+      villager.marker.setVisible(true);
+      this.nextAction(villager);   // walks there, then takes the herb
+      return true;
+    }
+    return false;
+  },
+
+  // Sick, and no remedy helping them now?
+  needsRemedy(v) {
+    return !v.dead && this.isSick(v) && !(v.herbsLeft > 0);
+  },
+
+  // Could someone (but "except") be brought a remedy now: the village knows
+  // Herbalism, there's a herb nobody else is fetching, and someone sick?
+  isRemedyWanted(except) {
+    const fetching = this.villagers.filter((v) => !v.dead && v !== except && v.job && v.job.type === 'fetchHerbs').length;
+    return this.knows('herbalism') && this.stock.herbs - fetching >= 1
+      && this.villagers.some((p) => p !== except && this.needsRemedy(p));
+  },
+
+  // The villager bringing this one a remedy, or giving it (or null).
+  remedyBringerOf(patient) {
+    return this.villagers.find((t) => !t.dead && t.job && (t.job.type === 'fetchHerbs' || t.job.type === 'giveRemedy')
+      && t.job.patientId === patient.id) || null;
+  },
+
+  // The 'fetchHerbs' job's check: a herb in the stockpile, and still needed.
+  canFetchHerbs(x, y, job) {
+    return this.stock.herbs >= 1 && this.villagers.some((p) => p.id === job.patientId && this.needsRemedy(p));
+  },
+
+  // A herb in hand: off to the patient, where they are now. (If they can't
+  // be reached any more, the herb goes back to the stockpile, see nextAction.)
+  finishFetchHerbs(villager, job) {
+    this.addStock('herbs', -1);
+    this.addCarried(villager, 'herbs', 1);
+    const patient = this.villagers.find((p) => p.id === job.patientId);
+    const path = this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY));
+    if (path !== null) {
+      villager.path = path;
+      villager.job = { type: 'giveRemedy', x: patient.tileX, y: patient.tileY, patientId: patient.id };
+      villager.task = JOBS.giveRemedy.going;
+      villager.marker.setPosition(this.tileCenter(patient.tileX), this.tileCenter(patient.tileY));
+      villager.marker.setVisible(true);
+    }
+  },
+
+  // The 'giveRemedy' job's check: the patient still needs it, and is still
+  // about where they were.
+  canGiveRemedy(x, y, job) {
+    const patient = this.villagers.find((p) => p.id === job.patientId);
+    return !!patient && this.needsRemedy(patient) && Math.abs(patient.tileX - x) + Math.abs(patient.tileY - y) <= 2;
+  },
+
+  // The remedy is given: it helps for HERBS.remedyTime.
+  finishRemedy(villager, job) {
+    if (this.carriedOf(villager, 'herbs') < 1) {
+      return;   // (they lost it on the way)
+    }
+    const patient = this.villagers.find((p) => p.id === job.patientId);
+    this.addCarried(villager, 'herbs', -1);
+    patient.herbsLeft = HERBS.remedyTime;
+    this.floatText(patient, 'remedy', '#91db69');
   },
 
   // Once per frame: every SICKNESS_CHECK_TIME (game time), each sick villager

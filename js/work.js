@@ -242,7 +242,7 @@ Object.assign(ColonyScene.prototype, {
     return this.facilities('school').length > 0;
   },
   wantedHeal() {
-    return this.villagers.some((v) => !v.dead && this.inSickbed(v));
+    return this.villagers.some((v) => !v.dead && this.inSickbed(v)) || this.isRemedyWanted(null);
   },
   wantedWorship() {
     return this.bestChurch() !== null;

@@ -18,10 +18,10 @@ const JOB_GROUPS = {
     'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
     'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
   farm: ['plow', 'sow', 'reap'],
-  gather: ['chop', 'harvest', 'uproot', 'mine', 'plant'],
+  gather: ['chop', 'harvest', 'pickHerbs', 'uproot', 'mine', 'plant'],
   research: ['research', 'write', 'read'],
   teach: ['teach', 'teachClass'],
-  heal: ['treat'],
+  heal: ['treat', 'fetchHerbs', 'giveRemedy'],
   worship: ['service'],
   craft: [],
 };
@@ -49,7 +49,7 @@ const TRADES = {
   research: { name: 'Scholar',  column: 'Study',   wanted: 'wantedResearch', about: 'Researches, writes and reads.' },
   craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, and works the mill, the oven and the workbench.' },
   teach:    { name: 'Teacher',  column: 'Teach',   wanted: 'wantedTeach',    about: 'Teaches what they know, and holds classes in a school.' },
-  heal:     { name: 'Healer',   column: 'Heal',    wanted: 'wantedHeal',     about: 'Treats the sick in a hospital, and as a main job bandages wounds better.' },
+  heal:     { name: 'Healer',   column: 'Heal',    wanted: 'wantedHeal',     about: 'Treats the sick in a hospital, brings herbal remedies, and as a main job bandages wounds better.' },
   worship:  { name: 'Priest',   column: 'Worship', wanted: 'wantedWorship',  about: 'Holds the daily service at the shrine or church.' },
 };
 for (const key of Object.keys(TRADES)) {
@@ -90,6 +90,7 @@ const AUTO_HELPS_COUNTED = 3;
 const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
   { name: 'Treat',     find: 'findTreatWork', group: 'heal' },           // a patient in a hospital sickbed due a treatment (see facilities.js)
+  { name: 'Remedy',    find: 'findRemedyWork', group: 'heal' },          // someone is sick, and there are herbs (see sickness.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down

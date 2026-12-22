@@ -53,7 +53,7 @@ const EFFECTS = {
   },
   // What a plague teaches: the "lesson" of the plague events, for 5 years.
   plagueLessons: {
-    name: 'Lessons of the plague', days: 200, research: { medicine: 2, quarantine: 2 },
+    name: 'Lessons of the plague', days: 200, research: { herbalism: 2, medicine: 2, quarantine: 2 },
     endNote: 'The lessons of the plague are fading from memory.',
   },
   // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).

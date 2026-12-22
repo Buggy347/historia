@@ -145,6 +145,8 @@ Object.assign(ColonyScene.prototype, {
       type = 'chop';                                       // a tree: chop it
     } else if (this.isTile(tileX, tileY, 'bush')) {
       type = 'harvest';                                    // a bush: pick berries
+    } else if (this.isTile(tileX, tileY, 'herbs') && this.knows('herbalism')) {
+      type = 'pickHerbs';                                  // healing herbs: pick them
     }
     // Drafted villagers and children don't work: they can only be sent to
     // walk somewhere.

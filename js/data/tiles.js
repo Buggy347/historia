@@ -11,6 +11,8 @@
 //              character will do once the letters and digits run out: a sign
 //              like '#' or an accented letter like 'é' (see TILE_LETTERS in save.js)
 //   walkable:  can a villager stand on it?
+//   openGround: it counts as open ground: a building, field or zone can go on
+//              it, and it's gone then (see isOpenGround in map.js)
 //   art:       its picture, a list of shapes drawn from the tile's top-left
 //              corner (see drawShapes). like: use another tile's picture.
 //              overlay: more shapes drawn on top.
@@ -68,7 +70,7 @@ const REMOVE_MARK = [
   { shape: 'rect', x: 1, y: 1, w: TS - 2, h: TS - 2, get outline() { return COLORS.mark; }, width: 2 },
 ];
 const TILES = {
-  grass: { name: '{ground}', letter: 'g', walkable: true, sprite: 'grass', spriteTurns: true },
+  grass: { name: '{ground}', letter: 'g', walkable: true, openGround: true, sprite: 'grass', spriteTurns: true },
   // Trees: a brown trunk with a round top (its green depends on the place).
   tree: {
     name: 'Tree', letter: 't', walkable: false,
@@ -92,6 +94,18 @@ const TILES = {
     name: 'Berry bush (picked: berries again next summer)',
     letter: 'e', walkable: false,
     art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c }],
+  },
+  // Healing herbs: a small tuft with pale flowers (see HERBS and growHerbs).
+  herbs: {
+    name: 'Healing herbs', letter: '#', walkable: true, openGround: true,
+    art: [
+      { shape: 'line', x1: 16, y1: 24, x2: 10, y2: 14, color: 0x239063, width: 2 },
+      { shape: 'line', x1: 16, y1: 24, x2: 16, y2: 11, color: 0x239063, width: 2 },
+      { shape: 'line', x1: 16, y1: 24, x2: 22, y2: 14, color: 0x239063, width: 2 },
+      { shape: 'circle', x: 10, y: 13, r: 3, color: 0xffffff, outline: 0xa884f3 },
+      { shape: 'circle', x: 16, y: 10, r: 3, color: 0xffffff, outline: 0xa884f3 },
+      { shape: 'circle', x: 22, y: 13, r: 3, color: 0xffffff, outline: 0xa884f3 },
+    ],
   },
   // A young tree: a thin brown stem with two small green leaves.
   sapling: {

@@ -179,6 +179,10 @@ class ColonyScene extends Phaser.Scene {
     if (save && save.addRocks) {
       this.raiseHills(this.rockTarget());
     }
+    // A new map, or a save from before healing herbs: the first ones.
+    if (!save || save.addHerbs) {
+      this.growHerbs();
+    }
     // A raid going on right now (see startRaid): how it's going, or null.
     // The one-off events that have already happened (keys of EVENTS, see
     // checkEvents). Older saves have none.

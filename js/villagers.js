@@ -273,6 +273,7 @@ Object.assign(ColonyScene.prototype, {
         bleedTime: s.bleedTime || 0,     // ms it has been bleeding
         bandaged: s.bandaged || false,   // tended: heals faster until fully healed
         careLeft: s.careLeft || 0,       // ms a hospital treatment still helps (see facilities.js)
+        herbsLeft: s.herbsLeft || 0,     // ms a herbal remedy still helps (see sickness.js)
         sickbed: null,                   // their hospital sickbed, { x, y } (taken again after loading)
         // A disease they have: { disease: 'plague', timeLeft, damagePerDay }
         // (see sickness.js), or null. immune: diseases they can't catch again.

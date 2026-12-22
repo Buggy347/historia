@@ -33,10 +33,15 @@ Object.assign(ColonyScene.prototype, {
     // as they would have (see regrowBerries).
     const before = dateNumber(c);
     const after = dateNumber({ year: year, season: season, day: day });
-    const berryDay = (y) => dateNumber({ year: y, season: SEASONS.indexOf(BERRY_SEASON), day: 1 });
-    if (after > before && (after - before >= DAYS_PER_YEAR ||
-        [c.year, year].some((y) => berryDay(y) > before && berryDay(y) <= after))) {
+    const passes = (seasonName) => after > before && (after - before >= DAYS_PER_YEAR || [c.year, year].some((y) => {
+      const first = dateNumber({ year: y, season: SEASONS.indexOf(seasonName), day: 1 });
+      return first > before && first <= after;
+    }));
+    if (passes(BERRY_SEASON)) {
       this.regrowBerries();
+    }
+    if (passes(HERBS.season)) {
+      this.growHerbs();
     }
     c.year = year;
     c.season = season;

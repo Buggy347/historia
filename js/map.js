@@ -16,7 +16,7 @@ Object.assign(ColonyScene.prototype, {
   // tile (a door on a finished wall, which becomes a door): see "build" in TILES.
   planAt(x, y) {
     const build = TILES[this.buildChoice].build;
-    if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y) && !this.fieldAt(x, y) && !this.isInGraveyard(x, y)) {
+    if (this.isOpenGround(x, y) && !this.isInStockpile(x, y) && !this.fieldAt(x, y) && !this.isInGraveyard(x, y)) {
       return build.plan;
     }
     return (build.onTile && build.onTile[this.map[y][x]]) || null;
@@ -46,6 +46,7 @@ Object.assign(ColonyScene.prototype, {
     for (const t of tiles) {
       const plan = this.planAt(t.x, t.y);
       if (plan) {
+        this.clearWildPlant(t.x, t.y);
         this.map[t.y][t.x] = plan;
         changed = true;
         // A bed (turns: 'player'): remember which way it was turned (Q / E).
@@ -364,6 +365,22 @@ Object.assign(ColonyScene.prototype, {
     return key;
   },
 
+  // Is tile (x, y) open ground, where a building, field or zone can go: grass,
+  // or a small wild plant that makes way ("openGround" in TILES)?
+  isOpenGround(x, y) {
+    const tile = this.tileInfo(x, y);
+    return tile !== undefined && tile.openGround === true;
+  },
+
+  // A small wild plant (herbs) at (x, y) makes way: plain grass, no mark.
+  // Nothing on plain grass. (The caller redraws the map.)
+  clearWildPlant(x, y) {
+    if (this.isOpenGround(x, y) && !this.isTile(x, y, 'grass')) {
+      this.map[y][x] = 'grass';
+      this.clearGatherMark(x, y);
+    }
+  },
+
   // Is tile (x, y) inside the map and of this kind ('grass', 'tree', 'bush')?
   isTile(x, y, kind) {
     const insideMap = x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT;
@@ -386,7 +403,8 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && this.isTile(x, y, 'grass') && !this.stockpileZone[key] && !this.fields[key] && !this.isInGraveyard(x, y)) {
+        if (add && this.isOpenGround(x, y) && !this.stockpileZone[key] && !this.fields[key] && !this.isInGraveyard(x, y)) {
+          this.clearWildPlant(x, y);
           this.stockpileZone[key] = true;
           changed = true;
         } else if (!add && this.stockpileZone[key]) {
@@ -605,6 +623,26 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     if (changed) {
+      this.drawMap();
+    }
+  },
+
+  // The first day of spring (and on a new map): new healing herbs come up on
+  // random open ground, until the map has HERBS.perMap of them again.
+  growHerbs() {
+    let missing = HERBS.perMap - this.map.reduce((sum, row) => sum + row.filter((kind) => kind === 'herbs').length, 0);
+    let grown = 0;
+    for (let tries = 0; missing > 0 && tries < HERBS.perMap * 20; tries++) {
+      const x = Phaser.Math.Between(0, MAP_WIDTH - 1);
+      const y = Phaser.Math.Between(0, MAP_HEIGHT - 1);
+      if (this.isTile(x, y, 'grass') && !this.isInStockpile(x, y) && !this.fieldAt(x, y) && !this.isInGraveyard(x, y)
+          && !this.roomOf(x, y) && !this.isGatherMarked(x, y)) {
+        this.map[y][x] = 'herbs';
+        missing--;
+        grown++;
+      }
+    }
+    if (grown > 0) {
       this.drawMap();
     }
   },

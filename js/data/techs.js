@@ -85,8 +85,13 @@ const TECHS = {
     text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
     does: 'The sick keep to their beds, and sickness no longer passes through walls',
   },
+  herbalism: {
+    name: 'Herbalism', cost: 20, knownFrom: -1000,   // (a gameplay guess: people always used plants; this is knowing them well)
+    text: 'Knowing which plants help which ailment, and how to dry, brew and dose them.',
+    does: 'Villagers bring the sick remedies made from healing herbs, wherever they are',
+  },
   medicine: {
-    name: 'Medicine', cost: 40, needs: ['writing'], fromYear: -400,   // Hippocratic medicine; learned, so never known at the start
+    name: 'Medicine', cost: 40, needs: ['writing', 'herbalism'], fromYear: -400,   // Hippocratic medicine; learned, so never known at the start
     text: 'Observing the sick, and treating them by diet, rest and remedies, as Hippocrates taught.',
     does: 'Patients treated in a hospital get better much faster',
   },

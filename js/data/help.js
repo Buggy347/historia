@@ -10,7 +10,7 @@ const CONTROLS = [
   ['Mouse wheel', 'Zoom'],
   ['Left-click', 'Select a villager'],
   ['Left-drag', 'Select a group (Shift: add to it)'],
-  ['Right-click', 'Order: walk, chop, harvest; on a bed: make it theirs'],
+  ['Right-click', 'Order: walk, chop, harvest, pick herbs; on a bed: make it theirs'],
   ['Shift + right-click', 'Queue an order'],
   ['1 - 9', 'Find a villager (in build mode: pick a building, in the Build panel\'s order)'],
   ['Space', 'Pause / carry on'],

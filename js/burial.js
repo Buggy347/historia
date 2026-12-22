@@ -119,8 +119,9 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        const open = this.isTile(x, y, 'grass') || this.graves[key] !== undefined;
+        const open = this.isOpenGround(x, y) || this.graves[key] !== undefined;
         if (add && !this.graveyard[key] && open && !this.isInStockpile(x, y) && !this.fieldAt(x, y)) {
+          this.clearWildPlant(x, y);
           this.graveyard[key] = true;
           changed = true;
         } else if (!add && this.graveyard[key]) {
