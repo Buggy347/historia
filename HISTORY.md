@@ -1442,3 +1442,16 @@ How the last features work together (and with the older ones), checked in the co
 - **Sick in bed:** a sick villager lying in their own bed loses health 15% slower (`BED_REST`; shown in their info window).
 - Dev tools: Village > Mourning > "Mourn 5 dead".
 - To test: Mourn 5 dead, then I > mood (one line, -15); World > Captive raid, let them hit someone, and read the last banner; Events > start `norseVoyage` or `tithe` and hover the buttons; plan a wall inside a closed room with no door and hover it; make someone with a bed sick at night and open their info window; load an older save.
+
+## Quarantine meals, promised wood, and small fixes from the review
+
+- **Quarantine:** hungry villagers who are kept apart stay where they are, and a healthy villager brings them a meal (`Meals` in `WORK`, also in a strike; `SICK_MEALS`). Only if nobody has come by the time they're nearly starving do they walk to the food themselves. Whoever brings it is close for a moment, and may catch the sickness.
+- **Stopped villagers** (the Stop button) also warm up when cold and sleep.
+- **Wood:** hearths and campfires leave the wood that builders are on their way to fetch, and builders leave theirs. Hovering a plan counts it too ("not enough wood: 12 in stock, 10 promised to others").
+- **Raids:** the banner says how many more raiders a full stockpile drew.
+- **Asleep in a closed room:** raiders outside don't wake villagers. They do once a wall or door is broken.
+- **Sending villagers away:** those whose going costs the village the least knowledge go first, so the last one who knows a tech stays if anyone else can go.
+- **Chronicle:** one line a season when at least 10 food spoiled (`SPOIL.chronicleFrom`; the numbers are in the tooltip).
+- **A mother-to-be who dies:** the banner and the chronicle say the child was lost too.
+- Save version 47 (`spoiled`).
+- To test: learn Quarantine (Research), make someone with a bed sick (Village > flux), set them Hungry and watch a meal come; Stop a villager in the evening; plan several walls with little wood and hover them; start a raid with lots in stock, at night with villagers in closed rooms; select a woman, Expecting, then health 0; Stock > Spoil a day a few times, then go to the next season; load an older save.

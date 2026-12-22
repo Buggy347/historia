@@ -94,7 +94,8 @@ Object.assign(ColonyScene.prototype, {
   sickAction(villager) {
     if (this.isCarrying(villager) && this.deliverGoods(villager)) {
       // bringing it to the stockpile (if it can't be reached: on below)
-    } else if (villager.food < HUNGRY_AT && (this.eatableFood() > 0 || this.carriedFood(villager) > 0)) {
+    } else if (villager.food < HUNGRY_AT && (this.eatableFood() > 0 || this.carriedFood(villager) > 0) &&
+               !this.waitsForMeal(villager)) {
       this.goEat(villager);
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // cold: somewhere warm (see warmth.js)
@@ -106,13 +107,14 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.wantsSleep(villager)) {
       this.goSleep(villager);   // night or tired: to bed, like everyone (see sleep.js)
     } else if (this.isQuarantined(villager)) {
+      const hungry = this.waitsForMeal(villager) ? ', waiting for a meal' : '';
       if (this.sleepBedOf(villager)) {
         this.goSleep(villager);   // (to their bed, and lie down there)
-        villager.task = villager.sleeping === 'bed' ? 'Sick (kept apart, in bed)'
-          : villager.sleeping ? 'Sick (kept apart)' : 'Sick (going to bed, kept apart)';
+        villager.task = villager.sleeping === 'bed' ? 'Sick (kept apart, in bed' + hungry + ')'
+          : villager.sleeping ? 'Sick (kept apart' + hungry + ')' : 'Sick (going to bed, kept apart)';
       } else {
         this.holdStill(villager);
-        villager.task = 'Sick (kept apart)';
+        villager.task = 'Sick (kept apart' + hungry + ')';
       }
     } else {
       villager.marker.setVisible(false);
@@ -130,8 +132,14 @@ Object.assign(ColonyScene.prototype, {
     if (!this.isRemedyWanted(villager)) {
       return false;
     }
-    const patients = this.villagers.filter((p) => p !== villager && this.needsRemedy(p) && p.path.length === 0
-      && !this.remedyBringerOf(p));
+    return this.fetchForPatient(villager, 'fetchHerbs', this.villagers.filter((p) => p !== villager &&
+      this.needsRemedy(p) && p.path.length === 0 && !this.remedyBringerOf(p)));
+  },
+
+  // Take on fetching something from the stockpile for the closest of these
+  // patients they can reach (jobType: 'fetchHerbs' or 'fetchMeal'). Returns
+  // true if this villager took it on.
+  fetchForPatient(villager, jobType, patients) {
     const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
     patients.sort((a, b) => distance(a) - distance(b));
     for (const patient of patients) {
@@ -144,11 +152,11 @@ Object.assign(ColonyScene.prototype, {
       }
       const goal = path.length > 0 ? path[path.length - 1] : { x: villager.tileX, y: villager.tileY };
       villager.path = path;
-      villager.job = { type: 'fetchHerbs', x: goal.x, y: goal.y, patientId: patient.id };
-      villager.task = JOBS.fetchHerbs.going;
+      villager.job = { type: jobType, x: goal.x, y: goal.y, patientId: patient.id };
+      villager.task = JOBS[jobType].going;
       villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
       villager.marker.setVisible(true);
-      this.nextAction(villager);   // walks there, then takes the herb
+      this.nextAction(villager);   // walks there, then takes it
       return true;
     }
     return false;
@@ -184,12 +192,17 @@ Object.assign(ColonyScene.prototype, {
   finishFetchHerbs(villager, job) {
     this.addStock('herbs', -1);
     this.addCarried(villager, 'herbs', 1);
-    const patient = this.villagers.find((p) => p.id === job.patientId);
+    this.bringToPatient(villager, 'giveRemedy', job.patientId);
+  },
+
+  // Off to the patient with what was fetched for them ('giveRemedy' or 'giveMeal').
+  bringToPatient(villager, jobType, patientId) {
+    const patient = this.villagers.find((p) => p.id === patientId);
     const path = this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY));
     if (path !== null) {
       villager.path = path;
-      villager.job = { type: 'giveRemedy', x: patient.tileX, y: patient.tileY, patientId: patient.id };
-      villager.task = JOBS.giveRemedy.going;
+      villager.job = { type: jobType, x: patient.tileX, y: patient.tileY, patientId: patient.id };
+      villager.task = JOBS[jobType].going;
       villager.marker.setPosition(this.tileCenter(patient.tileX), this.tileCenter(patient.tileY));
       villager.marker.setVisible(true);
     }
@@ -211,6 +224,70 @@ Object.assign(ColonyScene.prototype, {
     this.addCarried(villager, 'herbs', -1);
     patient.herbsLeft = HERBS.remedyTime;
     this.floatText(patient, 'remedy', '#91db69');
+  },
+
+  // ----- MEALS FOR THE SICK KEPT APART (see SICK_MEALS) -----
+  // Walking to the stockpile to eat, a quarantined villager would pass the
+  // sickness on to everyone there. So they wait, and a meal is brought.
+
+  // Hungry, sick and kept apart: should a meal be brought to them?
+  needsMeal(v) {
+    return !v.dead && !v.drafted && !v.carriedBy && this.isQuarantined(v) && v.food < HUNGRY_AT;
+  },
+
+  // Do they stay where they are for it? Not if there's no food or nobody
+  // healthy to bring it, nor once they're so hungry that they go themselves
+  // (unless it's on its way, and they're not starving yet).
+  waitsForMeal(v) {
+    return this.needsMeal(v) && this.eatableFood() > 0 &&
+      (v.food >= SICK_MEALS.selfBelow || (v.food > 0 && !!this.mealBringerOf(v))) &&
+      this.villagers.some((o) => o !== v && !o.dead && !o.carriedBy && !o.drafted && !o.held && !this.isChild(o) && !this.isSick(o));
+  },
+
+  // The villager bringing this one a meal, or handing it over (or null).
+  mealBringerOf(patient) {
+    return this.villagers.find((t) => !t.dead && t.job && (t.job.type === 'fetchMeal' || t.job.type === 'giveMeal')
+      && t.job.patientId === patient.id) || null;
+  },
+
+  // Work (see WORK): bring the closest one a meal: first to the stockpile
+  // (the 'fetchMeal' job), then to them ('giveMeal'), like a remedy.
+  findMealWork(villager) {
+    if (this.eatableFood() <= 0) {
+      return false;
+    }
+    return this.fetchForPatient(villager, 'fetchMeal', this.villagers.filter((p) => p !== villager &&
+      this.needsMeal(p) && p.path.length === 0 && !this.mealBringerOf(p)));
+  },
+
+  // The 'fetchMeal' job's check: food in the stockpile, and still needed.
+  canFetchMeal(x, y, job) {
+    return this.eatableFood() > 0 && this.villagers.some((p) => p.id === job.patientId && this.needsMeal(p));
+  },
+
+  // A meal in hand: off to the patient. (Can't be reached any more: the food
+  // goes back to the stockpile, see nextAction.)
+  finishFetchMeal(villager, job) {
+    for (const [item, n] of Object.entries(this.takeMeal())) {
+      this.addCarried(villager, item, n);
+    }
+    this.bringToPatient(villager, 'giveMeal', job.patientId);
+  },
+
+  // The 'giveMeal' job's check: still hungry, and still about where they were.
+  canGiveMeal(x, y, job) {
+    const patient = this.villagers.find((p) => p.id === job.patientId);
+    return !!patient && this.needsMeal(patient) && Math.abs(patient.tileX - x) + Math.abs(patient.tileY - y) <= 2;
+  },
+
+  // The patient eats what was brought.
+  finishMeal(villager, job) {
+    if (this.carriedFood(villager) <= 0) {
+      return;   // (they lost it on the way)
+    }
+    const patient = this.villagers.find((p) => p.id === job.patientId);
+    this.mealEaten(patient, this.eatCarriedMeal(villager));
+    this.floatText(patient, 'fed', '#91db69');
   },
 
   // Once per frame: every SICKNESS_CHECK_TIME (game time), each sick villager

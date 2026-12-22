@@ -190,6 +190,8 @@ class ColonyScene extends Phaser.Scene {
     this.eventsDone = save && save.eventsDone ? [...save.eventsDone] : [];
     // The day a quiet spell after a disaster ends (see STORYTELLERS and
     // checkEvents). Older saves: none.
+    // (this.spoiled: the food that spoiled so far this season, { berries: 12 }, see noteSpoiled in stockpile.js.)
+    this.spoiled = { ...((save && save.spoiled) || {}) };
     this.quietUntil = save && typeof save.quietUntil === 'number' ? save.quietUntil : 0;
     // An autosave made just before the day's events (see nextDay): they
     // happen on the first frame after loading (see update). Older saves: no.

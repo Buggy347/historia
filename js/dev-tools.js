@@ -43,9 +43,13 @@ Object.assign(ColonyScene.prototype, {
     if (passes(HERBS.season)) {
       this.growHerbs();
     }
+    const newSeason = season !== c.season;
     c.year = year;
     c.season = season;
     c.day = day;
+    if (newSeason) {
+      this.noteSpoiled();   // (the spoiled food so far goes into the chronicle, as on a normal first day)
+    }
     c.timeToday = 0;
     this.registry.set('date', this.dateText());
     this.endEffects();   // effects whose time is up by then end

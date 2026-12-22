@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 46;
+const SAVE_VERSION = 47;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -311,6 +311,10 @@ const SAVE_MIGRATIONS = {
       if (!Array.isArray(save.raid.hurt)) save.raid.hurt = [];
       if (!Array.isArray(save.raid.dead)) save.raid.dead = [];
     }
+  },
+  // 46 -> 47: the food that spoiled this season is counted. None yet.
+  46: (save) => {
+    if (!save.spoiled) save.spoiled = {};
   },
 };
 

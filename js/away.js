@@ -50,6 +50,8 @@ Object.assign(ColonyScene.prototype, {
 
   // Pick up to "count" of a group to send away (a family counts as one), at
   // random, never leaving fewer than AWAY.keepHome grown-ups at home.
+  // Those whose going would take the least knowledge with them go first, so
+  // the last one who knows a tech stays if anyone else can go.
   // Returns the villagers (a family's members all in it).
   pickAway(groupKey, count) {
     const group = AWAY_GROUPS[groupKey];
@@ -58,25 +60,37 @@ Object.assign(ColonyScene.prototype, {
     }
     let grownUpsLeft = this.villagers.filter((v) => !v.dead && !this.isChild(v)).length;
     const chosen = [];
-    let picked = 0;
-    for (const v of Phaser.Utils.Array.Shuffle(this.villagers.filter((v) => this.inAwayGroup(v, group)))) {
-      if (picked >= count) {
-        break;
+    // How many of those still at home know each tech: { masonry: 2 }.
+    const knowers = {};
+    const countKnowers = (people, by) => people.forEach((v) => v.knows.forEach((key) => { knowers[key] = (knowers[key] || 0) + by; }));
+    countKnowers(this.villagers.filter((v) => !v.dead), 1);
+    // How many techs nobody at home would know any more if these people went.
+    const techsLost = (people) => [...new Set(people.flatMap((v) => v.knows))]
+      .filter((key) => knowers[key] <= people.filter((v) => v.knows.includes(key)).length).length;
+    const candidates = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) => this.inAwayGroup(v, group)));
+    for (let picked = 0; picked < count; picked++) {
+      let best = null;
+      for (const v of candidates) {
+        if (chosen.includes(v)) {
+          continue;
+        }
+        const going = group.families ? this.familyOf(v).filter((m) => !chosen.includes(m)) : [v];
+        const grownUps = going.filter((m) => !this.isChild(m)).length;
+        // The leader stays (see leader.js), and so do the last grown-ups the village can't spare.
+        if (going.some((m) => this.isLeader(m)) || grownUpsLeft - grownUps < AWAY.keepHome) {
+          continue;
+        }
+        const lost = techsLost(going);
+        if (!best || lost < best.lost) {
+          best = { going: going, grownUps: grownUps, lost: lost };
+        }
       }
-      if (chosen.includes(v)) {
-        continue;
+      if (!best) {
+        break;   // nobody (else) can go
       }
-      const going = group.families ? this.familyOf(v).filter((m) => !chosen.includes(m)) : [v];
-      if (going.some((m) => this.isLeader(m))) {
-        continue;   // the leader stays (see leader.js)
-      }
-      const grownUps = going.filter((m) => !this.isChild(m)).length;
-      if (grownUpsLeft - grownUps < AWAY.keepHome) {
-        continue;   // the village can't spare them
-      }
-      chosen.push(...going);
-      grownUpsLeft -= grownUps;
-      picked++;
+      chosen.push(...best.going);
+      countKnowers(best.going, -1);
+      grownUpsLeft -= best.grownUps;
     }
     return chosen;
   },
@@ -203,8 +217,8 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.freePartnerOf(s);
-    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }), false, null, 'people',
-      this.lineFor('diedAway', { name: s.name }), 'deaths');
+    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }) + this.childLostText(s), false, null, 'people',
+      this.lineFor('diedAway', { name: s.name }) + this.childLostLine(s), 'deaths');
   },
 
   // They settled where they went, and won't come back.

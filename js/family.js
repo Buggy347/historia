@@ -276,6 +276,16 @@ Object.assign(ColonyScene.prototype, {
       this.moodWithPartner(v) && this.villageHasRoom() && enoughFood;
   },
 
+  // For the banner and the chronicle when someone dies (v: a villager, or an
+  // away villager's plain data): the child she was expecting is lost with
+  // her. '' if she wasn't expecting.
+  childLostText(v) {
+    return v.pregnant ? '\n\nShe was expecting a child. The child is lost with her.' : '';
+  },
+  childLostLine(v) {
+    return v.pregnant ? ' ' + this.lineFor('childLost') : '';
+  },
+
   // She's expecting: a short note (no banner, the game carries on).
   startPregnancy(mother) {
     mother.pregnant = { fatherId: mother.partnerId, daysLeft: FAMILY.pregnancyDays };

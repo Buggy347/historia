@@ -149,12 +149,28 @@ Object.assign(ColonyScene.prototype, {
       const amount = Math.min(spare, Math.floor(spare * share + Math.random()));
       if (share > 0 && amount > 0) {
         this.addStock(item, -amount);
+        this.spoiled[item] = (this.spoiled[item] || 0) + amount;
         lost.push(amount + ' ' + ITEMS[item].unit);
       }
     }
     if (lost.length > 0) {
       this.scene.get('UI').showNote('Spoiled in the stockpile: ' + lost.join(', '));
     }
+  },
+
+  // The first day of a season (from nextDay): the food that spoiled in the
+  // season just past goes into the chronicle, if it was a good deal (one line
+  // a season, not one a day), and the count starts again.
+  noteSpoiled() {
+    const items = ITEM_ORDER.filter((item) => this.spoiled[item] > 0);
+    const total = items.reduce((sum, item) => sum + this.spoiled[item], 0);
+    if (total >= SPOIL.chronicleFrom) {
+      const season = SEASONS[(this.calendar.season + SEASONS.length - 1) % SEASONS.length].toLowerCase();
+      this.addChronicle('Food spoiled', 'Spoiled in the stockpile this ' + season + ': ' +
+        items.map((item) => this.spoiled[item] + ' ' + ITEMS[item].unit).join(', ') + '.', 'event',
+        this.lineFor('spoiled', { season: season }));
+    }
+    this.spoiled = {};
   },
 
   // ----- SUPPLIES (see "supply" in ITEMS: salt, cloth) -----

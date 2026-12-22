@@ -83,7 +83,7 @@ const TECHS = {
   quarantine: {
     name: 'Quarantine', cost: 30, needs: ['writing'], fromYear: 1377,
     text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
-    does: 'The sick keep to their beds, and sickness no longer passes through walls',
+    does: 'The sick keep to their beds, meals are brought to them, and sickness no longer passes through walls',
   },
   herbalism: {
     name: 'Herbalism', cost: 20, knownFrom: -1000,   // (a gameplay guess: people always used plants; this is knowing them well)

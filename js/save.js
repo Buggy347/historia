@@ -326,6 +326,7 @@ Object.assign(ColonyScene.prototype, {
       place: this.registry.get('place') || DEFAULT_PLACE,
       era: this.registry.get('era') || DEFAULT_ERA,
       storyteller: this.storytellerKey,   // (see STORYTELLERS; version 19 saves: Steady)
+      spoiled: { ...this.spoiled },   // food spoiled so far this season (see noteSpoiled). Version 46 saves: none.
       quietUntil: this.quietUntil,   // the day a quiet spell ends (see checkEvents)
       villageName: this.villageName,   // (older saves: one is made up, see SAVE_MIGRATIONS)
       // The map as 60 lines of 80 letters (see TILE_LETTERS).

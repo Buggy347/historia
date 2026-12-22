@@ -29,6 +29,9 @@ Object.assign(ColonyScene.prototype, {
     if (c.season >= SEASONS.indexOf('Autumn')) {
       this.hint('winter');   // (shows once)
     }
+    if (c.day === 1) {
+      this.noteSpoiled();   // last season's spoiled food, for the chronicle
+    }
     this.spoilFood();
     this.useSupplies();   // salt, cloth... (see supplyFactor in stockpile.js)
     // The first day of summer: picked bushes have berries again (see regrowBerries).
@@ -522,10 +525,11 @@ Object.assign(ColonyScene.prototype, {
 
   // How many raiders come: a few, plus more for a richer stockpile (one more
   // per RAID.wealthPerRaider things stored), times this year's era's size
-  // (and "times", for a bigger raid, like angry soldiers).
-  raidSize(times) {
+  // (and "times", for a bigger raid, like angry soldiers). poor (optional):
+  // true = how many would come if the stockpile were empty.
+  raidSize(times, poor) {
     const era = this.eraNow();
-    const wealth = ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
+    const wealth = poor ? 0 : ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
     const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
       (era.raidSize || 1) * (times || 1) * this.villageFactor('raidSize');   // (Watchmen: smaller)
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
@@ -602,6 +606,7 @@ Object.assign(ColonyScene.prototype, {
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
     const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';
     let count = this.raidSize(o.size);
+    const ifPoor = this.raidSize(o.size, true);
     let warning = '';
     const hours = this.watchHours();
     if (hours > 0) {
@@ -616,6 +621,9 @@ Object.assign(ColonyScene.prototype, {
       if (count === 0) {
         return;
       }
+    }
+    if (count > ifPoor) {
+      warning = '\n\nYour full stockpile drew more of them: ' + (count - ifPoor) + ' more than would come to a poor village.' + warning;
     }
     this.hint('raid');
     const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };

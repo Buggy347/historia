@@ -106,6 +106,7 @@ const CHRONICLE_LINES = {
   // Villagers away (see AWAY in data/events.js; going away is each kind's own
   // "chronicle"): {name}
   diedAway: '{name} died far from home.',
+  childLost: 'The child she carried was lost with her.',   // (added when a mother-to-be dies)
   stayedAway: '{name} stayed in a far land and never came home.',
   // {thing}: "stone wall"
   firstBuilt: {
@@ -144,6 +145,11 @@ const CHRONICLE_LINES = {
   frost: {
     prehistory: 'The cold came down, and took what still stood in our fields.',
     any: 'The frost killed the crops still standing in the fields.',
+  },
+  // Food that spoiled in the season just past (see noteSpoiled): {season}
+  spoiled: {
+    prehistory: 'Much of our food went bad that {season}.',
+    any: 'Much food spoiled in the stores that {season}.',
   },
   // The village: {policy}
   policy: {

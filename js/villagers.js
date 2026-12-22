@@ -399,7 +399,7 @@ Object.assign(ColonyScene.prototype, {
     villager.sleeping = null;
     villager.wasWarming = villager.warming;   // the same for warming up (see warmth.js)
     villager.warming = false;
-    if (this.shouldFlee(villager)) {
+    if (this.shouldFlee(villager, villager.wasAsleep)) {
       // 0. An enemy is close (and they're not drafted): run away (see combat.js).
       this.flee(villager);
       return;
@@ -444,9 +444,14 @@ Object.assign(ColonyScene.prototype, {
       }
     } else if (villager.held) {
       // Stopped (the Stop button): stay put and do nothing on their own,
-      // except eat when hungry, so nobody starves by accident.
-      if (villager.food < HUNGRY_AT && this.eatableFood() > 0) {
+      // except eat when hungry, warm up when cold and sleep, so nobody
+      // starves, freezes or wears out by accident.
+      if (villager.food < HUNGRY_AT && this.eatableFood() > 0 && !this.waitsForMeal(villager)) {
         this.goEat(villager);
+      } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
+        // on the way to somewhere warm, or warming up (see warmth.js)
+      } else if (this.wantsSleep(villager)) {
+        this.goSleep(villager);
       } else {
         this.holdStill(villager);
       }

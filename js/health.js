@@ -105,7 +105,7 @@ Object.assign(ColonyScene.prototype, {
     }
     const f = villager.sex === 'f';
     const line = this.lineFor('died', { name: villager.name, cause: cause, age: this.ageOf(villager),
-      He: f ? 'She' : 'He', his: f ? 'her' : 'his' });
+      He: f ? 'She' : 'He', his: f ? 'her' : 'his' }) + this.childLostLine(villager);
     const lost = this.removeVillager(villager);
     this.addBody(villager, cause);   // their body stays where they fell (see burial.js)
 
@@ -122,7 +122,7 @@ Object.assign(ColonyScene.prototype, {
     this.forgetAwayPartner(villager.id);   // a partner who is away is single again (see away.js)
 
     // The news. If that was the last villager, the game is over.
-    let message = villager.name + ' has died of ' + cause + '.';
+    let message = villager.name + ' has died of ' + cause + '.' + this.childLostText(villager);
     if (this.villagers.length > 0) {
       message += this.knowledgeLostText(lost) + this.burialNote();
     }

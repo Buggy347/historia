@@ -72,18 +72,22 @@ Object.assign(ColonyScene.prototype, {
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
     if (fromHands ? this.carriedFood(villager) > 0 : this.eatableFood() > 0) {
-      const eaten = fromHands ? this.eatCarriedMeal(villager) : this.eatMeal();   // the UI shows it
-      villager.food = 100;   // a full belly
-      // A meal with bread in it is a happy memory ("memory" in ITEMS).
-      for (const item of eaten) {
-        if (ITEMS[item].memory) {
-          this.addMemory(villager, ITEMS[item].memory);
-        }
-      }
-      this.checkBadFood(villager, eaten);
+      this.mealEaten(villager, fromHands ? this.eatCarriedMeal(villager) : Object.keys(this.takeMeal()));   // the UI shows it
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
+  },
+
+  // This villager has eaten a meal of these kinds of food (['bread', 'peas']).
+  mealEaten(villager, eaten) {
+    villager.food = 100;   // a full belly
+    // A meal with bread in it is a happy memory ("memory" in ITEMS).
+    for (const item of eaten) {
+      if (ITEMS[item].memory) {
+        this.addMemory(villager, ITEMS[item].memory);
+      }
+    }
+    this.checkBadFood(villager, eaten);
   },
 
   // Raw grain or food going off may make the eater sick (see BAD_FOOD):
@@ -117,7 +121,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A meal (mealSize) from the food the villager carries, what spoils
-  // fastest first. Returns the kinds eaten, like eatMeal.
+  // fastest first. Returns the kinds eaten: ['bread', 'peas'].
   eatCarriedMeal(villager) {
     const spoils = (item) => ITEMS[item].spoils || 0;
     const eaten = [];
@@ -174,19 +178,19 @@ Object.assign(ColonyScene.prototype, {
     return Math.max(1, Math.round(FOOD_PER_MEAL * this.villageFactor('meal')));
   },
 
-  // Use up one meal (mealSize) from the stockpile, one bite at a time.
+  // Take one meal (mealSize) out of the stockpile, one bite at a time.
   // Never the seed kept back for the fields, unless the village is eating
   // its seed grain (then only when nothing else is left); of the rest, what
   // spoils fastest first (see "spoils" in ITEMS), then safe plain food (dried
   // food) before raw grain and treats, then whatever there's most of.
-  // Returns the kinds of food eaten: ['bread', 'peas'].
-  eatMeal() {
+  // Returns what was taken: { bread: 3, peas: 2 }.
+  takeMeal() {
     const needs = this.seedNeeds();
     const spare = (item) => this.stock[item] - (needs[item] || 0);
     const spoils = (item) => ITEMS[item].spoils || 0;
     const plainSafe = (item) => (ITEMS[item].safe && !ITEMS[item].memory ? 1 : 0);
     const seedToo = this.eatingSeedCorn();
-    const eaten = [];
+    const took = {};
     for (let bite = 0; bite < this.mealSize(); bite++) {
       const food = FOOD_ITEMS.filter((item) => this.stock[item] > 0 && (seedToo || spare(item) > 0));
       if (food.length === 0) {
@@ -195,10 +199,8 @@ Object.assign(ColonyScene.prototype, {
       food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) ||
         plainSafe(b) - plainSafe(a) || spare(b) - spare(a));
       this.addStock(food[0], -1);
-      if (!eaten.includes(food[0])) {
-        eaten.push(food[0]);
-      }
+      took[food[0]] = (took[food[0]] || 0) + 1;
     }
-    return eaten;
+    return took;
   },
 });

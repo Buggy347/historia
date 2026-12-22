@@ -137,7 +137,7 @@ Object.assign(ColonyScene.prototype, {
 
   // The Stop / Go button. Stop: the villager drops everything (their order,
   // queue, job and the wall they were building) and stands still, until you
-  // click Go or give them an order. (They still go and eat when hungry.)
+  // click Go or give them an order. (They still eat, warm up and sleep.)
   // Anything they carry stays with them, and is delivered after Go.
   toggleHold(villager) {
     if (villager.held) {

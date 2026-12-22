@@ -830,6 +830,15 @@ const SCHOOL = {
 // by Quarantine): sickness takes this many times the usual health (0.85 = 15%
 // less, as in a hospital sickbed before a treatment). See careFactor in facilities.js.
 const BED_REST = { damage: 0.85 };
+// Meals for the sick who are kept apart (Quarantine): when they're hungry they
+// stay where they are, and a healthy villager brings them a meal (WORK
+// "Meals", see sickness.js). If nobody has come by the time their food is
+// down to selfBelow, they go and eat by themselves.
+const SICK_MEALS = {
+  selfBelow: 10,
+  fetchTime: 500,        // ms to take the meal from the stockpile
+  giveTime: 1500,        // ms to hand it over (short: they may catch the sickness)
+};
 // Hospitals (a Hospital zone in a closed room with a sickbed, see
 // facilities.js): the sick, and the badly hurt, lie in a free sickbed there.
 // A villager treats each patient now and then (the 'treat' job); a Healer is
@@ -1245,6 +1254,11 @@ const JOBS = {
                 going: 'Fetching herbs', doing: 'Fetching herbs' },
   giveRemedy: { check: 'canGiveRemedy', done: 'finishRemedy', sameMap: true, duration: HERBS.giveTime,
                 going: 'Bringing a remedy', doing: 'Giving a remedy' },
+  // A meal for someone sick who is kept apart (see SICK_MEALS and sickness.js).
+  fetchMeal: { check: 'canFetchMeal', done: 'finishFetchMeal', sameMap: true, duration: SICK_MEALS.fetchTime,
+               going: 'Fetching a meal for the sick', doing: 'Fetching a meal for the sick' },
+  giveMeal: { check: 'canGiveMeal', done: 'finishMeal', sameMap: true, duration: SICK_MEALS.giveTime,
+              going: 'Bringing the sick a meal', doing: 'Feeding the sick' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"
   // (the medium's writeTime or readTime) is used instead of this one.
   write:   { tile: 'researchTable', done: 'finishWriting', sameMap: true, duration: 30000, going: 'Going to write', doing: 'Writing' },

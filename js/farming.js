@@ -185,7 +185,7 @@ Object.assign(ColonyScene.prototype, {
   // ----- SEED -----
   // How much of each item the fields still need as seed: one for every field
   // tile that isn't sown yet, like { barley: 25, wheat: 10 }. Villagers keep
-  // this back and only eat it when there's no other food (see eatMeal).
+  // this back and only eat it when there's no other food (see takeMeal).
   seedNeeds() {
     const needs = {};
     for (const field of Object.values(this.fields)) {

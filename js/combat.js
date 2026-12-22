@@ -772,12 +772,17 @@ Object.assign(ColonyScene.prototype, {
 
   // Should this villager run away? Yes if they aren't drafted, aren't on one
   // of the player's orders, and an enemy is within COMBAT.fleeRange tiles.
-  shouldFlee(villager) {
+  // asleep (optional): true = they're asleep, and an enemy outside their
+  // closed room doesn't wake them. (Once a wall or door is broken it's no
+  // longer a room, so then they do wake up.)
+  shouldFlee(villager, asleep) {
     if (villager.drafted || villager.hasOrder || !this.hostilesHere()) {
       return false;
     }
-    const enemy = this.nearestEnemy(villager);
-    return enemy !== null && this.tilesApart(villager, enemy) <= COMBAT.fleeRange * this.traitFactor(villager, 'fleeRange');   // (brave: closer)
+    const range = COMBAT.fleeRange * this.traitFactor(villager, 'fleeRange');   // (brave: closer)
+    const room = asleep ? this.roomOf(villager.tileX, villager.tileY) : null;
+    return this.enemiesOf(villager).some((enemy) => this.tilesApart(villager, enemy) <= range &&
+      (!room || this.roomOf(enemy.tileX, enemy.tileY) === room));
   },
 
   // Take one step away from the enemies: to the neighboring tile that is
@@ -823,7 +828,7 @@ Object.assign(ColonyScene.prototype, {
     }
     for (const villager of this.villagers) {
       if ((villager.workTween || villager.waitTimer) && villager.task !== 'Cornered' &&
-          this.shouldFlee(villager)) {
+          this.shouldFlee(villager, !!villager.sleeping)) {
         this.interrupt(villager);
       }
     }

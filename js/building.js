@@ -23,11 +23,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Wood, stone... in the stockpile already promised to builders who haven't
-  // fetched it yet: { wood: 15 }.
-  promisedMaterials() {
+  // fetched it yet, and wood to those fetching it for a fire: { wood: 15 }.
+  // except (optional): { x, y }, a plan whose own builder doesn't count.
+  promisedMaterials(except) {
     const promised = {};
     for (const v of this.villagers) {
-      if (v.buildTarget) {
+      if (v.craftTarget && v.craftTarget.fuel && !v.craftTarget.took) {
+        promised.wood = (promised.wood || 0) + v.craftTarget.n;
+      }
+      if (v.buildTarget && !(except && v.buildTarget.x === except.x && v.buildTarget.y === except.y)) {
         const cost = this.planCost(v.buildTarget.x, v.buildTarget.y);
         const item = this.planItem(v.buildTarget.x, v.buildTarget.y);
         if (this.carriedOf(v, item) < cost) {

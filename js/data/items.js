@@ -330,6 +330,7 @@ const FOOD_ITEMS = ITEM_ORDER.filter((item) => ITEMS[item].food);
 const SPOIL = {
   season: [1, 1.5, 1, 0.25],   // spring, summer (heat: faster), autumn, winter (cold: slower)
   underRoof: 0.5,              // stockpile tiles inside a room spoil half as fast
+  chronicleFrom: 10,           // a season that spoiled at least this much food goes into the chronicle
 };
 
 // Bad food: a meal of raw grain, or of food going off, may give the eater a

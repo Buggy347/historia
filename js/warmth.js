@@ -208,7 +208,7 @@ Object.assign(ColonyScene.prototype, {
   // as grinding and baking (see continueCraft). Returns true if this
   // villager took it on.
   findRefuelWork(villager) {
-    const wood = this.stock.wood;
+    const wood = this.stock.wood - (this.promisedMaterials().wood || 0);   // (not what builders are on their way to fetch)
     if (wood < 1) {
       return false;
     }
