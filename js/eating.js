@@ -88,10 +88,12 @@ Object.assign(ColonyScene.prototype, {
 
   // Raw grain or food going off may make the eater sick (see BAD_FOOD):
   // the chance is the highest of the kinds eaten. Food going off: its
-  // "spoils" share, faster in summer, slower under a roof (as in spoilFood).
+  // "spoils" share, faster in summer, slower under a roof, with salt or
+  // Salting... (as in spoilFood).
   checkBadFood(villager, eaten) {
     const roofed = this.stockUnderRoof();
-    const going = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof);
+    const going = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof) *
+      this.villageFactor('spoil');
     let worst = 0;
     let why = '';
     for (const item of eaten) {
@@ -175,12 +177,14 @@ Object.assign(ColonyScene.prototype, {
   // Use up one meal (mealSize) from the stockpile, one bite at a time.
   // Never the seed kept back for the fields, unless the village is eating
   // its seed grain (then only when nothing else is left); of the rest, what
-  // spoils fastest first (see "spoils" in ITEMS), then whatever there's most
-  // of. Returns the kinds of food eaten: ['bread', 'peas'].
+  // spoils fastest first (see "spoils" in ITEMS), then safe plain food (dried
+  // food) before raw grain and treats, then whatever there's most of.
+  // Returns the kinds of food eaten: ['bread', 'peas'].
   eatMeal() {
     const needs = this.seedNeeds();
     const spare = (item) => this.stock[item] - (needs[item] || 0);
     const spoils = (item) => ITEMS[item].spoils || 0;
+    const plainSafe = (item) => (ITEMS[item].safe && !ITEMS[item].memory ? 1 : 0);
     const seedToo = this.eatingSeedCorn();
     const eaten = [];
     for (let bite = 0; bite < this.mealSize(); bite++) {
@@ -188,7 +192,8 @@ Object.assign(ColonyScene.prototype, {
       if (food.length === 0) {
         break;
       }
-      food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) || spare(b) - spare(a));
+      food.sort((a, b) => (spare(b) > 0) - (spare(a) > 0) || spoils(b) - spoils(a) ||
+        plainSafe(b) - plainSafe(a) || spare(b) - spare(a));
       this.addStock(food[0], -1);
       if (!eaten.includes(food[0])) {
         eaten.push(food[0]);

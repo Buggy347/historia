@@ -65,7 +65,7 @@ Object.assign(ColonyScene.prototype, {
   // villager took it on: an ordinary job (see JOBS) aimed at the patient.
   findTendWork(villager) {
     const patients = this.villagers.filter((p) => p !== villager && p.bleeding && !p.dead
-      && !this.villagers.some((v) => v.job && v.job.patientId === p.id));
+      && !this.tenderOf(p));
     const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
     patients.sort((a, b) => distance(a) - distance(b));
     for (const patient of patients) {

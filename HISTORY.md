@@ -1344,3 +1344,17 @@ Every step, in the order it was built, with what it does and how to test it. (DE
 - Saved (save version 41: older saves get herbs on the map when loaded, and villagers know Herbalism if it was common by then).
 - Dev tools: World > Nature "Grow herbs".
 - To test: find the pale flowers on the map, mark them (G, Pick herbs), and see herbs in Production (X); make a villager sick (dev tools, Village > Diseases) and watch someone bring a remedy ("remedy" over the patient, and a line in their info, I); build a wall over some herbs; start in Prehistory (the action is locked) and research Herbalism; load an older save.
+
+## Clean-up: fire, food and herbs
+
+How the last features work together (and with the older ones), checked in the code; fixed:
+
+- **Campfires:** people warming up keep the four tiles next to the fire free, so wood can be brought and stew cooked (a ring of sleepers could let it go out).
+- **Stew** leaves the grain alone while the village can bake (a mill, an oven, a bread target above 0): bread makes more food of it.
+- **Making things:** what's furthest below its stock target is made first, so constant cooking no longer keeps spears from being made.
+- **Eating:** dried food goes before raw grain, which can bring the flux.
+- **Bad food:** food that spoils slower (salt, Salting, Canning) is also less likely to make anyone sick.
+- **The sick:** remedies and hospital treatments go on during a strike, like bandaging; no remedies for drafted villagers or those being carried off; someone bringing a remedy no longer keeps a bleeding patient from being bandaged.
+- The info window says "by a campfire"; the dev tools' rooms can go over wild herbs.
+- Noted: turning crops into stew or dried food keeps them from the tithe, like flour and bread.
+- To test: winter with several homeless villagers and one campfire (it stays lit); a village with a mill, an oven, only grain and a campfire (bread, no stew); start a strike with someone sick and herbs in stock (they still get a remedy).

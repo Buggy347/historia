@@ -263,7 +263,8 @@ Object.assign(UIScene.prototype, {
     if (v.warmth <= 0) warmNote = ' (freezing!)';
     else if (this.colony.isCold(v)) warmNote = ' (cold)';
     const here = this.colony.temperatureAt(v.tileX, v.tileY);
-    const where = this.colony.roomOf(v.tileX, v.tileY) ? 'in a room' : 'outdoors';
+    const where = this.colony.roomOf(v.tileX, v.tileY) ? 'in a room'
+      : this.colony.campfireHeat(v.tileX, v.tileY) > 0 ? 'by a campfire' : 'outdoors';
     return ['Food: ' + Math.floor(v.food) + '%' + note, 'Rest: ' + Math.floor(v.rest) + '%' + restNote,
       'Warmth: ' + Math.floor(v.warmth) + '%' + warmNote + ' (' + here + ' °C ' + where + ')'];
   },

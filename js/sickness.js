@@ -153,9 +153,10 @@ Object.assign(ColonyScene.prototype, {
     return false;
   },
 
-  // Sick, and no remedy helping them now?
+  // Sick, and no remedy helping them now? (Not someone drafted, who won't
+  // wait for it, or being carried off by a raider.)
   needsRemedy(v) {
-    return !v.dead && this.isSick(v) && !(v.herbsLeft > 0);
+    return !v.dead && !v.drafted && !v.carriedBy && this.isSick(v) && !(v.herbsLeft > 0);
   },
 
   // Could someone (but "except") be brought a remedy now: the village knows

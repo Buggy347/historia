@@ -54,12 +54,21 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The items one "uses" line of a recipe can be: [item], the whole group, or
-  // any raw food (spoiling: only what spoils).
+  // any raw food (spoiling: only what spoils). Raw food leaves out grain
+  // while the village can bake: bread makes more of it.
   usesItems(use) {
     if (use.raw) {
-      return FOOD_ITEMS.filter((item) => !ITEMS[item].safe && (!use.spoiling || ITEMS[item].spoils > 0));
+      const baking = this.canBake();
+      return FOOD_ITEMS.filter((item) => !ITEMS[item].safe && (!use.spoiling || ITEMS[item].spoils > 0) &&
+        !(baking && ITEMS[item].group === 'grain'));
     }
     return use.group ? itemsInGroup(use.group) : [use.item];
+  },
+
+  // Does the village bake bread: a mill, an oven, and a bread target above 0?
+  canBake() {
+    const has = (kind) => !!this.tilesByKind && (this.tilesByKind[kind] || []).length > 0;
+    return has('mill') && has('oven') && this.craftKeep.bread > 0;
   },
 
   // Is everything a recipe uses in the stockpile, to spare?
@@ -124,9 +133,16 @@ Object.assign(ColonyScene.prototype, {
 
   // Work (see WORK): a recipe the village knows (its "tech"), below its stock
   // target, with what it uses in the stockpile and a free station: take the
-  // closest one we can reach. Returns true if this villager took it on.
+  // closest one we can reach. What's furthest below its target goes first (or
+  // stew, eaten as fast as it's cooked, would keep spears from being made).
+  // Returns true if this villager took it on.
   findCraftWork(villager) {
-    for (const [key, recipe] of Object.entries(RECIPES)) {
+    const filled = {};
+    for (const key of Object.keys(RECIPES)) {
+      filled[key] = this.craftKeep[key] > 0 ? this.craftAmount(key) / this.craftKeep[key] : 1;
+    }
+    const recipes = Object.entries(RECIPES).sort((a, b) => filled[a[0]] - filled[b[0]]);
+    for (const [key, recipe] of recipes) {
       if (!this.isUnlocked(recipe.tech) ||
           this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {
         continue;

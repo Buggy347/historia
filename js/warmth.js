@@ -90,13 +90,16 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The open tiles round burning campfires where this villager could warm up:
-  // comfortable (not in the hardest cold), and nobody else on them.
+  // comfortable (not in the hardest cold), and nobody else on them. Not the
+  // four tiles right next to the fire: they stay free for whoever brings wood
+  // or cooks (or a ring of sleepers would let the fire go out).
   campfireSpots(villager) {
     const spots = [];
     for (const h of (this.hearths || []).filter((f) => f.kind === 'campfire' && this.isBurning(f.x, f.y))) {
       for (let y = h.y - CAMPFIRE.radius; y <= h.y + CAMPFIRE.radius; y++) {
         for (let x = h.x - CAMPFIRE.radius; x <= h.x + CAMPFIRE.radius; x++) {
-          if (this.isNearCampfire(h, x, y) && this.isWalkable(x, y) && !this.roomOf(x, y) &&
+          if (this.isNearCampfire(h, x, y) && Math.abs(x - h.x) + Math.abs(y - h.y) > 1 &&
+              this.isWalkable(x, y) && !this.roomOf(x, y) &&
               this.temperatureAt(x, y) >= COLD.comfortable && !this.occupantOf(x, y, villager)) {
             spots.push({ x: x, y: y });
           }

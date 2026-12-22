@@ -421,7 +421,7 @@ Object.assign(ColonyScene.prototype, {
     }
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
-        if (!this.isTile(x, y, 'grass') || this.isInStockpile(x, y) || this.fieldAt(x, y) || this.isInGraveyard(x, y)
+        if (!this.isOpenGround(x, y) || this.isInStockpile(x, y) || this.fieldAt(x, y) || this.isInGraveyard(x, y)
             || this.villagers.some((v) => v.tileX === x && v.tileY === y)) {
           return 'Needs 7 x 6 open, empty ground at the screen centre';
         }
@@ -429,6 +429,7 @@ Object.assign(ColonyScene.prototype, {
     }
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
+        this.clearWildPlant(x, y);
         if (x === left || x === right || y === top || y === bottom) {
           this.map[y][x] = 'wall';
         }

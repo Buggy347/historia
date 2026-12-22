@@ -12,7 +12,8 @@
 //   uses:    what they fetch from the stockpile first: { item, n } for one
 //            item, or { group, n } for any items of a group (see "group" in
 //            ITEMS), mixed, or { raw: true, n } for any raw food (all food
-//            that isn't "safe" in ITEMS), what spoils fastest first (and
+//            that isn't "safe" in ITEMS; no grain while the village can
+//            bake, see usesItems), what spoils fastest first (and
 //            spoiling: true: only food that spoils). Never the seed kept back
 //            for the fields.
 //   makes:   how many of the item one batch makes

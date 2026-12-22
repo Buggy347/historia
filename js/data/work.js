@@ -89,8 +89,8 @@ const AUTO_HELPS_COUNTED = 3;
 // the jobs nobody has, see findWork in jobs.js.)
 const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
-  { name: 'Treat',     find: 'findTreatWork', group: 'heal' },           // a patient in a hospital sickbed due a treatment (see facilities.js)
-  { name: 'Remedy',    find: 'findRemedyWork', group: 'heal' },          // someone is sick, and there are herbs (see sickness.js)
+  { name: 'Treat',     find: 'findTreatWork', group: 'heal', duringStrike: true },           // a patient in a hospital sickbed due a treatment (see facilities.js)
+  { name: 'Remedy',    find: 'findRemedyWork', group: 'heal', duringStrike: true },          // someone is sick, and there are herbs (see sickness.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
