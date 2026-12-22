@@ -8,7 +8,9 @@
 // Where things go in the panel, in pixels. The panel fits left of the
 // villager list; it is as tall as the tab showing needs, up to
 // panelArea().tall, and a taller tab scrolls with the mouse wheel.
-const POLITICS_PANEL = { width: 520, tabsY: 28, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500 };
+const POLITICS_PANEL = { width: 520, tabsY: 28, rowHeight: 17, valueX: 44, textX: 54, refreshMs: 500,
+  policyColumns: 4,   // Policies tab: buttons side by side
+  ideology: { barX: 160, percent: 40, button: 88, row: 30 } };   // Ideology tab: where the bar starts, the widths of the support and the button, a row's height
 
 // The panel's tabs, left to right: make (the method that makes its blocks,
 // see layoutBlocks in ui-kit.js) and fill (the one that fills them in).
@@ -119,11 +121,6 @@ Object.assign(UIScene.prototype, {
     }
   },
 
-  // A button at the right end of a block's first line.
-  politicsButton(panel, onClick) {
-    return uiButton(this, panel.area.width - 10, 0, '', onClick, { textSize: 'small', pad: { x: 8, y: 2 }, origin: [1, 0] });
-  },
-
   // ----- OVERVIEW -----
   // Two lines about the stability, then one row per cause: the average mood
   // and the stability causes, a gap, the power heading and the power causes.
@@ -221,61 +218,73 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- POLICIES -----
-  // By group (POLICY_GROUPS): a heading block (its name, what it's about),
-  // then one block per policy of the group: its name and button, what it
-  // does, what it costs. One policy of each group is in force (green).
+  // A line on how it works, then one block per group (POLICY_GROUPS): its
+  // name and a row of buttons, one per policy, with only the policy's name
+  // and price. What a policy does is in its tooltip (policyTip), and what a
+  // group is about in its heading's. One policy of each group is in force (picked).
   makePoliticsPolicies(panel) {
-    const wrap = { wordWrap: { width: panel.textWidth } };
-    const blocks = [];
+    const L = POLITICS_PANEL;
+    const buttonWidth = Math.floor((panel.textWidth - THEME.gap * (L.policyColumns - 1)) / L.policyColumns);
+    const hint = uiText(this, 10, 0, 'One policy of each group is in force. Hover over a policy to see what it does.', 'tiny',
+      { wordWrap: { width: panel.textWidth } });
+    panel.container.add(hint);
+    const blocks = [{ parts: [hint], place: (y) => {
+      hint.setY(y);
+      return hint.height + 6;
+    } }];
     for (const [group, info] of Object.entries(POLICY_GROUPS)) {
-      const title = uiText(this, 10, 0, info.name.toUpperCase(), 'body', { fontStyle: 'bold', color: THEME.color.title });
-      const about = uiText(this, 10, 0, info.text, 'small', { ...wrap, color: THEME.color.dim });
-      panel.container.add([title, about]);
-      blocks.push({ parts: [title, about], place: (y) => {
-        title.setY(y + 4);
-        about.setY(y + 22);
-        return 22 + about.height + 6;
-      } });
-      for (const [key, policy] of Object.entries(POLICIES).filter(([, p]) => p.group === group)) {
-        const name = uiText(this, 20, 0, policy.name, 'body', { fontStyle: 'bold' });
-        const text = uiText(this, 20, 0, policy.text, 'small', { wordWrap: { width: panel.textWidth - 10 } });
-        const costs = uiText(this, 20, 0, '', 'small', { wordWrap: { width: panel.textWidth - 10 }, color: THEME.color.dim });
-        const button = this.politicsButton(panel, () => {
+      const title = uiText(this, 10, 0, info.name, 'panelTitle');
+      this.addTooltip(title, () => info.text);
+      const buttons = {};   // policy key -> its button
+      for (const key of Object.keys(POLICIES).filter((k) => POLICIES[k].group === group)) {
+        buttons[key] = uiButton(this, 10, 0, '', () => {
           const colony = this.colony;
           if (!colony.hasPolicy(key) && !colony.enactPolicy(key)) {
             this.showNote(colony.whyNotPolicy(key) || 'Not possible now');
           }
-        });
-        // (Greyed: why it can't be adopted.)
-        this.addTooltip(button, () => this.colony.whyNotPolicy(key));
-        panel.container.add([name, text, costs, button]);
-        blocks.push({ key: key, name: name, costs: costs, button: button, parts: [name, text, costs, button], place: (y) => {
-          name.setY(y);
-          button.setY(y);
-          text.setY(y + 20);
-          costs.setY(text.y + text.height + 2);
-          return 20 + text.height + 2 + costs.height + 10;
-        } });
+        }, { textSize: 'small', pad: { x: 4, y: 3 }, bold: false, width: buttonWidth });
+        this.addTooltip(buttons[key], () => this.policyTip(key));
       }
+      const row = Object.values(buttons);
+      panel.container.add([title, ...row]);
+      blocks.push({ buttons: buttons, parts: [title, ...row], place: (y) => {
+        title.setY(y);
+        return 20 + layoutFlow(row, { x: 10, y: y + 20, width: panel.textWidth }) + 8;
+      } });
     }
     return blocks;
   },
 
-  // In force (green) or not, the costs, and the button.
+  // Each button: the policy's name, and under it "In force", its price, or
+  // that it's only for a crisis. Greyed when it can't be adopted now.
   fillPoliticsPolicies(panel) {
     const colony = this.colony;
-    for (const block of panel.blocks.policies.filter((b) => b.key)) {
-      const policy = POLICIES[block.key];
-      const on = colony.hasPolicy(block.key);
-      block.name.setText(policy.name + (on ? ' (in force)' : '')).setColor(on ? COLORS.good : THEME.color.text);
-      const cost = colony.policyCost(block.key);
-      block.costs.setText(this.policyCostsText(block.key, on) + (policy.when ? ' Crisis policy: ' + policy.whenText : ''));
-      block.button.setText(on ? 'In force' : cost > 0 ? 'Adopt (' + cost + ')' : 'Adopt (free)');
-      paintButton(block.button, on ? 'picked' : colony.canEnactPolicy(block.key) ? 'normal' : 'locked');
+    for (const block of panel.blocks.policies.filter((b) => b.buttons)) {
+      for (const [key, button] of Object.entries(block.buttons)) {
+        const on = colony.hasPolicy(key);
+        const cost = colony.policyCost(key);
+        const price = on ? 'In force' : !colony.policyCrisisOn(key) ? 'Crisis only' : cost > 0 ? cost + ' power' : 'Free';
+        button.setText(POLICIES[key].name + '\n' + price);
+        paintButton(button, on ? 'picked' : colony.canEnactPolicy(key) ? 'normal' : 'locked');
+      }
     }
   },
 
-  // A policy's costs, for the panel (on: in force, so no cost to adopt).
+  // A policy's tooltip: what it does, what it costs, when a crisis policy
+  // can be adopted, and what a click does (or why it can't be adopted now).
+  policyTip(key) {
+    const colony = this.colony;
+    const policy = POLICIES[key];
+    const on = colony.hasPolicy(key);
+    const lines = [policy.name + (on ? ' (in force)' : ''), policy.text, this.policyCostsText(key, on)];
+    if (policy.when) lines.push('Crisis policy: ' + policy.whenText);
+    if (!on && colony.policyCrisisOn(key)) {
+      lines.push(colony.whyNotPolicy(key) || 'Click: adopt it instead of ' + POLICIES[colony.policyIn(policy.group)].name);
+    }
+    return lines.join('\n');
+  },
+
+  // A policy's costs, for its tooltip (on: in force, so no cost to adopt).
   // (The group's default, the ideology's or the table's, is free.)
   policyCostsText(key, on) {
     const policy = POLICIES[key];
@@ -416,53 +425,62 @@ Object.assign(UIScene.prototype, {
   },
 
   // ----- IDEOLOGY -----
-  // First the ideology followed now: its name, the leader's title and the
-  // way of succession, what it is and what it does. Then one block per
-  // ideology (see IDEOLOGIES): its name and support, a bar (with a mark
-  // where it can take over), what it does, what it still needs or who
-  // leans to it, and a Promote button. Hidden when it isn't its time or
-  // place (and it has no support).
+  // The ideology followed now and a line on taking over (how support works
+  // is in the heading's tooltip), then one row per ideology (IDEOLOGIES):
+  // its name, its support as a bar (with a mark where it can take over) and
+  // a Promote button; or, without support, what it still needs. What an
+  // ideology does is in its row's tooltip (ideologyTip). Hidden when it isn't
+  // its time or place (and it has no support).
   makePoliticsIdeology(panel) {
-    const wrap = { wordWrap: { width: panel.textWidth } };
-    const dim = { ...wrap, color: THEME.color.dim };
+    const L = POLITICS_PANEL.ideology;
     const name = uiText(this, 10, 0, '', 'big', { fontStyle: 'bold' });
-    const about = uiText(this, 10, 0, '', 'small', { ...wrap, color: THEME.color.soft });
-    const does = uiText(this, 10, 0, '', 'small', dim);
-    panel.container.add([name, about, does]);
-    panel.ideology = { name: name, about: about, does: does };
-    const head = { parts: [name, about, does], place: (y) => {
+    const about = uiText(this, 10, 0, '', 'tiny', { wordWrap: { width: panel.textWidth } });
+    this.addTooltip(name, () => 'Each day the support of every ideology moves a little.\n' +
+      'Stability holds on to the one followed now, unrest turns against it, and the leader\'s leaning helps another.\n' +
+      'At ' + IDEOLOGY.switchAt + '% another one can take over: you are asked first, but in unrest it happens at once.');
+    panel.container.add([name, about]);
+    panel.ideology = { name: name, about: about };
+    const head = { parts: [name, about], place: (y) => {
       name.setY(y);
-      about.setY(y + 24);
-      does.setY(about.y + about.height + 2);
-      return does.y + does.height - y + 16;
+      about.setY(y + 22);
+      return 22 + about.height + 14;
     } };
-    const barWidth = panel.textWidth;
+
+    const right = 10 + panel.textWidth;
+    const barWidth = right - L.button - L.percent - 10 - L.barX;
+    panel.ideology.barWidth = barWidth;
+    panel.ideology.needsWidth = right - L.barX;
     const blocks = this.colony.ideologyKeys().map((key) => {
-      const e = IDEOLOGIES[key];
-      const title = uiText(this, 10, 0, e.name, 'body', { fontStyle: 'bold' });
-      const back = this.add.rectangle(10, 0, barWidth, 6, colorNumber(THEME.paint.normal.bg)).setOrigin(0, 0);
-      const fill = this.add.rectangle(10, 0, 0, 6, colorNumber(COLORS.good)).setOrigin(0, 0);
-      const mark = this.add.rectangle(10 + barWidth * IDEOLOGY.switchAt / 100, 0, 2, 10, colorNumber(THEME.color.text)).setOrigin(0.5, 0);
-      const text = uiText(this, 10, 0, e.text + ' ' + this.politicsDoesText(e) + ' Leader: ' + e.title + ', ' +
-        SUCCESSION[e.succession].name.toLowerCase() + '.', 'small', wrap);
-      const status = uiText(this, 10, 0, '', 'small', dim);
-      const button = this.politicsButton(panel, () => {
+      const title = uiText(this, 10, 0, IDEOLOGIES[key].name, 'body', { fontStyle: 'bold' });
+      const back = this.add.rectangle(L.barX, 0, barWidth, 8, colorNumber(THEME.paint.normal.bg)).setOrigin(0, 0);
+      const fill = this.add.rectangle(L.barX, 0, 0, 8, colorNumber(COLORS.good)).setOrigin(0, 0);
+      const mark = this.add.rectangle(L.barX + barWidth * IDEOLOGY.switchAt / 100, 0, 2, 14, colorNumber(THEME.color.text)).setOrigin(0.5, 0);
+      const percent = uiText(this, right - L.button - 10, 0, '', 'small').setOrigin(1, 0);
+      const needs = uiText(this, L.barX, 0, '', 'tiny');
+      const button = uiButton(this, right - L.button, 0, '', () => {
         const why = this.colony.promoteIdeology(key);
-        this.showNote(why || e.name + ' gains support');
-      });
-      this.addTooltip(button, () => this.colony.whyNotPromote(key));
-      const parts = [title, back, fill, mark, text, status, button];
-      panel.container.add(parts);
-      return { key: key, title: title, fill: fill, status: status, button: button, parts: parts, place: (y) => {
-        title.setY(y);
-        button.setY(y);
-        back.setY(y + 24);
-        fill.setY(y + 24);
-        mark.setY(y + 22);
-        text.setY(y + 36);
-        status.setY(text.y + text.height + 2);
-        return 36 + text.height + 2 + status.height + 12;
-      } };
+        this.showNote(why || IDEOLOGIES[key].name + ' gains support');
+      }, { textSize: 'small', pad: { x: 4, y: 2 }, bold: false, width: L.button });
+      this.addTooltip(button, () => this.colony.whyNotPromote(key) || 'Promote: pay ' + IDEOLOGY.promote.cost +
+        ' power for ' + IDEOLOGY.promote.amount + '% more support (once every ' + IDEOLOGY.promote.cooldown + ' days)');
+      // (Over the whole row, for its tooltip; the button is on top of it.)
+      const hover = this.add.zone(10, 0, panel.textWidth, L.row - 2).setOrigin(0, 0);
+      this.addTooltip(hover, () => this.ideologyTip(key));
+      const withBar = [title, back, fill, mark, percent, hover, button];
+      const withNeeds = [title, needs, hover];
+      panel.container.add([title, back, fill, mark, percent, needs, hover, button]);
+      return { key: key, title: title, fill: fill, percent: percent, needs: needs, button: button,
+        withBar: withBar, withNeeds: withNeeds, parts: [...withBar, needs], place: (y) => {
+          hover.setY(y - 5);
+          title.setY(y);
+          back.setY(y + 5);
+          fill.setY(y + 5);
+          mark.setY(y + 2);
+          percent.setY(y + 1);
+          needs.setY(y + 1);
+          button.setY(y - 1);
+          return L.row;
+        } };
     });
     return [head, ...blocks];
   },
@@ -471,18 +489,12 @@ Object.assign(UIScene.prototype, {
     const colony = this.colony;
     const I = panel.ideology;
     const now = colony.ideologyNow();
-    if (now) {
-      I.name.setText(now.name).setColor(THEME.color.text);
-      I.about.setText('The village follows it now. Leader: ' + now.title + ' (' + SUCCESSION[now.succession].name.toLowerCase() +
-        '). Support grows each day toward each ideology\'s pull: stability holds on to this one, unrest turns against it, ' +
-        'and the leader\'s leaning helps another. One that reaches ' + IDEOLOGY.switchAt + '% can take over.');
-      I.does.setText(this.politicsDoesText(now));
-    } else {
-      I.name.setText('No ideology yet').setColor(COLORS.danger);
-      I.about.setText('None fits the village now.');
-      I.does.setText('');
-    }
-    const leaning = colony.leader ? colony.leader.leaning : null;
+    const leaning = colony.leader ? IDEOLOGIES[colony.leader.leaning] : null;
+    I.name.setText(now ? 'The village follows: ' + now.name : 'No ideology yet: none fits the village now')
+      .setColor(now ? THEME.color.text : COLORS.danger);
+    I.about.setText('Another one can take over at ' + IDEOLOGY.switchAt + '% support (the white mark).' +
+      (leaning ? ' The ' + colony.leaderTitle().toLowerCase() + ' leans to: ' + leaning.name + '.' : '') +
+      ' Hover over one to see what it does.');
     for (const block of panel.blocks.ideology) {
       if (!block.key) continue;
       const key = block.key;
@@ -490,18 +502,47 @@ Object.assign(UIScene.prototype, {
       const current = key === colony.ideology;
       block.hidden = !current && support === undefined && !colony.ideologyInEra(key);
       if (block.hidden) continue;
-      const fits = colony.ideologyFits(key);
-      block.title.setText(IDEOLOGIES[key].name + (current ? ' (followed now)' : '') + ': ' + Math.round(support || 0) + '%')
-        .setColor(current ? COLORS.good : fits ? THEME.color.text : THEME.color.dim);
-      block.fill.setSize(panel.textWidth * Math.min(100, support || 0) / 100, 6);
-      const lines = [];
       const missing = colony.ideologyMissing(key);
-      if (missing.length > 0) lines.push('Needs: ' + missing.join(', ') + '.');
-      if (leaning === key) lines.push('The ' + colony.leaderTitle().toLowerCase() + ' leans to it (+' + IDEOLOGY.leaderPull + ' pull).');
-      block.status.setText(lines.join(' '));
+      const onlyNeeds = support === undefined && missing.length > 0;   // no support yet: what it needs, no bar
+      const all = [...block.withBar, block.needs];
+      block.parts = onlyNeeds ? block.withNeeds : block.withBar;
+      all.filter((p) => !block.parts.includes(p)).forEach((p) => p.setVisible(false));
+      block.title.setColor(current ? COLORS.good : onlyNeeds ? THEME.color.dim : THEME.color.text);
+      if (onlyNeeds) {
+        fitText(block.needs, 'Needs ' + missing.join(', '), I.needsWidth);
+        continue;
+      }
+      block.fill.setSize(I.barWidth * Math.min(100, support || 0) / 100, 8);
+      block.percent.setText(Math.round(support || 0) + '%');
       const days = colony.promoteDaysLeft(key);
       block.button.setText(days > 0 ? 'In ' + days + (days === 1 ? ' day' : ' days') : 'Promote (' + IDEOLOGY.promote.cost + ')');
       paintButton(block.button, colony.whyNotPromote(key) ? 'locked' : 'normal');
     }
+  },
+
+  // An ideology's tooltip: what it is and does, its leader, the policies it
+  // makes free, where its support is heading, and what it still needs.
+  ideologyTip(key) {
+    const colony = this.colony;
+    const e = IDEOLOGIES[key];
+    const lines = [e.name + (key === colony.ideology ? ' (followed now)' : ''), e.text, this.politicsDoesText(e),
+      'Leader: ' + e.title + '. The next one: ' + SUCCESSION[e.succession].name.toLowerCase() + '.'];
+    for (const [group, policy] of Object.entries(e.policies || {})) {
+      lines.push('Free ' + POLICY_GROUPS[group].name + ' policy: ' + POLICIES[policy].name + '.');
+    }
+    const support = colony.ideologySupport[key];
+    if (support !== undefined) {
+      const weights = colony.ideologyWeights();
+      const total = Object.values(weights).reduce((sum, w) => sum + w, 0);
+      const from = Math.round(support);
+      const to = total > 0 ? Math.round(100 * weights[key] / total) : from;
+      lines.push('Support: ' + from + '%' + (to > from ? ', rising to ' + to + '%' : to < from ? ', falling to ' + to + '%' : '') + '.');
+    }
+    if (colony.leader && colony.leader.leaning === key) {
+      lines.push('The ' + colony.leaderTitle().toLowerCase() + ' leans to it.');
+    }
+    const missing = colony.ideologyMissing(key);
+    if (missing.length > 0) lines.push('Needs: ' + missing.join(', ') + '.');
+    return lines.filter((line) => line).join('\n');
   },
 });

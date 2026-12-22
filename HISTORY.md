@@ -1390,3 +1390,13 @@ How the last features work together (and with the older ones), checked in the co
 - Dev tools: World > Fires "Set fire at screen centre", "Put out the fire"; Events > lightning.
 - To test: set fire to a wooden house with the dev tools and watch villagers come; again with a stone wall or a gap in between; at night; with everyone drafted (nobody helps); save and load while it burns.
 - Not yet: raiders setting fires.
+
+## Policies tab cleaned up
+
+- The Policies tab (Politics panel, P) shows one row of buttons per group, with only each policy's name and price (or "In force", "Free", "Crisis only"). What a policy does, its upkeep, its stability change and why it can't be adopted are in its tooltip; what a group is about is in its heading's tooltip.
+- To test: press P, open Policies, hover over policies and headings, and click one to adopt it (gold = in force, grey = not possible now).
+
+## Ideology tab cleaned up
+
+- The Ideology tab shows one row per ideology: its name, a support bar (white mark = where it can take over) and Promote; one without support yet shows what it needs instead. What an ideology does, its leader, its free policy and where its support is heading are in the row's tooltip; how support works is in the heading's.
+- To test: press P, open Ideology, hover over the heading, the rows and the Promote buttons, and promote one.
