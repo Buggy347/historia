@@ -33,7 +33,7 @@ const BOTTOM_PANELS = [
     make: 'makeProductionPanel', refresh: 'refreshProductionPanel' },
   { key: 'research', label: 'Research', icon: 'research', hotkey: 'T', about: 'Discover new technologies',
     make: 'makeResearchPanel', refresh: 'refreshResearchPanel',
-    badge: { text: 'researchBadge', on: ['research', 'known', 'date'] } },
+    badge: { text: 'researchBadge', on: ['research', 'known', 'date', 'researchSlots'] } },
   { key: 'chronicle', label: 'Chronicle', icon: 'chronicle', hotkey: 'C', about: 'The story of your village',
     make: 'makeChroniclePanel', refresh: 'refreshChroniclePanel' },
   { key: 'politics', label: 'Politics', icon: 'politics', hotkey: 'P', about: 'How your village is run',
@@ -404,7 +404,7 @@ Object.assign(UIScene.prototype, {
     const info = () => {
       const zone = picked();
       if (zone.options !== 'crops') {
-        return zone.about;
+        return zone.aboutNow ? this.colony[zone.aboutNow]() : zone.about;
       }
       const crop = this.registry.get('farmChoice');
       if (CROPS[crop]) {
@@ -436,6 +436,12 @@ Object.assign(UIScene.prototype, {
     refresh();
     this.listen('zoneChoice', refresh);
     this.listen('farmChoice', refresh);
+    // (A line that follows the era: a new year may change it.)
+    this.listen('date', () => {
+      if (picked().aboutNow) {
+        layout();
+      }
+    });
     for (const zone of Object.values(ZONES)) {
       this.listen(zone.size, showSize);
     }

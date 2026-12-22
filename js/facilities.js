@@ -32,6 +32,8 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.facilityRooms = {};
+    this.researchSlotsShown = null;   // (nothing to tell until research is set up, see facilitiesChanged)
+    this.hallShown = null;
     this.service = (save && save.service) || null;
     this.piety = save && typeof save.piety === 'number' ? save.piety : 0;
   },
@@ -151,13 +153,25 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The zones changed (or the map did): the Areas and Zones panel's line for
-  // each, like "2 rooms, 1 working" (see "size" in ZONES).
+  // each, like "2 rooms, 1 working" (see "size" in ZONES). Then what follows
+  // from them: a second research project (a school), power (a meeting hall).
   facilitiesChanged() {
     for (const kind of USE_ZONES) {
       const groups = this.facilityRooms[kind] || [];
       const working = groups.filter((g) => g.works).length;
       this.registry.set(ZONES[kind].size, groups.length === 0 ? 'none'
         : groups.length + (groups.length === 1 ? ' place, ' : ' places, ') + working + ' working');
+    }
+    if (this.researchSlotsShown === null) {
+      return;   // the game is still being set up
+    }
+    if (this.researchSlots() !== this.researchSlotsShown) {
+      this.researchChanged();
+    }
+    const hall = this.hallPower();
+    if (hall !== this.hallShown) {
+      this.hallShown = hall;
+      this.showStability();   // (the power per day changed)
     }
   },
 
@@ -524,5 +538,50 @@ Object.assign(ColonyScene.prototype, {
   },
   worshipName() {
     return this.service ? this.tierName(this.service.tier).toLowerCase() : '';
+  },
+
+  // ----- MEETING HALL (see HALL) -----
+  // What it is here and now: { name, furniture, power } ("hall" in ERAS and PLACES eras).
+  hallNow() {
+    return this.eraNow().hall;
+  },
+
+  // The political power a working hall gives each day: all of it with the
+  // furniture of this era and place, a share with something else.
+  hallPowerOf(group) {
+    const hall = this.hallNow();
+    const fits = group.furniture.some((t) => t.kind === hall.furniture);
+    return Math.round(hall.power * (fits ? 1 : HALL.otherShare) * 100) / 100;
+  },
+
+  // Power a day from the best working hall, or 0 (the "check" in POWER_CAUSES).
+  hallPower() {
+    return Math.max(0, ...this.facilities('hall').map((group) => this.hallPowerOf(group)));
+  },
+  hallName() {
+    return this.hallNow().name;
+  },
+
+  // The furniture this era's hall wants, in words: "a hearth", "an altar".
+  hallWants() {
+    const name = TILES[this.hallNow().furniture].name.toLowerCase();
+    return (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;
+  },
+
+  // A working hall in the hover ("name" in ZONES): "Great hall: +0.5 power a day".
+  hallText(group) {
+    const hall = this.hallNow();
+    const power = this.hallPowerOf(group);
+    return hall.name + ': +' + power + ' power a day' +
+      (power < hall.power ? ', +' + hall.power + ' with ' + this.hallWants() : '');
+  },
+
+  // The Areas and Zones panel's line ("aboutNow" in ZONES).
+  hallAbout() {
+    const hall = this.hallNow();
+    return 'Draw it in a closed room where the village meets: it gives political power each day (only the best one counts). ' +
+      'Here and now it is a place called "' + hall.name + '", with ' + this.hallWants() + ': +' + hall.power + ' a day. ' +
+      'With another of these it gives half: ' + ZONES.hall.needs.filter((kind) => kind !== hall.furniture)
+        .map((kind) => TILES[kind].name.toLowerCase()).join(', ') + '.';
   },
 });

@@ -18,7 +18,8 @@
 //   fromYear:   it can't be researched before this year
 //   knownFrom:  a village founded in or after this year already knows it:
 //               one year for everywhere, or a year per place
-//               ({ europe: -800, asia: -600 }; a place left out never starts with it)
+//               ({ europe: -800, asia: -600 }; a place left out never starts with it).
+//               Researched before it, a tech costs more (see researchCost)
 //   places:     (optional) the only places it can be known (see placeSeverity)
 //   does:       (optional) what knowing it does, besides what it unlocks
 //               (like "The sick keep to their beds")
@@ -39,7 +40,9 @@ const TECHS = {
   },
   writing: {
     name: 'Writing', cost: 20, knownFrom: { europe: -600, asia: -1200, africa: 1000, northAmerica: 1650, southAmerica: 1560, oceania: 1830 },   // Massalia; Shang China; Arabic script along the Niger; the rest with the Europeans
-    text: 'Keeping words and numbers on parchment.', later: 'scrolls that keep knowledge safe',
+    text: 'Keeping words and numbers on parchment.',
+    does: 'With a working school, the village can research two techs at once',   // (see RESEARCH.second)
+    later: 'scrolls that keep knowledge safe',
   },
   forestry: {
     name: 'Woodland care', cost: 15, knownFrom: -3000,

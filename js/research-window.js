@@ -9,7 +9,7 @@
 // (from areaTop down to areaBottom pixels above the panel's bottom), and the
 // boxes in it: the first one "pad" in from the corner, then colGap and rowGap
 // apart. scrollStep: how far one turn of the mouse wheel scrolls.
-const TREE = { tabsY: 28, areaTop: 58, areaBottom: 122, pad: 12, boxWidth: 170, boxHeight: 58,
+const TREE = { tabsY: 28, areaTop: 58, areaBottom: 122, pad: 12, boxWidth: 170, boxHeight: 72,
   colGap: 190, rowGap: 92, scrollStep: 46 };
 
 // The year a tech arrived in a place: its fromYear (when it was first made),
@@ -147,7 +147,7 @@ Object.assign(UIScene.prototype, {
 
     // Keep it up to date: progress, new knowledge, a new day (a year lock
     // may have opened), and effects (they can make research faster).
-    for (const key of ['research', 'known', 'date', 'effects']) {
+    for (const key of ['research', 'known', 'date', 'effects', 'researchSlots']) {
       this.listen(key, () => this.refreshResearchPanel());
     }
     // The mouse wheel over the tree scrolls it (Shift + wheel: sideways).
@@ -159,15 +159,15 @@ Object.assign(UIScene.prototype, {
   },
 
   // The words for the dot on the Research button (see "badge" in
-  // BOTTOM_PANELS): nothing is being researched, and something could be.
+  // BOTTOM_PANELS): there's room for a project, and something to pick.
   // null: no dot.
   researchBadge() {
-    if (this.colony.researchCurrent) {
+    if (!this.colony.hasFreeProject()) {
       return null;
     }
     const count = this.colony.availableTechs().length;
     return count === 0 ? null
-      : 'Nothing is being researched: ' + count + (count === 1 ? ' tech' : ' techs') + ' to pick from';
+      : (this.colony.activeProjects().length > 0 ? 'Room for a second research project: ' : 'Nothing is being researched: ') + count + (count === 1 ? ' tech' : ' techs') + ' to pick from';
   },
 
   // Fill in every box (only while the panel is open). The tree and tabs
@@ -197,6 +197,8 @@ Object.assign(UIScene.prototype, {
       const done = Math.floor(colony.researchDone(box.key));
       box.background.setFillStyle(colors.fill).setStrokeStyle(state === 'current' ? 3 : 1.5, colors.edge);
       box.name.setColor(colors.name);
+      const cost = colony.researchCost(box.key);
+      const early = cost > tech.cost;   // (ahead of its time: it costs more, see researchCost)
       const boost = colony.researchBoost(box.key).times;   // (an effect going on: "2× speed")
       let status;
       if (state === 'known') {
@@ -204,28 +206,31 @@ Object.assign(UIScene.prototype, {
         const knowers = colony.knowersOf(box.key);
         status = knowers.length === 1 ? 'Known by ' + knowers[0].name + ' only' : 'Known by ' + knowers.length;
       } else if (state === 'current') {
-        status = 'Researching   ' + done + ' / ' + tech.cost + (boost > 1 ? '   ' + boost + '×' : '');
+        status = 'Researching   ' + done + ' / ' + cost + (boost > 1 ? '   ' + boost + '×' : '');
       } else if (state === 'available') {
-        status = (done > 0 ? done + ' / ' + tech.cost : tech.cost + ' points') +
+        status = (done > 0 ? done + ' / ' + cost : cost + ' points') +
           (boost > 1 ? ' · ' + boost + '× speed now' : done > 0 ? ' · click to go on' : ' · click to start');
       } else {
         status = colony.techLock(box.key);
+      }
+      if (early && (state === 'current' || state === 'available')) {
+        status += '\nEarly research penalty +' + Math.round(colony.aheadOfTime(box.key) * 100) + '%';
       }
       box.status.setText(status).setColor(colors.status);
       // The progress bar: while it's researched, or once it has been started.
       const showBar = state === 'current' || (state !== 'known' && done > 0);
       box.barBack.setVisible(showBar);
       box.bar.setVisible(showBar);
-      box.bar.scaleX = Math.min(1, done / tech.cost);
+      box.bar.scaleX = Math.min(1, done / cost);
     }
-    const key = colony.researchCurrent;
-    const project = key
-      ? 'Researching: ' + TECHS[key].name + '   ' + Math.floor(colony.researchDone(key)) + ' / ' + TECHS[key].cost
-      : 'Nothing being researched: click a blue box';
+    const active = colony.activeProjects();
+    const project = active.length === 0 ? 'Nothing being researched: click a blue box'
+      : 'Researching: ' + active.map((key) => TECHS[key].name + ' ' + Math.floor(colony.researchDone(key)) + ' / ' +
+        colony.researchCost(key)).join(', ') + (colony.hasFreeProject() ? ' (room for one more)' : '');
     const tables = colony.researchTables().length;
-    panel.header.setText(project + '   ·   ' + (tables > 0
+    fitText(panel.header, project + '   ·   ' + (tables > 0
       ? 'Research tables: ' + tables
-      : 'No research table: build one (B)'));
+      : 'No research table: build one (B)'), this.panelRight(panel) - 120);
     panel.header.setColor(tables > 0 ? THEME.color.text : COLORS.warning);
   },
 
@@ -333,7 +338,7 @@ Object.assign(UIScene.prototype, {
 
   // The tabs' words ("Classical 2/2": known of all), side by side, the open
   // one with yellow text and a line under it (like uiTabs); a dot on each tab
-  // with a tech to pick, while nothing is being researched; and the scroll
+  // with a tech to pick, while there's room for a project; and the scroll
   // note when the tab is bigger than the window.
   refreshResearchTabs() {
     const panel = this.researchPanel;
@@ -343,7 +348,7 @@ Object.assign(UIScene.prototype, {
       const known = keys.filter((key) => this.colony.techState(key) === 'known').length;
       button.setText(eraData(this.colony.placeKey, era).name + '  ' + known + '/' + keys.length).setX(x);
       button.badge.setX(x + button.width - 2)
-        .setVisible(!this.colony.researchCurrent && keys.some((key) => this.colony.techState(key) === 'available'));
+        .setVisible(this.colony.hasFreeProject() && keys.some((key) => this.colony.techState(key) === 'available'));
       x += button.width + 6;
     }
     for (const [era, button] of Object.entries(panel.tabButtons)) {
@@ -393,11 +398,13 @@ Object.assign(UIScene.prototype, {
     return this.openPanel === 'research' && !!this.researchPanel && this.inResearchWindow(x, y);
   },
 
-  // A tech box was clicked: research it, or say why not.
+  // A tech box was clicked: research it, or say why not. With two projects
+  // possible, clicking one being researched stops it.
   clickTech(key) {
     const state = this.colony.techState(key);
-    if (state === 'current') {
-      this.showNote('Already researching this');
+    if (state === 'current' && this.colony.researchSlots() > 1) {
+      this.colony.stopResearch(key);
+      this.showNote('Stopped researching ' + TECHS[key].name + ' (its points are kept)');
       return;
     }
     const note = this.colony.setResearch(key);   // (null if it worked)
@@ -447,6 +454,12 @@ Object.assign(UIScene.prototype, {
     }
     // Who knows it, in the title (names when there are only a few).
     const knowers = this.colony.knowersOf(key);
+    // Ahead of its time here: why it costs more.
+    const cost = knowers.length > 0 ? tech.cost : this.colony.researchCost(key);
+    if (cost > tech.cost) {
+      lines.push('Early research penalty: not common here until ' + formatYear(placeValue(tech.knownFrom, this.colony.placeKey)) +
+        ', so it costs ' + cost + ' points, not ' + tech.cost + ' (less as the years pass).');
+    }
     const known = knowers.length === 0 ? ''
       : '   ·   known by ' + (knowers.length <= 3 ? knowers.map((v) => v.name).join(', ') : knowers.length + ' villagers');
     // How many written copies the village has (see RECORDS).
@@ -455,7 +468,7 @@ Object.assign(UIScene.prototype, {
     // An effect that makes it faster ("2× speed: Lessons of the plague").
     const boost = this.colony.researchBoost(key);
     const faster = boost.times > 1 && knowers.length === 0 ? '   ·   ' + boost.times + '× speed: ' + boost.name : '';
-    panel.detailTitle.setText(tech.name + '   ·   ' + tech.cost + ' points' + faster + known + written);
+    panel.detailTitle.setText(tech.name + '   ·   ' + cost + ' points' + faster + known + written);
     panel.detailText.setText(lines.join('\n'));
   },
 });

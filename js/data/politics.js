@@ -56,11 +56,14 @@ const POWER = {
 
 // Crises the leaders let happen: they cost political power each day. The
 // same fields as STABILITY_CAUSES (text, value, check, most; no "lasts").
+// (A meeting hall earns some: its check gives the amount, and "name" is the
+// colony method that fills in {name}.)
 const POWER_CAUSES = {
   starving: { text: 'Villagers starving', value: -0.5, most: -2, check: 'powerStarvingCount' },
   freezing: { text: 'Villagers freezing', value: -0.5, most: -2, check: 'powerFreezingCount' },
   bleeding: { text: 'Wounds left untended', value: -0.25, most: -1, check: 'powerUntendedCount' },
   strike:   { text: 'Villagers on strike', value: -1, check: 'isStrike' },
+  hall:     { text: 'Meetings in the village: {name}', value: 1, check: 'hallPower', name: 'hallName' },   // (see HALL)
 };
 
 // Policies: standing rules the village lives by (the Politics panel, P),

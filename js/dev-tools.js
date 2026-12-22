@@ -427,7 +427,8 @@ Object.assign(ColonyScene.prototype, {
 
   // A finished room at the middle of the screen, ready to use as a "kind"
   // (a key of ZONES with "use"): 7 x 6 wooden walls with a door at the
-  // bottom, the first thing it needs inside (a lectern for a school), and
+  // bottom, the first thing it needs inside (a lectern for a school; for a
+  // meeting hall what the era wants), and
   // its zone over the floor. Only on open ground.
   devFacilityHere(kind) {
     const view = this.cameras.main.worldView;
@@ -455,7 +456,7 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.map[bottom][left + 3] = 'door';
-    this.map[top + 1][left + 3] = ZONES[kind].needs[0];
+    this.map[top + 1][left + 3] = kind === 'hall' ? this.hallNow().furniture : ZONES[kind].needs[0];
     this.setUseZone(left + 1, top + 1, right - 1, bottom - 1, true, kind);
     this.drawMap();
     return ZONES[kind].label + ' built at the screen centre';
@@ -549,14 +550,16 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- DEV TOOLS: RESEARCH -----
 
-  // Points for the current project (all it still needs, with "finish").
+  // Points for each project being worked on (all it still needs, with "finish").
   // Returns a note for the player, or nothing.
   devAddResearch(points, finish) {
-    const key = this.researchCurrent;
-    if (!key) {
+    const active = this.activeProjects();
+    if (active.length === 0) {
       return 'Pick something to research first (T)';
     }
-    this.addResearch(finish ? TECHS[key].cost - this.researchDone(key) : points);
+    for (const key of active) {
+      this.addResearch(key, finish ? Math.max(0, this.researchCost(key) - this.researchDone(key)) : points);
+    }
     return null;
   },
 
@@ -566,7 +569,7 @@ Object.assign(ColonyScene.prototype, {
     for (const v of this.villagers) {
       v.knows = [...keys];
     }
-    this.researchCurrent = null;
+    this.researchProjects = [];
     this.researchProgress = {};
     this.updateKnown();
     this.researchChanged();

@@ -83,6 +83,7 @@ const PLACES = {
       classical: {
         fromYear: -600,
         description: 'Roman Gaul, in the long peace of the Empire',
+        hall: { name: 'Curia', furniture: 'lectern', power: 0.4 },   // where a Roman town's council met
         raiders: 'Brigands',
         burial: 'pyre',   // Romans and Gauls mostly burned their dead
         names: {
@@ -117,6 +118,7 @@ const PLACES = {
       modern: {
         fromYear: 1789,
         description: 'The French countryside as the railways arrive',
+        hall: { name: 'Mairie', furniture: 'researchTable', power: 0.6 },   // every commune has one since the Revolution
         raiders: 'Brigands',
         burial: 'churchyard',
         worship: ['Shrine', 'Church', 'Cathedral'],   // (see CHURCH)
@@ -137,6 +139,7 @@ const PLACES = {
     eras: {
       prehistory: {
         description: 'Millet farmers on the Yellow River, before bronze',
+        hall: { name: 'Great house', furniture: 'hearth', power: 0.3 },   // a big house with a hearth in the middle of the village, as at Banpo
         raiders: 'Raiders from another clan',
         // No names are recorded from this time: these are made up.
         names: {
@@ -148,6 +151,7 @@ const PLACES = {
       classical: {
         fromYear: -1046,
         description: 'Han China, in the long peace after the great wars',
+        hall: { name: "Elders' hall", furniture: 'hearth', power: 0.4 },
         raiders: 'Bandits',
         names: {
           female: ['Ying', 'Hui', 'Jun', 'Zhen', 'Lan', 'Yan', 'Shu', 'Ji'],
@@ -158,6 +162,7 @@ const PLACES = {
       medieval: {
         fromYear: 220,
         description: 'China under the Mongol Yuan, as floods and famine spread',
+        hall: { name: 'Village temple', furniture: 'shrine', power: 0.5 },
         raiders: 'Bandits and rebels',
         names: {
           female: ['Yuhua', 'Qing', 'Lian', 'Xiu', 'Ruyi', 'Fang', 'Cuilan', 'Miaoyin'],
@@ -168,6 +173,7 @@ const PLACES = {
       earlyModern: {
         fromYear: 1368,
         description: 'Ming China, in the late years of the Wanli Emperor',
+        hall: { name: 'Ancestral hall', furniture: 'altar', power: 0.5 },   // where a clan honoured its ancestors and settled its affairs
         raiders: 'Bandits and deserters',
         names: {
           female: ['Yulan', 'Xiulan', 'Cuiying', 'Shuzhen', 'Lihua', 'Guiying', 'Qiaoniang', 'Meiniang'],
@@ -178,6 +184,7 @@ const PLACES = {
       modern: {
         fromYear: 1839,
         description: 'Qing China, as the Opium Wars shake the old order',
+        hall: { name: 'Ancestral hall', furniture: 'altar', power: 0.5 },
         raiders: 'Rebels and bandits',
         names: {
           female: ['Shuying', 'Guilan', 'Yuzhen', 'Fengying', 'Xiuzhen', 'Suzhen', 'Lanying', 'Jinhua'],
@@ -207,6 +214,7 @@ const PLACES = {
       classical: {
         fromYear: -500,
         description: 'The middle Niger, where Djenné-Djeno grows rich on trade',
+        hall: { name: "Elders' house", furniture: 'hearth', power: 0.4 },
         raiders: 'Raiders from the desert',
         names: {
           female: ['Ama', 'Dene', 'Kani', 'Nene', 'Sadi', 'Tene', 'Wuri', 'Yaba'],
@@ -217,6 +225,7 @@ const PLACES = {
       medieval: {
         fromYear: 750,
         description: 'The empire of Mali, in the years after Mansa Musa',
+        hall: { name: 'Council vestibule', furniture: 'hearth', power: 0.5 },   // the entrance house where a Mande chief received people
         raiders: 'Raiders from the desert',
         names: {
           female: ['Kassi', 'Sogolon', 'Nana', 'Sira', 'Kadiatou', 'Fanta', 'Mariama', 'Djeneba'],
@@ -227,6 +236,7 @@ const PLACES = {
       earlyModern: {
         fromYear: 1464,
         description: 'The Niger bend, after the fall of Songhai',
+        hall: { name: 'Council vestibule', furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders and slavers',
         names: {
           female: ['Aissata', 'Fatoumata', 'Hawa', 'Kadidia', 'Aminata', 'Bintou', 'Oumou', 'Kadja'],
@@ -237,6 +247,7 @@ const PLACES = {
       modern: {
         fromYear: 1804,
         description: 'The Sokoto Caliphate and the kingdoms of the Sahel',
+        hall: { name: "Chief's council house", furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders from a rival emirate',
         names: {
           female: ['Hadiza', 'Maryam', 'Habiba', 'Hauwa', 'Zainab', 'Saratu', 'Ladi', 'Asma'],
@@ -255,6 +266,7 @@ const PLACES = {
     eras: {
       prehistory: {
         description: 'Hunters and gatherers of the woodlands, planting their first seeds',
+        hall: { name: 'Council fire', furniture: 'hearth', power: 0.3 },
         raiders: 'Raiders from another band',
         // No names are recorded from before contact: these are made up.
         names: {
@@ -276,6 +288,7 @@ const PLACES = {
       medieval: {
         fromYear: 800,
         description: 'The Mississippian towns, with their great earthen mounds',
+        hall: { name: 'Council house', furniture: 'hearth', power: 0.5 },
         raiders: 'Warriors from a rival town',
         names: {
           female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
@@ -286,6 +299,7 @@ const PLACES = {
       earlyModern: {
         fromYear: 1500,
         description: 'The eastern woodlands, as the first European ships arrive',
+        hall: { name: 'Council house', furniture: 'hearth', power: 0.6 },   // towns were run by councils that met round its fire
         raiders: 'War parties',
         names: {
           female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
@@ -314,6 +328,7 @@ const PLACES = {
     eras: {
       prehistory: {
         description: 'Farmers of the Andean valleys, growing maize and beans',
+        hall: { name: 'Hearth chamber', furniture: 'hearth', power: 0.3 },   // small rooms with a hearth in the middle, as at Kotosh
         raiders: 'Raiders from another clan',
         // No names are recorded from before the Inca: these are made up.
         names: {
@@ -345,6 +360,7 @@ const PLACES = {
       earlyModern: {
         fromYear: 1532,
         description: 'Colonial Peru, under the Spanish viceroys',
+        hall: { name: 'Cabildo', furniture: 'researchTable', power: 0.5 },   // the Spanish town council
         raiders: 'Bandits and runaway soldiers',
         names: {
           female: ['Juana', 'Catalina', 'Isabel', 'Inés', 'María', 'Francisca', 'Ana', 'Beatriz'],
@@ -373,6 +389,7 @@ const PLACES = {
     eras: {
       prehistory: {
         description: 'Taro gardeners in the highlands of New Guinea',
+        hall: { name: 'Clan house', furniture: 'hearth', power: 0.3 },
         raiders: 'Raiders from another clan',
         // No names are recorded from before contact: these are made up.
         names: {
@@ -384,6 +401,7 @@ const PLACES = {
       classical: {
         fromYear: -1500,
         description: 'Island gardeners of the western Pacific, children of the Lapita voyagers',
+        hall: { name: 'Meeting house', furniture: 'hearth', power: 0.4 },
         raiders: 'Raiders from another island',
         names: {
           female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
@@ -394,6 +412,7 @@ const PLACES = {
       medieval: {
         fromYear: 1000,
         description: 'The Pacific islands, as great canoes sail to new lands',
+        hall: { name: 'Meeting house', furniture: 'hearth', power: 0.5 },
         raiders: 'War canoes from a rival island',
         names: {
           female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
@@ -404,6 +423,7 @@ const PLACES = {
       earlyModern: {
         fromYear: 1595,
         description: 'The islands of the Pacific, as the first European ships pass by',
+        hall: { name: 'Meeting house', furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders from a rival tribe',
         names: {
           female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
@@ -414,6 +434,7 @@ const PLACES = {
       modern: {
         fromYear: 1788,
         description: 'The colonies of the South Seas, in the years of the gold rush',
+        hall: { name: "Mechanics' institute", furniture: 'lectern', power: 0.6 },   // the public hall of many a gold rush town
         raiders: 'Bushrangers',
         names: {
           female: ['Mary', 'Ellen', 'Margaret', 'Catherine', 'Bridget', 'Ann', 'Jane', 'Elizabeth'],
@@ -435,13 +456,21 @@ const PLACES = {
 //   raidSize:  times the number of raiders in a raid (see RAID)
 //   burial:    how the dead are laid to rest (a key of BURIAL_STYLES); a
 //              place can have its own (see PLACES eras)
+//   hall:      the village's meeting place (the Meeting hall zone, see HALL):
+//              { name, furniture: the tile that belongs in it, power: the
+//              political power it gives a day }. A place can have its own
 // The key 'medieval' must stay: saves remember their founding era by key.
 const ERAS = {
-  prehistory:  { name: 'Prehistory', startYear: -2000, raidSize: 0.7, burial: 'mound' },
-  classical:   { name: 'Classical', startYear: 100, raidSize: 0.8, burial: 'mound' },
-  medieval:    { name: 'Middle Ages', startYear: 1345, raidSize: 1, burial: 'grave' },
-  earlyModern: { name: 'Early Modern', startYear: 1600, raidSize: 1, burial: 'grave' },
-  modern:      { name: 'Modern', startYear: 1850, raidSize: 0.6, burial: 'grave' },
+  prehistory:  { name: 'Prehistory', startYear: -2000, raidSize: 0.7, burial: 'mound',
+    hall: { name: 'Meeting hearth', furniture: 'hearth', power: 0.3 } },
+  classical:   { name: 'Classical', startYear: 100, raidSize: 0.8, burial: 'mound',
+    hall: { name: 'Council house', furniture: 'hearth', power: 0.4 } },
+  medieval:    { name: 'Middle Ages', startYear: 1345, raidSize: 1, burial: 'grave',
+    hall: { name: 'Great hall', furniture: 'hearth', power: 0.5 } },
+  earlyModern: { name: 'Early Modern', startYear: 1600, raidSize: 1, burial: 'grave',
+    hall: { name: 'Assembly house', furniture: 'lectern', power: 0.5 } },
+  modern:      { name: 'Modern', startYear: 1850, raidSize: 0.6, burial: 'grave',
+    hall: { name: 'Town hall', furniture: 'lectern', power: 0.6 } },
 };
 
 // An era in a place: ERAS with the place's own (see PLACES eras), as one
@@ -815,6 +844,13 @@ const BLAZE = {
 const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
+  // A second project at the same time (see researchSlots in research.js):
+  // while the village knows this tech and has this facility working.
+  second: { tech: 'writing', facility: 'school' },
+  // Ahead of its time: a tech researched before the year it's common in this
+  // place (knownFrom in TECHS) costs more (see researchCost).
+  aheadPerCentury: 0.25, // this share more for each century too early...
+  aheadMost: 1,          // ...but never more than this (1 = twice the cost)
 };
 // Teaching (see research.js): an idle villager who knows a tech teaches it
 // to one who doesn't, one lesson at a time, while fewer than "wanted"
@@ -921,6 +957,13 @@ const HERBS = {
   recover: 1.15,         // ...and passes this many times as fast (also on top of a hospital's care)
   fetchTime: 500,        // ms to take a herb from the stockpile
   giveTime: 3000,        // ms to give the remedy
+};
+// The meeting hall (a Meeting hall zone in a closed room, see facilities.js):
+// gives a little political power each day (POWER_CAUSES), only the best one.
+// Its name, its furniture and how much it gives follow the era and the place
+// ("hall" in ERAS and in PLACES eras; the amounts are gameplay guesses).
+const HALL = {
+  otherShare: 0.5,       // with other furniture than the era's: this share of the power
 };
 // Churches (a Church zone in a closed room with a shrine or an altar, see
 // facilities.js): once a day a villager holds a service there (a Priest is
@@ -1176,7 +1219,7 @@ const DEFAULT_BURIAL = 'grave';   // for an era with no (or an unknown) burial
 //              returning false shows limitNote
 //   size:      the registry key with its size (shown in the panel's header)...
 //   sizeText:  ...and how it reads
-//   about:     the panel's info line
+//   about:     the panel's info line (or aboutNow: a colony method that gives it)
 //   options:   (optional) choices shown under the zones: 'crops' (the crop to sow)
 // A new zone is one more entry (and its set method).
 const ZONES = {
@@ -1197,7 +1240,7 @@ const ZONES = {
   school: { label: 'School', color: 0x8fd3ff, set: 'setUseZone', size: 'schoolInfo', use: true,
     needs: ['lectern'], needsText: 'a lectern',
     sizeText: (info) => info || 'none',
-    about: 'Draw it in a closed room with a lectern (Build). A villager holds classes there: everyone in the room learns at once, twice as fast, and children come to class.' },
+    about: 'Draw it in a closed room with a lectern (Build). A villager holds classes there: everyone in the room learns at once, twice as fast, and children come to class. If someone knows Writing, the village can also research two techs at once.' },
   hospital: { label: 'Hospital', color: 0xf5a097, set: 'setUseZone', size: 'hospitalInfo', use: true,
     needs: ['sickbed'], needsText: 'a sickbed',
     sizeText: (info) => info || 'none',
@@ -1206,6 +1249,10 @@ const ZONES = {
     needs: ['shrine', 'altar'], needsText: 'a shrine or an altar', name: 'churchName',
     sizeText: (info) => info || 'none',
     about: 'Draw it in a closed room with a shrine or an altar (Build). A villager holds a service there each day, and the village is happier. An altar in a room of 16 tiles is a church, in a stone room of 40 a cathedral (names follow the era).' },
+  hall: { label: 'Meeting hall', color: 0xa884f3, set: 'setUseZone', size: 'hallInfo', use: true,
+    needs: ['hearth', 'researchTable', 'lectern', 'shrine', 'altar'], needsText: 'a hearth, research table, lectern, shrine or altar',
+    name: 'hallText', aboutNow: 'hallAbout',   // (what it's called and wants follows the era, see HALL)
+    sizeText: (info) => info || 'none' },
 };
 const DEFAULT_ZONE = 'stockpile';
 

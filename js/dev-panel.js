@@ -489,6 +489,7 @@ Object.assign(UIScene.prototype, {
           ['School at screen centre', withNote(() => colony.devFacilityHere('school'))],
           ['Hospital at screen centre', withNote(() => colony.devFacilityHere('hospital'))],
           ['Church at screen centre', withNote(() => colony.devFacilityHere('church'))],
+          ['Meeting hall at screen centre', withNote(() => colony.devFacilityHere('hall'))],
           ['Allow a service again today', () => { colony.service = { day: colony.todayNumber() - 1, tier: colony.service ? colony.service.tier : 0 }; }],
           ['Piety: one service short of Pious', () => { colony.piety = CHURCH.piousAfter - 1; }],
         ], status: () => USE_ZONES.map((k) => ZONES[k].label + ': ' + colony.registry.get(ZONES[k].size)).join(', ')
@@ -512,14 +513,13 @@ Object.assign(UIScene.prototype, {
       ],
 
       Research: [
-        { label: 'Project', text: () => {
-          const key = colony.researchCurrent;
-          return key ? TECHS[key].name + '  ' + Math.floor(colony.researchDone(key)) + ' / ' + TECHS[key].cost : 'none';
-        } },
+        { label: 'Projects', text: () => (colony.activeProjects().map((key) => TECHS[key].name + '  ' +
+          Math.floor(colony.researchDone(key)) + ' / ' + colony.researchCost(key)).join(', ') || 'none') +
+          '  (at most ' + colony.researchSlots() + ' at once)' },
         { label: 'Known', text: () => colony.known.length + ' of ' + Object.keys(TECHS).length + ' techs' },
         { label: 'Points', buttons: [
           ['+10', withNote(() => colony.devAddResearch(10))],
-          ['Finish project', withNote(() => colony.devAddResearch(0, true))],
+          ['Finish projects', withNote(() => colony.devAddResearch(0, true))],
         ] },
         { label: 'Lessons', buttons: Object.keys(EFFECTS).filter((key) => EFFECTS[key].days && EFFECTS[key].research).sort()
           .map((key) => [EFFECTS[key].name, () => colony.learnLesson(key)]),

@@ -96,7 +96,8 @@ Object.assign(ColonyScene.prototype, {
         if (cause.most !== undefined) {
           value = cause.most < 0 ? Math.max(value, cause.most) : Math.min(value, cause.most);
         }
-        list.push({ text: cause.text + (n > 1 ? ' (' + n + ')' : ''), value: value });
+        const text = cause.name ? cause.text.replace('{name}', this[cause.name]()) : cause.text;
+        list.push({ text: text + (n > 1 ? ' (' + n + ')' : ''), value: value });
       }
     }
     return list;

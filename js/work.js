@@ -256,7 +256,7 @@ Object.assign(ColonyScene.prototype, {
     });
   },
   wantedResearch() {
-    return !!this.researchCurrent && this.researchTables().length > 0;
+    return this.activeProjects().length > 0 && this.researchTables().length > 0;
   },
   wantedCraft(trade = 'craft') {
     return Object.entries(RECIPES).some(([key, r]) => recipeTrade(r) === trade && this.isUnlocked(r.tech) &&

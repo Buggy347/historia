@@ -1478,3 +1478,24 @@ How the last features work together (and with the older ones), checked in the co
 - Save version 49 (livestock, pasture, numbers to keep, herding targets). Older saves have no animals of their own, and whoever farms also helps with herding.
 - Dev tools: World > Add 2 livestock, and World > Livestock (fill milk, eggs and wool, young, grow up, one strays, hungry for a day, remove all).
 - To test: draw and fence a pasture with a gate; fill the products and watch the Herder; make cloth at a loom; open the fence and let one stray; set a number to keep to 1; go to winter with and without crops; trade animals with merchants; save and load, also an older save; start on another continent; check the Work tab at each UI size.
+
+## Meeting hall
+
+- A new zone (Z), **Meeting hall**, for a closed room: it gives a little political power each day. Only the best one counts.
+- Its name, its furniture and how much it gives follow the era and the continent (`hall` in `ERAS` and `PLACES`): a Great hall with a hearth in medieval Europe (+0.5), an Ancestral hall with an altar in Ming China, a Mairie in modern France (+0.6). Other furniture from the list gives half (`HALL`).
+- Shown in the hover and in Politics > Overview.
+- Dev tools: World > Facilities > "Meeting hall at screen centre".
+- To test: build one with the dev tools, hover its floor and look at the power causes (P); draw the zone in a room with only a lectern (half); change the era and look again.
+
+## Two research projects
+
+- With someone who knows **Writing** and a working **school**, the village researches two techs at once. Researchers split over them (one alone takes turns), so it takes more tables and villagers to go faster.
+- Click a tech being researched to stop it (its points are kept). Without the school, the second project waits.
+- Save version 50 (`researchProjects`, a list).
+- To test: build a school with the dev tools, pick two techs (T), watch both fill up; try a third; take the lectern down; load an older save with a project going.
+
+## Ahead of its time
+
+- A tech researched before the year it's common in this place (`knownFrom`) costs more: 25% for each century too early, at most twice as much (`RESEARCH`). It gets cheaper as the years pass. Techs with no such year (Masonry) cost the same as before, and so does teaching.
+- Shown on the tech's box ("Early research penalty +76%") and explained under the tree.
+- To test: start in North America in the Middle Ages and look at Smithing and Writing (T); jump some years ahead and look again.

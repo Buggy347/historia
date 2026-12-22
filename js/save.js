@@ -416,10 +416,10 @@ Object.assign(ColonyScene.prototype, {
       lastLeaderId: this.lastLeaderId == null ? null : this.lastLeaderId,
       // The gain and use of each item per day: { today, days } (see stockpile.js). Version 22 saves: none.
       stockFlow: JSON.parse(JSON.stringify(this.stockFlow)),
-      // Research (see research.js): the project, points per tech. (What's
+      // Research (see research.js): the projects, points per tech. (What's
       // known is with each villager, "knows". Version 2 saves had "known",
       // the whole village's: see SAVE_MIGRATIONS.)
-      researchCurrent: this.researchCurrent,
+      researchProjects: [...this.researchProjects],   // (version 49 saves: researchCurrent, just one)
       researchProgress: { ...this.researchProgress },
       hearthFuel: { ...this.hearthFuel },   // wood in each hearth and campfire, { "x,y": 4.5 } (see warmth.js). Older saves: none.
       // A fire out of hand (see makeBlaze in blaze.js). Version 43 saves: none.

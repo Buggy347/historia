@@ -1,7 +1,7 @@
 // research.js - part of Historia (see DESIGN.md for how the files fit together).
 //  Research and knowledge: what the village knows (see TECHS in settings.js),
-//  the one project being researched, and its progress. (Methods of the
-//  colony scene.)
+//  the project being researched (two with Writing and a school), and their
+//  progress. (Methods of the colony scene.)
 //
 //  Knowledge lives in villagers' heads: each villager has "knows", a list
 //  of keys of TECHS. The village can use a tech as long as at least one
@@ -14,12 +14,15 @@ Object.assign(ColonyScene.prototype, {
   // Set up research when the colony is made (after the villagers, who
   // carry the knowledge itself).
   makeResearch(save) {
-    // The village's one project (a key of TECHS), or null.
-    this.researchCurrent = save && TECHS[save.researchCurrent] ? save.researchCurrent : null;
+    // The projects picked (keys of TECHS), the oldest first. Only the first
+    // researchSlots() of them are worked on (see activeProjects).
+    this.researchProjects = ((save && save.researchProjects) || []).filter((key) => TECHS[key]);
+    this.lastResearched = null;   // the project someone last sat down for (not saved, see nextProject)
     // Points done so far, per tech: { masonry: 12 }. Kept when switching.
     this.researchProgress = save && save.researchProgress ? { ...save.researchProgress } : {};
     this.known = [];
     this.updateKnown();
+    this.researchProjects = this.researchProjects.filter((key) => !this.knows(key));
     this.researchChanged();
   },
 
@@ -71,6 +74,7 @@ Object.assign(ColonyScene.prototype, {
     }
     delete villager.learning[key];   // no more lessons needed
     this.updateKnown();
+    this.researchProjects = this.researchProjects.filter((k) => !this.knows(k));   // (no need to work it out any more)
     this.researchChanged();
   },
 
@@ -136,7 +140,7 @@ Object.assign(ColonyScene.prototype, {
     if (this.knows(key)) {
       return 'known';
     }
-    if (this.researchCurrent === key) {
+    if (this.activeProjects().includes(key)) {
       return 'current';
     }
     return this.techLock(key) === null ? 'available' : 'locked';
@@ -175,13 +179,56 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // ----- AHEAD OF ITS TIME -----
+  // How much more a tech costs because it isn't common here yet (0.5 = half
+  // as much again): more the longer until its knownFrom year in this place
+  // (see RESEARCH). 0 from then on, or with no such year.
+  aheadOfTime(key) {
+    const from = placeValue(TECHS[key].knownFrom, this.placeKey);
+    const years = from === undefined ? 0 : Math.max(0, from - this.calendar.year);
+    return Math.min(RESEARCH.aheadMost, years / 100 * RESEARCH.aheadPerCentury);
+  },
+
+  // The research points a tech takes now. (Teaching goes by its plain cost.)
+  researchCost(key) {
+    return Math.round(TECHS[key].cost * (1 + this.aheadOfTime(key)));
+  },
+
+  // ----- PROJECTS -----
+  // How many projects the village can work on at once (see RESEARCH.second).
+  researchSlots() {
+    const second = RESEARCH.second;
+    return this.knows(second.tech) && this.facilities(second.facility).length > 0 ? 2 : 1;
+  },
+
+  // The projects being worked on. (With the school gone, the second waits.)
+  activeProjects() {
+    return this.researchProjects.slice(0, this.researchSlots());
+  },
+
+  // Is there room for one more project?
+  hasFreeProject() {
+    return this.activeProjects().length < this.researchSlots();
+  },
+
+  // The project the next researcher works on: the one with the fewest at it,
+  // or else not the one someone last sat down for (so one villager takes
+  // turns). null: no project.
+  nextProject() {
+    const working = (key) => this.villagers.filter((v) => !v.dead && v.job
+      && v.job.type === 'research' && v.job.tech === key).length;
+    return [...this.activeProjects()].sort((a, b) => (working(a) - working(b))
+      || ((a === this.lastResearched) - (b === this.lastResearched)))[0] || null;
+  },
+
   // Points done on a tech so far.
   researchDone(key) {
     return this.researchProgress[key] || 0;
   },
 
-  // Pick the village's research project. Returns a note for the player if
-  // it can't be picked, or null.
+  // Pick a research project. With one at a time it replaces the last one
+  // (whose points are kept). Returns a note for the player if it can't be
+  // picked, or null.
   setResearch(key) {
     if (this.knows(key)) {
       return 'Already researched';
@@ -190,21 +237,39 @@ Object.assign(ColonyScene.prototype, {
     if (lock) {
       return lock;
     }
-    this.researchCurrent = key;
+    const active = this.activeProjects();
+    if (active.includes(key)) {
+      return 'Already researching this';
+    }
+    const slots = this.researchSlots();
+    if (slots > 1 && active.length >= slots) {
+      return 'Already researching ' + slots + ' techs: click one of them to stop it first';
+    }
+    this.researchProjects = slots > 1 ? [...active, key] : [key];
     this.researchChanged();
     return null;
   },
 
-  // Research points for the current project (from a villager at a research
-  // table, or the dev tools). When it's full, the villager who finished it
-  // knows the tech.
-  addResearch(points, villager) {
-    const key = this.researchCurrent;
-    if (!key) {
-      return;
+  // Stop a project. Its points are kept.
+  stopResearch(key) {
+    this.researchProjects = this.researchProjects.filter((k) => k !== key);
+    this.researchChanged();
+  },
+
+  // A villager's session at a research table is over: points for the project
+  // they sat down for (or, if that was stopped, the next one).
+  finishResearch(villager, job) {
+    const key = this.activeProjects().includes(job.tech) ? job.tech : this.nextProject();
+    if (key) {
+      this.addResearch(key, RESEARCH.pointsPerSession * this.researchBoost(key).times, villager);
     }
+  },
+
+  // Research points for a project (from finishResearch, or the dev tools).
+  // When it's full, the villager who finished it knows the tech.
+  addResearch(key, points, villager) {
     this.researchProgress[key] = this.researchDone(key) + points;
-    if (this.researchProgress[key] >= TECHS[key].cost) {
+    if (this.researchProgress[key] >= this.researchCost(key)) {
       this.completeResearch(key, false, villager);
     } else {
       this.researchChanged();
@@ -219,9 +284,7 @@ Object.assign(ColonyScene.prototype, {
     const who = villager || this.selection.find((v) => !v.dead)
       || this.villagers.find((v) => !v.dead && !this.isChild(v)) || this.villagers[0];
     delete this.researchProgress[key];
-    if (this.researchCurrent === key) {
-      this.researchCurrent = null;
-    }
+    this.researchProjects = this.researchProjects.filter((k) => k !== key);
     if (!who) {
       this.researchChanged();
       return;
@@ -232,13 +295,16 @@ Object.assign(ColonyScene.prototype, {
       const more = (unlocks.length > 0 ? '\n\nYou can now use: ' + unlocks.join(', ') + '.' : '') +
         (tech.does ? '\n\n' + tech.does + '.' : '') +
         (tech.later ? '\n\nComing later: ' + tech.later + '.' : '');
+      const others = this.activeProjects();
+      const next = (others.length > 0 ? 'The village goes on with ' + others.map((k) => TECHS[k].name).join(' and ') + '. ' : '') +
+        'Pick the next research in the research tree (T).';
       const knowers = this.knowersOf(key);
       const only = knowers.length === 1
         ? '\n\nFor now only ' + who.name + ' knows it. If they die, it is lost.'
         : '';
       this.showEvent('Research complete',
         who.name + ' has worked out ' + tech.name + '. ' + tech.text + more + only +
-        '\n\nPick the next research in the research tree (T).', false, null, 'knowledge',
+        '\n\n' + next, false, null, 'knowledge',
         this.lineFor('research', { name: who.name, tech: tech.name }));
     }
   },
@@ -454,16 +520,18 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- RESEARCHING AT A TABLE -----
-  // Work (see WORK): if the village has a project, go to the closest free
-  // research table and do one session there (the 'research' job). After
+  // Work (see WORK): if the village has a project (see nextProject), go to the
+  // closest free research table and do one session there (the 'research' job). After
   // each session the villager decides again, so they still eat, and other
   // work comes first. Returns true if this villager took it on.
   findResearchWork(villager) {
-    if (!this.researchCurrent) {
+    const tech = this.nextProject();
+    if (!tech || !this.takeClosestJob(villager,
+      this.researchTables().map((t) => ({ type: 'research', x: t.x, y: t.y, tech: tech })))) {
       return false;
     }
-    return this.takeClosestJob(villager,
-      this.researchTables().map((t) => ({ type: 'research', x: t.x, y: t.y })));
+    this.lastResearched = tech;
+    return true;
   },
 
   // Every research table on the map: [{ x, y }, ...] (from tilesByKind, see findRooms).
@@ -474,6 +542,7 @@ Object.assign(ColonyScene.prototype, {
   // Something about research changed: tell the screens (the registry).
   //   research: the line shown top-left, like "Research: Masonry 40%"
   //   known:    the techs known (and by how many), so panels can update
+  //   researchSlots: how many projects at once
   researchChanged() {
     // Knowledge lost (the last one who knew it died): a picked building or action
     // that is locked now goes back to the first one that isn't.
@@ -483,9 +552,20 @@ Object.assign(ColonyScene.prototype, {
     if (this.actionChoice && !this.isUnlocked(ACTIONS[this.actionChoice].tech)) {
       this.setActionChoice(Object.keys(ACTIONS).find((name) => this.isUnlocked(ACTIONS[name].tech)));
     }
-    const key = this.researchCurrent;
-    this.registry.set('research', key
-      ? 'Research: ' + TECHS[key].name + ' ' + Math.floor(this.researchDone(key) / TECHS[key].cost * 100) + '%'
+    // A second project became possible (or no longer is): tell, but not while
+    // the game is being set up (nothing shown yet).
+    const slots = this.researchSlots();
+    if (slots !== this.researchSlotsShown) {
+      if (this.researchSlotsShown !== null && slots > this.researchSlotsShown) {
+        this.alert('With a school and Writing, the village can research two techs at once (T)', null, COLORS.good);
+      }
+      this.researchSlotsShown = slots;
+      this.registry.set('researchSlots', slots);
+    }
+    const active = this.activeProjects();
+    const percent = (key) => Math.min(100, Math.floor(this.researchDone(key) / this.researchCost(key) * 100));
+    this.registry.set('research', active.length > 0
+      ? 'Research: ' + active.map((key) => TECHS[key].name + ' ' + percent(key) + '%').join(', ')
       : 'Research: none (T to pick)');
     // (With how many know each one, so the tree also updates when someone
     // learns a tech the village already knew, or dies: "carpentry:3,...".)

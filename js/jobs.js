@@ -478,10 +478,10 @@ Object.assign(ColonyScene.prototype, {
         this.finishLesson(villager, job);
       }
     } else if (JOBS[job.type].research) {
-      // A research session at the table: points for the village's project
+      // A research session at the table: points for one of the village's projects
       // (see research.js). The map doesn't change, so no redraw.
       if (this.isJobTile(job)) {
-        this.addResearch(RESEARCH.pointsPerSession * this.researchBoost(this.researchCurrent).times, villager);
+        this.finishResearch(villager, job);
       }
     } else if (this.isJobTile(job)) {
       if (JOBS[job.type].done) {
