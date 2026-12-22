@@ -11,6 +11,10 @@ Object.assign(UIScene.prototype, {
 
   // Make the bar and everything on it.
   makeTopBar() {
+    // After a Load this scene is the same object, still holding the last
+    // game's (destroyed) texts: forget them, so nothing changes them.
+    this.topBarRight = this.powerTexts = this.settlementTexts = null;
+
     // The bar itself: a dark strip across the top, like the bottom bar.
     // (Interactive, so clicks on it don't reach the map.)
     this.add.rectangle(0, 0, VIEW_WIDTH, TOP_BAR_HEIGHT, THEME.color.panel, 0.9)
