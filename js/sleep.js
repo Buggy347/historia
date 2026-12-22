@@ -65,7 +65,8 @@ Object.assign(ColonyScene.prototype, {
   // child: a parent's, see sleepBedOf in family.js), otherwise they lie down
   // on the ground where they are (which rests them slower).
   goSleep(villager) {
-    const bed = this.sleepBedOf(villager);
+    const own = this.sleepBedOf(villager);
+    const bed = own && !this.isOnFire(own.x, own.y) ? own : null;   // (not in a burning bed)
     if (bed && villager.tileX === bed.x && villager.tileY === bed.y) {
       this.startSleeping(villager, 'bed');
       return;

@@ -1378,3 +1378,15 @@ How the last features work together (and with the older ones), checked in the co
 - Saved (save version 43; in older saves, Crafters also help as Smiths and Scholars as Scribes).
 - The Priest's column is now called "Pray", so all 11 columns fit.
 - To test: Villagers panel > Work: make someone a Guard with a watchtower built, wait until they've kept watch a while, and hover the tower; make someone a Scribe; start in Prehistory and see Smith and Scribe locked; load an older save.
+
+## Spreading fire
+
+- **How it starts** (from the second year on): sparks from a burning hearth or campfire, only if something that burns is right next to it (hover the fire: "fire risk"), or lightning in summer (`EVENTS.lightning`). The storyteller makes both rarer or more common.
+- **What burns** (`burns` in `TILES`, `BLAZE` in settings.js): wooden walls, doors, furniture and buildings, trees and bushes, sown fields, and stacks in the stockpile (food, wood, books...). Not stone, stone walls, hearths, ovens, altars, iron or salt.
+- **How it spreads:** only to things right next to it (not diagonally), more in summer, less in winter. A tile of open ground or a stone wall stops it. A burned tile is gone.
+- **Putting it out:** villagers within 40 tiles drop their work, or wake up, and beat out the flames, one tile each; also during a strike. Not children, the sick, the drafted, or those on your orders. Or right-click the flames. Standing in the flames hurts.
+- A banner when it starts and when it's out (what was lost); losing something of the village's lowers stability for a while.
+- Saved (save version 44; nothing burns in older saves).
+- Dev tools: World > Fires "Set fire at screen centre", "Put out the fire"; Events > lightning.
+- To test: set fire to a wooden house with the dev tools and watch villagers come; again with a stone wall or a gap in between; at night; with everyone drafted (nobody helps); save and load while it burns.
+- Not yet: raiders setting fires.

@@ -55,6 +55,8 @@
 //              in map.js) it shows as UNEXPLORED_ROCK until mining comes close
 //   factors:   (a finished building) village factors it changes, for each
 //              one built (see villageFactor), up to factorsUpTo of them
+//   burns:     it can catch fire: how (a key of BLAZE.kinds in settings.js;
+//              also when marked to take down). Left out: it never burns
 //   watch:     (a finished building) true: from it, raids are seen coming
 //              (see WATCH in settings.js)
 //   turns:     its picture can be turned (see tileTurn in map.js): 'walls' =
@@ -75,7 +77,7 @@ const TILES = {
   grass: { name: '{ground}', letter: 'g', walkable: true, openGround: true, sprite: 'grass', spriteTurns: true },
   // Trees: a brown trunk with a round top (its green depends on the place).
   tree: {
-    name: 'Tree', letter: 't', walkable: false,
+    name: 'Tree', letter: 't', burns: 'tree', walkable: false,
     art: [
       { shape: 'rect', x: 13, y: 16, w: 6, h: 12, color: 0x4c3e24 },
       { shape: 'circle', x: 16, y: 14, r: 11, color: 'leaf' },
@@ -83,7 +85,7 @@ const TILES = {
   },
   // Berry bushes: a low, round green bush with red berries.
   bush: {
-    name: 'Berry bush', letter: 'b', walkable: false,
+    name: 'Berry bush', letter: 'b', burns: 'plant', walkable: false,
     art: [
       { shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c },
       { shape: 'circle', x: 12, y: 16, r: 2, color: 0xe83b3b },
@@ -94,7 +96,7 @@ const TILES = {
   // A harvested bush: the same bush, but no berries (yet).
   emptyBush: {
     name: 'Berry bush (picked: berries again next summer)',
-    letter: 'e', walkable: false,
+    letter: 'e', burns: 'plant', walkable: false,
     art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c }],
   },
   // Healing herbs: a small tuft with pale flowers (see HERBS and growHerbs).
@@ -112,7 +114,7 @@ const TILES = {
   // A young tree: a thin brown stem with two small green leaves.
   sapling: {
     name: 'Sapling (growing into a tree)', winterName: 'Sapling (waiting for spring)',
-    letter: 's', walkable: true,
+    letter: 's', burns: 'plant', walkable: true,
     art: [
       { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6e2727 },
       { shape: 'circle', x: 13, y: 13, r: 3, color: 'leaf' },
@@ -165,7 +167,7 @@ const TILES = {
     plan: { job: 'build', cost: WALL_COST, becomes: 'wall' },
   },
   wall: {
-    name: 'Wooden wall', letter: 'w', walkable: false, removeAs: 'wallRemove',
+    name: 'Wooden wall', letter: 'w', burns: 'wood', walkable: false, removeAs: 'wallRemove',
     health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     build: { label: 'Wall', group: 'structure', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
     art: [
@@ -201,7 +203,7 @@ const TILES = {
     plan: { job: 'convertDoor', cost: DOOR_COST - WALL_COST, becomes: 'door' },
   },
   door: {
-    name: 'Wooden door', letter: 'd', walkable: true, removeAs: 'doorRemove', turns: 'walls',
+    name: 'Wooden door', letter: 'd', burns: 'wood', walkable: true, removeAs: 'doorRemove', turns: 'walls',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
     build: { label: 'Door', group: 'structure', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
     art: [
@@ -230,7 +232,7 @@ const TILES = {
     plan: { job: 'buildBed', cost: BED_COST, becomes: 'bed' },
   },
   bed: {
-    name: 'Wooden bed', letter: 'k', walkable: true, removeAs: 'bedRemove', turns: 'player',
+    name: 'Wooden bed', letter: 'k', burns: 'furniture', walkable: true, removeAs: 'bedRemove', turns: 'player',
     build: { label: 'Bed', group: 'furniture', about: "One villager's own bed; its room becomes their home.", plan: 'bedBlueprint', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },
@@ -255,7 +257,7 @@ const TILES = {
     plan: { job: 'buildResearchTable', cost: RESEARCH_TABLE_COST, becomes: 'researchTable' },
   },
   researchTable: {
-    name: 'Research table', letter: 'q', walkable: false, removeAs: 'researchTableRemove',
+    name: 'Research table', letter: 'q', burns: 'furniture', walkable: false, removeAs: 'researchTableRemove',
     build: { label: 'Research table', group: 'production', plan: 'researchTablePlan', about: 'Idle villagers research new techs here.' },
     art: [
       { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4c3e24 },          // legs
@@ -283,7 +285,7 @@ const TILES = {
     plan: { job: 'buildLectern', cost: LECTERN_COST, becomes: 'lectern' },
   },
   lectern: {
-    name: 'Lectern', letter: 'D', walkable: false, removeAs: 'lecternRemove',
+    name: 'Lectern', letter: 'D', burns: 'furniture', walkable: false, removeAs: 'lecternRemove',
     build: { label: 'Lectern', group: 'furniture', plan: 'lecternPlan',
       about: 'In a School zone in a closed room: a villager holds classes here.' },
     art: [
@@ -308,7 +310,7 @@ const TILES = {
     plan: { job: 'buildShrine', cost: SHRINE_COST, becomes: 'shrine' },
   },
   shrine: {
-    name: 'Shrine', letter: 'U', walkable: false, removeAs: 'shrineRemove',
+    name: 'Shrine', letter: 'U', burns: 'furniture', walkable: false, removeAs: 'shrineRemove',
     build: { label: 'Shrine', group: 'furniture', plan: 'shrinePlan',
       about: 'In a Church zone in a closed room: a villager holds a service here each day.' },
     art: [
@@ -361,7 +363,7 @@ const TILES = {
     plan: { job: 'buildSickbed', cost: SICKBED_COST, becomes: 'sickbed' },
   },
   sickbed: {
-    name: 'Sickbed', letter: 'N', walkable: true, removeAs: 'sickbedRemove',
+    name: 'Sickbed', letter: 'N', burns: 'furniture', walkable: true, removeAs: 'sickbedRemove',
     build: { label: 'Sickbed', group: 'furniture', plan: 'sickbedPlan',
       about: 'In a Hospital zone in a closed room: the sick and badly hurt lie here and get better faster.' },
     art: [
@@ -386,7 +388,7 @@ const TILES = {
     plan: { job: 'buildWorkbench', cost: WORKBENCH_COST, becomes: 'workbench' },
   },
   workbench: {
-    name: 'Workbench (makes spears)', letter: 'B', walkable: false, removeAs: 'workbenchRemove',
+    name: 'Workbench (makes spears)', letter: 'B', burns: 'furniture', walkable: false, removeAs: 'workbenchRemove',
     build: { label: 'Workbench', group: 'production', about: 'Villagers make spears here (stock target in Stockpile).', plan: 'workbenchPlan', tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 5, y: 22, w: 3, h: 7, color: 0x4c3e24 },          // legs
@@ -413,7 +415,7 @@ const TILES = {
     plan: { job: 'buildTradingPost', cost: TRADING_POST_COST, becomes: 'tradingPost' },
   },
   tradingPost: {
-    name: 'Trading post (merchants come more often)', letter: 'L', walkable: false, removeAs: 'tradingPostRemove',
+    name: 'Trading post (merchants come more often)', letter: 'L', burns: 'wood', walkable: false, removeAs: 'tradingPostRemove',
     factors: { trade: 1.5 }, factorsUpTo: 2,
     build: { label: 'Trading post', group: 'production', plan: 'tradingPostPlan',
       about: 'Merchants come more often: 50% more for each, up to 2 trading posts.' },
@@ -445,7 +447,7 @@ const TILES = {
     plan: { job: 'buildWatchtower', cost: WATCHTOWER_COST, becomes: 'watchtower' },
   },
   watchtower: {
-    name: 'Watchtower (raids are seen coming)', letter: '%', walkable: false, removeAs: 'watchtowerRemove',
+    name: 'Watchtower (raids are seen coming)', letter: '%', burns: 'wood', walkable: false, removeAs: 'watchtowerRemove',
     watch: true,
     build: { label: 'Watchtower', group: 'defence', plan: 'watchtowerPlan', tech: 'carpentry',
       about: 'Raids are seen coming ' + WATCH.hours + ' hours before they arrive, and ' + WATCH.moreHours +
@@ -479,7 +481,7 @@ const TILES = {
   },
   hearth: {
     name: 'Hearth', letter: 'H', walkable: false, removeAs: 'hearthRemove',
-    build: { label: 'Hearth', group: 'furniture', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold. Villagers cook stew at it.' },
+    build: { label: 'Hearth', group: 'furniture', plan: 'hearthPlan', about: 'Burns wood to warm its room when it would be cold. Villagers cook stew at it. Sparks may set fire to wood right next to it.' },
     art: [
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 12, color: 0x9babb2, outline: 0x625565, width: 2 },   // the stones
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 8, color: 0x3e3546 },                         // ash
@@ -503,7 +505,7 @@ const TILES = {
   campfire: {
     name: 'Campfire', letter: '6', walkable: false, removeAs: 'campfireRemove',
     build: { label: 'Campfire', group: 'furniture', plan: 'campfirePlan',
-      about: 'For outdoors: burns wood to warm the ground around it when it is cold. Villagers cook stew at it.' },
+      about: 'For outdoors: burns wood to warm the ground around it when it is cold. Villagers cook stew at it. Sparks may set fire to what burns right next to it: leave a tile free.' },
     art: [
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 9, color: 0x3e3546 },                 // ash
       { shape: 'circle', x: 16, y: 6, r: 3, color: 0x9babb2, outline: 0x625565 },       // the ring of stones
@@ -530,7 +532,7 @@ const TILES = {
     plan: { job: 'buildDryingRack', cost: DRYING_RACK_COST, becomes: 'dryingRack' },
   },
   dryingRack: {
-    name: 'Drying rack (dries and smokes food, so it keeps)', letter: '9', walkable: false, removeAs: 'dryingRackRemove',
+    name: 'Drying rack (dries and smokes food, so it keeps)', letter: '9', burns: 'furniture', walkable: false, removeAs: 'dryingRackRemove',
     build: { label: 'Drying rack', group: 'production', about: 'Dries and smokes food that would spoil, so it keeps for the winter.',
       plan: 'dryingRackPlan', tech: 'drying' },
     art: [
@@ -558,7 +560,7 @@ const TILES = {
     plan: { job: 'buildMill', cost: MILL_COST, becomes: 'mill' },
   },
   mill: {
-    name: 'Mill (grinds grain into flour)', letter: 'j', walkable: false, removeAs: 'millRemove',
+    name: 'Mill (grinds grain into flour)', letter: 'j', burns: 'wood', walkable: false, removeAs: 'millRemove',
     build: { label: 'Mill', group: 'production', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling' },
     art: [
       { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0xcd683d, outline: 0x6e2727 },   // the frame
@@ -608,7 +610,7 @@ const TILES = {
   stoneWall: {
     name: 'Stone wall', letter: 'W', walkable: false, removeAs: 'stoneWallRemove',
     health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
-    build: { label: 'Stone wall', group: 'structure', about: 'Warmer and tougher than a wooden wall.', plan: 'stoneWallPlan', tech: 'masonry' },
+    build: { label: 'Stone wall', group: 'structure', about: 'Warmer and tougher than a wooden wall, and it doesn\'t burn.', plan: 'stoneWallPlan', tech: 'masonry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xc7dcd0 },

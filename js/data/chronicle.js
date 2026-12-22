@@ -130,6 +130,15 @@ const CHRONICLE_LINES = {
   },
   // (added to raidBeaten or raidGone) {names}, {was}
   carriedOff: '{names} {was} carried off.',
+  // Fires (see blaze.js; lightning has its own words in EVENTS)
+  fireStarts: {
+    prehistory: 'The fire left its ring and ran.',
+    any: 'A fire broke out in {village}.',
+  },
+  fireEnds: {
+    prehistory: 'The fire was beaten down. It had eaten much.',
+    any: 'The fire was put out, but not before it had done its harm.',
+  },
   // The village: {policy}
   policy: {
     prehistory: 'The elders made a new custom: {policy}.',

@@ -136,6 +136,7 @@ Object.assign(ColonyScene.prototype, {
         lit.push(key);
       }
     }
+    this.rollSparks(lit, ms);   // now and then sparks start a fire (see blaze.js)
     const shown = lit.join(';');
     if (shown !== this.firesShown) {
       this.firesShown = shown;

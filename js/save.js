@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 43;
+const SAVE_VERSION = 44;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -299,6 +299,8 @@ const SAVE_MIGRATIONS = {
       }
     }
   },
+  // 43 -> 44: spreading fire (see makeBlaze in blaze.js): nothing burns when missing.
+  43: () => {},
 };
 // For a step that adds techs: villagers (also those away) who know anything
 // learn those that were common in their place by the save's year.
@@ -707,6 +709,8 @@ Object.assign(ColonyScene.prototype, {
       researchCurrent: this.researchCurrent,
       researchProgress: { ...this.researchProgress },
       hearthFuel: { ...this.hearthFuel },   // wood in each hearth and campfire, { "x,y": 4.5 } (see warmth.js). Older saves: none.
+      // A fire out of hand (see makeBlaze in blaze.js). Version 43 saves: none.
+      blaze: { tiles: { ...this.blaze.tiles }, burned: { ...this.blaze.burned }, village: this.blaze.village },
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
         captives: this.raid.captives || 0,   // (version 18 saves: no captives)

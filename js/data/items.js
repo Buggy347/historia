@@ -188,7 +188,7 @@ const ITEMS = {
   },
   // Iron spears (Smithing, see RECIPES): the same shaft with a grey iron head.
   ironSpear: {
-    name: 'Iron spear', unit: 'iron spears', stack: 5, from: 'end', weapon: 'ironSpear',
+    fireproof: true, name: 'Iron spear', unit: 'iron spears', stack: 5, from: 'end', weapon: 'ironSpear',
     icon: [
       { shape: 'line', x1: -8, y1: 8, x2: 5, y2: -5, color: 0x9e4539, width: 2 },
       { shape: 'line', x1: 4, y1: -4, x2: 9, y2: -9, color: 0x9babb2, width: 3 },
@@ -209,7 +209,7 @@ const ITEMS = {
   // Stone, mined from rocks (Actions: Mine rocks): a pile of grey blocks.
   // Stone walls are built from it.
   stone: {
-    name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end',
+    fireproof: true, name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end',
     icon: [
       { shape: 'rect', x: -9, y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
       { shape: 'rect', x: 1,  y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
@@ -220,7 +220,7 @@ const ITEMS = {
   // Iron ore: mined from the ore veins in hills (ironRock in TILES). Iron
   // spears are made from it, once the village knows Smithing.
   ironOre: {
-    name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
+    fireproof: true, name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
     // Rusty red-brown lumps.
     icon: [
       { shape: 'circle', x: -4, y: 3, r: 5, color: 0x9e4539, outline: 0x4c3e24 },
@@ -257,7 +257,7 @@ const ITEMS = {
   // Salt: a supply (see "supply" above): while the stockpile has some, food
   // spoils slower. A little is used up each day.
   salt: {
-    name: 'Salt', unit: 'salt', stack: STACK_SIZE, from: 'end',
+    fireproof: true, name: 'Salt', unit: 'salt', stack: STACK_SIZE, from: 'end',
     supply: { factor: 'spoil', value: 0.6, perDay: 0.2, text: 'Food spoils 40% slower' },
     // A small wooden bowl heaped with white salt.
     icon: [

@@ -437,6 +437,20 @@ const EVENTS = {
       'and the old people shake their heads and remember the hungry years of their childhood.',
     effect: 'wetYear', effectDays: 20,
   },
+  // Lightning sets something near the village on fire (see blaze.js).
+  // text: {thing}: what it struck ("a tree", "the stockpile").
+  lightning: {
+    places: everywhere(),
+    run: 'lightningStrike', seasons: ['Summer'], notFirstYear: true, chancePerDay: 0.02, bad: true,
+    title: 'Lightning',
+    chronicle: {
+      prehistory: 'Fire fell from the sky in a summer storm.',
+      classical: 'A storm. Lightning struck, and fire followed.',
+      medieval: { europe: 'Lightning struck in a great storm, and men feared the wrath of God.', any: 'Lightning struck in a great storm, and there was fire.' },
+      any: 'Lightning struck in a summer storm, and there was fire.',
+    },
+    text: 'A dry summer storm. Lightning has struck {thing}, and it burns!',
+  },
   hardWinterComing: {
     places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 0.5 },   // (no frost in the Sahel or the islands)
     run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2, bad: true,

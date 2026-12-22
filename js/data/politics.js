@@ -32,6 +32,7 @@ const STABILITY_CAUSES = {
   // Safety
   raidersHere: { text: 'Raiders in the village', value: -10, check: 'stabilityRaidersHere' },
   raided:      { text: 'Raided not long ago', value: -8, lasts: 10 },
+  burned:      { text: 'Fire burned part of the village', value: -5, lasts: 8 },
   // A new ideology (see ideology.js)
   upheaval:    { text: 'A new order in the village', value: -10, lasts: 20 },
   // Plague fear

@@ -409,6 +409,9 @@ Object.assign(ColonyScene.prototype, {
       this.takeStep(villager);
       return;
     }
+    if (this.isOnFire(villager.tileX, villager.tileY) && this.leaveFire(villager)) {
+      return;   // 1b. Standing in the flames: out of there (see blaze.js)
+    }
     if (villager.job) {
       // 2. Arrived next to the tree or bush we were sent to: start the job.
       this.startJob(villager);
@@ -450,6 +453,9 @@ Object.assign(ColonyScene.prototype, {
     } else if (this.isSick(villager)) {
       // Sick: no work. Deliver, eat and rest (see sickness.js).
       this.sickAction(villager);
+    } else if (this.canDouse(villager) && this.findDouseWork(villager)) {
+      // 3a. Fire! Everyone who can helps to put it out, before eating, work
+      // and sleep, also during a strike (see blaze.js).
     } else if (villager.food < HUNGRY_AT && !villager.buryTarget &&
                (this.eatableFood() > 0 || this.carriedFood(villager) > 0) && this.goEat(villager, false)) {
       // 3b. Hungry, and there's food in the stockpile (or in their hands): go

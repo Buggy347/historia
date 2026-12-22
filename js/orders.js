@@ -113,7 +113,8 @@ Object.assign(ColonyScene.prototype, {
     if (order.type === 'move') {
       return this.isWalkable(order.x, order.y);
     }
-    return this.isTile(order.x, order.y, JOBS[order.type].tile);
+    const info = JOBS[order.type];
+    return info.tile ? this.isTile(order.x, order.y, info.tile) : this[info.check](order.x, order.y);   // (a fire: only a check)
   },
 
   // Cancel the order the villager is carrying out right now. They move on

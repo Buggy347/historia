@@ -729,6 +729,7 @@ const HEARTH = {
   refuelAt: 3,       // villagers bring wood when it has less than this
   burnTime: 20000,   // ms one wood lasts while it burns (a day is DAY_LENGTH)
   refuelTime: 1500,  // ms to put the wood on
+  sparks: 0.003,     // the chance per day, while it burns, that sparks set fire to something burnable right next to it (see BLAZE)
 };
 // Campfires (see warmth.js): a small open fire outdoors. While it has wood
 // and it's cold outdoors, it burns and warms the ground around it.
@@ -738,10 +739,36 @@ const CAMPFIRE = {
   heat: 14,          // °C warmer the open ground close to it is while it burns (more fires don't add up)
   radius: 2,         // how close, in tiles
   maxWood: 6, refuelAt: 3, burnTime: 20000,   // (as in HEARTH)
+  sparks: 0.012,     // (an open fire: more sparks than a hearth)
 };
 // Every kind of fire that holds wood (its tile in TILES: its settings).
 // Villagers bring them wood, and some recipes are cooked at them.
 const FIRES = { hearth: HEARTH, campfire: CAMPFIRE };
+// Spreading fire (see blaze.js): from sparks (above) or lightning (EVENTS).
+const BLAZE = {
+  // How things burn: time = ms until a burning tile is gone; catch = how
+  // easily it catches fire (1 = wood). Tiles name one of these ("burns" in TILES).
+  kinds: {
+    wood:      { time: 24000, catch: 1 },      // walls, doors, big wooden buildings
+    furniture: { time: 16000, catch: 1 },
+    tree:      { time: 15000, catch: 0.25 },   // (low, so a wood doesn't burn from end to end)
+    plant:     { time: 6000,  catch: 0.3 },    // bushes, saplings
+    crops:     { time: 10000, catch: 0.6 },    // a sown field tile
+    stores:    { time: 15000, catch: 0.6 },    // a stack in the stockpile
+  },
+  tick: 1000,            // ms between chances to spread (and calls for help)
+  spreadChance: 0.04,    // each tick, to each tile right next to a burning one, times its "catch"...
+  season: [1, 1.5, 1, 0.6],   // ...and the season's dryness (spring, summer, autumn, winter)
+  most: 60,              // no more tiles burn at once
+  hurtPerSecond: 5,      // health lost by whoever stands in the flames
+  douseTime: 2500,       // ms to put out one tile
+  callRange: 40,         // tiles: villagers this close come to help
+  calls: 8,              // fires that call for a helper at each tick
+  tries: 6,              // fires a villager tries to find a way to, closest first
+  lightningRange: 18,    // tiles from the stockpile where lightning strikes
+  lightningVillage: 0.4, // the chance it hits a building, field or store, not a tree
+  flicker: 120,          // ms between two drawings of the flames
+};
 const RESEARCH = {
   sessionTime: 5000,     // ms one research session lasts (at normal speed)
   pointsPerSession: 1,   // research points one session adds to the project
@@ -1155,6 +1182,8 @@ const JOBS = {
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
+  // Putting out one burning tile (see blaze.js).
+  douse: { check: 'isOnFire', done: 'finishDouse', sameMap: true, duration: BLAZE.douseTime, going: 'Going to put out the fire', doing: 'Putting out the fire' },
   // A guard's turn of keeping watch by a watchtower (see calendar.js).
   watch: { tile: 'watchtower', done: 'finishWatch', sameMap: true, duration: WATCH.watchTime, going: 'Going to keep watch', doing: 'Keeping watch' },
   // Kicking a wall or door in a mood break (see MOOD_BREAKS and mood.js).

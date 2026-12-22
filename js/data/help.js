@@ -39,6 +39,7 @@ const CONTROLS = [
 //   'order'          a villager is given a right-click order
 //   'draft'          a villager is drafted
 //   'raid'           raiders arrive
+//   'fire'           a fire breaks out (see blaze.js)
 //   'body'           someone dies and leaves a body (see burial.js)
 //   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, production,
 //                    villagers, research, chronicle, politics)
@@ -81,6 +82,9 @@ const HINTS = [
     text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
   { id: 'raid', on: 'raid',
     text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders.' },
+  { id: 'fire', on: 'fire',
+    text: 'Fire! Villagers put it out by themselves, or right-click the flames to send someone. Fire only spreads to things right next to it: ' +
+      'a tile of open ground or a stone wall stops it. Keep campfires a tile away from wood.' },
   { id: 'body', on: 'body',
     text: 'Someone has died. Draw a graveyard in the Areas and Zones panel (Z): idle villagers carry the dead there and bury them. ' +
       'Unburied bodies sadden the village and spread sickness.' },

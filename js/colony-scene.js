@@ -256,6 +256,8 @@ class ColonyScene extends Phaser.Scene {
     this.makeCrafting(save);
     // The wood in each hearth (see warmth.js).
     this.makeHearths(save);
+    // A fire that got out of hand (see blaze.js).
+    this.makeBlaze(save);
 
     // Game speed: 0 = paused, 1 = normal, 2 = double, 3 = triple.
     // lastSpeed remembers the speed to go back to when you unpause.
@@ -359,6 +361,7 @@ class ColonyScene extends Phaser.Scene {
     // Planted trees and bushes grow (berries come back each summer: see regrowBerries).
     this.updateGrowing(delta);
     this.burnHearths(delta);      // fires use up wood and warm their rooms (see warmth.js)
+    this.updateBlaze(delta);      // a fire out of hand burns and spreads (see blaze.js)
 
     // Everyone gets a little hungrier every frame. Over HUNGER_DRAIN_TIME
     // these little bits add up to 100, from full to empty.

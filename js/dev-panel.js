@@ -440,6 +440,8 @@ Object.assign(UIScene.prototype, {
           ['Campfire at screen centre', withNote(() => colony.devCampfireHere())],
           ['Fill', () => colony.devSetHearths(true)],
           ['Empty', () => colony.devSetHearths(false)],
+          ['Set fire at screen centre', withNote(() => colony.devBlazeHere())],
+          ['Put out the fire', () => colony.devEndBlaze()],
         ], status: () => (colony.hearths || []).filter((h) => colony.isBurning(h.x, h.y)).length + ' of ' +
           (colony.hearths || []).length + ' burning, ' + Math.round(colony.outdoorTemperature()) + ' °C outdoors' },
         { heading: 'Fighters' },

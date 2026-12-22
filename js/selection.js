@@ -127,7 +127,8 @@ Object.assign(ColonyScene.prototype, {
 
     // On a bed: it becomes the selected villager's own bed (see rooms.js).
     // (Drafted villagers just walk there.)
-    if (this.isBedAt(tileX, tileY) && !pointer.event.shiftKey && !group.some((v) => v.drafted)) {
+    const burning = this.isOnFire(tileX, tileY);
+    if (!burning && this.isBedAt(tileX, tileY) && !pointer.event.shiftKey && !group.some((v) => v.drafted)) {
       if (group.length > 1) {
         ui.showNote('Select one villager to give them this bed');
       } else {
@@ -141,7 +142,9 @@ Object.assign(ColonyScene.prototype, {
 
     // What kind of order is it? Depends on what was clicked.
     let type = 'move';                                   // grass: walk there
-    if (this.isTile(tileX, tileY, 'tree')) {
+    if (burning) {
+      type = 'douse';                                      // flames: put them out (see blaze.js)
+    } else if (this.isTile(tileX, tileY, 'tree')) {
       type = 'chop';                                       // a tree: chop it
     } else if (this.isTile(tileX, tileY, 'bush')) {
       type = 'harvest';                                    // a bush: pick berries
