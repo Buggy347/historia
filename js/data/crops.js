@@ -173,6 +173,12 @@ const ROTATION = {
   fallowPerDay: 2,
   poorYield: 0.3,
 };
+// The first day of winter kills the crops that aren't winterHardy (see
+// growCrops in farming.js).
+const FROST = {
+  warnDays: 3,   // from this many days before, an alert each day while ripe ones aren't reaped
+};
+
 // What a new game in a place starts with in the stockpile: seed for the
 // first year, of every crop grown there (its startSeed).
 function startingStock(place) {

@@ -28,13 +28,18 @@ Object.assign(UIScene.prototype, {
 
     // Stock targets (see RECIPES): one line per recipe, with − and + buttons.
     // Idle villagers grind, bake and make while there's less than the target.
+    // In orange after it: why nothing is made ("no oven", see whyNotMade in
+    // crafting.js), worked out only while the tab shows.
     const targetParts = [];
+    const showTargets = [];   // one function per line, which fills it in
     const look = { pad: { x: 8, y: 2 }, origin: [1, 0] };
     Object.keys(RECIPES).forEach((key, i) => {
       const y = top + i * 26;
       const plus = uiButton(this, width - 10, y, '+', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP), look);
       const minus = uiButton(this, plus.x - plus.width - 6, y, '−', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP), look);
       const line = uiText(this, 10, y + 2, '', 'body');
+      const why = uiText(this, 10, y + 2, ' ', 'body', { color: COLORS.warning });   // (not empty: it needs a size to catch the mouse)
+      this.addTooltip(why, () => (why.text ? 'Not made now: ' + this.colony.whyNotMade(key) : ''));
       const show = () => {
         const keep = (this.registry.get('craftKeep') || {})[key];
         // (Weapons: the ones villagers hold count too.)
@@ -44,14 +49,26 @@ Object.assign(UIScene.prototype, {
         const target = this.colony.isUnlocked(tech) ? 'keep ' + keep : 'needs ' + TECHS[tech].name;
         fitText(line, ITEMS[key].name + ': ' + this.registry.get(stockKey(key)) + ' in stock' + held + ', ' + target,
           minus.x - minus.width - 20);
+        const reason = panel.tab === 'targets' && this.openPanel === 'production' ? this.colony.whyNotMade(key) : '';
+        why.setX(line.x + line.width + 8).setColor(COLORS.warning);
+        fitText(why, reason, minus.x - minus.width - 10 - why.x);
+        if (why.input) {
+          why.input.hitArea.setSize(why.width, why.height);   // (it changes with the words)
+        }
       };
       show();
+      showTargets.push(show);
       this.listen('craftKeep', show);
       this.listen('known', show);   // (a tech learned or lost)
       this.listen('weapons', show);   // (a weapon taken, lost or given)
       this.listen(stockKey(key), show);
-      targetParts.push(line, minus, plus);
+      targetParts.push(line, why, minus, plus);
     });
+    panel.fillTargets = () => {
+      if (panel.tab === 'targets' && this.openPanel === 'production') {
+        showTargets.forEach((show) => show());
+      }
+    };
     const targetsNote = uiText(this, 10, top + Object.keys(RECIPES).length * 26 + 4,
       'Idle villagers make more while there is less than the target.', 'small', { color: THEME.color.dim });
     pages.targets = { parts: [...targetParts, targetsNote], bottom: targetsNote.y + targetsNote.height + 9 };
@@ -165,6 +182,7 @@ Object.assign(UIScene.prototype, {
         page.parts.forEach((p) => p.setVisible(key === tab.key));
       }
       this.setPanelHeight(panel, pages[tab.key].bottom);
+      panel.fillTargets();
       fillStock();
       fillFlow();
     };
@@ -176,9 +194,20 @@ Object.assign(UIScene.prototype, {
     return panel;
   },
 
-  // A panel opened or closed: the In stock and Gain & use tabs fill in if they show.
+  // Every frame (from update): while the Stock targets tab shows, it fills in
+  // again twice a second (a mill was built, the grain ran out...).
+  tickProductionPanel() {
+    const panel = this.productionPanel;
+    if (panel && this.openPanel === 'production' && this.time.now >= (panel.nextRefresh || 0)) {
+      panel.nextRefresh = this.time.now + 500;
+      panel.fillTargets();
+    }
+  },
+
+  // A panel opened or closed: the tab that shows fills in.
   refreshProductionPanel() {
     if (this.productionPanel) {
+      this.productionPanel.fillTargets();
       this.productionPanel.fillStock();
       this.productionPanel.fillFlow();
     }

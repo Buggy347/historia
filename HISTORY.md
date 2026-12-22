@@ -1400,3 +1400,17 @@ How the last features work together (and with the older ones), checked in the co
 
 - The Ideology tab shows one row per ideology: its name, a support bar (white mark = where it can take over) and Promote; one without support yet shows what it needs instead. What an ideology does, its leader, its free policy and where its support is heading are in the row's tooltip; how support works is in the heading's.
 - To test: press P, open Ideology, hover over the heading, the rows and the Promote buttons, and promote one.
+
+## Fewer surprises: warnings, hints and reasons
+
+- **Alerts** count down only while the game runs. Banners show "(+2 more)" in the corner when others are waiting.
+- **Warnings** (`WARNINGS` in data/politics.js, checked each morning): food for less than 5 days; stability below 30 (a strike may start) and below 20 (villagers may leave). Also alerts when a villager starts freezing, and when a hearth is out of wood while its room needs it.
+- **Frost:** in the last 3 days of autumn, an alert each day while ripe crops that won't survive are still in the fields. What the frost kills is an alert and a chronicle entry.
+- **New hints:** winter (from the first day of autumn), sickness, famine, unrest.
+- **Fires before Build** in `WORK`: hearths get their wood before building goes on.
+- **Unburied bodies:** the alert names the body the sickness came from; click it to go there.
+- **Strikes** no longer demand the end of crisis policies (Eat the seed grain, Close the village).
+- **Answers you can't afford** (Break the strike, Resist, choices that cost power or items) show in grey with their price.
+- **Stock targets** say in orange why nothing is made: "no oven", "no grain", "only seed left", "on strike"...
+- Nothing new is saved: after loading, a warning that still holds is given again.
+- To test: dev tools: Politics > Power "Set 0", then Strike "Start / end" (Break the strike is grey); Politics > Stability "Set 10", then "A day's move"; sow a field, ripen it and go to Autumn 8, then let the days run into winter; Production (X) without an oven; pause while alerts show.

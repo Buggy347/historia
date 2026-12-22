@@ -42,6 +42,7 @@ Object.assign(ColonyScene.prototype, {
         this.hearthFuel[key] = wood;
       }
     }
+    this.hearthTold = {};     // for warnColdHearth: { "x,y": true once told, false while it has wood } (not saved: told again after loading)
     this.firesShown = null;   // which fires are drawn (see drawFires)
     // (After a Load the scene starts again with the same object, so the old
     // flames' graphics are gone: drawFires makes new ones.)
@@ -135,12 +136,34 @@ Object.assign(ColonyScene.prototype, {
       if (cooking.has(key) || this.isBurning(h.x, h.y)) {
         lit.push(key);
       }
+      if (ms > 0 && h.kind === 'hearth') {
+        this.warnColdHearth(h, key);
+      }
     }
     this.rollSparks(lit, ms);   // now and then sparks start a fire (see blaze.js)
     const shown = lit.join(';');
     if (shown !== this.firesShown) {
       this.firesShown = shown;
       this.drawFires(lit);
+    }
+  },
+
+  // An alert, once, when a hearth has no wood while its room needs it: it ran
+  // out, or it was empty and there's no wood to bring. (Not for a new hearth
+  // that someone is about to fill.)
+  warnColdHearth(h, key) {
+    if (this.hearthWood(h.x, h.y) > 0) {
+      this.hearthTold[key] = false;
+      return;
+    }
+    const noWood = this.stock.wood < 1;
+    if (this.hearthTold[key] === true || !(noWood || this.hearthTold[key] === false)) {
+      return;
+    }
+    const room = this.roomOf(h.x, h.y);
+    if (room && this.needsFire(room)) {
+      this.hearthTold[key] = true;
+      this.alert('A hearth is out of wood' + (noWood ? ', and so is the stockpile' : ''), { tileX: h.x, tileY: h.y }, ALERTS.warning);
     }
   },
 
@@ -237,6 +260,12 @@ Object.assign(ColonyScene.prototype, {
       const howCold = (COLD.comfortable - temp) / 10;   // 10 °C below comfortable = 1
       villager.warmth = Math.max(0, villager.warmth - (ms / COLD.freezeTime) * 100 * howCold *
         this.villageFactor('cold'));   // (cloth in winter: slower, see supplyFactor)
+    }
+    if (villager.warmth > COLD.seekAt) {
+      villager.wasFreezing = false;   // (warm again: only then does a new alert make sense)
+    } else if (villager.warmth <= 0 && ms > 0 && !villager.wasFreezing) {
+      villager.wasFreezing = true;
+      this.alert(villager.name + ' is freezing', villager);
     }
     if (villager.warmth <= 0) {
       this.hurt(villager, (ms / COLD.healthLossTime) * 100, 'the cold');

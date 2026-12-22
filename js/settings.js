@@ -1020,7 +1020,7 @@ const HEALTH_RECOVER_TIME = 240000;  // ms to heal from 0 back to full (4 minute
 // Alerts: small clickable messages on the left (see alerts.js).
 const ALERTS = {
   max: 5,              // at most this many at once (the oldest goes)
-  time: 8000,          // ms (real time) each one stays before fading
+  time: 8000,          // ms (real time, counted only while the game runs) each one stays before fading
   top: 176,            // where the stack starts on screen (px from the top; lower if effects lines reach it)
   // Their colours come from the palette (COLORS in options.js).
   get danger() { return COLORS.danger; },    // red: someone's life is at risk

@@ -41,6 +41,10 @@ const CONTROLS = [
 //   'raid'           raiders arrive
 //   'fire'           a fire breaks out (see blaze.js)
 //   'body'           someone dies and leaves a body (see burial.js)
+//   'winter'         autumn has come (or it's winter already)
+//   'sick'           a villager falls sick
+//   'famine'         food for only a few days (see WARNINGS in data/politics.js)
+//   'unrest'         stability is low enough for a strike (the same)
 //   'panel:<name>'   a bottom-bar panel opens (build, gather, zone, production,
 //                    villagers, research, chronicle, politics)
 //   'tab:work'       the Work tab of the Villagers panel opens
@@ -88,4 +92,16 @@ const HINTS = [
   { id: 'body', on: 'body',
     text: 'Someone has died. Draw a graveyard in the Areas and Zones panel (Z): idle villagers carry the dead there and bury them. ' +
       'Unburied bodies sadden the village and spread sickness.' },
+  { id: 'winter', on: 'winter',
+    text: 'Winter is coming. Reap your fields in time: the frost kills most crops, and nothing grows until spring. Store food and wood, ' +
+      'and give everyone a bed in a closed room with a hearth (villagers keep it burning from the wood in the stockpile).' },
+  { id: 'sick', on: 'sick',
+    text: 'Someone is sick. The sick rest instead of working, and some sicknesses spread to people close by. ' +
+      'They get better sooner in a hospital: a closed room with sickbeds, drawn in Areas and Zones (Z).' },
+  { id: 'famine', on: 'famine', after: 'order',
+    text: 'Food is running low. Mark berry bushes to pick (G), and cook stew at a campfire. In Politics (P) > Policies, Rationing makes meals smaller; ' +
+      'in a famine you can also eat the seed grain, but then fields stay empty.' },
+  { id: 'unrest', on: 'unrest',
+    text: 'The village is in unrest: villagers may strike, and later leave for good. Politics (P) shows what drags stability down. ' +
+      'Food, warm homes and burials help, and so do policies like Feast days or Village assemblies.' },
 ];

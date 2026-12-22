@@ -227,8 +227,8 @@ Object.assign(ColonyScene.prototype, {
   growCrops() {
     const winter = this.isWinter();
     let changed = false;
-    let died = 0;
-    for (const field of Object.values(this.fields)) {
+    const died = [];   // the tiles ("x,y") whose crop the frost killed
+    for (const [key, field] of Object.entries(this.fields)) {
       if (!field.sown) {
         if (!winter && field.soil < 100) {
           const before = Math.floor(field.soil / 10);   // (the soil's colour changes every 10)
@@ -239,7 +239,7 @@ Object.assign(ColonyScene.prototype, {
       }
       if (winter && !CROPS[field.crop].winterHardy) {
         this.emptyField(field);
-        died++;
+        died.push(key);
         changed = true;
       } else if (winter) {
         continue;   // waiting under the snow
@@ -249,12 +249,35 @@ Object.assign(ColonyScene.prototype, {
         changed = changed || this.cropStage(field) !== before;
       }
     }
-    if (died > 0) {
-      this.scene.get('UI').showNote('The frost has killed ' + died + (died === 1 ? ' field tile' : ' field tiles') + ' of crops');
+    if (died.length > 0) {
+      const text = 'The frost has killed ' + died.length + (died.length === 1 ? ' field tile' : ' field tiles') + ' of crops';
+      this.alert(text, this.fieldSpot(died[0]), ALERTS.warning);
+      this.addChronicle('Crops lost to the frost', text + '.', 'event', this.lineFor('frost'));
     }
     if (changed) {
       this.drawMap();
     }
+  },
+
+  // Once a day (from nextDay): the frost is close (FROST.warnDays), and ripe
+  // crops that won't survive it are still in the fields: an alert.
+  warnFrost() {
+    const days = this.growingDaysLeft() + 1;   // until the first day of winter
+    if (this.isWinter() || days > FROST.warnDays) {
+      return;
+    }
+    const ripe = Object.keys(this.fields).filter((key) =>
+      this.cropStage(this.fields[key]) === 'ripe' && !CROPS[this.fields[key].crop].winterHardy);
+    if (ripe.length > 0) {
+      this.alert('Frost ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ': ' + ripe.length +
+        (ripe.length === 1 ? ' ripe field tile' : ' ripe field tiles') + ' still to reap', this.fieldSpot(ripe[0]), ALERTS.warning);
+    }
+  },
+
+  // A field's tile from its key ("x,y"), as the target of an alert.
+  fieldSpot(key) {
+    const [x, y] = key.split(',').map(Number);
+    return { tileX: x, tileY: y };
   },
 
   // ----- DRAWING AND HOVER -----

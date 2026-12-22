@@ -25,6 +25,10 @@ Object.assign(ColonyScene.prototype, {
     // Yesterday's gain and use of each item are kept first (see rollStockFlow).
     this.rollStockFlow();
     this.growCrops();
+    this.warnFrost();   // ripe crops the frost will kill (see farming.js)
+    if (c.season >= SEASONS.indexOf('Autumn')) {
+      this.hint('winter');   // (shows once)
+    }
     this.spoilFood();
     this.useSupplies();   // salt, cloth... (see supplyFactor in stockpile.js)
     // The first day of summer: picked bushes have berries again (see regrowBerries).

@@ -139,6 +139,11 @@ const CHRONICLE_LINES = {
     prehistory: 'The fire was beaten down. It had eaten much.',
     any: 'The fire was put out, but not before it had done its harm.',
   },
+  // The first day of winter killed crops in the fields (see growCrops)
+  frost: {
+    prehistory: 'The cold came down, and took what still stood in our fields.',
+    any: 'The frost killed the crops still standing in the fields.',
+  },
   // The village: {policy}
   policy: {
     prehistory: 'The elders made a new custom: {policy}.',

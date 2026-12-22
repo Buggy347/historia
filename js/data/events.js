@@ -254,9 +254,9 @@ const AWAY_GROUPS = {
 //                 { burnFields: 0.6 }   this share of the sown field tiles is burned
 //                 { spirit: 'pious', years: 20 }   a lasting village spirit (SPIRITS; years 0 = for good)
 //                 { support: { freeCommune: 10 } }   an ideology gains (or loses) support (IDEOLOGIES)
-//     needs:      optional, items the stockpile must hold for the button to
-//                 show: { wood: 20 }, or political power: { power: 15 }
-//                 (one choice must have no needs)
+//     needs:      optional, items the stockpile must hold to pick it:
+//                 { wood: 20 }, or political power: { power: 15 }. Without
+//                 them the button is grey (one choice must have no needs)
 //     then:       optional, the text of a second banner after picking
 // The amounts taken, raiders, sick, people sent away, fields burned and
 // effect days scale with the severity.

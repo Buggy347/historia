@@ -114,9 +114,9 @@ const WORK = [
   { name: 'Treat',     find: 'findTreatWork', group: 'heal', duringStrike: true },           // a patient in a hospital sickbed due a treatment (see facilities.js)
   { name: 'Remedy',    find: 'findRemedyWork', group: 'heal', duringStrike: true },          // someone is sick, and there are herbs (see sickness.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
+  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth or campfire is low on wood (see warmth.js; before Build, or a big building site lets people freeze)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
-  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth or campfire is low on wood (see warmth.js)
   { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked

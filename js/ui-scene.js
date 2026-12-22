@@ -211,7 +211,9 @@ class UIScene extends Phaser.Scene {
     const okButton = uiButton(this, width / 2, height - 22, 'OK', () => this.colony.setSpeed(this.colony.lastSpeed),
       { size: 'large', pad: { x: 24, y: 6 }, paint: 'picked', origin: [0.5, 1] });
     this.bannerOk = okButton;
-    this.banner.add([this.bannerText, okButton]);
+    // "(+2 more)" in the top right corner: banners waiting behind this one.
+    this.bannerMore = uiText(this, width - 10, 6, '', 'small', { color: THEME.color.dim }).setOrigin(1, 0);
+    this.banner.add([this.bannerText, okButton, this.bannerMore]);
 
     // Some events ask a question instead ("Welcome" or "Turn away"): then one
     // button per answer shows instead of OK (made as needed, see bannerButton).
@@ -244,6 +246,8 @@ class UIScene extends Phaser.Scene {
         this.hideBanner();
       }
     });
+    // Power spent (or gained) while a question is open: what can be picked may change.
+    this.listen('stability', () => this.paintBannerChoices());
   }
 
   // Show a banner: { title, text, final, ask, unsaved }. "final" = the game is
@@ -256,12 +260,14 @@ class UIScene extends Phaser.Scene {
   showBanner(banner) {
     if (this.banner.visible && !banner.final) {
       this.bannerQueue.push(banner);
+      this.showBannerMore();
       return;
     }
     if (banner.final) {
       this.bannerQueue = [];   // nothing else matters once the village is gone
     }
     this.bannerNow = banner;
+    this.showBannerMore();
     this.bannerTitle.setText(banner.title);
     this.bannerText.setText(banner.text);
     this.bannerChoices = this.colony.askChoices(banner.ask, banner.title);
@@ -270,18 +276,43 @@ class UIScene extends Phaser.Scene {
     this.bannerOk.setVisible(!banner.final && !asking);
     this.bannerChoiceButtons.forEach((button) => button.setVisible(false));
     this.bannerChoices.forEach((choice, i) => this.bannerButton(i, choice.label).setVisible(true));
+    this.paintBannerChoices();
     this.showBannerNameBox(asking && banner.ask && banner.ask.name ? banner.ask.name : null);
     this.fitBanner();
     this.banner.setVisible(true);
     this.bannerArea.hidden = false;
   }
 
+  // How many banners are waiting behind the one showing: "(+2 more)", or nothing.
+  showBannerMore() {
+    const n = this.bannerQueue.length;
+    this.bannerMore.setText(n > 0 ? '(+' + n + ' more)' : '');
+  }
+
+  // Can this answer be picked now? (Its "can", see ASKS; none = always.)
+  canChoose(choice) {
+    return !choice.can || choice.can();
+  }
+
+  // Colour the answers: the first green, the others pale, and grey for one
+  // the village can't afford now (it doesn't react to clicks: no hand
+  // cursor, so no click sound either).
+  paintBannerChoices() {
+    this.bannerChoices.forEach((choice, i) => {
+      const button = this.bannerChoiceButtons[i];
+      const can = this.canChoose(choice);
+      paintButton(button, !can ? 'locked' : i === 0 ? 'go' : 'pale');
+      button.input.cursor = can ? 'pointer' : 'default';
+    });
+  }
+
   // The banner's answer button number i (made the first time), with this
-  // label: as wide as its label, 120 pixels at least. The first is green.
+  // label: as wide as its label, 120 pixels at least. (Its colour: see
+  // paintBannerChoices.)
   bannerButton(i, label) {
     if (!this.bannerChoiceButtons[i]) {
       const button = uiButton(this, 0, 0, '', () => this.chooseBanner(i),
-        { size: 'large', paint: i === 0 ? 'go' : 'pale', origin: [0.5, 1] });
+        { size: 'large', origin: [0.5, 1] });
       this.banner.add(button);
       this.bannerChoiceButtons[i] = button;
     }
@@ -360,8 +391,8 @@ class UIScene extends Phaser.Scene {
   // A choice button was clicked: do what it says, then carry on (like OK).
   chooseBanner(i) {
     const choice = this.bannerChoices[i];
-    if (!choice) {
-      return;   // already answered (a very quick double-click)
+    if (!choice || !this.canChoose(choice)) {
+      return;   // already answered (a very quick double-click), or it can't be afforded
     }
     this.colony.choicePending = false;   // the question is answered
     this.bannerChoices = [];
@@ -658,10 +689,11 @@ class UIScene extends Phaser.Scene {
   }
 
   // Every frame: refresh each row with the villager's latest state.
-  update() {
+  update(time, delta) {
     if (!this.rows) {
       return;
     }
+    this.tickAlerts(delta);
     this.nightShade.setAlpha(this.colony.nightDarkness());
     const outdoors = this.colony.outdoorTemperature();
     this.temperatureText.setText('Outdoors: ' + outdoors + ' °C' + (this.colony.isNight() ? ' (night)' : ''))
@@ -670,6 +702,7 @@ class UIScene extends Phaser.Scene {
     this.updateTooltip();
     this.updateVillagersPanel();
     this.refreshPoliticsPanel();   // (every half second while it's open)
+    this.tickProductionPanel();    // (the same)
     this.updateInfoWindow();
     for (const row of this.rows) {
       const v = row.villager;

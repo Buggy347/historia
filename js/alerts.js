@@ -7,7 +7,7 @@
 Object.assign(UIScene.prototype, {
 
   makeAlerts() {
-    this.alerts = [];   // newest first: { text, label, target, point, timer }
+    this.alerts = [];   // newest first: { text, label, target, point, timeLeft }
   },
 
   // Show an alert. "target": a villager or fighter (the camera goes to where
@@ -25,7 +25,7 @@ Object.assign(UIScene.prototype, {
     const label = uiText(this, 8, 0, text, 'body', {
       color: color || ALERTS.danger, backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
     }).setDepth(THEME.depth.alert).setInteractive({ useHandCursor: true });
-    const alert = { text: text, label: label, target: target, point: this.alertPoint(target) };
+    const alert = { text: text, label: label, target: target, point: this.alertPoint(target), timeLeft: ALERTS.time };
     label.on('pointerdown', () => {
       const point = this.alertPoint(alert.target) || alert.point;
       if (point) {
@@ -33,18 +33,29 @@ Object.assign(UIScene.prototype, {
       }
       this.removeAlert(alert);
     });
-    // Stay a while (real time, not game time), then fade out.
-    alert.timer = this.time.delayedCall(ALERTS.time, () => {
-      this.tweens.add({
-        targets: label, alpha: 0, duration: 500,
-        onComplete: () => this.removeAlert(alert),
-      });
-    });
-    this.alerts.unshift(alert);
+    this.alerts.unshift(alert);   // (it stays a while, then fades: see tickAlerts)
     while (this.alerts.length > ALERTS.max) {
       this.removeAlert(this.alerts[this.alerts.length - 1]);
     }
     this.layoutAlerts();
+  },
+
+  // Every frame (from update): the alerts' time runs out, and they fade. Only
+  // while the game runs: nothing is missed behind a banner or while paused.
+  // (Real time: a faster game speed doesn't make them go sooner.)
+  tickAlerts(delta) {
+    if (!this.colony.speed) {
+      return;
+    }
+    for (const alert of this.alerts.filter((a) => a.timeLeft > 0)) {
+      alert.timeLeft -= delta;
+      if (alert.timeLeft <= 0) {
+        this.tweens.add({
+          targets: alert.label, alpha: 0, duration: 500,
+          onComplete: () => this.removeAlert(alert),
+        });
+      }
+    }
   },
 
   // Where a target is now, in pixels, or null if it's gone.
@@ -64,7 +75,6 @@ Object.assign(UIScene.prototype, {
       return;
     }
     this.alerts.splice(i, 1);
-    alert.timer.remove();
     this.tweens.killTweensOf(alert.label);
     alert.label.destroy();
     this.layoutAlerts();

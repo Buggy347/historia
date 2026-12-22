@@ -149,18 +149,21 @@ const CHOICE_OUTCOMES = {
 // Banners that ask a question (buttons instead of OK). Each is described by
 // plain data, an "ask" like { kind: 'dues', key: 'tithe', amounts: {...} },
 // so a saved game can show the question again (see bannersToSave in
-// ui-scene.js). ASKS[kind](ask) makes its buttons, [{ label, action }], when
-// the banner shows (called with the colony scene as "this"). A new kind of
+// ui-scene.js). ASKS[kind](ask) makes its buttons, [{ label, action, can }],
+// when the banner shows (called with the colony scene as "this"). can():
+// optional, may it be picked now? If not, the button is grey (its label says
+// the price). At least one button must always be possible. A new kind of
 // question = a new entry here. (An ask that no longer fits, like an event
 // that's gone, gives no buttons: the banner shows OK.)
 const ASKS = {
-  // A choice event (run: 'showChoice'): one button per choice the village can
-  // afford. { kind: 'choice', key }
+  // A choice event (run: 'showChoice'): one button per choice, grey if the
+  // village can't afford it. { kind: 'choice', key }
   choice(ask) {
     const e = EVENTS[ask.key];
     if (!e || !Array.isArray(e.choices)) return [];
-    return e.choices.filter((c) => this.canAffordChoice(c)).map((c) => ({
-      label: c.label,
+    return e.choices.map((c) => ({
+      label: this.choiceLabel(c),
+      can: () => this.canAffordChoice(c),
       action: () => {
         this.runOutcomes(c.outcomes, ask.key);
         if (c.then) {
@@ -223,13 +226,13 @@ const ASKS = {
       { label: e.keepLabel, action: () => {} },
     ];
   },
-  // A strike (startStrike, politics.js): give in, break it (if there's the
+  // A strike (startStrike, politics.js): give in, break it (grey without the
   // power for it) or wait it out. { kind: 'strike' }
   strike() {
     return [
       { label: 'Give in', action: () => this.giveInToStrike() },
-      ...(this.power >= STRIKE.breakPower
-        ? [{ label: 'Break the strike (' + STRIKE.breakPower + ' power)', action: () => this.breakStrike() }] : []),
+      { label: 'Break the strike (' + STRIKE.breakPower + ' power)', can: () => this.power >= STRIKE.breakPower,
+        action: () => this.breakStrike() },
       { label: 'Wait it out', action: () => {} },
     ];
   },
@@ -248,15 +251,15 @@ const ASKS = {
       }));
   },
   // Another ideology has the support to take over (checkTakeover,
-  // ideology.js): embrace it, or resist (if there's the power for it).
+  // ideology.js): embrace it, or resist (grey without the power for it).
   // { kind: 'ideology', key }
   ideology(ask) {
     const e = IDEOLOGIES[ask.key];
     if (!e || ask.key === this.ideology) return [];
     return [
       { label: 'Embrace ' + e.name, action: () => this.switchIdeology(ask.key) },
-      ...(this.power >= IDEOLOGY.resist.power
-        ? [{ label: 'Resist (' + IDEOLOGY.resist.power + ' power)', action: () => this.resistIdeology(ask.key) }] : []),
+      { label: 'Resist (' + IDEOLOGY.resist.power + ' power)', can: () => this.power >= IDEOLOGY.resist.power,
+        action: () => this.resistIdeology(ask.key) },
     ];
   },
   // A child is born (giveBirth, family.js): the banner shows a name box with
@@ -284,9 +287,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A choice event (see EVENTS, run: 'showChoice'): a banner with one button
-  // per choice the village can afford ("needs", see ASKS.choice). The picked
-  // one's outcomes happen, the chronicle notes the choice, and "then" (if
-  // any) follows as a second banner.
+  // per choice, grey if the village can't afford it ("needs", see
+  // ASKS.choice). The picked one's outcomes happen, the chronicle notes the
+  // choice, and "then" (if any) follows as a second banner.
   showChoice(key) {
     const e = EVENTS[key];
     this.showEvent(e.title, e.text, false, { kind: 'choice', key: key });
@@ -324,6 +327,14 @@ Object.assign(ColonyScene.prototype, {
   canAffordChoice(choice) {
     return Object.entries(choice.needs || {}).every(([item, amount]) =>
       (item === 'power' ? this.power : this.stock[item]) >= amount);
+  },
+
+  // A choice's button: its label, with what it needs added if the label
+  // doesn't say so itself: "Pay them off (15 power, 20 wood)".
+  choiceLabel(choice) {
+    const price = Object.entries(choice.needs || {})
+      .map(([item, amount]) => amount + ' ' + (item === 'power' ? 'power' : ITEMS[item].unit)).join(', ');
+    return !price || choice.label.includes(price) ? choice.label : choice.label + ' (' + price + ')';
   },
 
   // What's wrong with a choice event's entry (see checkEventTable): a list

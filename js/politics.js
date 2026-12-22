@@ -23,6 +23,7 @@ Object.assign(ColonyScene.prototype, {
       : [];
     this.power = save && typeof save.power === 'number' ? save.power : POWER.start;
     this.missingTold = [];   // jobs the player was told nobody has (see checkWork in work.js; not saved)
+    this.warningsTold = [];   // the WARNINGS given (see checkWarnings; not saved: given again after loading)
     // The settlement's tier (a key of SETTLEMENT.tiers). Older saves: none,
     // set from the headcount by the first checkSettlement (no banner).
     this.settlement = save && SETTLEMENT.tiers[save.settlement] ? save.settlement : null;
@@ -125,9 +126,35 @@ Object.assign(ColonyScene.prototype, {
     this.checkWork();   // callings, and jobs nobody has (see work.js)
     this.updateIdeology();   // support moves, maybe a new ideology (see ideology.js)
     this.showStability();
+    this.checkWarnings();   // food or stability getting low
     this.checkLeader();   // a new leader if the old one is gone (see leader.js)
     this.checkLeaving();
     this.checkStrike();
+  },
+
+  // ----- WARNINGS (see WARNINGS in data/politics.js) -----
+
+  // Once a day (from updateStability): an alert when a number falls below
+  // its line, once, until it has been back up to "again".
+  checkWarnings() {
+    for (const [key, w] of Object.entries(WARNINGS)) {
+      const value = this[w.value]();
+      if (value >= w.again) {
+        this.warningsTold = this.warningsTold.filter((k) => k !== key);
+      }
+      if (value >= w.below || (w.unless && this[w.unless]())) {
+        continue;
+      }
+      this.hint(w.hint);   // (every day it's low: it shows once)
+      if (!this.warningsTold.includes(key)) {
+        this.warningsTold.push(key);
+        const n = Math.floor(value);
+        this.alert(fillIn(w.text, { n: n, days: n < 1 ? 'less than a day' : n === 1 ? '1 day' : n + ' days' }), null, ALERTS.warning);
+      }
+    }
+  },
+  stabilityNow() {
+    return this.stability;
   },
 
   // ----- SETTLEMENT TIERS (see SETTLEMENT in data/politics.js) -----
@@ -207,9 +234,10 @@ Object.assign(ColonyScene.prototype, {
 
   // The policies a strike wants gone: those that lower stability (they go
   // back to their group's default if the village gives in; not the default
-  // itself, like All hands under a lord).
+  // itself, like All hands under a lord, nor a crisis policy: it's there
+  // because of the crisis, and ends with it).
   strikePolicies() {
-    return this.policies.filter((key) => POLICIES[key].stability < 0 && !this.isGroupDefault(key));
+    return this.policies.filter((key) => POLICIES[key].stability < 0 && !POLICIES[key].when && !this.isGroupDefault(key));
   },
 
   // A strike starts: a banner with the demands and three answers. Waiting

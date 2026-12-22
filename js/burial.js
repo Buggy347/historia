@@ -430,7 +430,8 @@ Object.assign(ColonyScene.prototype, {
       const near = this.villagers.filter((v) => !this.isSick(v) && !v.immune.includes(disease)
         && Math.abs(v.tileX - body.x) + Math.abs(v.tileY - body.y) <= BURIAL.sicknessRange);
       if (near.length > 0 && this.makeSick(Phaser.Utils.Array.GetRandom(near), disease)) {
-        this.scene.get('UI').showNote('Sickness spreads from an unburied body');
+        // (Click it to go to the body; makeSick's own alert goes to the one who's sick.)
+        this.alert('It spread from the unburied body of ' + this.bodyName(body), { tileX: body.x, tileY: body.y });
       }
     }
   },

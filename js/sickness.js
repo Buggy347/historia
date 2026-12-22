@@ -30,6 +30,7 @@ Object.assign(ColonyScene.prototype, {
     };
     this.floatText(villager, 'sick', '#cddf6c');
     this.alert(villager.name + ' has caught ' + disease.cause + (why ? ' ' + why : ''), villager);
+    this.hint('sick');
     // Drafted: they leave the fight to rest. (On purpose, the player may draft
     // them again: then they fight while sick, see toggleDraft and nextAction.)
     if (villager.drafted) {

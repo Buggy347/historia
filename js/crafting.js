@@ -78,6 +78,34 @@ Object.assign(ColonyScene.prototype, {
       this.usesItems(use).reduce((sum, item) => sum + this.spareOf(item, needs), 0) >= use.n);
   },
 
+  // Why a recipe isn't being made though there's less than its stock target:
+  // a few words for the Production panel ("no oven", "no grain"), or '' if
+  // nothing is in the way. (Not for a tech that's missing: the panel says that.)
+  whyNotMade(key) {
+    const recipe = RECIPES[key];
+    if (!this.isUnlocked(recipe.tech) || this.craftAmount(key) >= this.craftKeep[key]) {
+      return '';
+    }
+    const stations = recipeStations(recipe);
+    if (!stations.some((kind) => this.tilesByKind && (this.tilesByKind[kind] || []).length > 0)) {
+      return 'no ' + stations.map((kind) => TILES[kind].build.label.toLowerCase()).join(' or ');
+    }
+    const needs = this.seedNeeds();
+    for (const use of recipe.uses) {
+      const items = this.usesItems(use);
+      const spare = items.reduce((sum, item) => sum + this.spareOf(item, needs), 0);
+      if (spare >= use.n) {
+        continue;
+      }
+      const what = use.raw ? (use.spoiling ? 'food that spoils' : 'raw food') : use.group || ITEMS[use.item].name.toLowerCase();
+      if (spare > 0) {
+        return 'not enough ' + what;
+      }
+      return items.some((item) => this.stock[item] > 0) ? 'only seed left' : 'no ' + what;
+    }
+    return this.isStrike() ? 'on strike' : '';
+  },
+
   // Take what a recipe uses out of the stockpile (for a group, from what
   // there's most of first; raw food: what spoils fastest first). Returns what was taken, { wheat: 3, rye: 1 },
   // or null if there isn't enough (then nothing is taken).

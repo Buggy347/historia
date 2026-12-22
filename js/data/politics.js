@@ -301,11 +301,29 @@ const STRIKE = {
   below: 30,            // stability below this: a strike may start
   chancePerDay: 0.1,    // the chance each day that one does
   days: 5,              // how long it lasts if the village waits it out
-  // Give in: every policy that lowers stability goes back to its group's default, and these
-  // outcomes happen (see CHOICE_OUTCOMES).
+  // Give in: every policy that lowers stability goes back to its group's default (not the
+  // crisis policies, "when" in POLICIES), and these outcomes happen (see CHOICE_OUTCOMES).
   giveIn: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'the end of the strike' }, { stability: 10 }],
   giveInText: 'share out a tenth of the food',
   // Break it: costs political power, and the village resents it.
   breakPower: 40,
   breakOutcomes: [{ stability: -10 }],
+};
+
+// Warnings: an alert (and a tutorial hint) when things get close to a
+// crisis (see checkWarnings in politics.js, once a day). Each entry:
+//   value:  the name of a colony method that gives a number
+//   below:  the alert shows when the number falls below this...
+//   again:  ...and may show again once it has been back up to this
+//   text:   the alert; {n} = the number, {days} = the number as days
+//   hint:   the tutorial hint that goes with it ("on" in HINTS, data/help.js)
+//   unless: (optional) a colony method: no warning while it's true
+// A new warning is one more entry here.
+const WARNINGS = {
+  food:    { value: 'foodDaysLeft', below: STABILITY_FOOD.shortDays, again: STABILITY_FOOD.shortDays + 2, hint: 'famine',
+             text: 'Food is running low: {days} left' },
+  strike:  { value: 'stabilityNow', below: STRIKE.below, again: STRIKE.below + 5, hint: 'unrest', unless: 'isStrike',
+             text: 'Unrest: the villagers may go on strike (stability {n})' },
+  leaving: { value: 'stabilityNow', below: LEAVING.below, again: LEAVING.below + 5, hint: 'unrest',
+             text: 'Deep unrest: villagers may leave for good (stability {n})' },
 };
