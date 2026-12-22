@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 41;
+const SAVE_VERSION = 42;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -281,6 +281,10 @@ const SAVE_MIGRATIONS = {
   40: (save) => {
     save.addHerbs = true;
     teachNewTechs(save, ['herbalism']);
+  },
+  // 41 -> 42: raids seen coming from a watchtower. An old save has none.
+  41: (save) => {
+    if (!save.raidComing) save.raidComing = null;
   },
 };
 // For a step that adds techs: villagers (also those away) who know anything
@@ -694,6 +698,8 @@ Object.assign(ColonyScene.prototype, {
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
         captives: this.raid.captives || 0,   // (version 18 saves: no captives)
         taken: [...this.raid.taken], lost: [...this.raid.lost] } : null,   // who was carried off, and the knowledge with them (see CAPTIVES)
+      // A raid seen from a watchtower, on its way: { who, count, captives, x, y, timeLeft }, or null.
+      raidComing: this.raidComing ? { ...this.raidComing } : null,
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.
       tileDamage: Object.keys(this.tileDamage).map((key) => {
         const [x, y] = key.split(',').map(Number);

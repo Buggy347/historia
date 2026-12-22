@@ -382,6 +382,23 @@ Object.assign(ColonyScene.prototype, {
   // A campfire full of wood on the open tile closest to the middle of the
   // screen (looking up to 6 tiles away). Returns a note.
   devCampfireHere() {
+    const at = this.devBuildHere('campfire');
+    if (!at) {
+      return 'No open ground at the screen centre';
+    }
+    this.hearthFuel[at.x + ',' + at.y] = CAMPFIRE.maxWood;
+    return 'Campfire at the screen centre';
+  },
+
+  // A finished watchtower there (see WATCH).
+  devWatchtowerHere() {
+    return this.devBuildHere('watchtower')
+      ? 'Raids are now seen ' + this.watchHours() + ' hours ahead' : 'No open ground at the screen centre';
+  },
+
+  // Put a finished building ("tile", a key of TILES) on the open ground
+  // closest to the middle of the screen. Returns where, or null (no room).
+  devBuildHere(tile) {
     const view = this.cameras.main.worldView;
     const cx = Math.floor(view.centerX / TILE_SIZE);
     const cy = Math.floor(view.centerY / TILE_SIZE);
@@ -395,13 +412,11 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
-    if (!best) {
-      return 'No open ground at the screen centre';
+    if (best) {
+      this.map[best.y][best.x] = tile;
+      this.drawMap();
     }
-    this.map[best.y][best.x] = 'campfire';
-    this.drawMap();
-    this.hearthFuel[best.x + ',' + best.y] = CAMPFIRE.maxWood;
-    return 'Campfire at the screen centre';
+    return best;
   },
 
   // ----- DEV TOOLS: FACILITIES (see facilities.js) -----
@@ -629,11 +644,20 @@ Object.assign(ColonyScene.prototype, {
   // A raid that takes captives, like the Vikings' (with its banner): to
   // test raiders grabbing villagers and carrying them off (see CAPTIVES).
   devCaptiveRaid() {
-    if (this.raid) {
-      return 'A raid is already going on';
+    if (this.raidOn()) {
+      return 'A raid is already going on, or on its way';
     }
     this.startRaid({ captives: 2, who: 'Slavers' });
-    return this.raid ? null : 'No edge with a way to the stockpile';
+    return this.raidOn() ? null : 'No edge with a way to the stockpile';
+  },
+
+  // A raid seen from a watchtower arrives now, without the wait.
+  devRaidArrives() {
+    if (!this.raidComing) {
+      return 'No raid on its way (build a watchtower, then start a raid)';
+    }
+    this.raidComing.timeLeft = 0;   // (on the next frame, see updateRaidComing)
+    return null;
   },
 
   // Hurt every fighter, through the normal hurt(), so the third click kills them.
@@ -652,5 +676,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.fighters = [];
     this.raid = null;
+    this.raidComing = null;
+    this.showEffects();
   },
 });

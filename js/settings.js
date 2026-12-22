@@ -707,6 +707,15 @@ const DRYING_RACK_COST = 10;
 const DRYING_RACK_REFUND = 5;
 const TRADING_POST_COST = 25;   // a trading post (merchants come more often, see data/merchants.js)
 const TRADING_POST_REFUND = 12;
+// Watchtowers (tiles with "watch" in TILES): with one, a raid is seen coming
+// before it reaches the edge of the map (see startRaid in calendar.js).
+const WATCHTOWER_COST = 30;
+const WATCHTOWER_REFUND = 15;
+const WATCH = {
+  hours: 12,      // hours of warning with one watchtower (24 = a day)...
+  moreHours: 6,   // ...and for each one more...
+  upTo: 3,        // ...up to this many towers (the Watchmen policy: times the 'watch' factor)
+};
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
 const HEARTH_REFUND = 2;
 const HEARTH = {
@@ -1131,6 +1140,8 @@ const JOBS = {
   deconstructHearth: { tile: 'hearthRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildDryingRack:       { tile: 'dryingRackPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructDryingRack: { tile: 'dryingRackRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildWatchtower:       { tile: 'watchtowerPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructWatchtower: { tile: 'watchtowerRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildCampfire:       { tile: 'campfirePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructCampfire: { tile: 'campfireRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // Putting wood on a fire (FIRES; see warmth.js and crafting.js).

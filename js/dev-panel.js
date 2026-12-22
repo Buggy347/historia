@@ -73,7 +73,7 @@ Object.assign(UIScene.prototype, {
       const c = this.colony;
       return c.dateText() + '   ·   speed ' + c.speed + '×\n' + this.devSpeedText() + '\n' +
         c.villagers.length + ' villagers · ' + c.selection.length + ' selected · ' +
-        c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : '') +
+        c.fighters.length + ' fighters' + (c.raid ? ' (raid on)' : c.raidComing ? ' (raid coming)' : '') +
         ' · ' + (c.stuckCount || 0) + ' gave up (stuck)';
     } });
 
@@ -449,6 +449,11 @@ Object.assign(UIScene.prototype, {
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
         ] },
+        { label: 'Watch', buttons: [
+          ['Watchtower at screen centre', withNote(() => colony.devWatchtowerHere())],
+          ['Raid arrives now', withNote(() => colony.devRaidArrives())],
+        ], status: () => 'warning: ' + colony.watchHours() + ' hours' +
+          (colony.raidComing ? ', a raid is here in ' + colony.raidHoursLeft() : '') },
         { label: 'Villager weapons', buttons: [
           ['Spear for all', () => colony.devSetWeapons('spear')],
           ['Iron spear for all', () => colony.devSetWeapons('ironSpear')],

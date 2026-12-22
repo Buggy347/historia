@@ -55,6 +55,8 @@
 //              in map.js) it shows as UNEXPLORED_ROCK until mining comes close
 //   factors:   (a finished building) village factors it changes, for each
 //              one built (see villageFactor), up to factorsUpTo of them
+//   watch:     (a finished building) true: from it, raids are seen coming
+//              (see WATCH in settings.js)
 //   turns:     its picture can be turned (see tileTurn in map.js): 'walls' =
 //              it turns by itself to the walls next to it (doors), 'player' =
 //              the player turns it with Q / E before placing it (beds). Its own
@@ -433,6 +435,41 @@ const TILES = {
     takeDown: { job: 'deconstructTradingPost', refund: TRADING_POST_REFUND },
   },
 
+  // Watchtowers: a platform on four legs with a ladder and a small roof.
+  // From it raids are seen coming (see WATCH in settings.js).
+  watchtowerPlan: {
+    name: 'Watchtower plan (needs {cost} wood)', letter: '!', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'rect', x: 7, y: 10, w: TS - 14, h: 6, outline: 0x8fd3ff },
+      { shape: 'line', x1: 9, y1: 16, x2: 6, y2: TS - 3, color: 0x8fd3ff, width: 2 },
+      { shape: 'line', x1: TS - 9, y1: 16, x2: TS - 6, y2: TS - 3, color: 0x8fd3ff, width: 2 }],
+    plan: { job: 'buildWatchtower', cost: WATCHTOWER_COST, becomes: 'watchtower' },
+  },
+  watchtower: {
+    name: 'Watchtower (raids are seen coming)', letter: '%', walkable: false, removeAs: 'watchtowerRemove',
+    watch: true,
+    build: { label: 'Watchtower', group: 'defence', plan: 'watchtowerPlan', tech: 'carpentry',
+      about: 'Raids are seen coming ' + WATCH.hours + ' hours before they arrive, and ' + WATCH.moreHours +
+        ' hours more for each tower after the first (up to ' + WATCH.upTo + ' towers).' },
+    art: [
+      { shape: 'line', x1: 9, y1: 15, x2: 5, y2: TS - 2, color: 0x6e2727, width: 3 },          // the legs
+      { shape: 'line', x1: TS - 9, y1: 15, x2: TS - 5, y2: TS - 2, color: 0x6e2727, width: 3 },
+      { shape: 'line', x1: 7, y1: 23, x2: TS - 7, y2: 23, color: 0x9e4539, width: 2 },         // a crossbeam
+      { shape: 'line', x1: 14, y1: 17, x2: 14, y2: TS - 2, color: 0xe6904e, width: 1 },        // the ladder
+      { shape: 'line', x1: 18, y1: 17, x2: 18, y2: TS - 2, color: 0xe6904e, width: 1 },
+      { shape: 'line', x1: 14, y1: 20, x2: 18, y2: 20, color: 0xe6904e, width: 1 },
+      { shape: 'line', x1: 14, y1: 26, x2: 18, y2: 26, color: 0xe6904e, width: 1 },
+      { shape: 'rect', x: 8, y: 6, w: 2, h: 6, color: 0x6e2727 },                              // the roof's posts
+      { shape: 'rect', x: TS - 10, y: 6, w: 2, h: 6, color: 0x6e2727 },
+      { shape: 'rect', x: 6, y: 11, w: TS - 12, h: 6, color: 0xe6904e, outline: 0x6e2727 },    // the platform
+      { shape: 'rect', x: 5, y: 2, w: TS - 10, h: 5, color: 0x9e4539, outline: 0x6e2727 },     // the roof
+    ],
+  },
+  watchtowerRemove: {
+    name: 'Watchtower (marked to take down)', letter: '&', walkable: false,
+    like: 'watchtower', overlay: REMOVE_MARK, restoreTo: 'watchtower',
+    takeDown: { job: 'deconstructWatchtower', refund: WATCHTOWER_REFUND },
+  },
+
   // Hearths: a ring of grey stones with logs in the middle. The flames are
   // drawn on top while it burns (see drawFires in warmth.js).
   hearthPlan: {
@@ -663,9 +700,13 @@ const BUILD_PLANS = {};
 const TAKE_DOWN = {};
 const BUILDABLE = [];
 const FACTOR_TILES = [];   // buildings that change a village factor ("factors", see buildingFactor)
+const WATCH_TILES = [];    // buildings that see raids coming ("watch", see watchHours in calendar.js)
 for (const [kind, tile] of Object.entries(TILES)) {
   if (tile.build) {
     BUILDABLE.push(kind);
+  }
+  if (tile.watch) {
+    WATCH_TILES.push(kind);
   }
   if (tile.plan) {
     BUILD_PLANS[kind] = tile.plan;
@@ -685,6 +726,7 @@ const BUILD_GROUPS = {
   structure: 'Structure',
   furniture: 'Furniture',
   production: 'Production',
+  defence: 'Defence',
 };
 const BUILD_MENU = menuGroups(BUILD_GROUPS, BUILDABLE.map((kind) => [kind, TILES[kind].build.group]));
 const BUILD_KEYS = BUILD_MENU.flatMap((group) => group.items);

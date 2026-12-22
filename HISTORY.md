@@ -1358,3 +1358,12 @@ How the last features work together (and with the older ones), checked in the co
 - The info window says "by a campfire"; the dev tools' rooms can go over wild herbs.
 - Noted: turning crops into stew or dried food keeps them from the tithe, like flour and bread.
 - To test: winter with several homeless villagers and one campfire (it stays lit); a village with a mill, an oven, only grain and a campfire (bread, no stew); start a strike with someone sick and herbs in stock (they still get a remedy).
+
+## Watchtowers
+
+- **Watchtower** (Build > Defence, 30 wood, needs Carpentry): a raid is seen 12 hours before it arrives, and 6 hours more for each tower after the first, up to 3 (`WATCH` in settings.js). It works from anywhere on the map, with nobody standing in it.
+- The banner comes when the raid is seen: how many, from which side, and in how many hours. The hours left show top-left (hover for the number of raiders), and clicking the alert goes to the spot. An alert says when they're here.
+- The **Watchmen** policy makes the warning 50% longer. Only one raid at a time, on its way or going on.
+- Saved (save version 42; older saves have no raid on its way).
+- Dev tools: World > Fighters "Watchtower at screen centre", "Raid arrives now".
+- To test: build a watchtower, run Events > raid (dev tools) and close the banner: the countdown runs top-left, and the raiders appear on the side it said. Save and load during the countdown. Without a tower, raids come at once, as before.

@@ -15,6 +15,7 @@ const JOB_GROUPS = {
     'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
     'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth',
     'buildCampfire', 'deconstructCampfire', 'buildDryingRack', 'deconstructDryingRack',
+    'buildWatchtower', 'deconstructWatchtower',
     'buildTradingPost', 'deconstructTradingPost', 'buildLectern', 'deconstructLectern',
     'buildSickbed', 'deconstructSickbed', 'buildShrine', 'deconstructShrine', 'buildAltar', 'deconstructAltar'],
   farm: ['plow', 'sow', 'reap'],

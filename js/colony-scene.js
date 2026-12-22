@@ -208,6 +208,9 @@ class ColonyScene extends Phaser.Scene {
     this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
       captives: save.raid.captives || 0,
       taken: [...(save.raid.taken || [])], lost: [...(save.raid.lost || [])] } : null;   // (version 27 saves: nobody taken yet)
+    // A raid seen from a watchtower, on its way (see startRaid): { who, count,
+    // captives, x, y, timeLeft }, or null. Version 41 saves: none.
+    this.raidComing = save && save.raidComing ? { ...save.raidComing } : null;
     this.startFighters(this.fighters);   // loaded fighters carry on fighting
 
     // The village's wood and stored food. We write them in the "registry",
@@ -348,6 +351,8 @@ class ColonyScene extends Phaser.Scene {
       this.calendar.timeToday -= DAY_LENGTH;
       this.nextDay();
     }
+
+    this.updateRaidComing(delta);   // a raid seen from a watchtower comes closer (see calendar.js)
 
     // Planted trees and bushes grow (berries come back each summer: see regrowBerries).
     this.updateGrowing(delta);

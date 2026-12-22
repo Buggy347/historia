@@ -84,6 +84,7 @@ const POWER_CAUSES = {
 //                 newcomers: how often newcomers ask to join (0 = never,
 //                   no refugees either)
 //                 raidSize: how many raiders come
+//                 watch:  how far ahead watchtowers see a raid coming
 //                 strike, leaving: the chance of a strike, of someone leaving
 //                 trade:  how often merchants come (0 = never)
 //                 mainJob: how long jobs of a villager's main job take
@@ -183,8 +184,8 @@ const POLICIES = {
     cost: 20, upkeep: 1, stability: 5, modifiers: {},
   },
   watchmen: {
-    group: 'order', name: 'Watchmen', text: 'Villagers take turns keeping watch: raids are 20% smaller, work 5% slower.',
-    cost: 20, upkeep: 0.25, stability: 0, modifiers: { raidSize: 0.8, work: 1.05 },
+    group: 'order', name: 'Watchmen', text: 'Villagers take turns keeping watch: raids 20% smaller, watchtowers warn 50% earlier, work 5% slower.',
+    cost: 20, upkeep: 0.25, stability: 0, modifiers: { raidSize: 0.8, watch: 1.5, work: 1.05 },
   },
   strictRule: {
     group: 'order', name: 'Strict rule', text: 'Troublemakers are punished: strikes and leaving the village are much less likely.',

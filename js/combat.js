@@ -825,8 +825,9 @@ Object.assign(ColonyScene.prototype, {
   // map (a spot with a way to the stockpile), looking toward the middle.
   // Returns how many appeared.
   // "goal": 'fight' (the default) or 'raid' (see makeFighter).
-  spawnFighters(sideKey, count, goal) {
-    const edge = this.edgeStart();
+  // "at" (optional): where, { start: { x, y } } from edgeStart; none: anywhere.
+  spawnFighters(sideKey, count, goal, at) {
+    const edge = at || this.edgeStart();
     if (!edge) {
       return 0;
     }

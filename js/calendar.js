@@ -414,11 +414,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Tell the UI which effects are on, with the days left (shown top-left),
-  // and who is away (see awayLines in away.js).
+  // who is away (see awayLines in away.js), and a raid seen coming.
   showEffects() {
     const today = this.todayNumber();
     const daysText = (days) => ' (' + days + (days === 1 ? ' day)' : ' days)');
     this.registry.set('effects', [
+      ...this.raidComingLines(),
       ...this.effects.map((e) => EFFECTS[e.key].name + daysText(e.until - today)),
       ...this.awayLines().map((line) => line.text + daysText(line.days)),
     ].join('\n'));
@@ -469,11 +470,13 @@ Object.assign(ColonyScene.prototype, {
   // its days left and its rules, one per line ('' when there are none).
   effectsTooltip() {
     const today = this.todayNumber();
-    return this.effects.map((e) => {
+    const raid = this.raidComingLines().map((line) => line + '\n  • ' + this.raidComing.count +
+      (this.raidComing.count === 1 ? ' raider' : ' raiders') + ', seen from the watchtower. Draft villagers (R) before they arrive.');
+    return raid.concat(this.effects.map((e) => {
       const days = e.until - today;
       const lines = [EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day' : ' days') + ' left)'];
       return lines.concat(this.effectRules(e.key).map((rule) => '  • ' + rule)).join('\n');
-    }).join('\n\n');
+    })).join('\n\n');
   },
 
   // ----- RAIDS -----
@@ -483,7 +486,7 @@ Object.assign(ColonyScene.prototype, {
   // may carry off (captives), so another raid event (Vikings...) can have its own.
   checkRaid(key) {
     const e = EVENTS[key];
-    if (!this.gameOver && !this.raid) {
+    if (!this.gameOver && !this.raidOn()) {
       // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
       this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
         who: e.who, title: e.title, text: e.text, chronicle: e.chronicle,
@@ -502,8 +505,26 @@ Object.assign(ColonyScene.prototype, {
     return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
   },
 
+  // Is there a raid now: going on, or seen coming (one at a time)?
+  raidOn() {
+    return !!(this.raid || this.raidComing);
+  },
+
+  // How many hours ahead a raid is seen: from the watchtowers built (see
+  // WATCH; more with the Watchmen policy, the 'watch' factor). 0 without one.
+  watchHours() {
+    const towers = WATCH_TILES.reduce((n, kind) => n + ((this.tilesByKind && this.tilesByKind[kind]) || []).length, 0);
+    if (towers === 0) {
+      return 0;
+    }
+    const hours = WATCH.hours + WATCH.moreHours * (Math.min(towers, WATCH.upTo) - 1);
+    return Math.round(hours * this.villageFactor('watch'));
+  },
+
   // A raid: a group of raiders appears at one edge, heading for the stockpile
-  // (see raidStep in combat.js), and a banner warns the player.
+  // (see raidStep in combat.js), and a banner warns the player. With a
+  // watchtower the banner comes first, and the raiders some hours later
+  // (raidComing, see updateRaidComing).
   // "options" (optional, from the event, see checkRaid and refuseRaid in demandDues):
   //   who: who they are, for the banner; size: times the number of raiders;
   //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders};
@@ -512,23 +533,92 @@ Object.assign(ColonyScene.prototype, {
   //   off for good if they get away (see CAPTIVES in combat.js).
   startRaid(options) {
     const o = options || {};
-    const count = this.spawnFighters('raiders', this.raidSize(o.size), 'raid');
-    if (count > 0) {
-      this.hint('raid');
-    }
-    if (count === 0) {
+    const edge = this.edgeStart();
+    if (!edge) {
       return;   // no edge with a way in: no raid
     }
-    this.alert('Raiders spotted', this.fighters[this.fighters.length - count]);
-    // How it goes, for the banner at the end (see checkRaidOver).
-    this.raid = { killed: 0, escaped: 0, stolen: {}, captives: o.captives || 0, taken: [], lost: [] };
-    this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     // Who: the event's, else an effect's (like the Great Companies), else the era's.
     const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
     const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';
+    let count = this.raidSize(o.size);
+    let warning = '';
+    const hours = this.watchHours();
+    if (hours > 0) {
+      const { x, y } = edge.start;
+      this.raidComing = { who: who, count: count, captives: o.captives || 0, x: x, y: y, timeLeft: hours * DAY_LENGTH / 24 };
+      this.showEffects();   // the hours left, top-left
+      this.alert('Raiders seen from the watchtower', { tileX: x, tileY: y });
+      warning = '\n\nSeen from the watchtower: they come from the ' + this.edgeSide(x, y) + ' and will be here in about ' + hours + ' hours.';
+    } else {
+      count = this.landRaid(count, o.captives, edge);
+      if (count === 0) {
+        return;
+      }
+    }
+    this.hint('raid');
     const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };
-    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values), false, null, null,
+    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values) + warning, false, null, null,
       this.voiced(o.chronicle || EVENTS.raid.chronicle, values));
+  },
+
+  // The raiders are here: they appear at the edge spot ("edge", from
+  // edgeStart). Returns how many.
+  landRaid(count, captives, edge) {
+    const here = this.spawnFighters('raiders', count, 'raid', edge);
+    if (here > 0) {
+      this.alert('Raiders spotted', this.fighters[this.fighters.length - here]);
+      // How it goes, for the banner at the end (see checkRaidOver).
+      this.raid = { killed: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [] };
+      this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
+    }
+    return here;
+  },
+
+  // Every frame: a raid seen from a watchtower comes closer (the hours left
+  // show top-left), and then it's here: where it was seen, or if that spot is
+  // built over or cut off, from another edge.
+  updateRaidComing(delta) {
+    const r = this.raidComing;
+    if (!r || this.gameOver) {
+      return;
+    }
+    const hoursBefore = this.raidHoursLeft();
+    r.timeLeft -= delta * this.speed;
+    if (r.timeLeft > 0) {
+      if (this.raidHoursLeft() !== hoursBefore) {
+        this.showEffects();
+      }
+      return;
+    }
+    this.raidComing = null;
+    this.showEffects();
+    const open = this.isWalkable(r.x, r.y);
+    const reaches = open && this.shortestPath({ tileX: r.x, tileY: r.y }, this.stockpileTiles()) !== null;
+    // (No way in at all: they come to the spot anyway, and break their way in.)
+    const edge = (reaches ? null : this.edgeStart()) || (open ? { start: { x: r.x, y: r.y } } : null);
+    if (!edge || this.landRaid(r.count, r.captives, edge) === 0) {
+      this.scene.get('UI').showNote(r.who + ' found no way in, and turned back');
+    }
+  },
+
+  // Whole hours until the raid seen coming is here (at least 1).
+  raidHoursLeft() {
+    return Math.max(1, Math.ceil(this.raidComing.timeLeft / DAY_LENGTH * 24));
+  },
+
+  // The side of the map an edge tile is on: 'north', 'south', 'west', 'east'.
+  edgeSide(x, y) {
+    return y === 0 ? 'north' : y === MAP_HEIGHT - 1 ? 'south' : x === 0 ? 'west' : 'east';
+  },
+
+  // The top-left line of a raid seen coming, or none.
+  raidComingLines() {
+    const r = this.raidComing;
+    if (!r) {
+      return [];
+    }
+    const hours = this.raidHoursLeft();
+    return [r.who + ' from the ' + this.edgeSide(r.x, r.y) + ' (' + hours + (hours === 1 ? ' hour)' : ' hours)')];
   },
 
   // ----- THE HARVEST -----

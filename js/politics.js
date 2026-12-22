@@ -356,7 +356,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // One kind of factor ('work', 'meal', 'tiring', 'catchChance', 'newcomers',
-  // 'raidSize', 'strike', 'leaving', 'trade' (merchants' visits), 'changeJob', 'spoil',
+  // 'raidSize', 'watch' (warning from watchtowers), 'strike', 'leaving', 'trade' (merchants' visits), 'changeJob', 'spoil',
   // 'cold' (warmth lost outdoors), or a job group: 'build', 'farm'... see
   // JOB_GROUPS) from everything that changes the whole village: policies,
   // spirits, the leader's traits, the ideology, supplies in the stockpile

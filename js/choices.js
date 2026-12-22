@@ -55,7 +55,7 @@ const CHOICE_OUTCOMES = {
   raid: {
     check: (raid) => typeof raid === 'object' ? [] : ['raid must be { who, size }'],
     run(raid, outcome, key) {
-      if (!this.raid && !this.gameOver) {
+      if (!this.raidOn() && !this.gameOver) {
         this.startRaid({ ...raid, size: (raid.size || 1) * this.eventSeverity(key) });
       }
     },
@@ -194,7 +194,7 @@ const ASKS = {
         if (e.refuseEffect) {
           this.addEffect(e.refuseEffect, this.severityDays(key, e.refuseEffectDays));
         }
-        if (e.refuseRaid && !this.raid && !this.gameOver) {
+        if (e.refuseRaid && !this.raidOn() && !this.gameOver) {
           // they come to take it anyway (more of them where it's stronger)
           this.startRaid({ ...e.refuseRaid, size: (e.refuseRaid.size || 1) * this.eventSeverity(key) });
         }
