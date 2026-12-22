@@ -411,8 +411,9 @@ Object.assign(ColonyScene.prototype, {
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
       raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
         captives: this.raid.captives || 0,   // (version 18 saves: no captives)
-        taken: [...this.raid.taken], lost: [...this.raid.lost] } : null,   // who was carried off, and the knowledge with them (see CAPTIVES)
-      // A raid seen from a watchtower, on its way: { who, count, captives, x, y, timeLeft }, or null.
+        taken: [...this.raid.taken], lost: [...this.raid.lost],   // who was carried off, and the knowledge with them (see CAPTIVES)
+        hurt: [...this.raid.hurt], dead: [...this.raid.dead] } : null,   // villagers hit (ids) and killed (names). Version 45 saves: none.
+      // A raid seen from a watchtower, on its way: { who, count, captives, x, y, timeLeft, event }, or null.
       raidComing: this.raidComing ? { ...this.raidComing } : null,
       lastWatch: this.lastWatch,   // when a guard last kept watch (a day number with a fraction), or null. Version 42 saves: none.
       // Damaged walls and doors: [{ x, y, family: 'wall', damage: 40 }]. Older saves: none.

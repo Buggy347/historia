@@ -239,7 +239,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Is there such work now? (See "wanted" in TRADES.)
   wantedBuild() {
-    return this.map.some((row) => row.some((kind) => BUILD_PLANS[kind] || TAKE_DOWN[kind]));
+    return this.buildTiles.plans.length > 0 || this.buildTiles.takeDown.length > 0;   // (see findBuildTiles)
   },
   wantedFarm() {
     return Object.keys(this.fields).some((key) => {

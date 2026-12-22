@@ -118,12 +118,14 @@ Object.assign(ColonyScene.prototype, {
         if (EVENTS[key].once) {
           this.eventsDone.push(key);   // never again (saved)
         }
+        if (this.startEvent(key) === false) {
+          continue;   // nothing came of it (raiders with no way in...): it doesn't count
+        }
         this.chronicleStats.eventsWeathered++;   // for the chronicle's summary
         if (this.isBadEvent(key)) {
           // A disaster: a quiet spell follows (see STORYTELLERS). Saved.
           this.quietUntil = this.todayNumber() + this.storyteller().quietDays;
         }
-        this.startEvent(key);
         if (EVENTS[key].spirit) {
           this.addSpirit(EVENTS[key].spirit, EVENTS[key].spiritYears);   // a lasting mark (see SPIRITS)
         }
@@ -133,15 +135,32 @@ Object.assign(ColonyScene.prototype, {
 
   // Start an event: its method runs, and a banner it shows goes into the
   // chronicle in the event's own words (its "chronicle", see showEvent).
+  // Returns false if nothing came of it (the method says so by returning
+  // false: a raid with no way in, a sickness nobody can catch).
   startEvent(key) {
+    let result;
     this.eventKey = key;
     try {
-      this[EVENTS[key].run](key);
+      result = this[EVENTS[key].run](key);
     } finally {
       this.eventKey = null;
     }
-    if (EVENTS[key].lesson) {
+    if (result !== false && EVENTS[key].lesson) {
       this.learnLesson(EVENTS[key].lesson);   // research on some techs is faster for a while
+    }
+    return result !== false;
+  },
+
+  // An event that was counted never came after all (a raid seen from a
+  // watchtower that found no way in): take it out of the count, and end the
+  // quiet spell it began.
+  uncountEvent(key) {
+    if (!EVENTS[key]) {
+      return;
+    }
+    this.chronicleStats.eventsWeathered = Math.max(0, this.chronicleStats.eventsWeathered - 1);
+    if (this.isBadEvent(key)) {
+      this.quietUntil = Math.min(this.quietUntil, this.todayNumber());
     }
   },
 
@@ -488,14 +507,17 @@ Object.assign(ColonyScene.prototype, {
   // in the first year). It starts unless a raid is still going on. Its own
   // entry says how many (size), who, the banner, and how many villagers they
   // may carry off (captives), so another raid event (Vikings...) can have its own.
+  // Returns whether one started (or was seen coming).
   checkRaid(key) {
     const e = EVENTS[key];
-    if (!this.gameOver && !this.raidOn()) {
-      // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
-      this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
-        who: e.who, title: e.title, text: e.text, chronicle: e.chronicle,
-        captives: e.captives });
+    if (this.gameOver || this.raidOn()) {
+      return false;
     }
+    // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
+    this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
+      who: e.who, title: e.title, text: e.text, chronicle: e.chronicle,
+      captives: e.captives });
+    return this.raidOn();
   },
 
   // How many raiders come: a few, plus more for a richer stockpile (one more
@@ -584,7 +606,8 @@ Object.assign(ColonyScene.prototype, {
     const hours = this.watchHours();
     if (hours > 0) {
       const { x, y } = edge.start;
-      this.raidComing = { who: who, count: count, captives: o.captives || 0, x: x, y: y, timeLeft: hours * DAY_LENGTH / 24 };
+      this.raidComing = { who: who, count: count, captives: o.captives || 0, x: x, y: y, timeLeft: hours * DAY_LENGTH / 24,
+        event: this.eventKey || null };   // (event: the EVENTS key it was counted under, see uncountEvent)
       this.showEffects();   // the hours left, top-left
       this.alert('Raiders seen from the watchtower', { tileX: x, tileY: y });
       warning = '\n\nSeen from the watchtower: they come from the ' + this.edgeSide(x, y) + ' and will be here in about ' + hours + ' hours.';
@@ -607,7 +630,8 @@ Object.assign(ColonyScene.prototype, {
     if (here > 0) {
       this.alert('Raiders spotted', this.fighters[this.fighters.length - here]);
       // How it goes, for the banner at the end (see checkRaidOver).
-      this.raid = { killed: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [] };
+      this.raid = { killed: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [],
+        hurt: [], dead: [] };   // (hurt: the ids of villagers hit; dead: the names of those killed)
       this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     }
     return here;
@@ -637,6 +661,8 @@ Object.assign(ColonyScene.prototype, {
     const edge = (reaches ? null : this.edgeStart()) || (open ? { start: { x: r.x, y: r.y } } : null);
     if (!edge || this.landRaid(r.count, r.captives, edge) === 0) {
       this.scene.get('UI').showNote(r.who + ' found no way in, and turned back');
+      this.addChronicle(r.who + ' turned back', 'They found no way in.', 'event', this.lineFor('raidTurnedBack', { who: r.who }));
+      this.uncountEvent(r.event);   // (no quiet spell after a raid that never came)
     }
   },
 

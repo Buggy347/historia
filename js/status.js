@@ -107,8 +107,22 @@ Object.assign(ColonyScene.prototype, {
     if (ready.length === 0) {
       return 'not enough ' + ITEMS[mine[0].lacks].unit;
     }
-    return this.shortestPath(v, ready.flatMap((w) => this.sidesOf(w.x, w.y))) === null
-      ? 'can\'t reach the work' : 'about to start';
+    return this.canReach(v.tileX, v.tileY, ready.flatMap((w) => this.sidesOf(w.x, w.y)))
+      ? 'about to start' : 'can\'t reach the work';
+  },
+
+  // For the hover text of a tile with work waiting (a plan, a mark, a field
+  // to work on): " (can't be reached)" if no grown-up can walk to it now.
+  reachText(x, y) {
+    const kind = this.map[y][x];
+    const marked = this.markedEntry(x, y);
+    if (!BUILD_PLANS[kind] && !TAKE_DOWN[kind] && !(marked && marked.job) &&
+        !this.canReap(x, y) && !this.canPlow(x, y) && !this.canSow(x, y)) {
+      return '';
+    }
+    const workers = this.villagers.filter((v) => !v.dead && !this.isChild(v));
+    const sides = this.sidesOf(x, y);
+    return workers.length > 0 && !workers.some((v) => this.canReach(v.tileX, v.tileY, sides)) ? ' (can\'t be reached)' : '';
   },
 
   // The work the player asked for on the map (plans, buildings to take down,
@@ -124,16 +138,12 @@ Object.assign(ColonyScene.prototype, {
         list.push({ group: group, x: x, y: y, lacks: lacks || null });
       }
     };
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        const kind = this.map[y][x];
-        if (BUILD_PLANS[kind]) {
-          const item = this.planItem(x, y);
-          add('build', x, y, this.stock[item] >= (promised[item] || 0) + this.planCost(x, y) ? null : item);
-        } else if (TILES[kind].restoreTo) {
-          add('build', x, y);
-        }
-      }
+    for (const { x, y } of this.buildTiles.plans) {
+      const item = this.planItem(x, y);
+      add('build', x, y, this.stock[item] >= (promised[item] || 0) + this.planCost(x, y) ? null : item);
+    }
+    for (const { x, y } of this.buildTiles.takeDown) {
+      add('build', x, y);
     }
     const seedLacking = (x, y) => {
       const item = this.supplyAt(x, y);

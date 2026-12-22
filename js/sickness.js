@@ -260,7 +260,7 @@ Object.assign(ColonyScene.prototype, {
     const count = Math.max(1, Math.round((event.firstSick || 1) * this.eventSeverity(key)));
     const sick = this.sickenSome(event.disease, count);
     if (sick.length === 0) {
-      return;
+      return false;   // (it doesn't count as an event, see startEvent)
     }
     // A choice to throw away what causes it (see EVENTS.ergotism): "throwAway"
     // is an item, with the labels of the two buttons.

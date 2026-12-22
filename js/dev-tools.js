@@ -641,6 +641,16 @@ Object.assign(ColonyScene.prototype, {
     return null;
   },
 
+  // The selected villagers, or everyone, mourn five people at once, as in a
+  // plague: to test the limit on mourning ("most" in MOOD_CAUSES).
+  devMourn() {
+    for (const v of this.devTargets()) {
+      for (const name of ['Ada', 'Bren', 'Cora', 'Dun', 'Edda']) {
+        this.addMemory(v, 'mourning', name);
+      }
+    }
+  },
+
   // A raid that takes captives, like the Vikings' (with its banner): to
   // test raiders grabbing villagers and carrying them off (see CAPTIVES).
   devCaptiveRaid() {

@@ -1431,3 +1431,14 @@ How the last features work together (and with the older ones), checked in the co
 - **Banners that pause** (Settings): On / Off for 6 groups (`BANNERS`). One that doesn't pause is a line on the left for 30 seconds; click it to read. Questions always pause.
 - **Save page:** 5 slots with names; a used slot asks for a second click. Load leaves out empty slots. Save version 45 (`saveName`); the upgrade steps moved to save-migrations.js.
 - To test: press + and −; press N; hover an idle villager; mark trees (G), plan a wall (B), press Esc and right-drag over them; Settings > Banners that pause > Finished research Off, then finish a tech with the dev tools; Esc > Save, type a name, save, and Load it (also an older save).
+
+## Mourning, raid results, what answers do, and a faster work search
+
+- **Mourning** adds up to -15 mood at most, however many died (`most` in `MOOD_CAUSES`), and shows as one line ("Mourning Ada and 4 others"). Losing a partner still counts in full on top.
+- **The raid's end banner** lists the villagers killed, wounded and carried off. Save version 46 (`raid.hurt`, `raid.dead`).
+- **Raids that never start** (no way in, or a raid already on) no longer begin a quiet spell or count as an event weathered; nor does an outbreak nobody can catch. A raid seen coming that turns back is taken out of the count and written in the chronicle.
+- **Answer buttons** on banners have a tooltip that says what they do: every outcome kind has a `describe` in `CHOICE_OUTCOMES`, and every question an `about` in `ASKS`.
+- **Faster work search:** plans and take-down marks are kept in a list (`buildTiles`), and the open ground is split into areas you can walk between (`reachAreas`, until the map changes), so nobody searches for a way to something walled off. Hovering such a plan, mark or field says "(can't be reached)".
+- **Sick in bed:** a sick villager lying in their own bed loses health 15% slower (`BED_REST`; shown in their info window).
+- Dev tools: Village > Mourning > "Mourn 5 dead".
+- To test: Mourn 5 dead, then I > mood (one line, -15); World > Captive raid, let them hit someone, and read the last banner; Events > start `norseVoyage` or `tithe` and hover the buttons; plan a wall inside a closed room with no door and hover it; make someone with a bed sick at night and open their info window; load an older save.

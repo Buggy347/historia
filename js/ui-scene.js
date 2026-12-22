@@ -314,6 +314,7 @@ class UIScene extends Phaser.Scene {
     if (!this.bannerChoiceButtons[i]) {
       const button = uiButton(this, 0, 0, '', () => this.chooseBanner(i),
         { size: 'large', origin: [0.5, 1] });
+      this.addTooltip(button, () => this.bannerChoiceTip(i));
       this.banner.add(button);
       this.bannerChoiceButtons[i] = button;
     }
@@ -323,6 +324,18 @@ class UIScene extends Phaser.Scene {
       button.setPadding((120 - (button.width - 28)) / 2, 7);   // (centred in 120)
     }
     return button;
+  }
+
+  // The tooltip of the banner's answer number i: what it does (its "about",
+  // see ASKS), one line each, and why it's grey if it is.
+  bannerChoiceTip(i) {
+    const choice = this.bannerChoices[i];
+    if (!choice) {
+      return '';
+    }
+    const lines = choice.about ? choice.about() : [];
+    return [...lines.map((line) => (lines.length > 1 ? '• ' : '') + line),
+      ...(this.canChoose(choice) ? [] : ["You can't afford this now"])].join('\n');
   }
 
   // Show the banner's name box with this name offered (empty, ready to type),
@@ -403,6 +416,7 @@ class UIScene extends Phaser.Scene {
       return;   // already answered (a very quick double-click), or it can't be afforded
     }
     this.colony.choicePending = false;   // the question is answered
+    this.hideTooltip();
     this.bannerChoices = [];
     choice.action(this.bannerNameBox.value());   // (the name typed, for a question with a name box)
     this.colony.setSpeed(this.colony.lastSpeed);

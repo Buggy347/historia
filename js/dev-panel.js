@@ -356,6 +356,7 @@ Object.assign(UIScene.prototype, {
           ['Newcomer asks to join', withNote(() => colony.devNewcomer())],
           ['Add 10 villagers', withNote(() => colony.devAddVillagers(10))],
         ] },
+        { label: 'Mourning', buttons: [['Mourn 5 dead', () => colony.devMourn()]] },
         { label: 'Away', buttons: [
           ['Send selected away (1 day)', withNote(() => colony.devSendAway())],
           ['Bring everyone back now', withNote(() => colony.devBringBack())],

@@ -199,7 +199,11 @@ Object.assign(ColonyScene.prototype, {
   drawMap() {
     const g = this.mapGraphics;
     g.clear();
-    // The map changed: the damage bars on walls and doors too (see combat.js),
+    // The map changed: what can be reached (see reachAreas in pathfinding.js)
+    // and where the plans are (see building.js) are worked out again.
+    this.areaAt = null;
+    this.findBuildTiles();
+    // The damage bars on walls and doors are drawn again too (see combat.js),
     // and the numbers on plans (a plan built or taken back loses its own).
     if (this.tileDamageGraphics) {
       this.drawTileDamage();
@@ -525,7 +529,7 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
+    return name + marked + this.reachText(tileX, tileY) + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
       this.hearthText(tileX, tileY) + this.watchText(tileX, tileY) + this.blazeText(tileX, tileY) + this.facilityText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 
@@ -599,6 +603,9 @@ Object.assign(ColonyScene.prototype, {
   // can be reached. Goals nobody stands on come first (one per tile, see
   // movement.js): a free stockpile tile rather than the one someone eats on.
   shortestPath(villager, goals) {
+    if (!this.canReach(villager.tileX, villager.tileY, goals)) {
+      return null;   // (quick: no search, see reachAreas in pathfinding.js)
+    }
     const free = goals.filter((g) => !this.occupantOf(g.x, g.y, villager));
     if (free.length > 0 && free.length < goals.length) {
       const path = this.findPathToAny(villager.tileX, villager.tileY, free);

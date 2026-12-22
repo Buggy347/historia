@@ -328,7 +328,7 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Once the last raider of a raid is dead or gone: a banner with how it
-  // went, and who was carried off (see CAPTIVES).
+  // went, and which villagers were killed, wounded or carried off (see CAPTIVES).
   checkRaidOver() {
     if (!this.raid || this.fighters.some((f) => f.goal === 'raid')) {
       return;
@@ -339,13 +339,17 @@ Object.assign(ColonyScene.prototype, {
     let text = r.killed + ' raider' + (r.killed === 1 ? '' : 's') + ' killed, ' +
       r.escaped + ' got away.';
     text += lost ? '\n\nThey took ' + lost + ' with them.' : '\n\nThey took nothing.';
+    // What it cost the village. (Wounded: whoever was hit and is still here.)
+    const wounded = this.villagers.filter((v) => !v.dead && r.hurt.includes(v.id)).map((v) => v.name);
+    const toll = [['Killed', r.dead], ['Wounded', wounded], ['Carried off', r.taken]].filter(([, names]) => names.length > 0);
+    text += '\n\n' + (toll.length > 0 ? toll.map(([what, names]) => what + ': ' + this.namesText(names) + '.').join('\n')
+      : 'No villagers were hurt.');
     // The chronicler's words: beaten off or not, and who was carried off.
     let line = r.killed > 0 ? this.lineFor('raidBeaten', { killed: r.killed }) : this.lineFor('raidGone');
     if (r.taken.length > 0) {
       line += ' ' + this.lineFor('carriedOff', { names: this.namesText(r.taken), was: r.taken.length === 1 ? 'was' : 'were' });
-      const kind = AWAY.kinds.captive;
-      text += '\n\n' + fillIn(kind.went, { names: this.namesText(r.taken), has: r.taken.length === 1 ? 'has' : 'have' }) +
-        this.awayKnowledgeText(r.lost.filter((key) => !this.knows(key)), kind);
+      text += '\nThose carried off will not come back.' +
+        this.awayKnowledgeText(r.lost.filter((key) => !this.knows(key)), AWAY.kinds.captive);
     }
     this.showEvent('The raid is over', text, false, null, null, line, 'danger');
   },
@@ -666,6 +670,10 @@ Object.assign(ColonyScene.prototype, {
     this.floatText(enemy, '-' + damage, COLORS.danger);
     // How a death is told: "...died of wounds from a raider" or "(wounds from Ada)".
     const killer = fighter.side ? SIDES[fighter.side].killer : 'wounds from ' + fighter.name;
+    // (For the banner at the end of the raid, see checkRaidOver.)
+    if (this.raid && fighter.goal === 'raid' && !enemy.side && !this.raid.hurt.includes(enemy.id)) {
+      this.raid.hurt.push(enemy.id);
+    }
     this.hurt(enemy, damage, killer);
     if (!enemy.side) {
       this.wound(enemy, damage);   // a villager may start bleeding

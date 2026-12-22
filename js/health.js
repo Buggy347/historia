@@ -98,6 +98,11 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     this.chronicleStats.deaths++;   // for the chronicle's summary
+    // Killed by the raiders here now, or bled to death from their wounds: the
+    // banner at the end of the raid says so (see checkRaidOver in combat.js).
+    if (this.raid && this.raid.hurt.includes(villager.id) && (cause === SIDES.raiders.killer || cause === 'bleeding')) {
+      this.raid.dead.push(villager.name);
+    }
     const f = villager.sex === 'f';
     const line = this.lineFor('died', { name: villager.name, cause: cause, age: this.ageOf(villager),
       He: f ? 'She' : 'He', his: f ? 'her' : 'his' });

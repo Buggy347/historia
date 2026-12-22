@@ -174,16 +174,17 @@ const AWAY = {
 // Who an event can send away (the "who" of sendAway, and the "people"
 // condition of an event). Each group, all optional:
 //   name:     for the dev tools ("needs young men")
+//   one, many: for the buttons' tooltips ("A young man goes", "2 young men go")
 //   sex:      'f' or 'm'; minAge / maxAge: in years
 //   healthy:  not sick or bleeding
 //   free:     not drafted (someone fighting can't be carried off)
 //   families: a grown-up of the group and their family (partner and children)
 //             go together, as one
 const AWAY_GROUPS = {
-  men: { name: 'young men', sex: 'm', minAge: 16, maxAge: 40, healthy: true },
-  workers: { name: 'grown-ups', minAge: 16, maxAge: 50, healthy: true },
-  families: { name: 'a family', minAge: AGE.adult, families: true },
-  anyone: { name: 'villagers', free: true },
+  men: { name: 'young men', one: 'A young man', many: 'young men', sex: 'm', minAge: 16, maxAge: 40, healthy: true },
+  workers: { name: 'grown-ups', one: 'A grown-up', many: 'grown-ups', minAge: 16, maxAge: 50, healthy: true },
+  families: { name: 'a family', one: 'A family', many: 'families', minAge: AGE.adult, families: true },
+  anyone: { name: 'villagers', one: 'A villager', many: 'villagers', free: true },
 };
 
 // ----- EVENTS -----

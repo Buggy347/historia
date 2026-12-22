@@ -353,12 +353,12 @@ Object.assign(ColonyScene.prototype, {
 
   // How much lying in a hospital sickbed changes "what" (damage, recover or
   // heal, see HOSPITAL) for this villager: resting, treated, or treated with
-  // Medicine (1 when they're not in one), times what a herbal remedy does
+  // Medicine (in their own bed: BED_REST; else 1), times what a herbal remedy does
   // (HERBS, see sickness.js), anywhere.
   careFactor(v, what) {
     const herbs = v.herbsLeft > 0 ? HERBS[what] || 1 : 1;
     if (!this.inSickbed(v)) {
-      return herbs;
+      return herbs * (v.sleeping === 'bed' ? BED_REST[what] || 1 : 1);
     }
     const level = !(v.careLeft > 0) ? 'rest' : this.knows('medicine') ? 'medicine' : 'treated';
     return HOSPITAL[level][what] * herbs;

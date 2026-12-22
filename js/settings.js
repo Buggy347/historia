@@ -826,6 +826,10 @@ const SCHOOL = {
   pointsFactor: 2,       // a class gives this many times TEACH.pointsPerLesson to each learner
   wanted: 5,             // with a working school: teach a tech while fewer than this know it
 };
+// A sick villager lying in their own bed (at night, when tired, or kept apart
+// by Quarantine): sickness takes this many times the usual health (0.85 = 15%
+// less, as in a hospital sickbed before a treatment). See careFactor in facilities.js.
+const BED_REST = { damage: 0.85 };
 // Hospitals (a Hospital zone in a closed room with a sickbed, see
 // facilities.js): the sick, and the badly hurt, lie in a free sickbed there.
 // A villager treats each patient now and then (the 'treat' job); a Healer is
@@ -992,6 +996,8 @@ const MOOD_BREAKS = {
 //   value: how much it adds to (or takes off) mood
 //   check: a method in mood.js that says whether it fits right now, or
 //   lasts:  (a memory) ms it lasts after it happened (see addMemory)
+//   most:   (a memory) several of the same kind together never count for more than
+//           this, and show as one line (a plague: many dead to mourn at once)
 // A new cause is one more entry (and its check method).
 const MOOD_CAUSES = {
   ownRoom:       { text: 'A room of their own',          value: 6,   check: 'moodOwnRoom' },
@@ -1019,7 +1025,7 @@ const MOOD_CAUSES = {
   offCalling:    { text: 'Longs for their calling ({name})', value: -4, check: 'moodOffCalling', name: 'callingName' },
   sleptInBed:    { text: 'Slept in their own bed',       value: 4,   lasts: DAY_LENGTH },
   sleptOnGround: { text: 'Slept on the ground',          value: -6,  lasts: DAY_LENGTH },
-  mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH },
+  mourning:      { text: 'Mourning {name}',              value: -10, lasts: 3 * DAY_LENGTH, most: -15 },
   newCouple:     { text: 'Together with {name}',         value: 8,   lasts: 5 * DAY_LENGTH },
   lostPartner:   { text: 'Lost {name}, their partner',   value: -20, lasts: 10 * DAY_LENGTH },
   newChild:      { text: '{name} was born',              value: 10,  lasts: 5 * DAY_LENGTH },

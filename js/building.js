@@ -4,6 +4,24 @@
 Object.assign(ColonyScene.prototype, {
 
   // ----- BUILDING -----
+  // Where the building plans are, and the buildings marked to take down:
+  // this.buildTiles = { plans: [{ x, y }], takeDown: [{ x, y }] }. Worked out
+  // whenever the map changes (from drawMap), so idle villagers looking for
+  // work don't each go through the whole map.
+  findBuildTiles() {
+    this.buildTiles = { plans: [], takeDown: [] };
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const kind = this.map[y][x];
+        if (BUILD_PLANS[kind]) {
+          this.buildTiles.plans.push({ x: x, y: y });
+        } else if (TAKE_DOWN[kind]) {
+          this.buildTiles.takeDown.push({ x: x, y: y });
+        }
+      }
+    }
+  },
+
   // Wood, stone... in the stockpile already promised to builders who haven't
   // fetched it yet: { wood: 15 }.
   promisedMaterials() {
@@ -27,26 +45,27 @@ Object.assign(ColonyScene.prototype, {
   // (they only fetch the rest). With onlyItem: only plans built from that
   // item, and only if they carry some (see useCarried in jobs.js).
   findBuildWork(villager, onlyItem) {
+    if (this.buildTiles.plans.length === 0) {
+      return false;
+    }
     const promised = this.promisedMaterials();
 
     // Every plan (wall, door, or wall-to-door; see BUILD_PLANS) that nobody
     // else is building yet, and that what's left over can pay for...
     const free = [];
     const claimed = this.claimedTiles(villager);
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        const plan = BUILD_PLANS[this.map[y][x]];
-        if (!plan) {
-          continue;
-        }
-        const item = plan.item || 'wood';
-        if (onlyItem && item !== onlyItem) {
-          continue;
-        }
-        const carried = this.carriedOf(villager, item);
-        if (!claimed.has(x + ',' + y) && (carried >= plan.cost || this.stock[item] >= (promised[item] || 0) + plan.cost - carried)) {
-          free.push({ x: x, y: y });
-        }
+    for (const { x, y } of this.buildTiles.plans) {
+      const plan = BUILD_PLANS[this.map[y][x]];
+      if (!plan) {
+        continue;
+      }
+      const item = plan.item || 'wood';
+      if (onlyItem && item !== onlyItem) {
+        continue;
+      }
+      const carried = this.carriedOf(villager, item);
+      if (!claimed.has(x + ',' + y) && (carried >= plan.cost || this.stock[item] >= (promised[item] || 0) + plan.cost - carried)) {
+        free.push({ x: x, y: y });
       }
     }
     // ...the numbered ones first (see BUILD ORDER below), lowest number
@@ -187,13 +206,11 @@ Object.assign(ColonyScene.prototype, {
   // go for the same wall. (A player order replaces the job, which frees it.)
   findDeconstructWork(villager) {
     const targets = [];
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        // (Walls, doors, beds...: see TAKE_DOWN.)
-        const takeDown = TAKE_DOWN[this.map[y][x]];
-        if (takeDown) {
-          targets.push({ type: takeDown.job, x: x, y: y });
-        }
+    for (const { x, y } of this.buildTiles.takeDown) {
+      // (Walls, doors, beds...: see TAKE_DOWN.)
+      const takeDown = TAKE_DOWN[this.map[y][x]];
+      if (takeDown) {
+        targets.push({ type: takeDown.job, x: x, y: y });
       }
     }
     return this.takeClosestJob(villager, targets);

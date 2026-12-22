@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 45;
+const SAVE_VERSION = 46;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -304,6 +304,14 @@ const SAVE_MIGRATIONS = {
   // 44 -> 45: a save has the name the player gave it (saveName). None when
   // missing: the Load list shows the village's name.
   44: () => {},
+  // 45 -> 46: a raid going on counts the villagers hit and killed, for its
+  // last banner. An older save's raid starts counting now.
+  45: (save) => {
+    if (save.raid) {
+      if (!Array.isArray(save.raid.hurt)) save.raid.hurt = [];
+      if (!Array.isArray(save.raid.dead)) save.raid.dead = [];
+    }
+  },
 };
 
 // For a step that adds techs: villagers (also those away) who know anything

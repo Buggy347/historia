@@ -122,6 +122,7 @@ class ColonyScene extends Phaser.Scene {
 
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
+    this.areaAt = null;   // which tiles can be walked between (worked out when asked, see reachAreas in pathfinding.js)
     this.map = save ? this.mapFromLetters(save.map) : this.makeMap();
     // Old 'gather' marks: a tree is chopped, anything else harvested.
     for (const key of Object.keys(this.gatherMarks)) {
@@ -207,7 +208,8 @@ class ColonyScene extends Phaser.Scene {
       : [];
     this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
       captives: save.raid.captives || 0,
-      taken: [...(save.raid.taken || [])], lost: [...(save.raid.lost || [])] } : null;   // (version 27 saves: nobody taken yet)
+      taken: [...(save.raid.taken || [])], lost: [...(save.raid.lost || [])],   // (version 27 saves: nobody taken yet)
+      hurt: [...(save.raid.hurt || [])], dead: [...(save.raid.dead || [])] } : null;   // (version 45 saves: not counted)
     // A raid seen from a watchtower, on its way (see startRaid): { who, count,
     // captives, x, y, timeLeft }, or null. Version 41 saves: none.
     this.raidComing = save && save.raidComing ? { ...save.raidComing } : null;

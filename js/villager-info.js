@@ -278,6 +278,7 @@ Object.assign(UIScene.prototype, {
       const days = Math.ceil(v.sickness.timeLeft / DAY_LENGTH);
       lines.push('Sick: ' + DISEASES[v.sickness.disease].name + ' (about ' + days + ' day' + (days === 1 ? '' : 's') + ' left)');
       if (v.herbsLeft > 0) lines.push('A herbal remedy is helping');
+      if (v.sleeping === 'bed') lines.push('Resting in bed: loses health ' + Math.round((1 - BED_REST.damage) * 100) + '% slower');
     }
     if (v.immune.length > 0) {
       lines.push('Immune to: ' + v.immune.map((d) => DISEASES[d].name.toLowerCase()).join(', '));

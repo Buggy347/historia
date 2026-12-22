@@ -130,11 +130,20 @@ Object.assign(ColonyScene.prototype, {
                     value: typeof got === 'number' ? got : cause.value });
       }
     }
+    const together = {};   // memories with a "most": { mourning: ['Ada', 'Bren'] }, the newest first
     for (const memory of v.memories) {
       const cause = MOOD_CAUSES[memory.key];
-      if (cause) {
+      if (cause && cause.most !== undefined) {
+        (together[memory.key] = together[memory.key] || []).unshift(memory.about || '');
+      } else if (cause) {
         list.push({ text: cause.text.replace('{name}', memory.about || ''), value: cause.value });
       }
+    }
+    // Those count together, but never for more than "most": "Mourning Ada and 4 others".
+    for (const [key, names] of Object.entries(together)) {
+      const cause = MOOD_CAUSES[key];
+      const who = names.length <= 2 ? this.namesText(names) : names[0] + ' and ' + (names.length - 1) + ' others';
+      list.push({ text: cause.text.replace('{name}', who), value: Math.max(cause.most, cause.value * names.length) });
     }
     return list;
   },

@@ -4,16 +4,27 @@
 //  question (hide or stay, a choice of history...) is data only.
 //  (Methods of the colony scene.)
 
+// "+5" or "-5", and "1 day" or "3 days", for the texts of "describe" below.
+function withSign(n) {
+  return (n > 0 ? '+' : '') + n;
+}
+function daysText(days) {
+  return days + (days === 1 ? ' day' : ' days');
+}
+
 // What an outcome can do. Each kind has:
 //   check(value): a list of what's wrong with it (for checkEventTable)
 //   run(value, outcome, key): make it happen (called with the colony scene
 //     as "this"; key = the event's key, for its severity)
+//   describe(value, outcome, key): what it will do, in a few words, for the
+//     tooltip of the button (called the same way; '' = nothing to say)
 // Adding a kind of outcome = adding an entry here (and a line in the comment
 // above EVENTS in data/events.js).
 const CHOICE_OUTCOMES = {
   // { addItems: { wood: 10, bread: -5 } }: items gained (or lost, never below 0).
   addItems: {
     check: (items) => Object.keys(items).filter((item) => !ITEMS[item]).map((item) => 'no item ' + item),
+    describe: (items) => Object.entries(items).map(([item, amount]) => withSign(amount) + ' ' + ITEMS[item].unit).join(', '),
     run(items) {
       for (const [item, amount] of Object.entries(items)) {
         this.addStock(item, amount);
@@ -25,6 +36,9 @@ const CHOICE_OUTCOMES = {
   takeShare: {
     check: (take) => Object.keys(take).filter((g) => g !== 'crops' && g !== 'food' && !ITEMS[g])
       .map((g) => 'no item ' + g),
+    describe(take, outcome, key) {
+      return this.loseText(this.duesAmounts(take, this.eventSeverity(key)));
+    },
     run(take, outcome, key) {
       const amounts = this.duesAmounts(take, this.eventSeverity(key));
       for (const [item, amount] of Object.entries(amounts)) {
@@ -35,6 +49,11 @@ const CHOICE_OUTCOMES = {
   // { memory: 'feast', about: 'X' }: every villager gets a memory (MOOD_CAUSES).
   memory: {
     check: (memory) => MOOD_CAUSES[memory] ? [] : ['no mood ' + memory],
+    describe(memory, outcome) {
+      const cause = MOOD_CAUSES[memory];
+      return "Everyone's mood " + withSign(cause.value) + ' for ' + daysText(cause.lasts / DAY_LENGTH) +
+        ' (' + cause.text.replace('{name}', outcome.about || '') + ')';
+    },
     run(memory, outcome) {
       for (const v of this.villagers) {
         this.addMemory(v, memory, outcome.about);
@@ -47,6 +66,9 @@ const CHOICE_OUTCOMES = {
       ...(EFFECTS[effect] ? [] : ['no effect ' + effect]),
       ...(typeof outcome.days === 'number' ? [] : ['effect ' + effect + ' needs days']),
     ],
+    describe(effect, outcome, key) {
+      return [EFFECTS[effect].name + ' for ' + daysText(this.severityDays(key, outcome.days)) + '.', ...this.effectRules(effect)].join(' ');
+    },
     run(effect, outcome, key) {
       this.addEffect(effect, this.severityDays(key, outcome.days));
     },
@@ -54,6 +76,11 @@ const CHOICE_OUTCOMES = {
   // { raid: { who, size, title, text } }: a raid starts (see startRaid), unless one is on.
   raid: {
     check: (raid) => typeof raid === 'object' ? [] : ['raid must be { who, size }'],
+    describe(raid, outcome, key) {
+      if (this.raidOn()) return 'No new raid: there is one already';
+      const count = this.raidSize((raid.size || 1) * this.eventSeverity(key));
+      return 'A raid by ' + count + (count === 1 ? ' raider' : ' raiders') + (raid.who ? ' (' + raid.who + ')' : '');
+    },
     run(raid, outcome, key) {
       if (!this.raidOn() && !this.gameOver) {
         this.startRaid({ ...raid, size: (raid.size || 1) * this.eventSeverity(key) });
@@ -63,6 +90,10 @@ const CHOICE_OUTCOMES = {
   // { sick: 'flux', count: 1 }: villagers fall sick (DISEASES).
   sick: {
     check: (disease) => DISEASES[disease] ? [] : ['no disease ' + disease],
+    describe(disease, outcome, key) {
+      const count = Math.max(1, Math.round((outcome.count || 1) * this.eventSeverity(key)));
+      return count + (count === 1 ? ' villager catches ' : ' villagers catch ') + DISEASES[disease].cause;
+    },
     run(disease, outcome, key) {
       this.sickenSome(disease, Math.max(1, Math.round((outcome.count || 1) * this.eventSeverity(key))));
     },
@@ -70,6 +101,9 @@ const CHOICE_OUTCOMES = {
   // { addVillager: { food: 20 } }: a stranger joins (if the village isn't full).
   addVillager: {
     check: (who) => typeof who === 'object' ? [] : ['addVillager must be { food }'],
+    describe() {
+      return this.headcount() < MAX_VILLAGERS ? 'A stranger joins the village' : 'Nobody joins: the village is full';
+    },
     run(who) {
       if (this.headcount() < MAX_VILLAGERS) {
         this.addStranger(this.makeStranger(), who.food);
@@ -79,6 +113,10 @@ const CHOICE_OUTCOMES = {
   // { learnTech: 'masonry', count: 1 }: grown-ups who don't know a tech learn it.
   learnTech: {
     check: (tech) => TECHS[tech] ? [] : ['no tech ' + tech],
+    describe(tech, outcome) {
+      const count = outcome.count || 1;
+      return count + (count === 1 ? ' villager learns ' : ' villagers learn ') + TECHS[tech].name;
+    },
     run(tech, outcome) {
       const learners = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
         !v.dead && !this.isChild(v) && !v.knows.includes(tech)));
@@ -90,6 +128,7 @@ const CHOICE_OUTCOMES = {
   // { power: 20 }: political power gained (or lost); see politics.js.
   power: {
     check: (amount) => typeof amount === 'number' ? [] : ['power must be a number'],
+    describe: (amount) => 'Political power ' + withSign(amount),
     run(amount) {
       this.addPower(amount);
     },
@@ -97,6 +136,7 @@ const CHOICE_OUTCOMES = {
   // { stability: -5 }: stability gained (or lost) at once; see politics.js.
   stability: {
     check: (amount) => typeof amount === 'number' ? [] : ['stability must be a number'],
+    describe: (amount) => 'Stability ' + withSign(amount),
     run(amount) {
       this.addStability(amount);
     },
@@ -108,6 +148,22 @@ const CHOICE_OUTCOMES = {
       ...(AWAY.kinds[kind] ? [] : ['no away kind ' + kind]),
       ...(AWAY_GROUPS[outcome.who] ? [] : ['sendAway needs who: one of ' + Object.keys(AWAY_GROUPS).join(', ')]),
     ],
+    describe(kind, outcome, key) {
+      const away = AWAY.kinds[kind];
+      const group = AWAY_GROUPS[outcome.who];
+      const wanted = Math.max(1, Math.round((outcome.count || 1) * this.eventSeverity(key)));
+      const people = this.pickAway(outcome.who, wanted).length;
+      if (people === 0) return "Nobody goes: the village can't spare anyone";
+      const count = group.families ? wanted : people;   // (a family is picked whole: count families, not heads)
+      const who = count === 1 ? group.one : (group.families ? 'Up to ' : '') + count + ' ' + group.many;
+      const goes = who + (count === 1 ? ' goes' : ' go');
+      if (!away.days) return goes + ' away for good';
+      const die = away.dieChance || 0;
+      const stay = (1 - die) * (away.stayChance || 0);   // (rolled only for those who live, see checkAway)
+      const risks = [[die, 'die there'], [stay, 'stay there for good']].filter(([chance]) => chance > 0)
+        .map(([chance, what]) => Math.round(chance * 100) + '% ' + what);
+      return goes + ' away for ' + away.days[0] + ' to ' + away.days[1] + ' days' + (risks.length > 0 ? ' (' + risks.join(', ') + ')' : '');
+    },
     run(kind, outcome, key) {
       const count = Math.max(1, Math.round((outcome.count || 1) * this.eventSeverity(key)));
       this.sendAway(this.pickAway(outcome.who, count), kind);
@@ -120,6 +176,11 @@ const CHOICE_OUTCOMES = {
       ...(SPIRITS[spirit] ? [] : ['no spirit ' + spirit]),
       ...(outcome.years === undefined || typeof outcome.years === 'number' ? [] : ['spirit years must be a number']),
     ],
+    describe(spirit, outcome) {
+      const years = typeof outcome.years === 'number' ? outcome.years : SPIRITS[spirit].years || 0;
+      return 'Village spirit: ' + SPIRITS[spirit].name + (years > 0 ? ' for ' + years + (years === 1 ? ' year' : ' years') : ' for good') + '. ' +
+        this.scene.get('UI').politicsDoesText(SPIRITS[spirit]);
+    },
     run(spirit, outcome) {
       this.addSpirit(spirit, outcome.years);
     },
@@ -130,6 +191,8 @@ const CHOICE_OUTCOMES = {
     check: (support) => typeof support === 'object'
       ? Object.keys(support).filter((key) => !IDEOLOGIES[key]).map((key) => 'no ideology ' + key)
       : ['support must be { ideology: amount }'],
+    describe: (support) => Object.entries(support).map(([key, amount]) =>
+      'Support for ' + IDEOLOGIES[key].name + ' ' + withSign(amount) + '%').join(', '),
     run(support) {
       for (const [key, amount] of Object.entries(support)) {
         this.addSupport(key, amount);
@@ -140,6 +203,9 @@ const CHOICE_OUTCOMES = {
   // farming.js). More where it's stronger.
   burnFields: {
     check: (share) => typeof share === 'number' ? [] : ['burnFields must be a share, like 0.5'],
+    describe(share, outcome, key) {
+      return Math.round(Math.min(1, share * this.eventSeverity(key)) * 100) + '% of the sown fields burn';
+    },
     run(share, outcome, key) {
       this.burnFields(share * this.eventSeverity(key));
     },
@@ -155,6 +221,8 @@ const CHOICE_OUTCOMES = {
 // the price). At least one button must always be possible. A new kind of
 // question = a new entry here. (An ask that no longer fits, like an event
 // that's gone, gives no buttons: the banner shows OK.)
+// Each button can have "about": a function that lists what it does, one text
+// per line, for its tooltip (see bannerChoiceTip in ui-scene.js).
 const ASKS = {
   // A choice event (run: 'showChoice'): one button per choice, grey if the
   // village can't afford it. { kind: 'choice', key }
@@ -164,6 +232,7 @@ const ASKS = {
     return e.choices.map((c) => ({
       label: this.choiceLabel(c),
       can: () => this.canAffordChoice(c),
+      about: () => this.describeOutcomes(c.outcomes, ask.key),
       action: () => {
         this.runOutcomes(c.outcomes, ask.key);
         if (c.then) {
@@ -178,17 +247,25 @@ const ASKS = {
     const e = EVENTS[ask.key];
     if (!e) return [];
     const key = ask.key;
+    // (Never more than the banner asked for, nor than there is now.)
+    const owed = () => {
+      const now = this.duesAmounts(e.take, this.eventSeverity(key));
+      return Object.fromEntries(Object.entries(ask.amounts || {}).map(([item, amount]) => [item, Math.min(amount, now[item] || 0)]));
+    };
     return [
-      { label: e.pay, action: () => {
+      { label: e.pay, about: () => [this.loseText(owed())], action: () => {
         // Worked out again now, from what's in stock when Pay is clicked (two
         // dues on one day: the second takes its share of what the first left),
         // but never more than the banner asked for.
-        const now = this.duesAmounts(e.take, this.eventSeverity(key));
-        for (const [item, amount] of Object.entries(ask.amounts || {})) {
-          this.addStock(item, -Math.min(amount, now[item] || 0));
+        for (const [item, amount] of Object.entries(owed())) {
+          this.addStock(item, -amount);
         }
       } },
-      { label: e.refuse, action: () => {
+      { label: e.refuse, about: () => this.describeOutcomes([
+        ...(e.refuseMemory ? [{ memory: e.refuseMemory }] : []),
+        ...(e.refuseEffect ? [{ effect: e.refuseEffect, days: e.refuseEffectDays }] : []),
+        ...(e.refuseRaid ? [{ raid: e.refuseRaid }] : []),
+      ], key), action: () => {
         if (e.refuseMemory) {
           for (const v of this.villagers) {
             this.addMemory(v, e.refuseMemory);
@@ -212,8 +289,8 @@ const ASKS = {
     const usual = EVENTS.newcomer;
     const s = (ask.story && EVENTS[ask.story]) || usual;
     return [
-      { label: s.welcome || usual.welcome, action: () => this.addStranger(ask.stranger, s.food) },
-      { label: s.turnAway || usual.turnAway, action: () => {} },   // they go on their way
+      { label: s.welcome || usual.welcome, about: () => ['They join the village: one more to work, and to feed'], action: () => this.addStranger(ask.stranger, s.food) },
+      { label: s.turnAway || usual.turnAway, about: () => ['They go on their way'], action: () => {} },   // they go on their way
     ];
   },
   // An outbreak caused by something in the stockpile (startOutbreak,
@@ -222,18 +299,23 @@ const ASKS = {
     const e = EVENTS[ask.key];
     if (!e || !e.throwAway) return [];
     return [
-      { label: e.throwLabel, action: () => this.setStock(e.throwAway, 0) },
-      { label: e.keepLabel, action: () => {} },
+      { label: e.throwLabel, about: () => [this.loseText({ [e.throwAway]: this.stock[e.throwAway] })], action: () => this.setStock(e.throwAway, 0) },
+      { label: e.keepLabel, about: () => ['It stays in the stockpile, and the sickness may come back'], action: () => {} },
     ];
   },
   // A strike (startStrike, politics.js): give in, break it (grey without the
   // power for it) or wait it out. { kind: 'strike' }
   strike() {
     return [
-      { label: 'Give in', action: () => this.giveInToStrike() },
+      { label: 'Give in', about: () => [
+        ...this.strikePolicies().map((key) => 'No more ' + POLICIES[key].name + ' (Politics)'),
+        ...this.describeOutcomes(STRIKE.giveIn), 'Everyone goes back to work'], action: () => this.giveInToStrike() },
       { label: 'Break the strike (' + STRIKE.breakPower + ' power)', can: () => this.power >= STRIKE.breakPower,
+        about: () => ['Political power ' + withSign(-STRIKE.breakPower), ...this.describeOutcomes(STRIKE.breakOutcomes),
+          'Everyone goes back to work'],
         action: () => this.breakStrike() },
-      { label: 'Wait it out', action: () => {} },
+      { label: 'Wait it out', about: () => ['The strike lasts up to ' + daysText(STRIKE.days),
+        'Political power ' + withSign(POWER_CAUSES.strike.value) + ' a day until then'], action: () => {} },
     ];
   },
   // A new leader (startSuccession, leader.js): one button per candidate still
@@ -243,6 +325,8 @@ const ASKS = {
     return (ask.candidates || []).map((c) => ({ c: c, v: this.villagers.find((v) => v.id === c.id && !v.dead) }))
       .filter((x) => x.v).map(({ c, v }) => ({
         label: this.candidateLabel(v, c.traits),
+        about: () => c.traits.map((t) => LEADER_TRAITS[t].name + ': ' + LEADER_TRAITS[t].text + ' ' +
+          this.scene.get('UI').politicsDoesText(LEADER_TRAITS[t])),
         action: () => {
           if (!this.crownLeader(c.id, c.traits, 'Chosen by the village', c.leaning)) {
             this.checkLeader();
@@ -257,8 +341,11 @@ const ASKS = {
     const e = IDEOLOGIES[ask.key];
     if (!e || ask.key === this.ideology) return [];
     return [
-      { label: 'Embrace ' + e.name, action: () => this.switchIdeology(ask.key) },
+      { label: 'Embrace ' + e.name, about: () => [this.ideologyChangeText(ask.key),
+        e.name + ': ' + this.scene.get('UI').politicsDoesText(e)], action: () => this.switchIdeology(ask.key) },
       { label: 'Resist (' + IDEOLOGY.resist.power + ' power)', can: () => this.power >= IDEOLOGY.resist.power,
+        about: () => ['Political power ' + withSign(-IDEOLOGY.resist.power),
+          'Support for ' + e.name + ' ' + withSign(-IDEOLOGY.resist.drop) + '%'],
         action: () => this.resistIdeology(ask.key) },
     ];
   },
@@ -302,6 +389,21 @@ Object.assign(ColonyScene.prototype, {
       const kind = Object.keys(outcome).find((k) => CHOICE_OUTCOMES[k]);
       CHOICE_OUTCOMES[kind].run.call(this, outcome[kind], outcome, key);
     }
+  },
+
+  // What a list of outcomes will do, for a button's tooltip: one text each.
+  describeOutcomes(outcomes, key) {
+    const texts = outcomes.map((outcome) => {
+      const kind = Object.keys(outcome).find((k) => CHOICE_OUTCOMES[k]);
+      return CHOICE_OUTCOMES[kind].describe.call(this, outcome[kind], outcome, key);
+    }).filter((text) => text);
+    return texts.length > 0 ? texts : ['Nothing changes'];
+  },
+
+  // "You lose 5 wheat, 3 berries", for amounts like { wheat: 5, berries: 3 }.
+  loseText(amounts) {
+    const list = Object.entries(amounts).filter(([, amount]) => amount > 0).map(([item, amount]) => amount + ' ' + ITEMS[item].unit);
+    return list.length > 0 ? 'You lose ' + list.join(', ') : 'Nothing in the stockpile worth taking';
   },
 
   // What's wrong with a list of outcomes (for checkChoiceEvent): a list of

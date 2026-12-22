@@ -40,6 +40,9 @@ Object.assign(ColonyScene.prototype, {
   // "straight" (optional): true = only the four straight steps, no diagonals
   // (raiders breaking through walls use it, so they hit one wall at a time).
   findPathToAny(startX, startY, goals, canWalk, straight) {
+    if (!canWalk && !this.canReach(startX, startY, goals)) {
+      return null;   // walled off: no need to search (see reachAreas below)
+    }
     this.pathSearches = (this.pathSearches || 0) + 1;   // counted for the dev tools' speed readout
     const walkable = canWalk || ((x, y) => this.isWalkable(x, y));
     // Each tile has a number: y * MAP_WIDTH + x (like rooms.js). Numbers in
@@ -140,6 +143,60 @@ Object.assign(ColonyScene.prototype, {
 
     // The water ran out of tiles without reaching the target.
     return null;
+  },
+
+  // ----- WHAT CAN BE REACHED -----
+  // Walls, hills and water split the open ground into areas you can't walk
+  // between. Each open tile gets its area's number (a closed one -1), worked
+  // out once and kept until the map changes (drawMap clears it). Then "can
+  // they get there?" is only comparing two numbers. A path search that fails
+  // is the slowest kind: it looks at every tile it can get to before it gives
+  // up, and every idle villager tried again and again.
+  // (A diagonal step needs both straight tiles beside it open, see canStep, so
+  // the four straight directions are enough to find the areas.)
+  reachAreas() {
+    if (this.areaAt) {
+      return this.areaAt;
+    }
+    const W = MAP_WIDTH;
+    const H = MAP_HEIGHT;
+    const areaAt = new Int32Array(W * H).fill(-1);
+    let areas = 0;
+    for (let start = 0; start < W * H; start++) {
+      if (areaAt[start] !== -1 || !this.isWalkable(start % W, Math.floor(start / W))) {
+        continue;
+      }
+      const area = areas++;
+      const stack = [start];
+      areaAt[start] = area;
+      while (stack.length > 0) {
+        const tile = stack.pop();
+        const x = tile % W;
+        for (const s of this.sidesOf(x, (tile - x) / W)) {
+          const next = s.y * W + s.x;
+          if (this.isWalkable(s.x, s.y) && areaAt[next] === -1) {
+            areaAt[next] = area;
+            stack.push(next);
+          }
+        }
+      }
+    }
+    this.areaAt = areaAt;
+    return areaAt;
+  },
+
+  // Can someone at (x, y) walk to any of these goal tiles? (The villagers'
+  // walking rule, isWalkable; raiders have their own, see canWalk.) Someone
+  // standing on a closed tile can step off it to any side.
+  canReach(x, y, goals) {
+    const areaAt = this.reachAreas();
+    const areaOf = (tx, ty) => (tx >= 0 && ty >= 0 && tx < MAP_WIDTH && ty < MAP_HEIGHT ? areaAt[ty * MAP_WIDTH + tx] : -1);
+    const own = areaOf(x, y);
+    const from = own >= 0 ? [own] : this.sidesOf(x, y).map((s) => areaOf(s.x, s.y));
+    return goals.some((g) => {
+      const area = areaOf(g.x, g.y);
+      return area >= 0 && from.includes(area);
+    });
   },
 
   // Is the step from (x0, y0) to the next tile (x1, y1) allowed? The tile

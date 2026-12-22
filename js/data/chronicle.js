@@ -128,6 +128,7 @@ const CHRONICLE_LINES = {
     prehistory: 'The strangers went away with what they could carry.',
     any: 'The raiders went away with what they could carry.',
   },
+  raidTurnedBack: '{who} found no way in, and turned back.',   // (one seen coming from a watchtower)
   // (added to raidBeaten or raidGone) {names}, {was}
   carriedOff: '{names} {was} carried off.',
   // Fires (see blaze.js; lightning has its own words in EVENTS)
