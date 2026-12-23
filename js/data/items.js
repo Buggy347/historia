@@ -18,7 +18,8 @@
 //   safe:   true: eating it never makes anyone sick (see BAD_FOOD)
 //   spoils: the share of it that rots each day in the stockpile (0.1 = a
 //           tenth a day; left out = it keeps). See SPOIL.
-//   group:  a kind it belongs to, that a recipe can ask for ("any grain")
+//   group:  a kind it belongs to, that a recipe can ask for ("any grain"; 'roots': for
+//           Oceania's earth oven, see data/local-names.js)
 //   memory: a mood memory (a key of MOOD_CAUSES) for a meal with it in it
 //   weapon: villagers without a weapon take it and fight with it (a key of WEAPONS)
 //   supply: while the stockpile holds some, it changes a village factor
@@ -134,10 +135,21 @@ const ITEMS = {
     icon: sheafIcon(0xe6904e, 0xfbb954), dot: cropDot(0xfbb954) },
   rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x676633, 0xab947a), dot: cropDot(0xab947a) },
-  // The staple grains of other continents (see PLACES): rice (Asia), sorghum
+  // The staple grains of other continents (see PLACES): rice (Asia), millet and sorghum
   // (Africa), maize (the Americas). The mill grinds them too.
   rice:    { name: 'Rice', unit: 'rice', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0xb2ba90, 0xc7dcd0), dot: cropDot(0xc7dcd0) },
+  pearlMillet: { name: 'Pearl millet', unit: 'pearl millet', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    // Three long spikes on their stalks.
+    icon: [
+      { shape: 'line', x1: -5, y1: 9, x2: -4, y2: 1, color: 0x676633, width: 2 },
+      { shape: 'line', x1: 0, y1: 9, x2: 0, y2: 0, color: 0x676633, width: 2 },
+      { shape: 'line', x1: 5, y1: 9, x2: 4, y2: 1, color: 0x676633, width: 2 },
+      { shape: 'rect', x: -7, y: -6, w: 4, h: 9, color: 0xb2ba90, outline: 0x676633 },
+      { shape: 'rect', x: 3, y: -6, w: 4, h: 9, color: 0xb2ba90, outline: 0x676633 },
+      { shape: 'rect', x: -2, y: -9, w: 4, h: 10, color: 0xb2ba90, outline: 0x676633 },
+    ],
+    dot: cropDot(0xb2ba90) },
   sorghum: { name: 'Sorghum', unit: 'sorghum', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x676633, 0xb33831), dot: cropDot(0xb33831) },
   maize:   { name: 'Maize', unit: 'maize', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
@@ -176,11 +188,11 @@ const ITEMS = {
     ],
     dot: cropDot(0xffffff) },
   // Taro (Oceania): a brown root, it keeps a while.
-  taro:    { name: 'Taro', unit: 'taro', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+  taro:    { name: 'Taro', unit: 'taro', stack: STACK_SIZE, from: 'start', food: true, group: 'roots', spoils: 0.015,
     icon: pileIcon(0xab947a, 0x4c3e24, 5), dot: cropDot(0xab947a) },
   // The fast crops and the ones that last the winter of the other continents
   // (see CROPS): roots and squash keep a while in store.
-  yams:        { name: 'Yams', unit: 'yams', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
+  yams:        { name: 'Yams', unit: 'yams', stack: STACK_SIZE, from: 'start', food: true, group: 'roots', spoils: 0.01,
     icon: pileIcon(0x6e2727, 0x4c3e24, 5), dot: cropDot(0x6e2727) },
   squash:      { name: 'Squash', unit: 'squash', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
     icon: [
@@ -192,7 +204,7 @@ const ITEMS = {
     icon: pileIcon(0xfdcbb0, 0xab947a, 4), dot: cropDot(0xfdcbb0) },
   potatoes:    { name: 'Potatoes', unit: 'potatoes', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.01,
     icon: pileIcon(0xab947a, 0x676633, 4.5), dot: cropDot(0xab947a) },
-  sweetPotato: { name: 'Sweet potatoes', unit: 'sweet potatoes', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.015,
+  sweetPotato: { name: 'Sweet potatoes', unit: 'sweet potatoes', stack: STACK_SIZE, from: 'start', food: true, group: 'roots', spoils: 0.015,
     icon: pileIcon(0xcd683d, 0x9e4539, 4.5), dot: cropDot(0xcd683d) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
@@ -369,14 +381,14 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'mapleSugar', 'wine', 'salt', 'cloth', 'hides', 'wool'];
+const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'pearlMillet', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'mapleSugar', 'wine', 'salt', 'cloth', 'hides', 'wool'];
 // The kinds of goods a stockpile area can take (picked in the Areas and Zones
 // panel; the rules are in stockpile.js). Every item is one kind (stockKind).
 // The keys are in saves: never rename one. A new kind is one more entry, and
 // "store" on its items.
 //   label: its button    about: its tooltip    color: its dot on the tiles
 const STOCK_KINDS = {
-  fresh:     { label: 'Fresh food', about: 'Food that spoils: berries, meat, milk, bread, stew, vegetables. It keeps longer under a roof.', color: 0xea4f36 },
+  fresh:     { label: 'Fresh food', about: 'Food that spoils: berries, meat, milk, cooked food, vegetables. It keeps longer under a roof.', color: 0xea4f36 },
   dry:       { label: 'Dry food', about: 'Food that keeps: grain, flour, peas, dried food, honey.', color: 0xf9c22b },
   materials: { label: 'Materials', about: 'Wood, stone and iron ore.', color: 0x9e4539 },
   goods:     { label: 'Other goods', about: 'Everything else: weapons, tree seeds, herbs, salt, cloth, wool, hides, books.', color: 0x4d9be6 },

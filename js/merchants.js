@@ -46,7 +46,8 @@ Object.assign(ColonyScene.prototype, {
     trader.stayLeft = MERCHANT.stayTime;
     // What they bring: some of their goods, and maybe a rare good that
     // teaches a tech the village could research now (see techLock).
-    for (const g of Phaser.Utils.Array.Shuffle([...(m.goods || [])]).slice(0, MERCHANT.goods)) {
+    const goods = (m.goods || []).filter((g) => placeSeverity(g, this.placeKey) > 0 && !(this.calendar.year < g.fromYear));
+    for (const g of Phaser.Utils.Array.Shuffle(goods).slice(0, MERCHANT.goods)) {
       trader.goods[g.item] = Phaser.Math.Between(g.amount[0], g.amount[1]);
     }
     // ...and some livestock (see "animals" in MERCHANTS).

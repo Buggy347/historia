@@ -90,7 +90,7 @@ Object.assign(ColonyScene.prototype, {
   techUnlocks(key) {
     const names = [];
     for (const kind of BUILDABLE) {
-      if (TILES[kind].build.tech === key) {
+      if (TILES[kind].build.tech === key && placeSeverity(TILES[kind].build, this.placeKey) > 0) {
         names.push(TILES[kind].build.label);
       }
     }
@@ -546,8 +546,8 @@ Object.assign(ColonyScene.prototype, {
   researchChanged() {
     // Knowledge lost (the last one who knew it died): a picked building or action
     // that is locked now goes back to the first one that isn't.
-    if (this.buildChoice && !this.isUnlocked(TILES[this.buildChoice].build.tech)) {
-      this.setBuildChoice(BUILDABLE.find((kind) => this.isUnlocked(TILES[kind].build.tech)));
+    if (this.buildChoice && this.whyNotBuildable(this.buildChoice)) {
+      this.setBuildChoice(BUILDABLE.find((kind) => !this.whyNotBuildable(kind)));
     }
     if (this.actionChoice && !this.isUnlocked(ACTIONS[this.actionChoice].tech)) {
       this.setActionChoice(Object.keys(ACTIONS).find((name) => this.isUnlocked(ACTIONS[name].tech)));

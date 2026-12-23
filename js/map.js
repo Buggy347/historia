@@ -573,7 +573,8 @@ Object.assign(ColonyScene.prototype, {
       // (What other builders are about to fetch isn't there for this one.)
       const promised = this.promisedMaterials({ x: tileX, y: tileY })[item] || 0;
       const builder = this.villagers.find((v) => v.buildTarget && v.buildTarget.x === tileX && v.buildTarget.y === tileY);
-      marked = builder && this.carriedOf(builder, item) >= plan.cost ? ' (' + builder.name + ' has the ' + unit + ' for it)'
+      marked = plan.cost === 0 ? ' (needs no materials)'   // (an earth wall)
+        : builder && this.carriedOf(builder, item) >= plan.cost ? ' (' + builder.name + ' has the ' + unit + ' for it)'
         : this.stock[item] - promised >= plan.cost ? ' (enough ' + unit + ' in stock)'
         : ' (not enough ' + unit + ': ' + this.stock[item] + ' in stock' + (promised > 0 ? ', ' + promised + ' promised to others' : '') + ')';
     }

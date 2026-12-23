@@ -1591,3 +1591,11 @@ How the last features work together (and with the older ones), checked in the co
 - **Small fixes** (rows marked Done in ACCURACY.md): names in the Americas, raiders and burials, dates of a few events, rain in the Sahel only in summer, no hard winter in the Andes, maple sugar, a trader with a pack in the Americas and Oceania, the text of Quarantine, the picture of the research table.
 - The sickbed has a green cross, and the health bars a small heart. Save version unchanged (56).
 - To test: load an older save; in Europe, jump to winter and compare a room with and without a hearth (hover both), by day and at night; look at a sickbed and the villager list; start a village in North or South America and in Oceania and call merchants from the dev tools.
+
+## Accuracy fixes 2: millet, earth walls, and each continent's own bread
+
+- **Pearl millet** (Africa) is the Sahel's starting crop: ripe in 12 days, and the best grain in a bad year. Sorghum is slower but gives more now (6 a tile); only villages founded from 900 on start with its seed. Peddlers in Africa sell seed of both, so an older save can get millet.
+- **Earth walls** (Build > Structure): mud brick in Africa (from 250 BC) and South America, pounded earth in Asia. No materials, but 9 seconds of work (wood: 3). Between wood and stone in strength (160) and warmth (+7 °C), and they don't burn. A door can go on them. They don't count as stone for a cathedral.
+- **Bread by continent:** Asia steams cakes in a steamer; Africa pounds grain in a mortar and cooks porridge; North America boils corn bread; South America steams cakes in leaves; Oceania has no mill and bakes roots straight in an earth oven (5 roots and 1 wood make 6). Same rules otherwise. All in `LOCAL_NAMES` (data/local-names.js).
+- The saved keys stay (`bread`, `oven`, `mill`), so save version unchanged (56). An old mill in Oceania stays on the map, but does nothing.
+- To test: a new village in each continent: Build > Structure and Production, and the Production panel (X); in Oceania build an earth oven and watch taro being baked; draw an earth wall with no wood in stock, and put a door on it; in Africa start in Prehistory (walls grey until 250 BC) and in the Middle Ages (sorghum seed); then load an older save, and one from another continent right after it.

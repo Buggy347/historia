@@ -28,14 +28,15 @@ Object.assign(UIScene.prototype, {
     const top = 28 + tabs.height + 10;
     const pages = {};
 
-    // Stock targets (see RECIPES): one line per recipe, with − and + buttons.
+    // Stock targets (see RECIPES): one line per recipe made here, with − and + buttons.
     // Idle villagers grind, bake and make while there's less than the target.
     // In orange after it: why nothing is made ("no oven", see whyNotMade in
     // crafting.js), worked out only while the tab shows.
     const targetParts = [];
     const showTargets = [];   // one function per line, which fills it in
     const look = { pad: { x: 8, y: 2 }, origin: [1, 0] };
-    Object.keys(RECIPES).forEach((key, i) => {
+    const made = Object.keys(RECIPES).filter((key) => this.colony.isMadeHere(key));
+    made.forEach((key, i) => {
       const y = top + i * 26;
       const plus = uiButton(this, width - 10, y, '+', () => this.colony.changeCraftKeep(key, RECIPE_KEEP_STEP), look);
       const minus = uiButton(this, plus.x - plus.width - 6, y, '−', () => this.colony.changeCraftKeep(key, -RECIPE_KEEP_STEP), look);
@@ -71,7 +72,7 @@ Object.assign(UIScene.prototype, {
         showTargets.forEach((show) => show());
       }
     };
-    const targetsNote = uiText(this, 10, top + Object.keys(RECIPES).length * 26 + 4,
+    const targetsNote = uiText(this, 10, top + made.length * 26 + 4,
       'Idle villagers make more while there is less than the target.', 'small', { color: THEME.color.dim });
     pages.targets = { parts: [...targetParts, targetsNote], bottom: targetsNote.y + targetsNote.height + 9 };
 

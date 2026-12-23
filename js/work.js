@@ -282,7 +282,7 @@ Object.assign(ColonyScene.prototype, {
     return this.activeProjects().length > 0 && this.researchTables().length > 0;
   },
   wantedCraft(trade = 'craft') {
-    return Object.entries(RECIPES).some(([key, r]) => recipeTrade(r) === trade && this.isUnlocked(r.tech) &&
+    return Object.entries(RECIPES).some(([key, r]) => recipeTrade(r) === trade && this.isUnlocked(r.tech) && this.isMadeHere(key) &&
       recipeStations(r).some((kind) => this.tilesByKind && (this.tilesByKind[kind] || []).length > 0) &&
       this.craftAmount(key) < this.craftKeep[key] && this.hasCraftInputs(r));
   },

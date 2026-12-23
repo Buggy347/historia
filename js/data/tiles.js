@@ -35,9 +35,13 @@
 //              onTile: other tiles it can be planned on, and the plan that
 //              goes there (a door can go on a wall). group: its group in the
 //              Build panel (a key of BUILD_GROUPS; left out = "Other"). Keys
-//              1, 2, 3... pick them in menu order (BUILD_KEYS). tech: the tech
+//              1, 2, 3... pick them in menu order (buildMenuFor). tech: the tech
 //              (a key of TECHS) the village must know to build it; left out =
 //              always. about: one line for its Build button's tooltip.
+//              places: where it's built (see placeSeverity; left out =
+//              everywhere), fromYear: from when (one year, or one per place).
+//              Some have another name and picture in some places: see
+//              data/local-names.js.
 //   removeAs:  the tile it becomes when you mark it to be taken down
 //   restoreTo: what a marked tile turns back into if you unmark it
 //   health:    (walls, doors) how much damage enemies must do to break it, and
@@ -209,7 +213,7 @@ const TILES = {
   door: {
     name: 'Wooden door', letter: 'd', burns: 'wood', walkable: true, removeAs: 'doorRemove', turns: 'walls',
     health: DOOR_HEALTH, breaksTo: 'grass', villageOnly: true, encloses: true, insulation: DOOR_INSULATION,
-    build: { label: 'Door', group: 'structure', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan' }, tech: 'carpentry' },
+    build: { label: 'Door', group: 'structure', about: 'Lets villagers in and out of a room; raiders must break it.', plan: 'doorBlueprint', onTile: { wall: 'wallDoorPlan', stoneWall: 'stoneWallDoorPlan', earthWall: 'earthWallDoorPlan' }, tech: 'carpentry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x6e2727 },
       { shape: 'rect', x: 5, y: 3, w: TS - 10, h: TS - 3, color: 0xe6904e },
@@ -588,7 +592,8 @@ const TILES = {
   },
   mill: {
     name: 'Mill (grinds grain into flour)', letter: 'j', burns: 'wood', walkable: false, removeAs: 'millRemove',
-    build: { label: 'Mill', group: 'production', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling' },
+    build: { label: 'Mill', group: 'production', about: 'Grinds grain into flour, for bread.', plan: 'millPlan', tech: 'milling',
+      places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 } },   // (no grain in Oceania)
     art: [
       { shape: 'rect', x: 3, y: 3, w: TS - 6, h: TS - 6, color: 0xcd683d, outline: 0x6e2727 },   // the frame
       { shape: 'circle', x: TS / 2, y: TS / 2, r: 11, color: 0x9babb2, outline: 0x3e3546, width: 2 },   // the stone
@@ -667,6 +672,55 @@ const TILES = {
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
     ],
     plan: { job: 'convertStoneDoor', cost: DOOR_COST, becomes: 'door', giveBack: { item: 'stone', amount: STONE_WALL_REFUND } },
+  },
+
+  // Earth walls: where wood is scarce, walls were made of earth. Mud bricks in
+  // the Sahel (the oldest known there: about 250 BC, Djenne-Djeno) and the Andes;
+  // in Asia pounded earth (see data/local-names.js). They cost only work.
+  earthWallPlan: {
+    name: 'Mud-brick wall plan', letter: 'ö', walkable: true, cancelTo: 'grass',
+    art: [PLAN_BOX, { shape: 'line', x1: 4, y1: 11, x2: TS - 4, y2: 11, color: 0x8fd3ff }, { shape: 'line', x1: 4, y1: 21, x2: TS - 4, y2: 21, color: 0x8fd3ff }],
+    plan: { job: 'buildEarthWall', cost: 0, becomes: 'earthWall' },
+  },
+  earthWall: {
+    name: 'Mud-brick wall', letter: 'ù', walkable: false, removeAs: 'earthWallRemove',
+    health: EARTH_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: EARTH_WALL_INSULATION,
+    build: { label: 'Mud-brick wall', group: 'structure', plan: 'earthWallPlan',
+      places: { asia: 1, africa: 1, southAmerica: 1 }, fromYear: { africa: -250 },
+      about: 'Bricks of mud and straw, dried in the sun. Needs no wood, but takes longer to build. Tougher and a little warmer than wood, and it doesn\'t burn.' },
+    art: [
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0xab947a },
+      { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x966c6c, width: 2 },   // mud between the bricks
+      { shape: 'line', x1: 0, y1: 16, x2: TS, y2: 16, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 0, y1: 24, x2: TS, y2: 24, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 11, y1: 0,  x2: 11, y2: 8,  color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 25, y1: 0,  x2: 25, y2: 8,  color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 4,  y1: 8,  x2: 4,  y2: 16, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 18, y1: 8,  x2: 18, y2: 16, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 11, y1: 16, x2: 11, y2: 24, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 25, y1: 16, x2: 25, y2: 24, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 4,  y1: 24, x2: 4,  y2: TS, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 18, y1: 24, x2: 18, y2: TS, color: 0x966c6c, width: 2 },
+      { shape: 'line', x1: 14, y1: 4,  x2: 18, y2: 3,  color: 0xfbb954 },            // bits of straw
+      { shape: 'line', x1: 23, y1: 13, x2: 27, y2: 12, color: 0xfbb954 },
+      { shape: 'line', x1: 3,  y1: 20, x2: 7,  y2: 21, color: 0xfbb954 },
+      { shape: 'line', x1: 9,  y1: 28, x2: 13, y2: 27, color: 0xfbb954 },
+      { shape: 'rect', x: 0, y: 0, w: TS, h: TS, outline: 0x4c3e24 },
+    ],
+  },
+  earthWallRemove: {
+    name: 'Mud-brick wall (marked to take down)', letter: 'û', walkable: false,
+    like: 'earthWall', overlay: REMOVE_MARK, restoreTo: 'earthWall',
+    health: EARTH_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: EARTH_WALL_INSULATION,
+    takeDown: { job: 'deconstructEarthWall', refund: 0 },
+  },
+  earthWallDoorPlan: {
+    name: 'Mud-brick wall, to become a door (needs {cost} wood)', letter: 'ü', walkable: false, turns: 'walls',
+    like: 'earthWall', cancelTo: 'earthWall', health: EARTH_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: EARTH_WALL_INSULATION,
+    overlay: [
+      { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
+    ],
+    plan: { job: 'convertEarthDoor', cost: DOOR_COST, becomes: 'door' },
   },
 
   // Fences and gates: they keep animals in, but don't make a room (no
@@ -799,13 +853,15 @@ for (const [kind, tile] of Object.entries(TILES)) {
 }
 
 // The groups of the Build panel, in order (see "group" in "build"). A new
-// group is one more line here. BUILD_MENU is the panel's list (groups, each
-// with its buildings in table order), BUILD_KEYS the order keys 1-9 pick in.
+// group is one more line here. buildMenuFor(place) is the panel's list there
+// (groups, each with its buildings in table order); keys 1-9 pick in that order.
 const BUILD_GROUPS = {
   structure: 'Structure',
   furniture: 'Furniture',
   production: 'Production',
   defence: 'Defence',
 };
-const BUILD_MENU = menuGroups(BUILD_GROUPS, BUILDABLE.map((kind) => [kind, TILES[kind].build.group]));
-const BUILD_KEYS = BUILD_MENU.flatMap((group) => group.items);
+function buildMenuFor(place) {
+  const kinds = BUILDABLE.filter((kind) => placeSeverity(TILES[kind].build, place) > 0);
+  return menuGroups(BUILD_GROUPS, kinds.map((kind) => [kind, TILES[kind].build.group]));
+}

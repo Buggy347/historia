@@ -85,7 +85,7 @@ Object.assign(ColonyScene.prototype, {
             const wall = TILES[this.map[(index - x) / MAP_WIDTH][x]];
             insulation += wall.insulation || 0;
             if (!wall.villageOnly && (wall.insulation || 0) < STONE_WALL_INSULATION) {
-              stone = false;   // a wooden wall (doors don't count)
+              stone = false;   // a wooden or earth wall (doors don't count)
             }
           }
           this.rooms.push({ size: tiles.length, beds: beds, hearths: hearths.filter((h) => h.kind === 'hearth'),

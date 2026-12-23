@@ -120,13 +120,15 @@ Object.assign(ColonyScene.prototype, {
         }
         count++;
         const item = BUILD_PLANS[plan].item || 'wood';
-        cost[item] = (cost[item] || 0) + BUILD_PLANS[plan].cost;   // a door on a wall costs less
+        if (BUILD_PLANS[plan].cost > 0) {   // (an earth wall costs nothing)
+          cost[item] = (cost[item] || 0) + BUILD_PLANS[plan].cost;   // a door on a wall costs less
+        }
       }
     }
     const l = this.wallLine;
     const word = ' ' + TILES[this.buildChoice].build.label.toLowerCase() + (count === 1 ? ' · ' : 's · ');
     this.wallLineLabel
-      .setText(count + word + (this.itemsText(cost) || '0 wood'))
+      .setText(count + word + (this.itemsText(cost) || (count > 0 ? 'no materials' : '0 wood')))
       .setPosition(this.tileCenter(l.endX), l.endY * TILE_SIZE - 2)
       .setVisible(true);
   },
@@ -152,12 +154,27 @@ Object.assign(ColonyScene.prototype, {
     this.drawBuildGhost(this.input.activePointer);
   },
 
+  // Why the village can't build this (a key of BUILDABLE) here and now: the
+  // wrong place, too early, or a tech it doesn't know ("places", "fromYear"
+  // and "tech" of its "build" in TILES). '' if it can.
+  whyNotBuildable(kind) {
+    const build = TILES[kind].build;
+    if (placeSeverity(build, this.placeKey) <= 0) {
+      return 'Not built in ' + this.place.name;
+    }
+    const from = placeValue(build.fromYear, this.placeKey);
+    if (this.calendar.year < from) {
+      return 'Not built here before ' + formatYear(from);
+    }
+    return this.isUnlocked(build.tech) ? '' : this.lockedNote(build.tech);
+  },
+
   // Pick what build mode places: a key of BUILDABLE, like 'wall' or 'door'.
-  // Not if it needs a tech the village doesn't know (see research.js).
+  // Not if it can't be built here now (see whyNotBuildable).
   setBuildChoice(choice) {
-    const tech = TILES[choice].build.tech;
-    if (!this.isUnlocked(tech)) {
-      this.scene.get('UI').showNote(this.lockedNote(tech));
+    const why = this.whyNotBuildable(choice);
+    if (why) {
+      this.scene.get('UI').showNote(why);
       return;
     }
     this.buildChoice = choice;

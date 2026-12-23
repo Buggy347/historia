@@ -73,7 +73,7 @@ const HINTS = [
   { id: 'quest', on: 'quest',
     text: 'The quest is a line on the left, with the days you have. Click it to see what to do and the reward, to send goods, or to give up.' },
   { id: 'badFood', on: 'badFood',
-    text: 'Raw grain and food going off can make villagers sick. Cook stew over a campfire or hearth, bake bread (a mill and an oven), and keep the stockpile under a roof.' },
+    text: 'Raw grain and food going off can make villagers sick. Cook stew over a campfire or hearth, turn grain into bread (or what your people make instead: see Build > Production), and keep the stockpile under a roof.' },
   { id: 'zone', on: 'panel:zone',
     text: 'Pick a zone, then drag a box to draw it; right-drag removes it. The stockpile holds what villagers gather, the graveyard is where the dead are laid to rest, the village meets at the gathering spot on feast days, and Fields grow crops.' },
   { id: 'farm', on: 'zone:field',
@@ -85,7 +85,7 @@ const HINTS = [
     text: 'In winter your animals eat crops from the stores (never the seed). Too few? Keep fewer animals (Production, X > Livestock): ' +
       'a Herder butchers the ones above the number to keep. Hungry animals die in about ' + PASTURE.starveDays + ' days.' },
   { id: 'production', on: 'panel:production',
-    text: 'Set stock targets for what villagers make (bread, spears...), see what the stockpile holds, and how fast each thing comes in and goes out.' },
+    text: 'Set stock targets for what villagers make (food, spears...), see what the stockpile holds, and how fast each thing comes in and goes out.' },
   { id: 'research', on: 'panel:research',
     text: 'Pick a tech to research. Villagers with nothing else to do study at a research table (build one with B).' },
   { id: 'villagers', on: 'panel:villagers',

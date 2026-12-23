@@ -42,14 +42,15 @@ Object.assign(ColonyScene.prototype, {
     // them, just like clicking their row in the panel. Key 1 is whoever is
     // FIRST in the list right now, key 2 the second, and so on. (So if
     // someone dies, the keys still match the numbers in the panel.)
+    const buildKeys = buildMenuFor(this.placeKey).flatMap((group) => group.items);
     const numberKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     numberKeys.forEach((keyName, i) => {
       this.input.keyboard.addKey(keyName).on('down', () => {
         // In build mode, the keys pick what to build instead, in the Build
-        // panel's order (BUILD_KEYS), and open that building's group.
-        if (this.buildMode && BUILD_KEYS[i]) {
-          this.setBuildChoice(BUILD_KEYS[i]);
-          this.scene.get('UI').panels.build.openGroupOf(BUILD_KEYS[i]);
+        // panel's order (buildMenuFor), and open that building's group.
+        if (this.buildMode && buildKeys[i]) {
+          this.setBuildChoice(buildKeys[i]);
+          this.scene.get('UI').panels.build.openGroupOf(buildKeys[i]);
           return;
         }
         const villager = this.villagers[i];

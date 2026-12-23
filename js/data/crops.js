@@ -32,6 +32,17 @@ function grainArt(stalk, ear) {
     ]),
   };
 }
+// Millet: tall stalks, ripe with a long, thick spike on top.
+function spikeArt(stalk, spike) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([5, 12, 19, 26], [4, 18], [{ shape: 'rect', x: 0, y: 0, w: 2, h: 11, color: 0x1ebc73 }]),
+    ripe: gridShapes([5, 12, 19, 26], [2, 17], [
+      { shape: 'rect', x: 0, y: 7, w: 2, h: 7, color: stalk },
+      { shape: 'rect', x: -1, y: 0, w: 4, h: 8, color: spike, outline: 0x676633 },
+    ]),
+  };
+}
 // Leafy heads (cabbage): four round heads, small and green, then big.
 function headArt(color, outline) {
   return {
@@ -72,6 +83,7 @@ function podArt(pod) {
 //   places:     where it's grown (see placeSeverity in settings.js); every
 //               place needs at least one crop
 //   startSeed:  how much of its seed a new village there starts with
+//   startFrom:  (optional) only a village founded in this year or later starts with it
 //   name:       shown in the Areas and Zones panel (Fields) and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
@@ -116,8 +128,13 @@ const CROPS = {
   // The staples of the other continents. Rice: a summer grain of the wet fields.
   rice:    { places: { asia: 1 }, startSeed: 30, name: 'Rice', seed: 'rice', item: 'rice', sowSeasons: ['Spring'], growDays: 16, soil: -20, yield: 6,
     art: grainArt(0xb2ba90, 0xffffff) },
-  // Sorghum stands a dry, bad year better than most grains.
-  sorghum: { places: { africa: 1 }, startSeed: 30, name: 'Sorghum', seed: 'sorghum', item: 'sorghum', sowSeasons: ['Spring', 'Summer'], growDays: 14, soil: -15, yield: 5, badYear: 0.8,
+  // Pearl millet: the old staple of the Sahel (farmed in Mali since about 2500
+  // BC). Quick, and no other grain stands a dry year so well.
+  pearlMillet: { places: { africa: 1 }, startSeed: 30, name: 'Pearl millet', seed: 'pearlMillet', item: 'pearlMillet', sowSeasons: ['Spring', 'Summer'], growDays: 12, soil: -15, yield: 5, badYear: 0.9,
+    art: spikeArt(0x239063, 0xb2ba90) },
+  // Sorghum came to Mali later (found there from the 900s on): slower than
+  // millet, but it gives more. It stands a dry, bad year better than most grains.
+  sorghum: { places: { africa: 1 }, startSeed: 15, startFrom: 900, name: 'Sorghum', seed: 'sorghum', item: 'sorghum', sowSeasons: ['Spring', 'Summer'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
     art: grainArt(0xcd683d, 0xb33831) },
   // Maize: tall stalks, a big yield, hard on the soil (beans put it back).
   maize:   { places: { northAmerica: 1, southAmerica: 1 }, startSeed: 30, name: 'Maize', seed: 'maize', item: 'maize', sowSeasons: ['Spring'], growDays: 15, soil: -25, yield: 7,
@@ -179,12 +196,13 @@ const FROST = {
   warnDays: 3,   // from this many days before, an alert each day while ripe ones aren't reaped
 };
 
-// What a new game in a place starts with in the stockpile: seed for the
-// first year, of every crop grown there (its startSeed).
-function startingStock(place) {
+// What a new game in a place, founded in this year, starts with in the
+// stockpile: seed for the first year, of every crop grown there (its
+// startSeed, from its startFrom year on).
+function startingStock(place, year) {
   const stock = {};
   for (const crop of Object.values(CROPS)) {
-    if (placeSeverity(crop, place) > 0) {
+    if (placeSeverity(crop, place) > 0 && !(year < crop.startFrom)) {
       stock[crop.seed] = (stock[crop.seed] || 0) + (crop.startSeed || 0);
     }
   }

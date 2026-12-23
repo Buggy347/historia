@@ -11,7 +11,7 @@
 // changed by "work".
 const JOB_GROUPS = {
   build: ['build', 'deconstruct', 'buildDoor', 'convertDoor', 'convertStoneDoor', 'deconstructDoor',
-    'buildStoneWall', 'deconstructStoneWall', 'buildBed', 'deconstructBed', 'buildResearchTable',
+    'buildStoneWall', 'deconstructStoneWall', 'buildEarthWall', 'deconstructEarthWall', 'convertEarthDoor', 'buildBed', 'deconstructBed', 'buildResearchTable',
     'deconstructResearchTable', 'buildMill', 'deconstructMill', 'buildOven', 'deconstructOven',
     'buildWorkbench', 'deconstructWorkbench', 'buildHearth', 'deconstructHearth',
     'buildCampfire', 'deconstructCampfire', 'buildDryingRack', 'deconstructDryingRack',

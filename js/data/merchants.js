@@ -39,7 +39,8 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //   wants:     what they take in return: items (keys of ITEMS with a worth)
 //              or 'grain' (any grain). The village pays in the one it has
 //              most of (never the seed kept back for the fields).
-//   goods:     what they sell: [{ item, amount: [fewest, most] }]
+//   goods:     what they sell: [{ item, amount: [fewest, most] }]; with places,
+//              only there, and with fromYear, only from that year on
 //   animals:   livestock they bring (see LIVESTOCK): 'local' = the kinds of
 //              this place, or a list of kinds. They also buy yours. Left out: none
 //   rare:      rare goods that teach a tech: [{ tech, label }]. Offered only
@@ -62,7 +63,11 @@ const MERCHANTS = {
     animals: 'local',
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [4, 8] }, { item: 'cloth', amount: [2, 5] },
-      { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10] },
+      { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10], places: { europe: 1 } },
+      { item: 'driedFood', amount: [6, 12], places: { asia: 1, africa: 1 } },
+      // (Seed: sorghum for a village older than its coming, millet for one from an older save.)
+      { item: 'pearlMillet', amount: [10, 20], places: { africa: 1 } },
+      { item: 'sorghum', amount: [10, 20], places: { africa: 1 }, fromYear: 900 },
     ],
     sick: { flux: 0.03 },
   },

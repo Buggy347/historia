@@ -283,18 +283,18 @@ Object.assign(UIScene.prototype, {
 
 
   // ----- BUILD PANEL -----
-  // Open = build mode. Shows what you can build, in groups (BUILD_MENU, from
-  // "build" in TILES), and in the header what's picked, its cost and that
+  // Open = build mode. Shows what you can build here, in groups (buildMenuFor,
+  // from "build" in TILES), and in the header what's picked, its cost and that
   // material in stock.
   makeBuildPanel(barY) {
     const panel = this.makePanelFrame(barY, MODE_PANEL_WIDTH, 66, 'BUILD');
     const planOf = (name) => TILES[TILES[name].build.plan].plan;
-    const costText = (name) => planOf(name).cost + ' ' + ITEMS[planOf(name).item || 'wood'].unit;
+    const costText = (name) => planOf(name).cost > 0 ? planOf(name).cost + ' ' + ITEMS[planOf(name).item || 'wood'].unit : 'no materials';
     const pickText = uiText(this, this.panelRight(panel), 6, '', 'body').setOrigin(1, 0);
     const showPick = () => {
       const name = this.registry.get('buildChoice');
       const item = planOf(name).item || 'wood';
-      fitText(pickText, TILES[name].build.label + ' \u00b7 ' + costText(name) + '  (' + this.colony.stock[item] + ' in stock)',
+      fitText(pickText, TILES[name].build.label + ' \u00b7 ' + costText(name) + (planOf(name).cost > 0 ? '  (' + this.colony.stock[item] + ' in stock)' : ''),
         this.panelRight(panel) - 70);
     };
     showPick();
@@ -305,11 +305,11 @@ Object.assign(UIScene.prototype, {
     // Click a building to pick it (yellow). Buildings that need research
     // first are greyed out (see "tech" in TILES). Hover one: what it costs,
     // what it needs and what it's for.
-    const grouped = this.makeGroupedChoices(panel, BUILD_MENU, {
+    const grouped = this.makeGroupedChoices(panel, buildMenuFor(this.colony.placeKey), {
       text: (name) => TILES[name].build.label + '  (' + costText(name) + ')',
       pick: (name) => this.colony.setBuildChoice(name),
       picked: () => this.registry.get('buildChoice'),
-      locked: (name) => !this.colony.isUnlocked(TILES[name].build.tech),
+      locked: (name) => this.colony.whyNotBuildable(name) !== '',
       tooltip: (name) => this.buildTooltip(name),
       hint: () => 'Left-drag: place  \u00b7  Right-drag: cancel or take down' +
         (TILES[TILES[this.registry.get('buildChoice')].build.plan].turns === 'player' ? '  \u00b7  Q / E: turn' : '') +
@@ -338,7 +338,11 @@ Object.assign(UIScene.prototype, {
       lines.push('Q / E: turn it before placing.');
     }
     lines.push('');
-    lines.push('Cost: ' + plan.cost + ' ' + ITEMS[item].unit + '   (you have ' + this.colony.stock[item] + ')');
+    lines.push(plan.cost > 0 ? 'Cost: ' + plan.cost + ' ' + ITEMS[item].unit + '   (you have ' + this.colony.stock[item] + ')' : 'Cost: no materials, only work');
+    const from = placeValue(build.fromYear, this.colony.placeKey);
+    if (this.colony.calendar.year < from) {
+      lines.push('Not built here before ' + formatYear(from));
+    }
     if (build.tech) {
       lines.push('Needs research: ' + TECHS[build.tech].name +
         (this.colony.isUnlocked(build.tech) ? ' (known)' : ' (not known yet)'));

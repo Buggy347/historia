@@ -70,6 +70,7 @@ class ColonyScene extends Phaser.Scene {
     // like. (If there's no choice, for example while testing, use the default.)
     this.placeKey = PLACES[this.registry.get('place')] ? this.registry.get('place') : DEFAULT_PLACE;
     this.place = PLACES[this.placeKey];
+    useLocalNames(this.placeKey);   // what things are called here (see data/local-names.js)
     // The village's name (typed on the start screen; saved). In the registry
     // too, so the UI can show it.
     this.villageName = (save ? save.villageName : this.registry.get('villageName'))
@@ -236,7 +237,7 @@ class ColonyScene extends Phaser.Scene {
     // What the stockpile holds, one number per item (see ITEMS). Saves from
     // before the item rework have storedFood and wood (and maybe seeds) instead.
     // (A new game starts with startingStock: seed for the first spring, see crops.js.)
-    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : startingStock(this.placeKey);
+    const saved = save ? (save.stock || { berries: save.storedFood, wood: save.wood, treeSeeds: save.seeds }) : startingStock(this.placeKey, this.calendar.year);
     // Saves from before the rename have food and seeds: now berries and treeSeeds.
     if (saved.food !== undefined) { saved.berries = saved.food; }
     if (saved.seeds !== undefined) { saved.treeSeeds = saved.seeds; }

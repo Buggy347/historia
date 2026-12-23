@@ -715,6 +715,13 @@ const STONE_WALL_REFUND = 3;        // stone you get back when it's taken down
 const STONE_BUILD_TIME = 5000;      // ms it takes to build one (wood: BUILD_TIME)
 const STONE_WALL_HEALTH = 300;
 const STONE_WALL_INSULATION = 8;
+// Earth walls (mud brick, or pounded earth in Asia): the earth is dug on the
+// spot, so they need nothing from the stockpile, only much more work. Between
+// wood and stone in strength and warmth, and they don't burn. (Keep the
+// warmth under STONE_WALL_INSULATION: they don't make a stone room.)
+const EARTH_BUILD_TIME = 9000;      // ms it takes to build one (wood: BUILD_TIME, and a tree to chop)
+const EARTH_WALL_HEALTH = 160;
+const EARTH_WALL_INSULATION = 7;
 // Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks). What
 // each kind of rock gives is its "mined" in TILES (iron ore rock: ore too).
 const MINE_TIME = 4000;             // ms it takes to break up one rock
@@ -1338,6 +1345,9 @@ const JOBS = {
   deconstructDoor: { tile: 'doorRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   buildStoneWall:       { tile: 'stoneWallPlan', duration: STONE_BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructStoneWall: { tile: 'stoneWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  buildEarthWall:       { tile: 'earthWallPlan', duration: EARTH_BUILD_TIME, going: 'Going to build', doing: 'Building' },
+  deconstructEarthWall: { tile: 'earthWallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
+  convertEarthDoor: { tile: 'earthWallDoorPlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   pickHerbs: { tile: 'herbs', done: 'finishPickHerbs', duration: HERBS.pickTime, going: 'Going to pick herbs', doing: 'Picking herbs' },
   // Hunting (see hunting.js): throwing at an animal close by, and butchering it once it's down.
   hunt:    { check: 'canHunt', done: 'finishThrow', sameMap: true, duration: HUNT.aimTime, going: 'Hunting', doing: 'Taking aim' },

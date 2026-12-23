@@ -16,6 +16,11 @@ Object.assign(ColonyScene.prototype, {
     this.registry.set('craftKeep', { ...this.craftKeep });
   },
 
+  // Is this recipe made in the village's place ("places" in RECIPES)?
+  isMadeHere(key) {
+    return placeSeverity(RECIPES[key], this.placeKey) > 0;
+  },
+
   // Change a recipe's stock target by "change" (the Production panel's + and −).
   changeCraftKeep(key, change) {
     this.craftKeep[key] = Math.max(0, this.craftKeep[key] + change);
@@ -175,7 +180,7 @@ Object.assign(ColonyScene.prototype, {
     }
     const recipes = Object.entries(RECIPES).filter(([, r]) => recipeTrade(r) === trade).sort((a, b) => filled[a[0]] - filled[b[0]]);
     for (const [key, recipe] of recipes) {
-      if (!this.isUnlocked(recipe.tech) ||
+      if (!this.isUnlocked(recipe.tech) || !this.isMadeHere(key) ||
           this.craftAmount(key) >= this.craftKeep[key] || !this.hasCraftInputs(recipe)) {
         continue;
       }

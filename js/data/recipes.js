@@ -23,10 +23,14 @@
 //            villager panel says while walking there / working
 //   tech:    (optional) only made while the village knows this tech (TECHS)
 //   trade:   (optional) whose work it is, a key of TRADES (none: 'craft')
+//   places:  (optional) only made there (see placeSeverity)
+// Some have another name (and flour or bread other words) in some places: see
+// data/local-names.js.
 const RECIPES = {
   flour: {
     station: 'mill', uses: [{ group: 'grain', n: 4 }], makes: 4, time: 4000, keep: 10,
     job: 'grind', going: 'Going to grind grain', doing: 'Grinding grain',
+    places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 },   // (no grain in Oceania)
   },
   bread: {
     station: 'oven', uses: [{ item: 'flour', n: 4 }, { item: 'wood', n: 1 }], makes: 5, time: 5000, keep: 20,

@@ -73,7 +73,7 @@ const UI_ICONS = {
     { shape: 'line', x1: -5, y1: 5, x2: -9, y2: 9, color: ICON_WOOD, width: 3 },
     { shape: 'line', x1: 5, y1: 5, x2: 9, y2: 9, color: ICON_WOOD, width: 3 },
   ],
-  food: ITEMS.bread.icon,
+  get food() { return ITEMS.bread.icon; },   // (it differs by place, see data/local-names.js)
 
   // ----- bottom bar -----
   // Villagers: two people.
