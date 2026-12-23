@@ -219,7 +219,7 @@ class ColonyScene extends Phaser.Scene {
     this.away = save && Array.isArray(save.away)
       ? save.away.filter((e) => e && e.villager && AWAY.kinds[e.kind]).map((e) => JSON.parse(JSON.stringify(e)))
       : [];
-    this.raid = save && save.raid ? { killed: save.raid.killed, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
+    this.raid = save && save.raid ? { killed: save.raid.killed, fallen: save.raid.fallen || 0, escaped: save.raid.escaped, stolen: { ...save.raid.stolen },
       captives: save.raid.captives || 0,
       taken: [...(save.raid.taken || [])], lost: [...(save.raid.lost || [])],   // (version 27 saves: nobody taken yet)
       hurt: [...(save.raid.hurt || [])], dead: [...(save.raid.dead || [])] } : null;   // (version 45 saves: not counted)
@@ -386,6 +386,7 @@ class ColonyScene extends Phaser.Scene {
     this.spreadSickness(delta);   // sick villagers may pass it on (see sickness.js)
     this.updateMoods(delta);      // moods drift, memories fade (see mood.js)
     this.updateCaptives();        // villagers being carried off ride with their raider (see combat.js)
+    this.updatePrisoners(delta);  // wounded raiders weaken, prisoners may break out (see prisoners.js)
     for (const villager of [...this.villagers]) {
       // (Multiplied by the game speed: no hunger while paused, and faster
       // hunger at 2x or 3x.)
@@ -432,6 +433,8 @@ class ColonyScene extends Phaser.Scene {
         villager.circle.setStrokeStyle(3, DISEASES[villager.sickness.disease].color);
       } else if (this.isCold(villager)) {
         villager.circle.setStrokeStyle(3, COLD.coldColor);
+      } else if (this.isPrisoner(villager)) {
+        villager.circle.setStrokeStyle(3, PRISON.color);
       } else {
         villager.circle.setStrokeStyle(2, 0x313638);
       }

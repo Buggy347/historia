@@ -192,6 +192,8 @@ Object.assign(ColonyScene.prototype, {
 
   // Keep beds and owners in order: a bed that's gone (taken down, broken)
   // has no owner any more, and villagers without a bed take a free one.
+  // Beds in a working prison are for prisoners only, and theirs only there
+  // (see prisoners.js).
   // Returns true if anything changed. (Called by drawMap, so it only changes
   // the data; refreshHomes also redraws.)
   updateHomes() {
@@ -200,8 +202,17 @@ Object.assign(ColonyScene.prototype, {
     }
     let changed = false;
     for (const v of this.villagers) {
-      if (v.bed && !this.isBedAt(v.bed.x, v.bed.y)) {
+      if (v.bed && (!this.isBedAt(v.bed.x, v.bed.y) || this.isPrisonBed(v.bed.x, v.bed.y) !== this.isPrisoner(v))) {
         v.bed = null;
+        changed = true;
+      }
+    }
+    // A prisoner without one: a free bed in the room they're locked up in.
+    for (const v of this.villagers) {
+      const room = this.isPrisoner(v) && !v.bed && !v.guestLeaving ? this.roomOf(v.tileX, v.tileY) : null;
+      const bed = room && this.freePrisonBeds().find((b) => this.roomOf(b.x, b.y) === room);
+      if (bed) {
+        v.bed = bed;
         changed = true;
       }
     }
@@ -209,14 +220,14 @@ Object.assign(ColonyScene.prototype, {
     const free = [];
     for (let y = 0; y < MAP_HEIGHT; y++) {
       for (let x = 0; x < MAP_WIDTH; x++) {
-        if (this.isBedAt(x, y) && !this.bedOwner(x, y)) {
+        if (this.isBedAt(x, y) && !this.bedOwner(x, y) && !this.isPrisonBed(x, y)) {
           free.push({ x: x, y: y });
         }
       }
     }
     for (const v of this.villagers) {
       // (Little children sleep in a parent's bed instead, see family.js.)
-      if (v.bed || free.length === 0 || this.isLittleChild(v)) {
+      if (v.bed || free.length === 0 || this.isLittleChild(v) || this.isPrisoner(v)) {
         continue;
       }
       // A bed in their partner's home first (see family.js), then beds in a
@@ -249,7 +260,7 @@ Object.assign(ColonyScene.prototype, {
       return '';
     }
     const owner = this.bedOwner(x, y);
-    return owner ? ' (' + owner.name + "'s bed)" : " (nobody's bed)";
+    return owner ? ' (' + owner.name + "'s bed)" : this.isPrisonBed(x, y) ? ' (free, for a prisoner)' : " (nobody's bed)";
   },
 
   // Small dots in the owner's colour on owned beds (drawn by drawMap).

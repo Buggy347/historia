@@ -202,6 +202,7 @@ Object.assign(UIScene.prototype, {
     if (this.colony.isLeader(v)) lines.push('Leader of the village (' + this.colony.leaderTitle() + ')');   // (see leader.js)
     if (age >= AGE.oldAt) lines.push('Old: may die of old age');
     if (this.colony.isGuest(v)) lines.push('Guest: doesn\'t work, fight or take orders');
+    if (this.colony.isPrisoner(v)) lines.push('Prisoner: click them on the map to ask them to join, or let them go');
     if (this.colony.isChild(v)) lines.push(this.colony.doesChores(v) ? 'Child: helps with chores, doesn\'t fight (grows up at ' + AGE.adult + ')'
       : 'Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
     const partner = this.colony.partnerOf(v);
@@ -232,7 +233,7 @@ Object.assign(UIScene.prototype, {
   infoWork(v) {
     const colony = this.colony;
     const calling = TRADES[v.calling].name;
-    if (colony.isGuest(v)) return ['A guest: doesn\'t work'];
+    if (colony.isOutsider(v)) return [colony.isGuest(v) ? 'A guest: doesn\'t work' : 'A prisoner: doesn\'t work'];
     if (colony.isChild(v)) return ['Calling: ' + calling + ' (when grown up)',
       'Chores' + (colony.doesChores(v) ? '' : ' (from ' + CHORES.fromAge + ')') + ': picks marked berries, brings wood to the fires'];
     const helps = colony.activeHelps(v);

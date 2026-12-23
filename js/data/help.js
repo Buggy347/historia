@@ -44,6 +44,7 @@ const CONTROLS = [
 //   'raid'           raiders arrive
 //   'fire'           a fire breaks out (see blaze.js)
 //   'body'           someone dies and leaves a body (see burial.js)
+//   'fallen'         a raider falls, but is alive (see prisoners.js)
 //   'winter'         autumn has come (or it's winter already)
 //   'sick'           a villager falls sick
 //   'famine'         food for only a few days (see WARNINGS in data/politics.js)
@@ -107,6 +108,9 @@ const HINTS = [
   { id: 'body', on: 'body',
     text: 'Someone has died. Draw a graveyard in the Areas and Zones panel (Z): idle villagers carry the dead there and bury them. ' +
       'Unburied bodies sadden the village and spread sickness.' },
+  { id: 'fallen', on: 'fallen',
+    text: 'A raider has fallen, but is alive. Draw a Prison (Areas and Zones, Z) in a closed room with a bed: once the raiders are gone, villagers bring them in. ' +
+      'Click a prisoner to ask them to join, or let them go. With no free prison bed they die within a day.' },
   { id: 'winter', on: 'winter',
     text: 'Winter is coming. Reap your fields in time: the frost kills most crops, and nothing grows until spring. Store food and wood, ' +
       'and give everyone a bed in a closed room with a hearth (villagers keep it burning from the wood in the stockpile).' },

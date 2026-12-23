@@ -59,14 +59,15 @@ Object.assign(ColonyScene.prototype, {
     return !!v.guest;
   },
 
-  // Children and guests: they don't work, fight or lead.
+  // Children, guests and prisoners: they don't work, fight or lead.
+  // (isOutsider: a guest or a prisoner, see prisoners.js.)
   noWork(v) {
-    return this.isChild(v) || this.isGuest(v);
+    return this.isChild(v) || this.isOutsider(v);
   },
 
-  // The villagers at home who belong to the village (not the guests).
+  // The villagers at home who belong to the village (not the guests or prisoners).
   ownVillagers() {
-    return this.villagers.filter((v) => !this.isGuest(v));
+    return this.villagers.filter((v) => !this.isOutsider(v));
   },
 
   // A guest whose time is up walks to the edge of the map, and is gone (from

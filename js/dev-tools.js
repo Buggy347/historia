@@ -251,7 +251,7 @@ Object.assign(ColonyScene.prototype, {
   // The selected villagers go away with the army for 1 day (see away.js), to
   // test coming back. Someone must stay home. (Bring them back: devBringBack.)
   devSendAway() {
-    const going = this.selection.filter((v) => !v.dead && !this.isGuest(v));
+    const going = this.selection.filter((v) => !v.dead && !this.isOutsider(v));
     if (going.length === 0) {
       return 'Select the villagers to send away first';
     }
@@ -478,6 +478,9 @@ Object.assign(ColonyScene.prototype, {
     if (ZONES[kind].needs) {
       this.map[top + 1][left + 3] = kind === 'hall' ? this.hallNow().furniture : ZONES[kind].needs[0];
     }
+    if (kind === 'prison') {
+      this.map[top + 1][left + 1] = this.map[top + 1][left + 5] = 'bed';   // (room for three)
+    }
     this.drawMap();   // (the room is there now: the shelter needs that)
     this[ZONES[kind].set](left + 1, top + 1, right - 1, bottom - 1, true, kind);
     return ZONES[kind].label + ' built at the screen centre';
@@ -499,7 +502,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Every body has lain unburied for BURIAL.rotDays more days (mood and sickness count it).
   devRotBodies() {
-    for (const body of this.bodies) {
+    for (const body of this.bodies.filter((b) => b.alive === null)) {
       body.diedDay -= BURIAL.rotDays;
     }
   },
@@ -507,7 +510,7 @@ Object.assign(ColonyScene.prototype, {
   // Lay every body (not one being carried) to rest at once, on free plots.
   devBuryAll() {
     let buried = 0;
-    for (const body of this.bodies.filter((b) => b.carrierId === null)) {
+    for (const body of this.bodies.filter((b) => b.carrierId === null && b.alive === null)) {
       const plot = this.freePlots()[0];
       if (!plot) {
         break;

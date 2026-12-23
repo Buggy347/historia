@@ -125,9 +125,14 @@ Object.assign(ColonyScene.prototype, {
     return group === v.calling ? 0 : this.jobRules().cost;
   },
 
+  // Why someone has no job at all (see noWork in quests.js).
+  whyNoWork(v) {
+    return this.isPrisoner(v) ? 'Prisoners don\'t work' : this.isGuest(v) ? 'Guests don\'t work' : 'Children have no job yet';
+  },
+
   // Why this can't become their main job, or '' if it can.
   whyNotMain(v, group) {
-    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children have no job yet';
+    if (this.noWork(v)) return this.whyNoWork(v);
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     const cost = this.mainJobCost(v, group);
     return this.power < cost ? 'Not enough political power (needs ' + cost + ')' : '';
@@ -159,7 +164,7 @@ Object.assign(ColonyScene.prototype, {
 
   // A side job on or off. Returns why not, or '' if it's done.
   toggleSideJob(v, group) {
-    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children have no job yet';
+    if (this.noWork(v)) return this.whyNoWork(v);
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     if (v.trade === group) return 'That is their main job: right-click another job to change it';
     const active = this.activeHelps(v);
@@ -225,7 +230,7 @@ Object.assign(ColonyScene.prototype, {
   // Is this a child old enough to help? (They still don't count as a worker:
   // see noWork in quests.js.)
   doesChores(v) {
-    return this.isChild(v) && !this.isGuest(v) && this.ageOf(v) >= CHORES.fromAge;
+    return this.isChild(v) && !this.isOutsider(v) && this.ageOf(v) >= CHORES.fromAge;
   },
 
   // From nextAction, when there's nothing better to do: light work for a

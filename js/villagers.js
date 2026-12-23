@@ -164,19 +164,7 @@ Object.assign(ColonyScene.prototype, {
     this.addChronicle(villager.name + joins, '', 'people', this.lineFor(lineKey, { name: villager.name }));   // (also counts the peak, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
     this.refreshHomes();   // a free bed, if there is one (see rooms.js)
-    // They may bring knowledge the village had lost (on purpose: outsiders
-    // know what's common in their time, see commonKnowledge in research.js;
-    // rare techs only come back from a book or a villager back from away).
-    // The player is told, and the chronicle notes it.
-    const knownBefore = (this.known || []).slice();
-    this.updateKnown();
-    const regained = this.known.filter((key) => !knownBefore.includes(key));
-    if (regained.length > 0) {
-      const names = regained.map((key) => TECHS[key].name).join(', ');
-      this.alert(villager.name + ' brings back lost knowledge: ' + names, villager);
-      this.addChronicle('Knowledge regained: ' + names, villager.name + ' brought it back to the village.', 'knowledge');
-    }
-    this.researchChanged();
+    this.bringKnowledge(villager);
     if (villager.weapon) {
       this.weaponsChanged();   // they bring their spear (see combat.js)
     }
@@ -190,6 +178,23 @@ Object.assign(ColonyScene.prototype, {
     villager.marker.setVisible(true);
     this.nextAction(villager);
     return villager;
+  },
+
+  // Someone new in the village (a newcomer, or a prisoner who joins) may
+  // bring knowledge the village had lost (on purpose: outsiders know what's
+  // common in their time, see commonKnowledge in research.js; rare techs only
+  // come back from a book or a villager back from away). The player is told,
+  // and the chronicle notes it.
+  bringKnowledge(villager) {
+    const knownBefore = (this.known || []).slice();
+    this.updateKnown();
+    const regained = this.known.filter((key) => !knownBefore.includes(key));
+    if (regained.length > 0) {
+      const names = regained.map((key) => TECHS[key].name).join(', ');
+      this.alert(villager.name + ' brings back lost knowledge: ' + names, villager);
+      this.addChronicle('Knowledge regained: ' + names, villager.name + ' brought it back to the village.', 'knowledge');
+    }
+    this.researchChanged();
   },
 
   // Make one villager from plain data "s" (a new one, or one from a save):
@@ -339,6 +344,9 @@ Object.assign(ColonyScene.prototype, {
         // on their way home? Version 52 saves: none.
         guest: s.guest || null,
         guestLeaving: !!s.guestLeaving,
+        // A prisoner: { since, goodDays, askedDay, hungry, starved, sure } (see
+        // prisoners.js), or null. Version 54 saves: none.
+        prisoner: s.prisoner ? { ...s.prisoner } : null,
         held: s.held || false,              // true while stopped with the Stop button
         drafted: s.drafted || false,        // true while drafted to fight (see combat.js)
         attackTargetId: s.attackTargetId != null ? s.attackTargetId : null,  // the id of the enemy they were sent after
@@ -384,6 +392,9 @@ Object.assign(ColonyScene.prototype, {
             this.toggleSelected(villager);   // Shift: add to (or take out of) the group
           } else {
             this.select(villager);
+            if (this.isPrisoner(villager)) {
+              this.scene.get('UI').openPrisonCard(villager.id);   // ask them to join, or let them go
+            }
           }
         }
       });
@@ -410,6 +421,9 @@ Object.assign(ColonyScene.prototype, {
     villager.sleeping = null;
     villager.wasWarming = villager.warming;   // the same for warming up (see warmth.js)
     villager.warming = false;
+    if (this.prisonerAction(villager)) {
+      return;   // 0a. A prisoner: they do nothing of what follows (see prisoners.js)
+    }
     if (this.wantsShelter(villager, villager.wasAsleep) && this.goShelter(villager)) {
       return;   // 0. Raiders are here (and they're not drafted): to the shelter, if there is one (see shelter.js)
     }

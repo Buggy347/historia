@@ -156,8 +156,8 @@ Object.assign(ColonyScene.prototype, {
     if (here > 0) {
       this.alert('Raiders spotted', this.fighters[this.fighters.length - here]);
       // How it goes, for the banner at the end (see checkRaidOver).
-      this.raid = { killed: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [],
-        hurt: [], dead: [] };   // (hurt: the ids of villagers hit; dead: the names of those killed)
+      this.raid = { killed: 0, fallen: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [],
+        hurt: [], dead: [] };   // (fallen: raiders beaten but alive; hurt: the ids of villagers hit; dead: the names of those killed)
       this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
     }
     return here;

@@ -129,7 +129,8 @@ const WORK = [
   { name: 'Tend',      find: 'findTendWork', duringStrike: true },   // someone is bleeding
   { name: 'Treat',     find: 'findTreatWork', group: 'heal', duringStrike: true },           // a patient in a hospital sickbed due a treatment (see facilities.js)
   { name: 'Remedy',    find: 'findRemedyWork', group: 'heal', duringStrike: true },          // someone is sick, and there are herbs (see sickness.js)
-  { name: 'Meals',     find: 'findMealWork', duringStrike: true },   // someone sick and kept apart is hungry (see sickness.js)
+  { name: 'Meals',     find: 'findMealWork', duringStrike: true },   // a prisoner, or someone sick and kept apart, is hungry (see sickness.js)
+  { name: 'Capture',   find: 'findCaptureWork', duringStrike: true },   // a wounded raider, and a free prison bed (see prisoners.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
   { name: 'Fires',     find: 'findRefuelWork', duringStrike: true, children: true },   // a hearth or campfire is low on wood (see warmth.js; before Build, or a big building site lets people freeze)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood

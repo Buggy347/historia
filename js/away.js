@@ -117,7 +117,7 @@ Object.assign(ColonyScene.prototype, {
         this.away.push({ villager: this.villagerData(v), kind: kindKey, back: back, ...(o.quest ? { quest: o.quest } : {}) });
       } else {
         v.left = true;
-        if (!this.isGuest(v)) this.chronicleStats.left++;
+        if (!this.isOutsider(v)) this.chronicleStats.left++;
       }
       for (const key of this.removeVillager(v)) {
         if (!lost.includes(key)) lost.push(key);

@@ -167,7 +167,7 @@ Object.assign(ColonyScene.prototype, {
     }
     const side = this.sideOf(who);
     return [...this.villagers, ...this.fighters]
-      .filter((other) => !other.dead && !other.carriedBy && this.sideOf(other) !== side && !this.isPeaceful(other));
+      .filter((other) => !other.dead && !other.carriedBy && !other.prisoner && this.sideOf(other) !== side && !this.isPeaceful(other));
   },
 
   // The nearest enemy, as the crow flies (or null if there's none).
@@ -298,7 +298,7 @@ Object.assign(ColonyScene.prototype, {
     const y = fighter.tileY;
     if (x === 0 || y === 0 || x === MAP_WIDTH - 1 || y === MAP_HEIGHT - 1) {
       const loot = this.lootText(fighter);
-      this.alert('A raider got away' + (loot ? ' with ' + loot : ''), { tileX: x, tileY: y }, ALERTS.warning);
+      this.alert((fighter.goal === 'escape' ? 'The prisoner got away' : 'A raider got away') + (loot ? ' with ' + loot : ''), { tileX: x, tileY: y }, ALERTS.warning);
       this.carryOffCaptive(fighter);   // whoever they carry is gone for good
       if (this.raid && fighter.goal === 'raid') {
         this.raid.escaped += 1;
@@ -337,7 +337,7 @@ Object.assign(ColonyScene.prototype, {
     this.raid = null;
     const lost = this.lootText({ loot: r.stolen });
     let text = r.killed + ' raider' + (r.killed === 1 ? '' : 's') + ' killed, ' +
-      r.escaped + ' got away.';
+      (r.fallen > 0 ? r.fallen + (r.fallen === 1 ? ' lies' : ' lie') + ' wounded, ' : '') + r.escaped + ' got away.';
     text += lost ? '\n\nThey took ' + lost + ' with them.' : '\n\nThey took nothing.';
     // What it cost the village. (Wounded: whoever was hit and is still here.)
     const wounded = this.villagers.filter((v) => !v.dead && r.hurt.includes(v.id)).map((v) => v.name);
@@ -345,7 +345,8 @@ Object.assign(ColonyScene.prototype, {
     text += '\n\n' + (toll.length > 0 ? toll.map(([what, names]) => what + ': ' + this.namesText(names) + '.').join('\n')
       : 'No villagers were hurt.');
     // The chronicler's words: beaten off or not, and who was carried off.
-    let line = r.killed > 0 ? this.lineFor('raidBeaten', { killed: r.killed }) : this.lineFor('raidGone');
+    let line = r.killed > 0 ? this.lineFor('raidBeaten', { killed: r.killed })
+      : r.fallen > 0 ? this.lineFor('raidFelled', { fallen: r.fallen }) : this.lineFor('raidGone');
     if (r.taken.length > 0) {
       line += ' ' + this.lineFor('carriedOff', { names: this.namesText(r.taken), was: r.taken.length === 1 ? 'was' : 'were' });
       text += '\nThose carried off will not come back.' +
@@ -460,7 +461,7 @@ Object.assign(ColonyScene.prototype, {
     const name = v.name;
     v.carriedBy = null;
     const lost = this.takeAway([v], 'captive');
-    if (!this.isGuest(v)) {   // (a guest is a stranger: nobody mourns them)
+    if (!this.isOutsider(v)) {   // (a guest is a stranger: nobody mourns them)
       for (const other of this.villagers) {
         this.addMemory(other, other.partnerId === v.id ? 'lostPartner' : 'mourning', name);
       }
@@ -708,8 +709,8 @@ Object.assign(ColonyScene.prototype, {
   // and only fights (and moves where you send them). Click again to let them
   // go back to work.
   toggleDraft(villager) {
-    if (this.isGuest(villager)) {
-      this.scene.get('UI').showNote(villager.name + ' is a guest: guests don\'t fight');
+    if (this.isOutsider(villager)) {
+      this.scene.get('UI').showNote(villager.name + (this.isGuest(villager) ? ' is a guest: guests don\'t fight' : ' is a prisoner'));
       return;
     }
     if (!villager.drafted && this.isChild(villager)) {
@@ -818,15 +819,16 @@ Object.assign(ColonyScene.prototype, {
 
   // A fighter dies: remove them from the map and the list. A short note, not a
   // banner, so a whole group dying doesn't fill the screen with banners.
-  killFighter(fighter, cause) {
+  killFighter(fighter, cause, fell) {
     if (fighter.dead) {
       return;
     }
+    fell = fell || this.fallsAlive(fighter, cause);
     fighter.dead = true;
     this.freeCaptive(fighter);   // whoever they were carrying off is free
     this.removeFighterShapes(fighter);
     this.fighters.splice(this.fighters.indexOf(fighter), 1);
-    this.addBody(fighter, cause);   // their body stays where they fell (see burial.js)
+    this.addBody(fighter, cause, fell);   // their body stays where they fell (see burial.js)
     // Anything they stole goes back to the stockpile.
     const loot = this.lootText(fighter);
     for (const item of Object.keys(fighter.loot)) {
@@ -834,12 +836,19 @@ Object.assign(ColonyScene.prototype, {
         this.addStock(item, fighter.loot[item]);
       }
     }
-    this.scene.get('UI').showNote('A ' + fighter.name.toLowerCase() + ' has died (' + cause + ')' +
+    const name = this.fighterName(fighter);
+    this.scene.get('UI').showNote(name[0].toUpperCase() + name.slice(1) + (fell ? ' has fallen, badly wounded' : ' has died (' + cause + ')') +
       (loot ? '. Got back ' + loot : ''));
     if (this.raid && fighter.goal === 'raid') {
-      this.raid.killed += 1;
+      this.raid[fell ? 'fallen' : 'killed'] += 1;
     }
     this.checkRaidOver();
+  },
+
+  // How a fighter (or their body) is called in a sentence: "a raider", "an
+  // escaped prisoner".
+  fighterName(who) {
+    return (/^[aeiou]/i.test(who.name) ? 'an ' : 'a ') + who.name.toLowerCase();
   },
 
   // Stop a fighter's timer and movement, and take them off the map.

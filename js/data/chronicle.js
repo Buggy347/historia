@@ -115,6 +115,17 @@ const CHRONICLE_LINES = {
   // Guests (see quests.js): {name}
   guestIn: '{name} was given a roof and a place by the fire.',
   guestOut: '{name} was sent away before the promised time.',
+  // Prisoners (see prisoners.js): {name}
+  captured: {
+    prehistory: 'One of the strangers, {name}, was carried in alive, and held.',
+    any: 'A raider, {name}, was taken alive and locked up.',
+  },
+  prisonerJoins: {
+    prehistory: '{name}, who came to rob us, sat down at our fires.',
+    any: '{name}, once a raider, became one of {village}.',
+  },
+  letGo: '{name} was set free, and went their way.',
+  escaped: '{name} broke out and ran.',
   // {name}, {with} (", taking Bram and Cora" or nothing)
   left: {
     prehistory: '{name} turned away from our fires{with}, and did not come back.',
@@ -141,6 +152,11 @@ const CHRONICLE_LINES = {
   raidBeaten: {
     prehistory: 'We drove the strangers off. {killed} of them fell.',
     any: 'The raiders were driven off, and {killed} of them lay dead.',
+  },
+  // (none killed, some lying wounded) {fallen}
+  raidFelled: {
+    prehistory: 'We drove the strangers off. {fallen} of them lay wounded.',
+    any: 'The raiders were driven off, and {fallen} of them lay wounded.',
   },
   raidGone: {
     prehistory: 'The strangers went away with what they could carry.',

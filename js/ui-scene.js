@@ -757,6 +757,7 @@ class UIScene extends Phaser.Scene {
     this.tickProductionPanel();    // (the same)
     this.updateInfoWindow();
     this.tickQuestCard();          // (the same, see quest-window.js)
+    this.tickPrisonCard();         // (the same, see prison-window.js)
     this.showIdleCount();
     for (const row of this.rows) {
       const v = row.villager;

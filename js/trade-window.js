@@ -13,6 +13,7 @@ Object.assign(UIScene.prototype, {
   openTraderCard(trader) {
     this.closeTraderCard();
     this.closeQuestCard();   // (they share the same place)
+    this.closePrisonCard();
     const colony = this.colony;
     const m = MERCHANTS[trader.merchant];
     if (!m || trader.fleeing || this.tradeOpen) {
@@ -70,6 +71,7 @@ Object.assign(UIScene.prototype, {
   // Open it (the game pauses): villager has reached the merchant trader.
   openTrade(villager, trader) {
     this.closeTraderCard();
+    this.closePrisonCard();
     this.closeTrade();
     this.trade = { villager: villager, trader: trader, get: {}, give: {}, rare: false, layer: null };
     this.tradeOpen = true;

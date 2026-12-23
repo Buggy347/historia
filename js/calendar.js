@@ -72,6 +72,7 @@ Object.assign(ColonyScene.prototype, {
     }
     if (!this.gameOver) {
       this.checkQuests();   // quests whose time is up (see quests.js)
+      this.checkPrisoners();   // a day fed or starving: more or less willing to join (see prisoners.js)
     }
 
     // The village's stability moves toward its target (see politics.js).

@@ -99,7 +99,7 @@ Object.assign(ColonyScene.prototype, {
     if (villager.dead) {
       return;
     }
-    const guest = this.isGuest(villager);   // (a stranger: not counted, nor mourned, see quests.js)
+    const guest = this.isOutsider(villager);   // (or a prisoner; a stranger: not counted, nor mourned, see quests.js)
     if (!guest) {
       this.chronicleStats.deaths++;   // for the chronicle's summary
     }

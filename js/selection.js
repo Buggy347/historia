@@ -106,10 +106,10 @@ Object.assign(ColonyScene.prototype, {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const tileX = Math.floor(world.x / TILE_SIZE);
     const tileY = Math.floor(world.y / TILE_SIZE);
-    // (Guests don't take orders, see quests.js.)
-    const group = this.selection.filter((v) => !this.isGuest(v));
+    // (Guests and prisoners don't take orders, see quests.js and prisoners.js.)
+    const group = this.selection.filter((v) => !this.isOutsider(v));
     if (group.length === 0) {
-      if (this.selection.length > 0) ui.showNote('A guest: they don\'t take orders');
+      if (this.selection.length > 0) ui.showNote((this.isGuest(this.selection[0]) ? 'A guest' : 'A prisoner') + ': they don\'t take orders');
       return;
     }
 
@@ -150,6 +150,8 @@ Object.assign(ColonyScene.prototype, {
     if (!burning && this.isBedAt(tileX, tileY) && !pointer.event.shiftKey && !group.some((v) => v.drafted)) {
       if (group.length > 1) {
         ui.showNote('Select one villager to give them this bed');
+      } else if (this.isPrisonBed(tileX, tileY)) {
+        ui.showNote('A prison bed: villagers don\'t sleep there');
       } else {
         this.assignBed(group[0], tileX, tileY);
         const room = this.homeOf(group[0]);

@@ -272,7 +272,7 @@ Object.assign(ColonyScene.prototype, {
     this.dropGathering(true);
     const guests = this.villagers.filter((v) => g.came.includes(v.id));
     const all = this.ownVillagers().length;
-    const came = guests.filter((v) => !this.isGuest(v)).length;
+    const came = guests.filter((v) => !this.isOutsider(v)).length;
     const name = this.gatheringName(g);
     if (g.kind === 'funeral') {
       this.lastFuneral = g.day;

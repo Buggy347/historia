@@ -1550,3 +1550,14 @@ How the last features work together (and with the older ones), checked in the co
 - Numbers in `CHORES` (data/work.js); which work: `children: true` in `WORK` and `JOBS`. Nothing new in the save.
 - Dev tools: Village > Child > "Add a child of 10".
 - To test: add a child, mark berry bushes in summer (and some trees, which they leave alone) and watch them pick and carry; let a hearth run low in winter; hold a class and see them go there first; a feast day; a child under 10 does nothing.
+
+## Raiders as prisoners
+
+- **Falling:** a raider beaten by a villager falls instead of dying about half of the time, and lies there wounded. If nobody brings them in, they die within a day and become an ordinary body.
+- **Prison** (Areas and Zones, Z): a zone in a closed room with beds, one prisoner per bed. Villagers don't sleep in prison beds. Once no raiders are left on the map, villagers carry the wounded there; with no free prison bed they stay where they fell, and an alert says so.
+- **Prisoners** heal, sleep and stay in the room, and get meals brought. They don't work, fight, take orders or count as villagers. In a cold winter the room needs a hearth.
+- **Click a prisoner** for a card. Ask to join: 10% at first, +5% for each day they were fed, at most 80%, once every 3 days, not when the village is full. Let go: they walk off the map.
+- **Escape:** only if the room is broken open, or after half a day of starving. They run for the edge as a raider with bare fists; drafted villagers can stop them.
+- Numbers in `PRISON` (settings.js). Save version 55 (`prisoner` on a villager, `alive` on a body, `prison` on a bury target, `fallen` on a raid).
+- Dev tools: World > Prisoners: Prison at screen centre, Add a prisoner, They will say yes, Starve them; World > Raiders: Raiders fall now.
+- To test: build a prison, spawn raiders, press Raiders fall now, and watch them carried in and fed; the same with no prison, and with every bed taken; ask to join (with and without They will say yes); let one go; take down a wall, and starve one, then stop them with drafted villagers; save and load with someone wounded, being carried, and locked up; load an older save.

@@ -199,7 +199,7 @@ function cleanSave(save) {
       v.craftTarget = null;
       v.path = [];
     }
-    if (v.buryTarget && !BURIAL_STYLES[v.buryTarget.style]) {
+    if (v.buryTarget && !v.buryTarget.prison && !BURIAL_STYLES[v.buryTarget.style]) {
       drop(who + 'burial style ' + v.buryTarget.style);   // (the body is put down, see moveCarriedBodies)
       v.buryTarget = null;
       v.job = null;
@@ -308,12 +308,13 @@ Object.assign(ColonyScene.prototype, {
         took: v.craftTarget.took ? { ...v.craftTarget.took } : null } : null,
       // A burial (see burial.js): the body (an id), the plot and the style. Version 15 saves: none.
       buryTarget: v.buryTarget ? { bodyId: v.buryTarget.bodyId, x: v.buryTarget.x, y: v.buryTarget.y,
-        style: v.buryTarget.style } : null,
+        style: v.buryTarget.style, prison: v.buryTarget.prison } : null,   // (prison: a fallen raider to a prison bed)
       herdTarget: v.herdTarget ? { ...v.herdTarget } : null,   // the animal of ours they work with (see herding.js). Version 48 saves: none.
       huntTargetId: v.huntTargetId,   // the animal they hunt, by id (see hunting.js). Version 47 saves: none.
       queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
       bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
       guest: v.guest, guestLeaving: v.guestLeaving,   // a guest: their quest's id (see quests.js). Version 52 saves: none.
+      prisoner: v.prisoner ? { ...v.prisoner } : null,   // (see prisoners.js). Version 54 saves: none.
       held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
       drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
       attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
@@ -432,7 +433,7 @@ Object.assign(ColonyScene.prototype, {
       // A fire out of hand (see makeBlaze in blaze.js). Version 43 saves: none.
       blaze: { tiles: { ...this.blaze.tiles }, burned: { ...this.blaze.burned }, village: this.blaze.village },
       craftKeep: { ...this.craftKeep },   // stock targets per recipe (see crafting.js). Older saves: the defaults.
-      raid: this.raid ? { killed: this.raid.killed, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
+      raid: this.raid ? { killed: this.raid.killed, fallen: this.raid.fallen, escaped: this.raid.escaped, stolen: { ...this.raid.stolen },
         captives: this.raid.captives || 0,   // (version 18 saves: no captives)
         taken: [...this.raid.taken], lost: [...this.raid.lost],   // who was carried off, and the knowledge with them (see CAPTIVES)
         hurt: [...this.raid.hurt], dead: [...this.raid.dead] } : null,   // villagers hit (ids) and killed (names). Version 45 saves: none.
@@ -461,6 +462,7 @@ Object.assign(ColonyScene.prototype, {
         id: b.id, name: b.name, side: b.side, color: b.color, x: b.x, y: b.y,
         diedDay: b.diedDay, diedText: b.diedText, cause: b.cause, disease: b.disease,
         bornYear: b.bornYear, carrierId: b.carrierId, guest: b.guest,
+        alive: b.alive,   // a fallen raider: ms left, or null (see prisoners.js). Version 54 saves: none.
       })),
       nextBodyId: this.nextBodyId,
       // Who lies in each grave: [{ x, y, name, bornYear, died, cause, style, raider }].

@@ -232,7 +232,8 @@ Object.assign(ColonyScene.prototype, {
 
   // Hungry, sick and kept apart: should a meal be brought to them?
   needsMeal(v) {
-    return !v.dead && !v.drafted && !v.carriedBy && this.isQuarantined(v) && v.food < HUNGRY_AT;
+    return !v.dead && !v.drafted && !v.carriedBy && v.food < HUNGRY_AT &&
+      (this.isQuarantined(v) || (this.isPrisoner(v) && !v.guestLeaving));   // (prisoners always, see prisoners.js)
   },
 
   // Do they stay where they are for it? Not if there's no food or nobody

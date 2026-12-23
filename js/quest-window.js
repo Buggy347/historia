@@ -22,6 +22,7 @@ Object.assign(UIScene.prototype, {
     const giveUpId = quiet && this.questCard ? this.questCard.giveUpId : null;   // (Give up was clicked once)
     this.closeQuestCard();
     this.closeTraderCard();   // (they share the same place)
+    this.closePrisonCard();
     const colony = this.colony;
     const quests = colony.questCards();
     if (quests.length === 0) {

@@ -20,7 +20,7 @@ Object.assign(ColonyScene.prototype, {
     if (v.task !== 'Wandering') {
       return v.task + (why ? ' (' + why + ')' : '');
     }
-    if (this.noWork(v)) {   // (children and guests don't work)
+    if (this.noWork(v)) {   // (children and guests don't work; a prisoner's task says it all)
       return (this.isGuest(v) ? 'Guest, resting' : 'Wandering') + (why ? ' (' + why + ')' : '');
     }
     return this.isWithoutWork(v) ? 'Idle: ' + why : 'Resting a moment';

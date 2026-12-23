@@ -1213,6 +1213,26 @@ const BURIAL_STYLES = {
 };
 const DEFAULT_BURIAL = 'grave';   // for an era with no (or an unknown) burial
 
+// ----- PRISONERS ----- (see prisoners.js)
+// A raider beaten by a villager may fall instead of dying. Villagers carry the
+// fallen to a free bed in a Prison (see ZONES), where the player can ask them
+// to join the village, or let them go.
+const PRISON = {
+  fallChance: 0.5,      // how often a beaten raider falls alive (0.5 = half of them)
+  fallenDays: 1,        // days they last where they fell, if nobody brings them in
+  lockTime: 1500,       // ms to lay them in the prison bed
+  health: 20,           // their health when they're locked up (they come bandaged, and heal)...
+  food: 50,             // ...and how fed they are
+  wait: 1500,           // ms between two decisions in the prison...
+  stepChance: 0.2,      // ...and how often that is a step across the room
+  escapeAfter: 0.5,     // days of starving before they break out
+  joinBase: 0.1,        // how likely they are to join when asked, at first (0.1 = 10%)...
+  joinPerDay: 0.05,     // ...more for each day they were fed (a day of starving takes one off)...
+  joinMost: 0.8,        // ...up to this
+  askEvery: 3,          // days before they can be asked again
+  color: 0x9e4539,      // the outline of a prisoner
+};
+
 // ----- ZONES ----- (the Areas and Zones panel, Z; see makeZonePanel in bottom-bar.js)
 // Areas drawn on the map with a dragged box: left-drag draws the picked zone,
 // right-drag removes it. Each entry, in the panel's button order:
@@ -1259,6 +1279,10 @@ const ZONES = {
     needs: ['hearth', 'researchTable', 'lectern', 'shrine', 'altar'], needsText: 'a hearth, research table, lectern, shrine or altar',
     name: 'hallText', aboutNow: 'hallAbout',   // (what it's called and wants follows the era, see HALL)
     sizeText: (info) => info || 'none' },
+  prison: { label: 'Prison', color: 0xae2334, set: 'setUseZone', size: 'prisonInfo', use: true,
+    needs: ['bed'], needsText: 'a bed',
+    sizeText: (info) => info || 'none',
+    about: 'Draw it in a closed room with beds (Build), one per prisoner. After a raid, wounded raiders are brought here and fed. Click one to ask them to join, or let them go. They break out if the room is broken open or they starve. Winters need a hearth.' },
   // One room, marked as a whole (no "use": it can be a school or a home too).
   shelter: { label: 'Shelter', color: 0x0eaf9b, set: 'setShelterArea', size: 'shelterInfo',
     sizeText: (info) => info || 'none', limitNote: 'The shelter must be a closed room (walls and a door)',
@@ -1379,11 +1403,11 @@ const JOBS = {
                 going: 'Fetching herbs', doing: 'Fetching herbs' },
   giveRemedy: { check: 'canGiveRemedy', done: 'finishRemedy', sameMap: true, duration: HERBS.giveTime,
                 going: 'Bringing a remedy', doing: 'Giving a remedy' },
-  // A meal for someone sick who is kept apart (see SICK_MEALS and sickness.js).
+  // A meal for someone sick who is kept apart, or a prisoner (see SICK_MEALS and sickness.js).
   fetchMeal: { check: 'canFetchMeal', done: 'finishFetchMeal', sameMap: true, duration: SICK_MEALS.fetchTime,
-               going: 'Fetching a meal for the sick', doing: 'Fetching a meal for the sick' },
+               going: 'Fetching a meal for someone', doing: 'Fetching a meal for someone' },
   giveMeal: { check: 'canGiveMeal', done: 'finishMeal', sameMap: true, duration: SICK_MEALS.giveTime,
-              going: 'Bringing the sick a meal', doing: 'Feeding the sick' },
+              going: 'Bringing someone a meal', doing: 'Handing out a meal' },
   // Written knowledge (see RECORDS and research.js). The job's own "duration"
   // (the medium's writeTime or readTime) is used instead of this one.
   write:   { tile: 'researchTable', done: 'finishWriting', sameMap: true, duration: 30000, going: 'Going to write', doing: 'Writing' },
@@ -1396,6 +1420,9 @@ const JOBS = {
   // Laying the dead to rest on a graveyard plot (see burial.js).
   bury: { tile: 'grass', check: 'canBury', done: 'finishBury', sameMap: true, duration: BURIAL.time,
           going: 'Carrying the dead', doing: 'Laying to rest' },
+  // Laying a fallen raider in a prison bed (see prisoners.js).
+  lockUp: { check: 'canLockUp', done: 'finishLockUp', sameMap: true, duration: PRISON.lockTime,
+            going: 'Carrying a wounded raider to prison', doing: 'Locking up a raider' },
 };
 
 // ----- MENU GROUPS -----
@@ -1552,8 +1579,9 @@ const NEWCOMER_COLORS = [0x905ea9, 0xf79617, 0x0eaf9b, 0xf04f78, 0xffffff, 0x966
 //   color:  the color of their body
 //   weapon: what they fight with (a key of WEAPONS)
 //   killer: how a death they cause is told: "Ada has died of {killer}."
+//   canFall: beaten by a villager, they may fall alive and be taken prisoner (see PRISON)
 const SIDES = {
-  raiders: { name: 'Raider', color: 0x9e4539, weapon: 'club', killer: 'wounds from a raider' },
+  raiders: { name: 'Raider', color: 0x9e4539, weapon: 'club', killer: 'wounds from a raider', canFall: true },
   // Merchants (see merchants.js): peaceful (nobody fights them, they fight
   // nobody); click one to trade.
   traders: { name: 'Merchant', color: 0xfbb954, weapon: 'club', killer: 'wounds', peaceful: true },

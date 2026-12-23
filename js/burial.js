@@ -7,15 +7,18 @@
 //  (see MOOD_CAUSES) and may spread sickness. (Methods of the colony scene.)
 //
 //  this.bodies: [{ id, name, side, color, x, y, diedDay, diedText, cause,
-//    disease, bornYear, carrierId, guest, shape }]. side: null for a villager, else
+//    disease, bornYear, carrierId, guest, alive, shape }]. side: null for a villager, else
 //    a key of SIDES (a raider). disease: a sickness that spreads, which they
 //    had when they died (or null). carrierId: the villager carrying them to
-//    the graveyard (or null). shape: their picture (not saved).
+//    the graveyard (or null). alive: a raider who fell but isn't dead: the ms
+//    they have left (null = dead; see prisoners.js, everything here about the
+//    dead skips them). shape: their picture (not saved).
 //  this.graves: { "x,y": { name, bornYear, died, cause, style, raider } }:
 //    who lies in each grave (the tile itself is on the map, see TILES).
 //  this.graveyard: { "x,y": true }: the graveyard zone's tiles.
 //  A villager laying someone to rest has buryTarget: { bodyId, x, y, style }:
-//    the body, the plot and the style (a key of BURIAL_STYLES).
+//    the body, the plot and the style (a key of BURIAL_STYLES). (With prison:
+//    true they bring a fallen raider to a prison bed, see prisoners.js.)
 
 Object.assign(ColonyScene.prototype, {
 
@@ -40,16 +43,9 @@ Object.assign(ColonyScene.prototype, {
     this.bodies = ((save && save.bodies) || []).map((b) => this.makeBody(b));
   },
 
-  // A body from plain data (a new one, or a saved one), with its picture: a
-  // pale shroud lying on its side, with a band in the colour of the one in it.
+  // A body from plain data (a new one, or a saved one), with its picture.
   makeBody(b) {
     const shape = this.add.graphics();
-    shape.fillStyle(0xc7dcd0);
-    shape.fillEllipse(0, 0, 24, 11);
-    shape.fillStyle(b.color);
-    shape.fillRect(-2, -5, 5, 10);
-    shape.lineStyle(1.5, 0x3e3546);
-    shape.strokeEllipse(0, 0, 24, 11);
     const body = {
       id: b.id, name: b.name, side: b.side || null, color: b.color,
       x: b.x, y: b.y, diedDay: b.diedDay, diedText: b.diedText, cause: b.cause,
@@ -57,10 +53,34 @@ Object.assign(ColonyScene.prototype, {
       bornYear: b.bornYear != null ? b.bornYear : null,
       carrierId: b.carrierId != null ? b.carrierId : null,
       guest: !!b.guest,   // a stranger (see quests.js): no funeral
+      alive: typeof b.alive === 'number' ? b.alive : null,   // (version 54 saves: all dead)
       shape: shape,
     };
+    this.drawBodyShape(body);
     this.placeBodyShape(body);
     return body;
+  },
+
+  // The picture of a body: a pale shroud lying on its side, with a band in
+  // the colour of the one in it. A raider who fell but is alive: lying there
+  // in their own colour, with a red wound.
+  drawBodyShape(body) {
+    const g = body.shape;
+    const alive = body.alive !== null;
+    g.clear();
+    g.fillStyle(alive ? body.color : 0xc7dcd0);
+    g.fillEllipse(0, 0, 24, 11);
+    if (alive) {
+      g.fillStyle(0xe6904e);
+      g.fillCircle(-9, 0, 4.5);   // the head
+      g.fillStyle(WOUND.bleedColor);
+      g.fillCircle(4, 0, 2.5);
+    } else {
+      g.fillStyle(body.color);
+      g.fillRect(-2, -5, 5, 10);
+    }
+    g.lineStyle(1.5, 0x3e3546);
+    g.strokeEllipse(0, 0, 24, 11);
   },
 
   // A body lying on the ground: its picture on its tile. (While it's carried,
@@ -72,8 +92,9 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- A DEATH -----
   // Someone died (a villager, or a fighter like a raider): their body stays
-  // where they fell. Returns the body.
-  addBody(who, cause) {
+  // where they fell. alive: a raider who fell, but isn't dead (see
+  // prisoners.js). Returns the body.
+  addBody(who, cause, alive) {
     const side = who.side || null;
     const sickness = who.sickness && DISEASES[who.sickness.disease];
     const body = this.makeBody({
@@ -84,9 +105,14 @@ Object.assign(ColonyScene.prototype, {
       // (A sickness that spreads goes on spreading from the body.)
       disease: sickness && sickness.spreadChance > 0 ? who.sickness.disease : null,
       bornYear: who.born ? who.born.year : null,
-      guest: this.isGuest(who),
+      guest: this.isOutsider(who),   // (or a prisoner)
+      alive: alive ? PRISON.fallenDays * DAY_LENGTH : null,
     });
     this.bodies.push(body);
+    if (alive) {
+      this.noteFallen(body);
+      return body;
+    }
     this.hint('body');
     if (this.freePlots().length === 0) {
       this.alert('The dead lie unburied: draw a graveyard (Z)', { tileX: body.x, tileY: body.y }, ALERTS.warning);
@@ -102,7 +128,7 @@ Object.assign(ColonyScene.prototype, {
 
   // How a body is called: "Jehan Martin", or "a raider".
   bodyName(body) {
-    return body.side ? 'a ' + body.name.toLowerCase() : body.name;
+    return body.side ? this.fighterName(body) : body.name;
   },
 
   // Take a body away (it was buried): its picture too.
@@ -221,7 +247,7 @@ Object.assign(ColonyScene.prototype, {
   // needs (wood for a pyre), and the body and the plot can be reached.
   // Returns true if this villager took it on.
   findBuryWork(villager) {
-    const waiting = this.bodies.filter((b) => b.carrierId === null
+    const waiting = this.bodies.filter((b) => b.carrierId === null && b.alive === null
       && !this.villagers.some((v) => v.buryTarget && v.buryTarget.bodyId === b.id));
     if (waiting.length === 0) {
       return false;
@@ -264,6 +290,10 @@ Object.assign(ColonyScene.prototype, {
   //  3. carry it next to the plot, and lay it to rest there (the bury job).
   continueBury(villager) {
     const t = villager.buryTarget;
+    if (t.prison) {
+      this.continueCapture(villager);   // a wounded raider, to the prison (see prisoners.js)
+      return;
+    }
     const body = this.bodies.find((b) => b.id === t.bodyId);
     if (!body || !BURIAL_STYLES[t.style] || (body.carrierId !== null && body.carrierId !== villager.id)
         || !this.isFreePlot(t.x, t.y, villager)) {
@@ -293,8 +323,7 @@ Object.assign(ColonyScene.prototype, {
         this.walkForBurial(villager, this.bodyGoals(body), 'Going to fetch the body of ' + this.bodyName(body));
         return;
       }
-      body.carrierId = villager.id;
-      body.shape.setDepth(5.8).setScale(0.7);
+      this.pickUpBody(villager, body);
     }
     // 3. Carry it next to the plot; the bury job starts when they get there.
     const path = this.shortestPath(villager, this.sidesOf(t.x, t.y));
@@ -308,6 +337,12 @@ Object.assign(ColonyScene.prototype, {
     villager.marker.setPosition(this.tileCenter(t.x), this.tileCenter(t.y));
     villager.marker.setVisible(true);
     this.nextAction(villager);
+  },
+
+  // Take up a body to carry it (moveCarriedBodies moves it along).
+  pickUpBody(villager, body) {
+    body.carrierId = villager.id;
+    body.shape.setDepth(5.8).setScale(0.7);
   },
 
   // Walk toward one of the goals for a burial, saying what for. Can't get
@@ -330,9 +365,10 @@ Object.assign(ColonyScene.prototype, {
   // again (so it can't be taken on and given up over and over at once).
   // What they fetched goes back to the stockpile (see nextAction).
   giveUpBurial(villager) {
+    const prison = villager.buryTarget && villager.buryTarget.prison;
     this.releaseBuild(villager);   // (puts the body down: see dropBody)
     villager.marker.setVisible(false);
-    this.waitThenStep(villager, 'can\'t finish the burial');
+    this.waitThenStep(villager, prison ? 'can\'t bring the raider in' : 'can\'t finish the burial');
   },
 
   // Forget the burial (from releaseBuild: an order, drafting, sickness,
@@ -425,8 +461,8 @@ Object.assign(ColonyScene.prototype, {
   checkBodies(force) {
     const today = this.todayNumber();
     for (const body of this.bodies) {
-      if (body.carrierId !== null) {
-        continue;   // on its way to the graveyard
+      if (body.carrierId !== null || body.alive !== null) {
+        continue;   // on its way to the graveyard (or a wounded raider)
       }
       const disease = body.disease || (today - body.diedDay >= BURIAL.rotDays ? BURIAL.rotDisease : null);
       if (!disease || !DISEASES[disease] || (!force && Math.random() >= BURIAL.sicknessChance)) {
@@ -446,7 +482,7 @@ Object.assign(ColonyScene.prototype, {
   // (Not one being carried to the graveyard.)
   unburiedFor(raiders) {
     const today = this.todayNumber();
-    return this.bodies.some((b) => b.carrierId === null && !!b.side === raiders
+    return this.bodies.some((b) => b.carrierId === null && b.alive === null && !!b.side === raiders
       && today - b.diedDay >= BURIAL.moodAfterDays);
   },
 
@@ -458,6 +494,9 @@ Object.assign(ColonyScene.prototype, {
 
   // Hover text for a body: who, how and when, and why it's still lying there.
   bodyText(body) {
+    if (body.alive !== null) {
+      return this.fallenText(body);   // (a wounded raider, see prisoners.js)
+    }
     const days = this.todayNumber() - body.diedDay;
     const ago = days <= 0 ? 'today' : days + (days === 1 ? ' day ago' : ' days ago');
     let why = 'Waiting to be laid to rest';

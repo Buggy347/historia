@@ -494,11 +494,19 @@ Object.assign(UIScene.prototype, {
           ['Captive raid', withNote(() => colony.devCaptiveRaid())],
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
+          ['Raiders fall now', withNote(() => colony.devRaidersFall())],
         ], status: () => {
           const wealth = colony.villageWealth();
           return 'a raid now: ' + colony.raidSize(colony.storyteller().raidSize) + ' (wealth: stock ' + wealth.stock +
             ', buildings ' + wealth.buildings + ')';
         } },
+        { label: 'Prisoners', buttons: [
+          ['Prison at screen centre', withNote(() => colony.devFacilityHere('prison'))],
+          ['Add a prisoner', withNote(() => colony.devAddPrisoner())],
+          ['They will say yes', withNote(() => colony.devWillingPrisoners())],
+          ['Starve them (they break out)', withNote(() => colony.devStarvePrisoners())],
+        ], status: () => colony.fallenRaiders().length + ' lying wounded, ' + colony.villagers.filter((v) => colony.isPrisoner(v)).length +
+          ' prisoners, ' + colony.freePrisonBeds().length + ' free prison beds' },
         { label: 'Watch', buttons: [
           ['Watchtower at screen centre', withNote(() => colony.devWatchtowerHere())],
           ['Raid arrives now', withNote(() => colony.devRaidArrives())],
@@ -533,7 +541,7 @@ Object.assign(UIScene.prototype, {
           ['Rot bodies', () => colony.devRotBodies()],
           ['Spread now', () => colony.checkBodies(true)],
           ['Bury all now', withNote(() => colony.devBuryAll())],
-        ], status: () => colony.bodies.length + ' bodies (' + colony.bodies.filter((b) => b.side).length + ' raiders), '
+        ], status: () => colony.bodies.filter((b) => b.alive === null).length + ' bodies (' + colony.bodies.filter((b) => b.side && b.alive === null).length + ' raiders), '
           + Object.keys(colony.graves).length + ' graves, ' + colony.freePlots().length + ' free plots, style: '
           + colony.burialStyleNow() },
         { note: 'A body: Village > Health "0 (dies)", or kill raiders (Hurt all three times). Rot bodies: as if they had lain ' +
