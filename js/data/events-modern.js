@@ -11,7 +11,7 @@
 Object.assign(EFFECTS, {
   // The Fulani jihad in the Hausa lands (1804-1812).
   jihadWars: {
-    name: 'War of the jihad', tension: 40, chance: { raid: 3 }, raiders: 'Fulani horsemen',
+    name: 'War of the Jihad', tension: 40, chance: { raid: 3 }, raiders: 'Fulani horsemen',
     text: 'The horsemen raid villages that have not submitted.',
     endNote: 'The fighting has moved away from the village.',
   },

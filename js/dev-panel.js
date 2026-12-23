@@ -631,7 +631,7 @@ Object.assign(UIScene.prototype, {
           ['Clear', () => colony.devClearVillageMemories()],
         ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
         { note: "A day's move: stability moves toward its target and power changes, as they do each morning. " +
-          'Policies put one in force without paying (click again: back to its group\'s default). +5 years: as if every policy was adopted 5 years earlier (Holy days then makes the village Pious the next morning). Spirits give one (for its own years) or take it away. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
+          'Policies put one in force without paying (click again: back to its group\'s default). +5 years: as if every policy was adopted 5 years earlier (Holy Days then makes the village Pious the next morning). Spirits give one (for its own years) or take it away. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
       ],
     };
   },

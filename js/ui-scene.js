@@ -30,6 +30,8 @@ class UIScene extends Phaser.Scene {
 
     // Where and when the village is: its name, the place, and the
     // era of this year (it follows the calendar, see eraNow in calendar.js).
+    // (The other cards are in title case, see title-case.js; not this one:
+    // the player typed the name.)
     const place = PLACES[this.registry.get('place')] || PLACES[DEFAULT_PLACE];
     const colony = this.scene.get('Colony');
     const placeText = this.add.text(8, lineY(0), '', cardStyle);
@@ -38,7 +40,7 @@ class UIScene extends Phaser.Scene {
     this.listen('date', showPlace);
 
     // This year's harvest, below the place: green when good, red when bad.
-    const harvestText = this.add.text(8, lineY(1), '', cardStyle);
+    const harvestText = titled(this.add.text(8, lineY(1), '', cardStyle));
     const showHarvest = (value) => {
       const names = { good: 'Good', normal: 'Normal', bad: 'Bad' };
       const colors = { good: COLORS.good, normal: THEME.color.text, bad: COLORS.danger };
@@ -48,18 +50,18 @@ class UIScene extends Phaser.Scene {
     this.listen('harvest', (parent, value) => showHarvest(value));
 
     // What the village is researching, below the harvest (see research.js).
-    const researchText = this.add.text(8, lineY(2), this.registry.get('research'), cardStyle);
+    const researchText = titled(this.add.text(8, lineY(2), this.registry.get('research'), cardStyle));
     this.listen('research', (parent, value) => researchText.setText(value));
 
     // How warm it is outdoors, below the research (see warmth.js). Light blue
     // when it's cold. Updated every frame (setText only redraws on a change).
-    this.temperatureText = this.add.text(8, lineY(3), '', cardStyle);
+    this.temperatureText = titled(this.add.text(8, lineY(3), '', cardStyle));
 
     // Effects going on, like a war nearby (see EFFECTS), below the
     // temperature, in orange: one line each, with the days left.
     // (Hidden when there are none: an empty text would still show its dark box.)
-    const effectsText = this.add.text(8, lineY(4), this.registry.get('effects') || '',
-      { ...cardStyle, color: COLORS.warning });
+    const effectsText = titled(this.add.text(8, lineY(4), this.registry.get('effects') || '',
+      { ...cardStyle, color: COLORS.warning }));
     effectsText.setVisible(effectsText.text !== '');
     this.effectsText = effectsText;   // alerts stack below it (see alerts.js)
     // Hover: the rules of each effect (the banners only tell the story, see
@@ -184,7 +186,7 @@ class UIScene extends Phaser.Scene {
   // Show a short note at the top of the screen for 2 seconds, then fade it.
   showNote(text) {
     this.tweens.killTweensOf(this.note);
-    this.note.setText(text).setAlpha(1).setVisible(true);
+    this.note.setText(shortMessage(text)).setAlpha(1).setVisible(true);
     this.tweens.add({
       targets: this.note,
       alpha: 0,
@@ -213,7 +215,7 @@ class UIScene extends Phaser.Scene {
     // second line instead of running off the box (see fitBanner).
     this.bannerTitle.setWordWrapWidth(width - 40).setAlign('center');
     this.bannerText = uiText(this, width / 2, 62, '', 'heading', {
-      fontStyle: 'normal', align: 'center',
+      fontStyle: 'normal', align: 'center', plain: true,   // (a story: not in title case)
       wordWrap: { width: width - 40 },   // wrap long lines inside the box
     }).setOrigin(0.5, 0);
     // OK: carry on at the speed from before the event.
@@ -344,7 +346,7 @@ class UIScene extends Phaser.Scene {
     }
     const lines = choice.about ? choice.about() : [];
     return [...lines.map((line) => (lines.length > 1 ? '• ' : '') + line),
-      ...(this.canChoose(choice) ? [] : ["You can't afford this now"])].join('\n');
+      ...(this.canChoose(choice) ? [] : ["You can't afford this now."])].join('\n');
   }
 
   // Show the banner's name box with this name offered (empty, ready to type),
@@ -514,18 +516,21 @@ class UIScene extends Phaser.Scene {
   // A box of text next to the mouse while it's over a button (or other
   // thing on screen). addTooltip(thing, textFn): textFn is a function that
   // returns the text, so the numbers in it stay up to date while it shows.
-  // (Long lines wrap, so a whole chronicle entry fits.)
+  // (Long lines wrap, so a whole chronicle entry fits.) Labels in it are in
+  // title case, sentences (with a period) stay as they are; plain: true for a
+  // text that stays as written (see title-case.js).
   makeTooltip() {
     this.tooltip = uiText(this, 0, 0, '', 'small', {
       color: THEME.color.text, lineSpacing: 3, backgroundColor: '#000000dd', padding: { x: 7, y: 5 },
       wordWrap: { width: Math.min(440, VIEW_WIDTH - 40) },
     }).setVisible(false).setDepth(THEME.depth.tooltip);
     this.tooltipFn = null;   // the text of the tooltip showing (null: none)
+    this.tooltipPlain = false;
   }
 
-  addTooltip(thing, textFn) {
+  addTooltip(thing, textFn, plain = false) {
     thing.setInteractive();   // (keeps its hand cursor if it already had one)
-    thing.on('pointerover', () => { this.tooltipFn = textFn; });
+    thing.on('pointerover', () => { this.tooltipFn = textFn; this.tooltipPlain = plain; });
     thing.on('pointerout', () => this.hideTooltip());
   }
 
@@ -544,7 +549,11 @@ class UIScene extends Phaser.Scene {
       this.tooltip.setVisible(false);   // (nothing to say here, like an empty row)
       return;
     }
-    this.tooltip.setText(text);
+    if (this.tooltipPlain) {
+      this.tooltip.setPlain(text);
+    } else {
+      this.tooltip.setText(text);
+    }
     this.placeNearPointer(this.tooltip, this.input.activePointer);
     this.hoverText.setVisible(false);   // no map label under it
   }
@@ -599,7 +608,7 @@ class UIScene extends Phaser.Scene {
     this.idleText = uiText(this, x + width - 8, footerY, '', 'tiny').setOrigin(1, 0)
       .setInteractive({ useHandCursor: true });
     this.idleText.on('pointerdown', () => this.colony.selectNextIdle());
-    this.addTooltip(this.idleText, () => 'Grown-ups with nothing to do.\nClick (or N): go to the next one');
+    this.addTooltip(this.idleText, () => 'Grown-ups with nothing to do\nClick (or N): go to the next one');
     this.panelContainer.add(this.idleText);
     this.showIdleCount();
     this.layoutVillagerRows();
@@ -624,7 +633,7 @@ class UIScene extends Phaser.Scene {
   // "3 idle", under the list. (Checked every frame, redrawn when it changes.)
   showIdleCount() {
     const label = this.colony.idleVillagers().length + ' idle';
-    if (this.idleText.text !== label) {
+    if (this.idleText.rawText !== label) {
       this.idleText.setText(label);
       this.idleText.input.hitArea.setSize(this.idleText.width, this.idleText.height);
     }
@@ -673,7 +682,7 @@ class UIScene extends Phaser.Scene {
     const dot = this.add.circle(x + 14, y + 18, 7, villager.color).setStrokeStyle(1, 0x313638);
     // The name starts with the number key that picks this villager ("1 Ada").
     const index = this.colony.villagers.indexOf(villager);
-    const name = uiText(this, x + 28, y + 3, '', 'body', { fontStyle: 'bold' });
+    const name = uiText(this, x + 28, y + 3, '', 'body', { fontStyle: 'bold', plain: true });
     fitText(name, (index + 1) + ' ' + villager.name, width - 28 - 86);   // (a very long name stops before the bars)
 
     // What they're doing (filled in by update()). fixedWidth cuts off long text.
@@ -713,7 +722,7 @@ class UIScene extends Phaser.Scene {
     hand.fillRect(bx + 3, by + 10, 3, 3);
     handButton.on('pointerdown', () => this.colony.toggleDraft(villager));
     this.addTooltip(handButton, () => (villager.drafted
-      ? 'Drafted: fights, doesn\'t work.\nClick to undraft (R)'
+      ? 'Drafted: fights, doesn\'t work\nClick to undraft (R)'
       : 'Draft: stop working and fight\n(then right-click a raider; R)'));
 
     // (Follow lives in the Villagers table in the bottom bar.)

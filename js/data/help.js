@@ -122,5 +122,5 @@ const HINTS = [
       'in a famine you can also eat the seed grain, but then fields stay empty.' },
   { id: 'unrest', on: 'unrest',
     text: 'The village is in unrest: villagers may strike, and later leave for good. Politics (P) shows what drags stability down. ' +
-      'Food, warm homes and burials help, and so do policies like Feast days or Village assemblies.' },
+      'Food, warm homes and burials help, and so do policies like Feast Days or Village Assemblies.' },
 ];

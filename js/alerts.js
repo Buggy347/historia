@@ -23,7 +23,7 @@ Object.assign(UIScene.prototype, {
     if (same) {
       this.removeAlert(same);
     }
-    const label = uiText(this, 8, 0, text, 'body', {
+    const label = uiText(this, 8, 0, shortMessage(text), 'body', {
       color: color || ALERTS.danger, backgroundColor: '#2e222fcc', padding: { x: 8, y: 4 },
     }).setDepth(THEME.depth.alert).setInteractive({ useHandCursor: true });
     const alert = { text: text, news: news, label: label, target: target, point: this.alertPoint(target),

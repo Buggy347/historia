@@ -125,8 +125,8 @@ Object.assign(ColonyScene.prototype, {
   // What the tooltip shows: the date, the title, the line, the banner's
   // words (the numbers) and the choice made.
   chronicleDetails(e) {
-    return [e.date, e.title, e.line !== e.title ? e.line : '', e.text && e.text !== e.line ? e.text : '',
-      e.chosen ? 'Chosen: ' + e.chosen : ''].filter((x) => x).join('\n');
+    return [e.date, titleCase(e.title), e.line !== e.title ? e.line : '', e.text && e.text !== e.line ? e.text : '',
+      e.chosen ? 'Chosen: ' + titleCase(e.chosen) : ''].filter((x) => x).join('\n');
   },
 
   // The most villagers alive at once (for the summary).

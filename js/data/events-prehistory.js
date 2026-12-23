@@ -12,7 +12,7 @@ Object.assign(EFFECTS, {
   // that brought tin and copper break down, tools can't be replaced, and
   // war bands roam.
   tradeRoutesFail: {
-    name: 'No more bronze', tension: 30, work: 1.15, chance: { raid: 2, merchants: 0 }, raiders: 'Wandering war bands',
+    name: 'No More Bronze', tension: 30, work: 1.15, chance: { raid: 2, merchants: 0 }, raiders: 'Wandering war bands',
     text: 'Without tin and copper, worn-out tools cannot be replaced, and war bands are wandering the land.',
     endNote: 'The village has learned to do without bronze, and the roads are a little safer.',
   },

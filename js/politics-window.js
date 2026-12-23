@@ -307,7 +307,7 @@ Object.assign(UIScene.prototype, {
     const textX = 48;
     const wrap = { wordWrap: { width: panel.textWidth - textX + 10 } };
     const none = uiText(this, 10, 0, 'The village has no spirits yet. History leaves them: plagues, great winters, ' +
-      'choices and policies (like Holy days).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
+      'choices and policies (like Holy Days).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
     panel.container.add(none);
     panel.spiritsNone = { parts: [none], place: (y) => {
       none.setY(y);

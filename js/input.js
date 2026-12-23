@@ -369,7 +369,7 @@ Object.assign(ColonyScene.prototype, {
     this.gatherBoxGraphics = this.add.graphics().setDepth(4.5);   // draws it
     this.wallLine = null;    // the line of walls being dragged (null = none)
     this.wallLineGraphics = this.add.graphics().setDepth(4.5);
-    this.wallLineLabel = this.add.text(0, 0, '', mapStyle('small'))   // "6 walls · 30 wood"
+    this.wallLineLabel = titled(this.add.text(0, 0, '', mapStyle('small')))   // "6 walls · 30 wood"
       .setOrigin(0.5, 1).setDepth(8).setVisible(false);
   },
 });

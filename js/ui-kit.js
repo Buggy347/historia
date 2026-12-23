@@ -124,15 +124,20 @@ function viewPoint(pointer) {
   return { x: pointer.x / SCREEN_ZOOM, y: pointer.y / SCREEN_ZOOM };
 }
 
-// A text of one kind at (x, y).
+// A text of one kind at (x, y), shown in title case (sentences stay as they
+// are: see title-case.js). extra: more style, and plain: true for a text that
+// must stay as written (a story, a name someone typed, a message over
+// several lines).
 function uiText(scene, x, y, text, kind, extra) {
-  return scene.add.text(x, y, text, uiStyle(kind, extra));
+  const { plain, ...style } = extra || {};
+  const label = scene.add.text(x, y, text, uiStyle(kind, style));
+  return plain ? label : titled(label);
 }
 
 // A button: a text with a background that calls onClick when clicked.
 // opts: size (a key of THEME.button), width (a fixed width, text centred),
 // align, pad and bold (instead of the size's), paint (see paintButton),
-// origin ([x, y]). It keeps the hand cursor: clickSounds (sound.js) plays
+// origin ([x, y]), plain (true: not in title case, see uiText). It keeps the hand cursor: clickSounds (sound.js) plays
 // the click for things with one.
 function uiButton(scene, x, y, label, onClick, opts = {}) {
   const preset = THEME.button[opts.size || 'normal'];
@@ -147,7 +152,11 @@ function uiButton(scene, x, y, label, onClick, opts = {}) {
   } else if (opts.align) {
     style.align = opts.align;
   }
-  const button = scene.add.text(x, y, label, style).setInteractive({ useHandCursor: true });
+  const button = scene.add.text(x, y, label, style);
+  if (!opts.plain) {
+    titled(button);   // (before it's made clickable: that takes its size)
+  }
+  button.setInteractive({ useHandCursor: true });
   if (opts.origin) {
     button.setOrigin(opts.origin[0], opts.origin[1]);
   }
@@ -386,7 +395,7 @@ function uiTextBox(scene, opts) {
   const o = Object.assign({ x: 0, width: 300, maxLength: 24, suggestion: '' }, opts);
   const height = 32;
   const box = scene.add.rectangle(o.x, 0, o.width, height, 0x313638).setStrokeStyle(2, THEME.color.windowEdge);
-  const label = uiText(scene, o.x, 0, '', 'section', { fontFamily: THEME.fonts.title, fontStyle: 'normal' })
+  const label = uiText(scene, o.x, 0, '', 'section', { fontFamily: THEME.fonts.title, fontStyle: 'normal', plain: true })
     .setOrigin(0.5);
   let typed = '';
   let suggestion = o.suggestion;
@@ -493,8 +502,13 @@ function layoutBlocks(blocks, first, top, room) {
 
 // Put "text" in a label, cut short with "…" if it's wider than maxWidth.
 // (Finds the longest start that fits by halving, so long texts stay quick.)
+// (Put in title case whole, then cut: cut first, a sentence would lose its period.)
 function fitText(label, text, maxWidth) {
-  label.setText(text);
+  const put = label.setPlain || ((t) => label.setText(t));
+  if (label.setPlain) {
+    text = titleCase(text);
+  }
+  put(text);
   if (label.width <= maxWidth || text.length <= 1) {
     return label;
   }
@@ -502,14 +516,15 @@ function fitText(label, text, maxWidth) {
   let tooLong = text.length;    // the shortest start known not to fit
   while (tooLong - fits > 1) {
     const mid = Math.floor((fits + tooLong) / 2);
-    label.setText(text.slice(0, mid).trimEnd() + '…');
+    put(text.slice(0, mid).trimEnd() + '…');
     if (label.width <= maxWidth) {
       fits = mid;
     } else {
       tooLong = mid;
     }
   }
-  return label.setText(text.slice(0, Math.max(1, fits)).trimEnd() + '…');
+  put(text.slice(0, Math.max(1, fits)).trimEnd() + '…');
+  return label;
 }
 
 // The room panels have, from the UI size (VIEW_WIDTH, VIEW_HEIGHT):

@@ -25,7 +25,7 @@ Object.assign(UIScene.prototype, {
     this.infoWindow = this.infoFrame.container.setVisible(false);
     // The villager's colour dot and name at the top.
     this.infoDot = this.add.circle(16, 16, 7, 0xffffff).setStrokeStyle(1, 0x313638);
-    this.infoName = uiText(this, 30, 7, '', 'heading');
+    this.infoName = uiText(this, 30, 7, '', 'heading', { plain: true });
     this.infoWindow.add([this.infoDot, this.infoName]);
 
     // The tabs under the name (the one showing stays picked when the window
@@ -202,7 +202,7 @@ Object.assign(UIScene.prototype, {
     if (this.colony.isLeader(v)) lines.push('Leader of the village (' + this.colony.leaderTitle() + ')');   // (see leader.js)
     if (age >= AGE.oldAt) lines.push('Old: may die of old age');
     if (this.colony.isGuest(v)) lines.push('Guest: doesn\'t work, fight or take orders');
-    if (this.colony.isPrisoner(v)) lines.push('Prisoner: click them on the map to ask them to join, or let them go');
+    if (this.colony.isPrisoner(v)) lines.push('Prisoner: click them on the map to ask them to join, or let them go.');
     if (this.colony.isChild(v)) lines.push(this.colony.doesChores(v) ? 'Child: helps with chores, doesn\'t fight (grows up at ' + AGE.adult + ')'
       : 'Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
     const partner = this.colony.partnerOf(v);

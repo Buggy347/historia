@@ -154,7 +154,7 @@ Object.assign(ColonyScene.prototype, {
     }
     const place = this.gatherPlace();
     if (!place) {
-      return 'There is nowhere to gather. Draw a Gathering spot in the Areas and Zones panel (Z), and those who come ' +
+      return 'There is nowhere to gather. Draw a Gathering Spot in the Areas and Zones panel (Z), and those who come ' +
         'will be happier still.';
     }
     const times = GATHERING.kinds[kind];

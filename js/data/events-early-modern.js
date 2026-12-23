@@ -11,7 +11,7 @@ Object.assign(EFFECTS, {
   // harvest comes, see rollHarvest). For the great famines of 1661, 1693,
   // 1709, 1740 and 1788.
   famineYear: {
-    name: 'A year of hunger', tension: 30, harvest: { good: 0, bad: 4 },
+    name: 'A Year of Hunger', tension: 30, harvest: { good: 0, bad: 4 },
     text: 'This summer\'s harvest will almost certainly be bad. Store as much food as you can.',
   },
   // The Great Frost of 1709: far colder than an ordinary hard winter.

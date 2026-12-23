@@ -195,7 +195,7 @@ Object.assign(UIScene.prototype, {
       const dot = this.add.circle(c.name + 6, y + 9, 5, villager.color);
       // fixedWidth cuts off text that's too long for its column.
       const name = uiText(this, c.name + 16, y + 2, (i + 1) + ' ' + villager.name, 'small',
-        { color: THEME.color.text, fontStyle: 'bold', fixedWidth: c.doing - c.name - 20 });
+        { color: THEME.color.text, fontStyle: 'bold', fixedWidth: c.doing - c.name - 20, plain: true });
       const trade = uiText(this, c.trade, y + 2, '', 'small', { color: THEME.color.text, fixedWidth: c.doing - c.trade - 6 });
       const doing = uiText(this, c.doing, y + 2, '', 'small', { color: THEME.color.text, fixedWidth: c.food - c.doing - 8 });
       const food = uiText(this, c.food, y + 2, '', 'small', { color: THEME.color.text });

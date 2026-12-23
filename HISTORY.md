@@ -1577,3 +1577,9 @@ How the last features work together (and with the older ones), checked in the co
 - The Villagers panel has more room between the tabs and filters, the column headings and the rows. The Work tab is now called "Click to Assign Jobs", and People "View Villagers".
 - The quest card opens in the middle of the screen (before: at the top).
 - To test: open Villagers, look at both tabs and scroll with many villagers; with a quest going on, click its line top-left.
+
+## Title case
+
+- All standalone text is in title case: buttons, tabs, headings, tooltips, hover and status lines, alerts, notes, the Controls list and the dev tools ("Going to Chop (Blocked by Ada)"). Full sentences end in a period and stay as they are; so do banner stories, hints, the chronicle and names you type.
+- It's done when a text is drawn (`title-case.js`). Techs, policies, ideologies, spirits, traits, effects and zones also have their capitals in the tables, so they match inside sentences. Nothing changed in the save.
+- To test: open every panel and hover some buttons; hover villagers, plans and the stockpile; the info window (I); an event banner (title in capitals, story not) and an alert; look for words cut off.

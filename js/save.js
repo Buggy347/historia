@@ -34,9 +34,9 @@ for (const [kind, tile] of Object.entries(TILES)) {
 // Autosaves take turns (the oldest one is written over), so one bad write
 // can never destroy every copy of a long game. The first manual slot keeps
 // the old key, so saves from before autosaves still load.
-const SAVE_SLOTS = [{ key: 'manual', name: 'Saved game', storageKey: SAVE_KEY }];
+const SAVE_SLOTS = [{ key: 'manual', name: 'Saved Game', storageKey: SAVE_KEY }];
 for (let i = 2; i <= SAVE_GAMES.slots; i++) {
-  SAVE_SLOTS.push({ key: 'manual' + i, name: 'Saved game ' + i, storageKey: 'historia-save-slot-' + i });
+  SAVE_SLOTS.push({ key: 'manual' + i, name: 'Saved Game ' + i, storageKey: 'historia-save-slot-' + i });
 }
 for (let i = 1; i <= AUTOSAVE.slots; i++) {
   SAVE_SLOTS.push({ key: 'auto' + i, name: 'Autosave ' + i, storageKey: 'historia-autosave-' + i, auto: true });

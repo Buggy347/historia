@@ -56,7 +56,7 @@ const LEADER_TRAITS = {
 //   fallback:   optional, another way to use when this one finds no one
 // A new way is one more entry here (and its candidates method).
 const SUCCESSION = {
-  elders:   { name: 'Council of elders', text: 'The eldest grown-ups are put forward, and one is chosen.',
+  elders:   { name: 'Council of Elders', text: 'The eldest grown-ups are put forward, and one is chosen.',
               candidates: 'eldersCandidates', pick: 'player' },
   heir:     { name: 'Heir', text: 'The leader\'s eldest grown child leads next.',
               candidates: 'heirCandidates', pick: 'first', fallback: 'elders' },

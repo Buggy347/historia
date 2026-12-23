@@ -45,19 +45,19 @@ const TECHS = {
     later: 'scrolls that keep knowledge safe',
   },
   forestry: {
-    name: 'Woodland care', cost: 15, knownFrom: -3000,
+    name: 'Woodland Care', cost: 15, knownFrom: -3000,
     text: 'Gathering seeds and planting new trees where old ones were felled.',
   },
   milling: {
-    name: 'Milling and baking', cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
+    name: 'Milling and Baking', cost: 20, knownFrom: -4000,   // querns and bread ovens: since farming began
     text: 'Grinding grain into flour between stones, and baking it into bread in an oven.',
   },
   drying: {
-    name: 'Drying and smoking', cost: 15, knownFrom: -4000,   // far older than any village
+    name: 'Drying and Smoking', cost: 15, knownFrom: -4000,   // far older than any village
     text: 'Hanging food in the sun and in the smoke of a slow fire, so it keeps through the winter.',
   },
   salting: {
-    name: 'Salting and pickling', cost: 25, needs: ['drying'],
+    name: 'Salting and Pickling', cost: 25, needs: ['drying'],
     // About when salted and pickled food was common there (rough dates: the
     // salt mines of Hallstatt, pickles in Zhou China, salt over the Sahara,
     // the salt pans of the Andes; the rest with the Europeans).
@@ -76,11 +76,11 @@ const TECHS = {
     text: 'Cutting stone and laying it with mortar: walls that keep the cold out.',
   },
   plateArmour: {
-    name: 'Plate armour', cost: 30, needs: ['smithing'], fromYear: 1330,
+    name: 'Plate Armour', cost: 30, needs: ['smithing'], fromYear: 1330,
     text: 'Plates of iron shaped to the body, over mail.', later: 'armour for fighters',
   },
   printing: {
-    name: 'Printing press', cost: 60, needs: ['writing'], fromYear: 1450,
+    name: 'Printing Press', cost: 60, needs: ['writing'], fromYear: 1450,
     text: 'Movable type: many copies of a book, quickly and cheaply.', later: 'books',
   },
   quarantine: {
@@ -99,7 +99,7 @@ const TECHS = {
     does: 'Patients treated in a hospital get better much faster',
   },
   handCannon: {
-    name: 'Hand cannon', cost: 40, needs: ['plateArmour'], fromYear: 1380,
+    name: 'Hand Cannon', cost: 40, needs: ['plateArmour'], fromYear: 1380,
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
   },
 };

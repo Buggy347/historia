@@ -289,8 +289,8 @@ const ASKS = {
     const usual = EVENTS.newcomer;
     const s = (ask.story && EVENTS[ask.story]) || usual;
     return [
-      { label: s.welcome || usual.welcome, about: () => ['They join the village: one more to work, and to feed'], action: () => this.addStranger(ask.stranger, s.food) },
-      { label: s.turnAway || usual.turnAway, about: () => ['They go on their way'], action: () => {} },   // they go on their way
+      { label: s.welcome || usual.welcome, about: () => ['They join the village: one more to work, and to feed.'], action: () => this.addStranger(ask.stranger, s.food) },
+      { label: s.turnAway || usual.turnAway, about: () => ['They go on their way.'], action: () => {} },   // they go on their way
     ];
   },
   // A messenger asks for help (offerQuest, quests.js). amount: goods;
@@ -300,10 +300,10 @@ const ASKS = {
     if (!info) return [];
     return [
       { label: 'Accept', can: () => this.canStartQuest(ask.key), about: () => [
-        this.canStartQuest(ask.key) ? 'It starts now, and runs for ' + daysText(info.days)
-          : this.quests.length >= QUEST.max ? 'At most ' + QUEST.max + ' quests at once' : 'The village can\'t spare ' + info.count + ' grown-ups',
+        this.canStartQuest(ask.key) ? 'It starts now, and runs for ' + daysText(info.days) + '.'
+          : this.quests.length >= QUEST.max ? 'At most ' + QUEST.max + ' quests at once.' : 'The village can\'t spare ' + info.count + ' grown-ups.',
         'Reward: ' + this.questListText(info.reward), 'If you fail: ' + this.questListText(info.fail)], action: () => this.startQuest(ask) },
-      { label: 'Decline', about: () => ['The messenger rides on. It costs you nothing'], action: () => {} },
+      { label: 'Decline', about: () => ['The messenger rides on. It costs you nothing.'], action: () => {} },
     ];
   },
   // An outbreak caused by something in the stockpile (startOutbreak,
@@ -313,7 +313,7 @@ const ASKS = {
     if (!e || !e.throwAway) return [];
     return [
       { label: e.throwLabel, about: () => [this.loseText({ [e.throwAway]: this.stock[e.throwAway] })], action: () => this.setStock(e.throwAway, 0) },
-      { label: e.keepLabel, about: () => ['It stays in the stockpile, and the sickness may come back'], action: () => {} },
+      { label: e.keepLabel, about: () => ['It stays in the stockpile, and the sickness may come back.'], action: () => {} },
     ];
   },
   // A strike (startStrike, politics.js): give in, break it (grey without the
@@ -322,12 +322,12 @@ const ASKS = {
     return [
       { label: 'Give in', about: () => [
         ...this.strikePolicies().map((key) => 'No more ' + POLICIES[key].name + ' (Politics)'),
-        ...this.describeOutcomes(STRIKE.giveIn), 'Everyone goes back to work'], action: () => this.giveInToStrike() },
+        ...this.describeOutcomes(STRIKE.giveIn), 'Everyone goes back to work.'], action: () => this.giveInToStrike() },
       { label: 'Break the strike (' + STRIKE.breakPower + ' power)', can: () => this.power >= STRIKE.breakPower,
         about: () => ['Political power ' + withSign(-STRIKE.breakPower), ...this.describeOutcomes(STRIKE.breakOutcomes),
-          'Everyone goes back to work'],
+          'Everyone goes back to work.'],
         action: () => this.breakStrike() },
-      { label: 'Wait it out', about: () => ['The strike lasts up to ' + daysText(STRIKE.days),
+      { label: 'Wait it out', about: () => ['The strike lasts up to ' + daysText(STRIKE.days) + '.',
         'Political power ' + withSign(POWER_CAUSES.strike.value) + ' a day until then'], action: () => {} },
     ];
   },

@@ -27,7 +27,7 @@ Object.assign(UIScene.prototype, {
     panel.newestFirst = true;
     panel.textWidth = width - L.textX - 10;   // longer entries are cut ("…")
 
-    panel.summary = uiText(this, 10, 24, '', 'small', { color: THEME.color.text, lineSpacing: 3 });
+    panel.summary = uiText(this, 10, 24, '', 'small', { color: THEME.color.text, lineSpacing: 3, plain: true });
     panel.container.add(panel.summary);
 
     // The order (right) and the filters (left of it; the row wraps if needed).
@@ -57,16 +57,17 @@ Object.assign(UIScene.prototype, {
 
     // One row per line: the chronicler's date and words. Pointing at a row
     // shows the whole entry (see refreshChroniclePanel for row.entry).
+    // (plain: the chronicler's words stay as written.)
     panel.rows = [];
     for (let i = 0; i < panel.rowCount; i++) {
       const y = listTop + i * L.rowHeight;
       const row = {
-        date: uiText(this, L.dateX, y, '', 'small', { color: THEME.color.dim }),
-        text: uiText(this, L.textX, y, '', 'small'),
+        date: uiText(this, L.dateX, y, '', 'small', { color: THEME.color.dim, plain: true }),
+        text: uiText(this, L.textX, y, '', 'small', { plain: true }),
         hover: this.add.zone(L.dateX, y, width - 20, L.rowHeight).setOrigin(0, 0),
         entry: null,
       };
-      this.addTooltip(row.hover, () => (row.entry ? this.colony.chronicleDetails(row.entry) : ''));
+      this.addTooltip(row.hover, () => (row.entry ? this.colony.chronicleDetails(row.entry) : ''), true);
       panel.container.add([row.date, row.text, row.hover]);
       panel.rows.push(row);
     }

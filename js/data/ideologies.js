@@ -46,7 +46,7 @@ const IDEOLOGY = {
 // console and never shown (see checkIdeologyTable).
 const IDEOLOGIES = {
   eldersCouncil: {
-    name: 'Council of elders', title: 'Elder', succession: 'elders', eras: ['prehistory', 'modern'],
+    name: 'Council of Elders', title: 'Elder', succession: 'elders', eras: ['prehistory', 'modern'],
     text: 'The heads of the families meet and decide together, slowly.',
     pull: 30, stability: 5, factors: { work: 1.05 },
   },
@@ -63,13 +63,13 @@ const IDEOLOGIES = {
     pull: 30, stability: -6, power: 1, factors: { work: 0.9, changeJob: 0.5 }, policies: { trades: 'allHands' },
   },
   freeCommune: {
-    name: 'Free commune', title: 'Mayor', succession: 'election', eras: ['medieval', 'modern'],
+    name: 'Free Commune', title: 'Mayor', succession: 'election', eras: ['medieval', 'modern'],
     text: 'The villagers keep their own charter and choose their own head.',
     needs: { population: 12, techs: ['writing'] },
     pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9, changeJob: 1.5 }, policies: { trades: 'ownTradeOnly' },
   },
   ruleOfTheFaithful: {
-    name: 'Rule of the faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],
+    name: 'Rule of the Faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],
     text: 'After the great plague, the village turns to its priests for guidance.',
     needs: {
       history: {
@@ -77,7 +77,7 @@ const IDEOLOGIES = {
           'plague1400', 'plagueLyon', 'plagueProvence', 'plagueMarseille'],
         spirits: ['plagueScarred', 'pious'],
       },
-      historyText: 'a great plague lived through, or a Pious or Plague-scarred village',
+      historyText: 'a great plague lived through, or a Pious or Plague-Scarred village',
     },
     pull: 25, stability: 8, factors: { research: 1.15, catchChance: 0.85 },
   },

@@ -34,40 +34,40 @@
 //   days:    how long it lasts when it comes as an event's "lesson"
 const EFFECTS = {
   wetYear: {
-    name: 'A wet year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3 },
+    name: 'A Wet Year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3 },
     text: 'A wet spring often means a poor harvest. Store what food you can before summer.',
   },
   hardWinter: {
-    name: 'A hard winter', cold: 8, chance: { heavySnow: 2 },
+    name: 'A Hard Winter', cold: 8, chance: { heavySnow: 2 },
     text: 'Make sure your people have warm rooms and plenty of wood.',
     endNote: 'The hard winter is over.',
   },
   // The weather of a day or two (see startWeather in calendar.js).
   heavyRain: {
-    name: 'Heavy rain', outdoorWork: 1.3, walk: 1.25,
+    name: 'Heavy Rain', outdoorWork: 1.3, walk: 1.25,
     text: 'The paths have turned to mud.',
     endNote: 'The rain has stopped.',
   },
   heavySnow: {
-    name: 'Heavy snow', outdoorWork: 1.5, walk: 1.5,
+    name: 'Heavy Snow', outdoorWork: 1.5, walk: 1.5,
     text: 'The snow lies deep on the paths.',
     endNote: 'It has stopped snowing.',
   },
   warNearby: {
-    name: 'War nearby', tension: 30, chance: { raid: 2, flux: 2, merchants: 0.5 },
+    name: 'War Nearby', tension: 30, chance: { raid: 2, flux: 2, merchants: 0.5 },
     research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'Soldiers and deserters will be looking for food, and armies bring sickness with them.',
     endNote: 'The war has moved away from the village.',
   },
   armyNearby: {
-    name: 'An army nearby', tension: 45, chance: { raid: 4, flux: 3, merchants: 0.5 },
+    name: 'An Army Nearby', tension: 45, chance: { raid: 4, flux: 3, merchants: 0.5 },
     research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'The army sends foragers to every farm along its way, and the flux travels with it.',
     endNote: 'The army has moved on.',
   },
   // What a plague teaches: the "lesson" of the plague events, for 5 years.
   plagueLessons: {
-    name: 'Lessons of the plague', days: 200, research: { herbalism: 2, medicine: 2, quarantine: 2 },
+    name: 'Lessons of the Plague', days: 200, research: { herbalism: 2, medicine: 2, quarantine: 2 },
     endNote: 'People are forgetting what the plague taught them.',
   },
   // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).
@@ -76,7 +76,7 @@ const EFFECTS = {
     endNote: 'The strike is over: the villagers go back to work.',
   },
   defiedTheKing: {
-    name: 'Defied the king\'s men', chance: { raid: 2 },
+    name: 'Defied the King\'s Men', chance: { raid: 2 },
     endNote: 'The king\'s men seem to have forgotten the village.',
   },
 };

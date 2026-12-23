@@ -15,10 +15,11 @@ const CONTROLS_ROW = 20;   // the height of one row
 // The rows of save slots (Save and Load): their height and width.
 const LOAD_ROW_HEIGHT = 46;
 const LOAD_ROW_WIDTH = 410;
-// One slot's button: two lines (name, then when), centred on cx.
+// One slot's button: two lines (name, then when), centred on cx. (plain: the
+// player typed the name, so only the second line gets title case.)
 function makeSlotButton(scene, cx, y, first, second, paint, onClick) {
-  return uiButton(scene, cx, y, first + '\n' + second, onClick,
-    { size: 'big', bold: false, pad: { x: 0, y: 3 }, width: LOAD_ROW_WIDTH, origin: [0.5, 0], paint: paint });
+  return uiButton(scene, cx, y, first + '\n' + titleCase(second), onClick,
+    { size: 'big', plain: true, bold: false, pad: { x: 0, y: 3 }, width: LOAD_ROW_WIDTH, origin: [0.5, 0], paint: paint });
 }
 
 // The list of saves to load from (one button each, see SAVE_SLOTS), used by
@@ -30,7 +31,7 @@ function makeLoadList(scene, cx, top, onPick) {
   const slots = saveSlotInfo().filter((s) => !s.empty);
   const newest = Math.max(...slots.map((s) => s.savedAt));
   slots.forEach((slot, i) => {
-    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (newest)' : '');
+    const name = slot.name + (slot.ok && slot.savedAt > 0 && slot.savedAt === newest ? '  (Newest)' : '');
     const b = makeSlotButton(scene, cx, top + i * LOAD_ROW_HEIGHT, name, slot.text, slot.ok ? 'normal' : 'locked',
       () => onPick(slot.key));
     if (!slot.ok) {
@@ -105,7 +106,7 @@ Object.assign(UIScene.prototype, {
     // Page 3: are you sure you want to quit?
     const quit = this.add.container(0, 0);
     const quitItems = [
-      uiText(this, 0, 0, 'Go back to the start screen?\n\nAnything you haven\'t saved\nwill be lost.', 'large', { align: 'center' }),
+      uiText(this, 0, 0, 'Go back to the start screen?\n\nAnything you haven\'t saved\nwill be lost.', 'large', { align: 'center', plain: true }),
       button('Quit', () => this.quitToStart()),
       button('Cancel', () => this.showMenuPage('main')),
     ];
@@ -152,7 +153,7 @@ Object.assign(UIScene.prototype, {
     const page = this.add.container(0, 0);
     const cx = MENU.width / 2;
     const rowsTop = MENU.top + 66;
-    const label = uiText(this, cx, MENU.top - 4, 'Type a name if you like, then pick a place', 'body', { color: THEME.color.dim })
+    const label = uiText(this, cx, MENU.top - 4, 'Type a name if you like, then pick a place.', 'body', { color: THEME.color.dim })
       .setOrigin(0.5, 0);
     const list = this.add.container(0, 0);
     const box = uiTextBox(this, { x: cx, width: 300, maxLength: SAVE_GAMES.nameLength,
@@ -174,7 +175,7 @@ Object.assign(UIScene.prototype, {
       this.saveSlotsShown = saveSlotInfo().filter((s) => !s.auto);
       let asked = null;   // the used slot clicked once: { slot, b }
       const showSlot = (slot, b) => {
-        b.setText(slot.empty ? 'Empty\n ' : slot.name + '\n' + slot.text);
+        b.setText(slot.empty ? 'Empty\n ' : slot.name + '\n' + titleCase(slot.text));
         paintButton(b, 'normal');
       };
       this.saveSlotsShown.forEach((slot, i) => {
@@ -187,7 +188,7 @@ Object.assign(UIScene.prototype, {
             showSlot(asked.slot, asked.b);
           }
           asked = { slot: slot, b: b };
-          b.setText('Replace "' + (slot.saveName || slot.villageName || slot.name) + '"?\nClick again to save over it');
+          b.setText('Replace "' + (slot.saveName || slot.villageName || slot.name) + '"?\nClick Again to Save Over It');
           paintButton(b, 'danger');
         });
         showSlot(slot, b);

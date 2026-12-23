@@ -23,7 +23,7 @@ Object.assign(UIScene.prototype, {
       .setStrokeStyle(1, THEME.color.windowEdge)
       .setInteractive();   // clicks on it don't fall through to the map
     const title = uiText(this, 10, 6, 'HINT', 'tiny', { color: THEME.color.title, fontStyle: 'bold' });
-    this.hintText = uiText(this, 10, 20, '', 'body', { wordWrap: { width: width - 20 } });
+    this.hintText = uiText(this, 10, 20, '', 'body', { wordWrap: { width: width - 20 }, plain: true });
     // A link: grey text that lights up under the mouse.
     const link = (text, action) => {
       const t = uiText(this, 0, 4, text, 'tiny', { fontStyle: 'bold' }).setInteractive({ useHandCursor: true });

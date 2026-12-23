@@ -22,9 +22,9 @@ const TRAIT_RULES = {
 };
 
 const TRAITS = {
-  hardWorking: { name: 'Hard-working', text: 'Works faster', factors: { work: 0.8 } },
+  hardWorking: { name: 'Hard-Working', text: 'Works faster', factors: { work: 0.8 } },
   glutton:     { name: 'Glutton',      text: 'Gets hungry sooner, grumpy when hungry', factors: { hunger: 1.3 } },
-  nightOwl:    { name: 'Night owl',    text: 'Goes to bed late, tires slower', factors: { tiring: 0.85 }, bedLater: 0.1 },
+  nightOwl:    { name: 'Night Owl',    text: 'Goes to bed late, tires slower', factors: { tiring: 0.85 }, bedLater: 0.1 },
   brave:       { name: 'Brave',        text: 'Flees only when enemies are close, hits harder', factors: { fleeRange: 0.5, damage: 1.2 } },
   sickly:      { name: 'Sickly',       text: 'Catches sickness easily, suffers more', factors: { catchChance: 1.5, sickDamage: 1.3 } },
   cheerful:    { name: 'Cheerful',     text: 'In a good mood more often' },

@@ -368,10 +368,10 @@ const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFo
 // "store" on its items.
 //   label: its button    about: its tooltip    color: its dot on the tiles
 const STOCK_KINDS = {
-  fresh:     { label: 'Fresh food', about: 'Food that spoils: berries, meat, milk, bread, stew, vegetables. It keeps longer under a roof', color: 0xea4f36 },
-  dry:       { label: 'Dry food', about: 'Food that keeps: grain, flour, peas, dried food, honey', color: 0xf9c22b },
-  materials: { label: 'Materials', about: 'Wood, stone and iron ore', color: 0x9e4539 },
-  goods:     { label: 'Other goods', about: 'Everything else: weapons, tree seeds, herbs, salt, cloth, wool, hides, books', color: 0x4d9be6 },
+  fresh:     { label: 'Fresh food', about: 'Food that spoils: berries, meat, milk, bread, stew, vegetables. It keeps longer under a roof.', color: 0xea4f36 },
+  dry:       { label: 'Dry food', about: 'Food that keeps: grain, flour, peas, dried food, honey.', color: 0xf9c22b },
+  materials: { label: 'Materials', about: 'Wood, stone and iron ore.', color: 0x9e4539 },
+  goods:     { label: 'Other goods', about: 'Everything else: weapons, tree seeds, herbs, salt, cloth, wool, hides, books.', color: 0x4d9be6 },
 };
 const ALL_STOCK_KINDS = Object.keys(STOCK_KINDS);
 function stockKind(item) {

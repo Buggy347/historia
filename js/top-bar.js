@@ -92,11 +92,11 @@ Object.assign(UIScene.prototype, {
   makeTopBarRight() {
     const style = uiStyle('big', { fontStyle: 'bold', padding: { left: TOP_ICON_ROOM } });
     const y = TOP_BAR_HEIGHT / 2;
-    const settlementText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
-    const stabilityText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
-    const powerText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
-    const tensionText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
-    const foodText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
+    const settlementText = titled(this.add.text(0, y, '', style)).setOrigin(1, 0.5);
+    const stabilityText = titled(this.add.text(0, y, '', style)).setOrigin(1, 0.5);
+    const powerText = titled(this.add.text(0, y, '', style)).setOrigin(1, 0.5);
+    const tensionText = titled(this.add.text(0, y, '', style)).setOrigin(1, 0.5);
+    const foodText = titled(this.add.text(0, y, '', style)).setOrigin(1, 0.5);
     // Left to right as they show (placed right to left by layoutTopBarRight).
     this.topBarRight = [settlementText, stabilityText, powerText, tensionText, foodText];
     this.topBarIcons = ['settlement', 'stability', 'power', 'tension', 'food'].map((icon) => uiIcon(this, 0, y, icon));
@@ -236,8 +236,8 @@ Object.assign(UIScene.prototype, {
     if (seed > 0) {
       lines.push('Kept back as seed: ' + seed);
       lines.push(colony.eatingSeedCorn()
-        ? '  (the village is eating its seed grain)'
-        : '  (not eaten, unless in famine you eat the seed grain: Politics, P)');
+        ? '  (The village is eating its seed grain.)'
+        : '  (Not eaten, unless in famine you eat the seed grain: Politics, P.)');
     }
     lines.push('');
     const perDay = colony.foodPerDay();

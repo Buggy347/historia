@@ -125,7 +125,7 @@ const POLICY_GROUPS = {
 const POLICIES = {
   // Food.
   ordinaryMeals: {
-    group: 'food', default: true, name: 'Ordinary meals', text: 'Everyone eats as usual.',
+    group: 'food', default: true, name: 'Ordinary Meals', text: 'Everyone eats as usual.',
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   rationing: {
@@ -133,58 +133,58 @@ const POLICIES = {
     cost: 20, upkeep: 0.25, stability: -8, modifiers: { meal: 0.6 },
   },
   feastDays: {
-    group: 'food', name: 'Feast days', text: 'Good meals on the feast days: meals use 20% more stored food.',
+    group: 'food', name: 'Feast Days', text: 'Good meals on the feast days: meals use 20% more stored food.',
     cost: 20, upkeep: 0.25, stability: 6, modifiers: { meal: 1.2 },
   },
   // Free: power drains while villagers starve, and this must stay possible then.
   eatSeedGrain: {
-    group: 'food', name: 'Eat the seed grain', text: 'The hungry may eat the seed kept back for the fields. Fields left without seed stay empty.',
+    group: 'food', name: 'Eat the Seed Grain', text: 'The hungry may eat the seed kept back for the fields. Fields left without seed stay empty.',
     cost: 0, upkeep: 0, stability: -5, modifiers: {}, seedCorn: true,
     when: 'crisisFamine', whenText: 'Only in famine: less than ' + STABILITY_FOOD.shortDays +
       ' days of food besides the seed, or someone starving, and some seed kept back.',
   },
   // Work.
   ordinaryDays: {
-    group: 'work', default: true, name: 'Ordinary days', text: 'Work from dawn to dusk, as always.',
+    group: 'work', default: true, name: 'Ordinary Days', text: 'Work from dawn to dusk, as always.',
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   longWorkdays: {
-    group: 'work', name: 'Long workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
+    group: 'work', name: 'Long Workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
     cost: 25, upkeep: 0.25, stability: -6, modifiers: { work: 0.85, tiring: 1.3 },
   },
   dayOfRest: {
-    group: 'work', name: 'Day of rest', text: 'One day in seven kept for rest: work 10% slower.',
+    group: 'work', name: 'Day of Rest', text: 'One day in seven kept for rest: work 10% slower.',
     cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
   },
   holyDays: {
-    group: 'work', name: 'Holy days', text: 'The village keeps its holy days: work 5% slower. After 5 years the village becomes Pious.',
+    group: 'work', name: 'Holy Days', text: 'The village keeps its holy days: work 5% slower. After 5 years the village becomes Pious.',
     cost: 30, upkeep: 0.25, stability: 4, modifiers: { work: 1.05 }, spirit: { key: 'pious', afterYears: 5 },
   },
   // Newcomers.
   openToAll: {
-    group: 'newcomers', default: true, name: 'Open to all', text: 'Travellers may ask to join when there is food to spare.',
+    group: 'newcomers', default: true, name: 'Open to All', text: 'Travellers may ask to join when there is food to spare.',
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   welcomeSettlers: {
-    group: 'newcomers', name: 'Welcome settlers', text: 'Word goes out that the village wants hands: newcomers ask twice as often.',
+    group: 'newcomers', name: 'Welcome Settlers', text: 'Word goes out that the village wants hands: newcomers ask twice as often.',
     cost: 25, upkeep: 0.25, stability: 0, modifiers: { newcomers: 2 },
   },
   waryOfStrangers: {
-    group: 'newcomers', name: 'Wary of strangers', text: 'Strangers are kept at the edge of the village: newcomers ask and merchants come half as often, and sickness spreads 15% less.',
+    group: 'newcomers', name: 'Wary of Strangers', text: 'Strangers are kept at the edge of the village: newcomers ask and merchants come half as often, and sickness spreads 15% less.',
     cost: 15, upkeep: 0, stability: 0, modifiers: { newcomers: 0.5, trade: 0.5, catchChance: 0.85 },
   },
   closeVillage: {
-    group: 'newcomers', name: 'Close the village', text: 'No one comes in or goes out: no newcomers, refugees or merchants, and sickness spreads 30% less.',
+    group: 'newcomers', name: 'Close the Village', text: 'No one comes in or goes out: no newcomers, refugees or merchants, and sickness spreads 30% less.',
     cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0, trade: 0 },
     when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
   },
   // Order.
   custom: {
-    group: 'order', default: true, name: 'Leave it to custom', text: 'Quarrels are settled the old way, among neighbours.',
+    group: 'order', default: true, name: 'Leave It to Custom', text: 'Quarrels are settled the old way, among neighbours.',
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   assemblies: {
-    group: 'order', name: 'Village assemblies', text: 'The village meets to talk things over.',
+    group: 'order', name: 'Village Assemblies', text: 'The village meets to talk things over.',
     cost: 20, upkeep: 1, stability: 5, modifiers: {},
   },
   watchmen: {
@@ -192,23 +192,23 @@ const POLICIES = {
     cost: 20, upkeep: 0.25, stability: 0, modifiers: { raidSize: 0.8, watch: 1.5, work: 1.05 },
   },
   strictRule: {
-    group: 'order', name: 'Strict rule', text: 'Troublemakers are punished: strikes and leaving the village are much less likely.',
+    group: 'order', name: 'Strict Rule', text: 'Troublemakers are punished: strikes and leaving the village are much less likely.',
     cost: 30, upkeep: 0.5, stability: -4, modifiers: { strike: 0.3, leaving: 0.3 },
   },
   // Trades (see TRADES in settings.js; the ideology may name another default,
   // see "policies" in IDEOLOGIES).
   preferTrade: {
-    group: 'trades', default: true, name: 'Prefer your trade',
+    group: 'trades', default: true, name: 'Prefer Your Trade',
     text: 'Each has a main job and up to 3 side jobs. Main-job work is 10% faster. A new main job costs 5 power.',
     cost: 20, upkeep: 0.25, stability: 0, modifiers: { mainJob: 0.9 }, workOrder: 'main', jobs: { helps: 3, cost: 5 },
   },
   allHands: {
-    group: 'trades', name: 'All hands',
+    group: 'trades', name: 'All Hands',
     text: 'Any number of side jobs, and new main jobs are free. Everyone does what is most needed first, and no one is faster at their main job.',
     cost: 20, upkeep: 0.25, stability: -3, modifiers: {}, workOrder: 'any', jobs: { helps: null, cost: 0 },
   },
   ownTradeOnly: {
-    group: 'trades', name: 'Strict trades',
+    group: 'trades', name: 'Strict Trades',
     text: 'Each sticks to their main job, with one side job at most. Main-job work is 25% faster. A new main job costs 10 power.',
     cost: 25, upkeep: 0.25, stability: 0, modifiers: { mainJob: 0.75 }, workOrder: 'main', jobs: { helps: 1, cost: 10 },
   },
@@ -244,12 +244,12 @@ for (const [key, p] of Object.entries(POLICIES)) {
 // A new spirit is one more entry here.
 const SPIRITS = {
   plagueScarred: {
-    name: 'Plague-scarred', icon: 'Pl', years: 40,
+    name: 'Plague-Scarred', icon: 'Pl', years: 40,
     text: 'People still remember the great plague. They keep away from the sick, and they are easily frightened.',
     stability: -3, factors: { catchChance: 0.8 },
   },
   hardyFolk: {
-    name: 'Hardy folk', icon: 'H', years: 30,
+    name: 'Hardy Folk', icon: 'H', years: 30,
     text: 'They lived through the worst winter anyone remembers, and they tire less easily.',
     stability: 2, factors: { tiring: 0.9 },
   },

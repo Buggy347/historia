@@ -76,7 +76,7 @@ Object.assign(UIScene.prototype, {
         .setInteractive({ useHandCursor: true });
       background.on('pointerdown', find);
       row.dot = this.add.circle(G.number + 6, 9, 5, 0xffffff);
-      row.name = uiText(this, G.name, 2, '', 'small', { color: THEME.color.text, fontStyle: 'bold', fixedWidth: G.calling - G.name - 6 });
+      row.name = uiText(this, G.name, 2, '', 'small', { color: THEME.color.text, fontStyle: 'bold', fixedWidth: G.calling - G.name - 6, plain: true });
       row.calling = uiText(this, G.calling, 2, '', 'small', { color: THEME.color.text, fixedWidth: G.jobs - G.calling - 6 });
       const buttons = Object.keys(TRADES).map((key, j) => {
         const cell = uiButton(this, G.jobs + j * jobWidth, 0, '', (pointer) => this.clickWorkCell(row.villager, key, pointer.rightButtonDown()),

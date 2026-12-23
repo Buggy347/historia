@@ -685,7 +685,7 @@ Object.assign(ColonyScene.prototype, {
 
   // A little text ("miss", "-7") that rises above someone and fades away.
   floatText(who, text, color) {
-    const label = this.add.text(who.circle.x, who.circle.y - 14, text, mapStyle('small', { color: color })).setOrigin(0.5).setDepth(12);
+    const label = this.add.text(who.circle.x, who.circle.y - 14, titleCase(text), mapStyle('small', { color: color })).setOrigin(0.5).setDepth(12);
     this.tweens.add({
       targets: label,
       y: label.y - 16,

@@ -482,7 +482,7 @@ class ColonyScene extends Phaser.Scene {
       // The name says "(starving)" while they're starving. (Phaser only
       // redraws the text when it actually changes, so this is cheap.)
       if (this.isStarving(this.selected)) {
-        this.nameLabel.setText(this.selected.name + ' (starving)');
+        this.nameLabel.setText(this.selected.name + ' (Starving)');
       } else {
         this.nameLabel.setText(this.selected.name);
       }

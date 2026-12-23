@@ -580,7 +580,7 @@ Object.assign(ColonyScene.prototype, {
   hallAbout() {
     const hall = this.hallNow();
     return 'Draw it in a closed room where the village meets: it gives political power each day (only the best one counts). ' +
-      'Here and now it is a place called "' + hall.name + '", with ' + this.hallWants() + ': +' + hall.power + ' a day. ' +
+      'Here and now it is a place called "' + titleCase(hall.name) + '", with ' + this.hallWants() + ': +' + hall.power + ' a day. ' +
       'With another of these it gives half: ' + ZONES.hall.needs.filter((kind) => kind !== hall.furniture)
         .map((kind) => TILES[kind].name.toLowerCase()).join(', ') + '.';
   },

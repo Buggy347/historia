@@ -8,7 +8,7 @@
 Object.assign(EFFECTS, {
   // Refusing the Roman tax collector (see EVENTS.tributum).
   defiedRome: {
-    name: 'Defied the tax collector', chance: { raid: 2 },
+    name: 'Defied the Tax Collector', chance: { raid: 2 },
     endNote: 'The tax collector seems to have forgotten the village.',
   },
   // A great pestilence in the Empire (see EVENTS.romanPestilence, which only
@@ -21,27 +21,27 @@ Object.assign(EFFECTS, {
   },
   // Maternus's deserters plundering Gaul (186-187).
   deserters: {
-    name: 'Deserters in the country', tension: 20, chance: { raid: 3 }, raiders: 'Maternus\'s deserters',
+    name: 'Deserters in the Country', tension: 20, chance: { raid: 3 }, raiders: 'Maternus\'s deserters',
     text: 'They may come to the village too.',
     endNote: 'The deserters have moved on.',
   },
   // Raids from across the Rhine in the troubled years of the third and
   // fourth centuries.
   barbarians: {
-    name: 'Raiders from across the Rhine', tension: 35, chance: { raid: 3 }, raiders: 'Franks and Alamanni',
+    name: 'Raiders from Across the Rhine', tension: 35, chance: { raid: 3 }, raiders: 'Franks and Alamanni',
     text: 'Your village may be raided too.',
     endNote: 'The war bands have gone back across the Rhine.',
   },
   // A great invasion: 275-276, 406-409, Attila in 451.
   invasion: {
-    name: 'An invasion', tension: 60, chance: { raid: 4 }, raiders: 'Barbarian war bands',
+    name: 'An Invasion', tension: 60, chance: { raid: 4 }, raiders: 'Barbarian war bands',
     text: 'The invaders are in this part of the country, and farms are burning nearby.',
     endNote: 'The invaders have moved on.',
   },
   // Northern China overrun by the peoples of the steppe (304-439): the
   // Sixteen Kingdoms.
   steppeWars: {
-    name: 'Horsemen from the steppe', tension: 40, chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
+    name: 'Horsemen from the Steppe', tension: 40, chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
     text: 'Horsemen from the steppe are raiding villages in this part of the country.',
     endNote: 'The horsemen have ridden away.',
   },

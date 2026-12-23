@@ -1253,7 +1253,7 @@ const ZONES = {
   graveyard: { label: 'Graveyard', color: BURIAL.graveyardColor, set: 'setGraveyardArea', size: 'graveyardInfo',
     sizeText: (info) => info || 'none',
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
-  gathering: { label: 'Gathering spot', color: 0xf04f78, set: 'setGatherSpotArea', size: 'gatherSpotInfo',   // (the colour is GATHERING.color)
+  gathering: { label: 'Gathering Spot', color: 0xf04f78, set: 'setGatherSpotArea', size: 'gatherSpotInfo',   // (the colour is GATHERING.color)
     sizeText: (info) => info || 'none',
     about: 'On feast days and for funerals the village gathers here from midday: one person per tile, and the more who come, the happier they are. In winter and heavy rain they use a meeting hall if there is one. A campfire next to it keeps people warm.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
@@ -1276,7 +1276,7 @@ const ZONES = {
     needs: ['shrine', 'altar'], needsText: 'a shrine or an altar', name: 'churchName',
     sizeText: (info) => info || 'none',
     about: 'Draw it in a closed room with a shrine or an altar (Build). A villager holds a service there each day, and the village is happier. An altar in a room of 16 tiles is a church, in a stone room of 40 a cathedral (names follow the era).' },
-  hall: { label: 'Meeting hall', color: 0xa884f3, set: 'setUseZone', size: 'hallInfo', use: true,
+  hall: { label: 'Meeting Hall', color: 0xa884f3, set: 'setUseZone', size: 'hallInfo', use: true,
     needs: ['hearth', 'researchTable', 'lectern', 'shrine', 'altar'], needsText: 'a hearth, research table, lectern, shrine or altar',
     name: 'hallText', aboutNow: 'hallAbout',   // (what it's called and wants follows the era, see HALL)
     sizeText: (info) => info || 'none' },

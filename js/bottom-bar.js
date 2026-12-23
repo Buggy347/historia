@@ -406,7 +406,7 @@ Object.assign(UIScene.prototype, {
       this.addTooltip(stockButtons[key], () => kind.about);
     }
     stockButtons.first = uiButton(this, 0, 0, 'Fill first', () => this.colony.toggleStockFirst());
-    this.addTooltip(stockButtons.first, () => 'Goods go there before any other area that takes them');
+    this.addTooltip(stockButtons.first, () => 'Goods go there before any other area that takes them.');
     const showStockChoice = () => {
       const choice = this.registry.get('stockChoice');
       for (const [key, button] of Object.entries(stockButtons)) {
