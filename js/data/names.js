@@ -103,7 +103,7 @@ const PLACE_NAMES = {
       surnames: ['of the Condor', 'of the Puma', 'of the Llama', 'of the Spring', 'of the Mountain', 'of the Falcon', 'of the Maize', 'of the Lake'],
     },
     classical: {
-      villageNames: ['Pampa Grande', 'Wari Pata', 'Huaca Blanca', 'Cerro Azul', 'Pukara', 'Quilla Marka', 'Raqchi', 'Kuntur Wasi'],
+      villageNames: ['Hatun Pampa', 'Wari Pata', 'Yuraq Waka', 'Anqas Urqu', 'Pukara', 'Quilla Marka', 'Raqchi', 'Kuntur Wasi'],
       surnames: ['Mamani', 'Quispe', 'Huaman', 'Condori', 'Chambi', 'Apaza', 'Huanca', 'Yupanqui'],
     },
     medieval: {

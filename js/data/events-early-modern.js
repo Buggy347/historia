@@ -452,10 +452,11 @@ Object.assign(EVENTS, {
       'for men and food.',
   },
   // A militia company wants men for a season's service. Refusing makes
-  // enemies of the hotheads (on one side or the other).
+  // enemies of the hotheads (on one side or the other). From 1776: until then
+  // this is a Native town (see northAmerica in PLACES), as in armyForageNA.
   militiaCall: {
     places: { northAmerica: 1 },
-    run: 'showChoice', years: [[1775, 1783]], people: 'men',
+    run: 'showChoice', years: [[1776, 1783]], people: 'men',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     title: 'The militia',
     chronicle: 'A militia captain came with a drum, looking for men.',
@@ -469,7 +470,7 @@ Object.assign(EVENTS, {
   // Foragers of both armies take grain and cattle (here, food).
   armyForageNA: {
     places: { northAmerica: 1 },
-    run: 'demandDues', years: [[1775, 1783]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
+    run: 'demandDues', years: [[1776, 1783]], seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.008,
     take: { food: 0.2 },
     title: 'Army foragers',
     chronicle: 'Army foragers took cattle and grain for paper money.',

@@ -85,7 +85,7 @@ const TECHS = {
   },
   quarantine: {
     name: 'Quarantine', cost: 30, needs: ['writing'], fromYear: 1377,
-    text: 'Keeping travellers and the sick apart for forty days, as Ragusa first did in 1377.',
+    text: 'Keeping travellers and the sick apart: thirty days when Ragusa first did it in 1377, later forty.',
     does: 'The sick keep to their beds, meals are brought to them, and sickness no longer passes through walls',
   },
   herbalism: {

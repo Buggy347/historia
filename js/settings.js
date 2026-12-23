@@ -68,7 +68,7 @@ const PLACES = {
     description: 'A village in France: green farmland, mild winters',
     groundName: 'Grass', groundColors: [0x547e64, 0x4e755d], leafColor: 0x165a4c,
     treeChance: 0.10, bushChance: 0.05, rockChance: 0.04,
-    temperature: [12, 21, 12, 1],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
+    temperature: [12, 21, 12, 4],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
     eras: {
       prehistory: {
         description: 'Farmers of the late Stone Age, before metal and writing reach Gaul',
@@ -95,7 +95,7 @@ const PLACES = {
       medieval: {
         fromYear: 476,
         description: 'The kingdom of France, in the years of the war with England',
-        raiders: 'Bandits and routiers',
+        raiders: 'Bandits',
         burial: 'churchyard',
         worship: ['Shrine', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
@@ -141,6 +141,7 @@ const PLACES = {
         description: 'Millet farmers on the Yellow River, before bronze',
         hall: { name: 'Great house', furniture: 'hearth', power: 0.3 },   // a big house with a hearth in the middle of the village, as at Banpo
         raiders: 'Raiders from another clan',
+        burial: 'grave',   // mounds came with the later Zhou
         // No names are recorded from this time: these are made up.
         names: {
           female: ['Ai', 'Lan', 'Mei', 'Nu', 'Shi', 'Ya', 'Yu', 'Zhu'],
@@ -271,7 +272,7 @@ const PLACES = {
         // No names are recorded from before contact: these are made up.
         names: {
           female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
-          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+          male: ['Ahan', 'Kele', 'Tawen', 'Wesok', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
         },
       },
       // From about 500 BC: the Woodland peoples, mounds and pottery.
@@ -281,7 +282,7 @@ const PLACES = {
         raiders: 'Raiders from another people',
         names: {
           female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
-          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+          male: ['Ahan', 'Kele', 'Tawen', 'Wesok', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
         },
       },
       // From about 800: the Mississippian towns and maize fields.
@@ -292,7 +293,7 @@ const PLACES = {
         raiders: 'Warriors from a rival town',
         names: {
           female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
-          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+          male: ['Ahan', 'Kele', 'Tawen', 'Wesok', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
         },
       },
       // From 1500, as European ships reach the coast.
@@ -301,9 +302,11 @@ const PLACES = {
         description: 'The eastern woodlands, as the first European ships arrive',
         hall: { name: 'Council house', furniture: 'hearth', power: 0.6 },   // towns were run by councils that met round its fire
         raiders: 'War parties',
+        // Names on record from the 1600s: Wampanoag, Narragansett, Mohegan,
+        // Pequot, Powhatan and their neighbours.
         names: {
-          female: ['Aki', 'Hala', 'Kaya', 'Mika', 'Nita', 'Sena', 'Tewa', 'Wena'],
-          male: ['Ahan', 'Kele', 'Mato', 'Nakai', 'Odo', 'Sakim', 'Taku', 'Wiyo'],
+          female: ['Amonute', 'Askamaboo', 'Awashonks', 'Matoaka', 'Namumpum', 'Oholasc', 'Quaiapen', 'Weetamoo'],
+          male: ['Canonchet', 'Canonicus', 'Metacom', 'Ninigret', 'Samoset', 'Sassacus', 'Uncas', 'Wamsutta'],
         },
       },
       // From 1776, American independence.
@@ -419,9 +422,10 @@ const PLACES = {
           male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
         },
       },
-      // From 1595, the first European ships (Mendaña at the Marquesas).
+      // From 1568, the first European ships in the western Pacific (Mendaña
+      // at the Solomons; Magellan had passed Guam in 1521).
       earlyModern: {
-        fromYear: 1595,
+        fromYear: 1568,
         description: 'The islands of the Pacific, as the first European ships pass by',
         hall: { name: 'Meeting house', furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders from a rival tribe',
@@ -698,17 +702,19 @@ const DOOR_REFUND = 4;          // wood you get back when a door is taken down
 // How much damage walls and doors take before raiders break them.
 const WALL_HEALTH = 120;
 const DOOR_HEALTH = 80;
-// How well they keep a room warm: °C warmer than outdoors (see COLD).
-const WALL_INSULATION = 12;
-const DOOR_INSULATION = 8;
+// How well they keep a room warm: °C warmer than outdoors (see COLD). Only a
+// little: old houses were draughty, and it was the fire that kept them warm.
+const WALL_INSULATION = 6;
+const DOOR_INSULATION = 3;
 // Stone walls (Masonry): built from stone (mined from rocks), slower to
-// build, much harder to break, and warmer: a winter night of -4 °C is
-// 14 °C in a stone room, comfortable without a fire (8 °C with wood).
+// build, much harder to break, and a little warmer (fewer draughts): a mild
+// winter day may need no fire, but a winter night does. (Keep it above
+// WALL_INSULATION: rooms.js tells a stone room by it.)
 const STONE_WALL_COST = 6;          // stone one stone wall needs
 const STONE_WALL_REFUND = 3;        // stone you get back when it's taken down
 const STONE_BUILD_TIME = 5000;      // ms it takes to build one (wood: BUILD_TIME)
 const STONE_WALL_HEALTH = 300;
-const STONE_WALL_INSULATION = 18;
+const STONE_WALL_INSULATION = 8;
 // Rocks (see PLACES rockChance): mined for stone (Actions: Mine rocks). What
 // each kind of rock gives is its "mined" in TILES (iron ore rock: ore too).
 const MINE_TIME = 4000;             // ms it takes to break up one rock
@@ -759,8 +765,8 @@ const MILL_REFUND = 10;   // wood you get back when it's taken down
 const OVEN_COST = 15;     // wood one oven needs (for its frame and roof)
 const OVEN_REFUND = 7;
 // Hearths (see warmth.js): a fire on a ring of stones, built inside a room.
-// While it has wood and the room would be cold without it, it burns and
-// warms the room. Idle villagers bring it wood from the stockpile.
+// While it has wood and the room would be chilly without it, it burns and
+// warms the room: in a cold winter day and night, as in real old houses. Idle villagers bring it wood from the stockpile.
 // Workbenches: one tile each. Villagers make spears at them (see RECIPES).
 const WORKBENCH_COST = 15;
 const WORKBENCH_REFUND = 7;
@@ -795,11 +801,14 @@ const WATCH = {
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
 const HEARTH_REFUND = 2;
 const HEARTH = {
-  heat: 10,          // °C warmer its room is while it burns...
-  fullSize: 20,      // ...in a room up to this many tiles; a bigger room gets less (heat × fullSize / size)
+  heat: 16,          // °C warmer its room is while it burns...
+  fullSize: 20,      // ...in a room up to this many tiles; a bigger room gets less (heat × fullSize / size).
+                     // (A big Viking house, rebuilt and measured, was 10 °C warmer than outdoors: the biggest room here is 11-13.)
+  lightBelow: 12,    // °C: it's lit when its room would be colder than this (a bit before villagers get cold, see COLD)
+  warmest: 18,       // °C: in mild weather the fire is kept small, and its room gets no warmer than this
   maxWood: 6,        // wood a hearth holds
   refuelAt: 3,       // villagers bring wood when it has less than this
-  burnTime: 20000,   // ms one wood lasts while it burns (a day is DAY_LENGTH)
+  burnTime: 30000,   // ms one wood lasts while it burns (a day is DAY_LENGTH: 2 wood a day)
   refuelTime: 1500,  // ms to put the wood on
   sparks: 0.003,     // the chance per day, while it burns, that sparks set fire to something burnable right next to it (see BLAZE)
 };
@@ -810,7 +819,7 @@ const CAMPFIRE_REFUND = 1;
 const CAMPFIRE = {
   heat: 14,          // °C warmer the open ground close to it is while it burns (more fires don't add up)
   radius: 2,         // how close, in tiles
-  maxWood: 6, refuelAt: 3, burnTime: 20000,   // (as in HEARTH)
+  maxWood: 6, refuelAt: 3, burnTime: 20000,   // (as in HEARTH, but an open fire eats more wood)
   sparks: 0.012,     // (an open fire: more sparks than a hearth)
 };
 // Every kind of fire that holds wood (its tile in TILES: its settings).

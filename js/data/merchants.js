@@ -48,8 +48,9 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //   sick:      { disease: chance }: the chance each trade leaves that
 //              sickness in the village (see DISEASES)
 const MERCHANTS = {
+  // Honey and bread only where there were honeybees and bread (the rest: packTrader).
   peddler: {
-    name: 'Peddler', weight: 1,
+    name: 'Peddler', places: { europe: 1, asia: 1, africa: 1 }, weight: 1,
     title: 'A peddler',
     chronicle: {
       prehistory: 'A trader came with goods from far away.',
@@ -62,6 +63,25 @@ const MERCHANTS = {
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [4, 8] }, { item: 'cloth', amount: [2, 5] },
       { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10] },
+    ],
+    sick: { flux: 0.03 },
+  },
+
+  // ...and the Americas and the Pacific have their own.
+  packTrader: {
+    name: 'Trader with a pack', places: { northAmerica: 1, southAmerica: 1, oceania: 1 }, weight: 1,
+    title: 'A trader with a pack',
+    chronicle: {
+      prehistory: 'A trader came with goods from far away.',
+      classical: 'A trader came with his pack.',
+      any: 'A trader came by with his pack.',
+    },
+    text: 'A trader has come with a heavy pack, and opens it by the stockpile.',
+    wants: ['wood', 'stone', 'grain', 'hides'],
+    animals: 'local',
+    goods: [
+      { item: 'salt', amount: [3, 6] }, { item: 'driedFood', amount: [6, 12] }, { item: 'cloth', amount: [2, 5] },
+      { item: 'spear', amount: [1, 2] },
     ],
     sick: { flux: 0.03 },
   },
@@ -145,7 +165,7 @@ const MERCHANTS = {
     text: 'Traders have come down the river by canoe, with salt from the springs, maple sugar and woven cloth.',
     wants: ['grain', 'wood', 'stone', 'hides'],
     goods: [
-      { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [3, 6] }, { item: 'cloth', amount: [2, 4] },
+      { item: 'salt', amount: [3, 6] }, { item: 'mapleSugar', amount: [3, 6] }, { item: 'cloth', amount: [2, 4] },
     ],
     sick: { flux: 0.02 },
   },
@@ -170,11 +190,11 @@ const MERCHANTS = {
     name: 'Llama caravan', places: { southAmerica: 1 }, eras: ['prehistory', 'medieval'], weight: 2,
     title: 'A llama caravan',
     chronicle: 'A llama caravan came down from the high passes.',
-    text: 'A line of llamas has come down from the high passes, loaded with salt and alpaca wool.',
+    text: 'A line of llamas has come down from the high passes, loaded with salt, alpaca wool and potatoes dried in the frost.',
     wants: ['grain', 'wood', 'stone'],
     animals: 'local',
     goods: [
-      { item: 'salt', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'honey', amount: [2, 4] },
+      { item: 'salt', amount: [4, 8] }, { item: 'cloth', amount: [3, 6] }, { item: 'driedFood', amount: [4, 8] },
     ],
     sick: { flux: 0.02 },
   },

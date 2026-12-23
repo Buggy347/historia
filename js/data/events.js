@@ -34,7 +34,7 @@
 //   days:    how long it lasts when it comes as an event's "lesson"
 const EFFECTS = {
   wetYear: {
-    name: 'A Wet Year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3 },
+    name: 'A Wet Year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3, heavyRainSahel: 3 },
     text: 'A wet spring often means a poor harvest. Store what food you can before summer.',
   },
   hardWinter: {
@@ -522,8 +522,16 @@ const EVENTS = {
   // (run: 'startWeather': only a note, no banner, and not in the chronicle).
   // text: the note.
   heavyRain: {
-    places: { ...everywhere(), africa: 0.5, oceania: 1.5 },   // (a dry land; a wet one)
+    places: { ...everywhere(), africa: 0, oceania: 1.5 },   // (Africa: heavyRainSahel; the islands are wet)
     run: 'startWeather', seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.06,
+    notDuring: ['heavyRain', 'heavySnow'], bad: false, chronicle: false,
+    title: 'Heavy rain', text: 'Heavy rain: work and walking outdoors are slower',
+    effect: 'heavyRain', effectDays: 2,
+  },
+  // The Sahel: nearly all its rain falls from June to September, and not much of it.
+  heavyRainSahel: {
+    places: { africa: 1 },
+    run: 'startWeather', seasons: ['Summer'], chancePerDay: 0.03,
     notDuring: ['heavyRain', 'heavySnow'], bad: false, chronicle: false,
     title: 'Heavy rain', text: 'Heavy rain: work and walking outdoors are slower',
     effect: 'heavyRain', effectDays: 2,
@@ -551,7 +559,8 @@ const EVENTS = {
     text: 'A dry summer storm. Lightning has struck {thing}, and it burns!',
   },
   hardWinterComing: {
-    places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 0.5 },   // (no frost in the Sahel or the islands)
+    // (No frost in the Sahel or the islands. The Andes have theirs in June-August: not until seasons differ by place.)
+    places: { europe: 1, asia: 1, northAmerica: 1 },
     run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2, bad: true,
     title: 'A hard winter coming',
     chronicle: {

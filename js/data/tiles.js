@@ -267,12 +267,11 @@ const TILES = {
       { shape: 'rect', x: 5, y: 24, w: 3, h: 5, color: 0x4c3e24 },          // legs
       { shape: 'rect', x: TS - 8, y: 24, w: 3, h: 5, color: 0x4c3e24 },
       { shape: 'rect', x: 3, y: 7, w: TS - 6, h: 18, color: 0xcd683d, outline: 0x6e2727 },   // the top
-      { shape: 'rect', x: 7, y: 10, w: 8, h: 11, color: 0xc7dcd0, outline: 0x966c6c },       // the open book
-      { shape: 'rect', x: 15, y: 10, w: 8, h: 11, color: 0xc7dcd0, outline: 0x966c6c },
-      { shape: 'line', x1: 9, y1: 13, x2: 13, y2: 13, color: 0x7f708a },                     // lines of writing
-      { shape: 'line', x1: 9, y1: 16, x2: 13, y2: 16, color: 0x7f708a },
-      { shape: 'line', x1: 17, y1: 13, x2: 21, y2: 13, color: 0x7f708a },
-      { shape: 'circle', x: 26, y: 12, r: 2, color: 0xf9c22b },                              // the candle
+      // One sheet with marks and a small bowl: hide, clay or paper, so it fits every era.
+      { shape: 'rect', x: 7, y: 10, w: 13, h: 11, color: 0xc7dcd0, outline: 0x966c6c },      // the sheet
+      { shape: 'line', x1: 9, y1: 13, x2: 17, y2: 13, color: 0x7f708a },                     // the marks
+      { shape: 'line', x1: 9, y1: 16, x2: 15, y2: 16, color: 0x7f708a },
+      { shape: 'circle', x: 25, y: 14, r: 3, color: 0x966c6c, outline: 0x4c3e24 },           // the bowl
     ],
   },
   researchTableRemove: {
@@ -359,7 +358,7 @@ const TILES = {
     takeDown: { job: 'deconstructAltar', refund: ALTAR_REFUND, item: 'stone' },
   },
 
-  // Sickbeds: a plain bed with a white sheet and a red cross. Nobody's own:
+  // Sickbeds: a plain bed with a white sheet and a green cross (never red: that sign is protected by law). Nobody's own:
   // in a Hospital zone, the sick and badly hurt lie in them (see HOSPITAL).
   sickbedPlan: {
     name: 'Sickbed plan (needs {cost} wood)', letter: 'F', walkable: true, cancelTo: 'grass',
@@ -374,8 +373,8 @@ const TILES = {
       { shape: 'rect', x: 3, y: 2,  w: TS - 6,  h: TS - 4,  color: 0x6e2727 },        // the frame
       { shape: 'rect', x: 5, y: 13, w: TS - 10, h: TS - 17, color: 0xc7dcd0 },        // the sheet
       { shape: 'rect', x: 6, y: 4,  w: TS - 12, h: 8,      color: 0xffffff },         // the pillow
-      { shape: 'rect', x: 14, y: 15, w: 4, h: 12, color: 0xe83b3b },                  // the red cross
-      { shape: 'rect', x: 10, y: 19, w: 12, h: 4, color: 0xe83b3b },
+      { shape: 'rect', x: 14, y: 15, w: 4, h: 12, color: 0x239063 },                  // the green cross
+      { shape: 'rect', x: 10, y: 19, w: 12, h: 4, color: 0x239063 },
     ],
   },
   sickbedRemove: {

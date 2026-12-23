@@ -296,15 +296,16 @@ Object.assign(EVENTS, {
     text: 'The newspapers say gold has been found in the rivers of California. Farmers are selling everything they ' +
       'own, and whole villages in the east are emptying as the men head west.',
   },
-  // ...and the colonies of the South Seas (Bathurst and Ballarat, 1851).
+  // ...and the colonies of the South Seas (Bathurst, May 1851, and
+  // Ballarat, August 1851: the news comes in September).
   goldAustralia: {
     places: { oceania: 1 },
     run: 'showNews', once: true,
-    date: { year: 1851, season: 'Summer', day: 2 },
+    date: { year: 1851, season: 'Autumn', day: 1 },
     title: 'Gold!',
     chronicle: 'Gold found at Ballarat.',
     text: 'Gold has been found at Bathurst, and now at Ballarat, and people say there is more there than in ' +
-      'California. Shepherds, sailors and clerks are leaving their work to dig, and there is hardly anyone left to ' +
+      'California. Shepherds, sailors and clerks are leaving their work to dig, and there will be hardly anyone left to ' +
       'bring in the harvest.',
   },
   // Gold fever: villagers want to go and dig. Some come back, most no

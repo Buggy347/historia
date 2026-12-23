@@ -1583,3 +1583,11 @@ How the last features work together (and with the older ones), checked in the co
 - All standalone text is in title case: buttons, tabs, headings, tooltips, hover and status lines, alerts, notes, the Controls list and the dev tools ("Going to Chop (Blocked by Ada)"). Full sentences end in a period and stay as they are; so do banner stories, hints, the chronicle and names you type.
 - It's done when a text is drawn (`title-case.js`). Techs, policies, ideologies, spirits, traits, effects and zones also have their capitals in the tables, so they match inside sentences. Nothing changed in the save.
 - To test: open every panel and hover some buttons; hover villagers, plans and the stockpile; the info window (I); an event banner (title in capitals, story not) and an alert; look for words cut off.
+
+## Accuracy fixes 1: small data fixes, and warmer hearths
+
+- **Winter and hearths:** a French winter is 4 °C by day (was 1). Walls keep out much less cold (wood +6 °C, stone +8), and the hearth does the warming (up to +16, never above 18 °C). It's lit when its room would be under 12 °C: day and night in a cold winter. One wood lasts longer (2 a day). Numbers in `HEARTH` and the `..._INSULATION` lines (settings.js).
+- **In an old save,** a house without a hearth is colder in winter than before, stone houses too. A room of more than about 25 tiles needs two hearths in Asia and North America.
+- **Small fixes** (rows marked Done in ACCURACY.md): names in the Americas, raiders and burials, dates of a few events, rain in the Sahel only in summer, no hard winter in the Andes, maple sugar, a trader with a pack in the Americas and Oceania, the text of Quarantine, the picture of the research table.
+- The sickbed has a green cross, and the health bars a small heart. Save version unchanged (56).
+- To test: load an older save; in Europe, jump to winter and compare a room with and without a hearth (hover both), by day and at night; look at a sickbed and the villager list; start a village in North or South America and in Oceania and call merchants from the dev tools.

@@ -326,7 +326,7 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 5, color: 0xcd683d, dx: 8, dy: 2 },
   },
-  // Honey and wine: food that keeps and never makes anyone sick, and a
+  // Honey, maple sugar (North America) and wine: food that keeps and never makes anyone sick, and a
   // happy memory with the meal.
   honey: {
     name: 'Honey', unit: 'honey', stack: STACK_SIZE, from: 'start', food: true, safe: true, memory: 'ateTreat',
@@ -336,6 +336,14 @@ const ITEMS = {
       { shape: 'rect', x: -4, y: -8, w: 8, h: 4, color: 0x9e4539 },
     ],
     dot: cropDot(0xf9c22b) },
+  mapleSugar: {
+    name: 'Maple sugar', unit: 'maple sugar', stack: STACK_SIZE, from: 'start', food: true, safe: true, memory: 'ateTreat',
+    // A brown cake of sugar in a birch-bark box.
+    icon: [
+      { shape: 'rect', x: -8, y: -3, w: 16, h: 10, color: 0xab947a, outline: 0x4c3e24 },
+      { shape: 'rect', x: -6, y: -7, w: 12, h: 6, color: 0xcd683d, outline: 0x6e2727 },
+    ],
+    dot: cropDot(0xcd683d) },
   wine: {
     name: 'Wine', unit: 'wine', stack: STACK_SIZE, from: 'start', food: true, safe: true, memory: 'ateTreat',
     // A dark red jug with a narrow neck.
@@ -350,7 +358,7 @@ const ITEMS = {
 // left out can't be traded.
 const ITEM_WORTH = {
   berries: 1, bread: 2, driedFood: 1.5, flour: 1.5, wood: 1, stone: 1, ironOre: 2, treeSeeds: 1, herbs: 2,
-  spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, wine: 3, hides: 2, wool: 1.5,
+  spear: 6, ironSpear: 12, salt: 4, cloth: 5, honey: 3, mapleSugar: 3, wine: 3, hides: 2, wool: 1.5,
 };
 for (const [item, worth] of Object.entries(ITEM_WORTH)) {
   ITEMS[item].worth = worth;
@@ -361,7 +369,7 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'wine', 'salt', 'cloth', 'hides', 'wool'];
+const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'mapleSugar', 'wine', 'salt', 'cloth', 'hides', 'wool'];
 // The kinds of goods a stockpile area can take (picked in the Areas and Zones
 // panel; the rules are in stockpile.js). Every item is one kind (stockKind).
 // The keys are in saves: never rename one. A new kind is one more entry, and

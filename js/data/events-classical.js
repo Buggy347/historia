@@ -209,11 +209,12 @@ Object.assign(EVENTS, {
     effect: 'pestilence', effectDays: 40,
   },
   // The martyrs of Lyon (177): Christians killed in the amphitheatre,
-  // among them the slave girl Blandina.
+  // among them the slave girl Blandina. By tradition about 1 August, at the
+  // feast of the Three Gauls (lugdunumFeast): the news comes a few days later.
   martyrsLyon: {
     places: { europe: 1 },
     run: 'showNews', once: true,
-    date: { year: 177, season: 'Summer', day: 1 },
+    date: { year: 177, season: 'Summer', day: 8 },
     title: 'The Christians of Lyon',
     chronicle: 'The Christians of Lyon put to death.',
     text: 'At Lyon, a crowd has turned on the Christians, who refuse to sacrifice to the gods. Dozens have been ' +

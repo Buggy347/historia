@@ -31,8 +31,8 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- HEARTHS -----
   // A hearth holds wood (this.hearthFuel: { "x,y": 4.5 }). It burns only
-  // when it's needed: in a room that would be colder than comfortable
-  // without it. Then it uses up wood and warms the room (HEARTH).
+  // when it's needed: in a room that would be chilly without it
+  // (HEARTH.lightBelow). Then it uses up wood and warms the room.
 
   // The hearths' wood, from a save (older saves: none, so empty hearths).
   makeHearths(save) {
@@ -54,9 +54,9 @@ Object.assign(ColonyScene.prototype, {
     return (this.hearthFuel && this.hearthFuel[x + ',' + y]) || 0;
   },
 
-  // Would this room be colder than comfortable without a fire?
+  // Would this room be chilly without a fire (so villagers light it)?
   needsFire(room) {
-    return this.outdoorTemperature() + room.warmth < COLD.comfortable;
+    return this.outdoorTemperature() + room.warmth < HEARTH.lightBelow;
   },
 
   // What kind of fire is on the tile (x, y) (a key of FIRES), or null.
@@ -110,13 +110,15 @@ Object.assign(ColonyScene.prototype, {
     return spots;
   },
 
-  // °C the room's burning hearths add (less in a big room, see HEARTH).
+  // °C the room's burning hearths add (less in a big room, and never more
+  // than it takes to reach HEARTH.warmest).
   fireHeat(room) {
     if (!room.hearths || room.hearths.length === 0 || !this.needsFire(room)) {
       return 0;
     }
     const burning = room.hearths.filter((h) => this.hearthWood(h.x, h.y) > 0).length;
-    return Math.round(burning * HEARTH.heat * Math.min(1, HEARTH.fullSize / room.size));
+    const heat = Math.round(burning * HEARTH.heat * Math.min(1, HEARTH.fullSize / room.size));
+    return Math.min(heat, HEARTH.warmest - this.outdoorTemperature() - room.warmth);
   },
 
   // Every frame: burning fires use up wood. The flames are drawn again

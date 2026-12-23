@@ -689,13 +689,14 @@ class UIScene extends Phaser.Scene {
     const status = uiText(this, x + 28, y + 22, '', 'tiny', { color: THEME.color.soft, fixedWidth: width - 60 });
 
     // Two small bars, each with a small icon: food (an apple) on top, health
-    // (a pink cross) below.
+    // (a pink heart) below.
     const barX = x + width - 72;
     const icons = this.add.graphics();
     icons.fillStyle(0xea4f36, 1).fillCircle(barX - 8, y + 8, 3.5);       // apple
     icons.fillStyle(0x1ebc73, 1).fillRect(barX - 7, y + 3, 3, 2);        // its leaf
-    icons.fillStyle(HEALTH_COLOR, 1);                                    // cross
-    icons.fillRect(barX - 11, y + 18, 7, 3).fillRect(barX - 9, y + 16, 3, 7);
+    icons.fillStyle(HEALTH_COLOR, 1);                                    // heart: two circles and a point
+    icons.fillCircle(barX - 10, y + 17.5, 2.3).fillCircle(barX - 6, y + 17.5, 2.3);
+    icons.fillTriangle(barX - 12.2, y + 18.4, barX - 3.8, y + 18.4, barX - 8, y + 23);
     const foodBack = this.add.rectangle(barX, y + 8, 44, 5, THEME.color.panel, 0.8).setOrigin(0, 0.5);
     const foodBar = this.add.rectangle(barX, y + 8, 44, 5, 0x1ebc73).setOrigin(0, 0.5);
     const healthBack = this.add.rectangle(barX, y + 19, 44, 5, THEME.color.panel, 0.8).setOrigin(0, 0.5);
