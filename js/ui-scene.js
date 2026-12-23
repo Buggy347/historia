@@ -65,7 +65,16 @@ class UIScene extends Phaser.Scene {
     // Hover: the rules of each effect (the banners only tell the story, see
     // effectsTooltip in calendar.js).
     this.addTooltip(effectsText, () => this.colony.effectsTooltip());
+    // Click, while a quest is among them: the quest card (see quest-window.js).
+    const showHand = () => { effectsText.input.cursor = colony.quests.length > 0 ? 'pointer' : false; };
+    showHand();
+    effectsText.on('pointerdown', () => {
+      if (this.colony.quests.length > 0) {
+        this.toggleQuestCard();
+      }
+    });
     this.listen('effects', (parent, value) => {
+      showHand();
       effectsText.setText(value).setColor(COLORS.warning).setVisible(!!value);
       effectsText.input.hitArea.setSize(effectsText.width, effectsText.height);   // (it grows with the lines)
       this.layoutAlerts();
@@ -727,7 +736,8 @@ class UIScene extends Phaser.Scene {
         return true;
       }
     }
-    return this.isOverAlert(x, y);   // the alerts on the left (see alerts.js)
+    // (The alerts and the quest lines on the left, see alerts.js and quest-window.js.)
+    return this.isOverAlert(x, y) || this.isOverQuestLines(x, y);
   }
 
   // Every frame: refresh each row with the villager's latest state.
@@ -746,6 +756,7 @@ class UIScene extends Phaser.Scene {
     this.refreshPoliticsPanel();   // (every half second while it's open)
     this.tickProductionPanel();    // (the same)
     this.updateInfoWindow();
+    this.tickQuestCard();          // (the same, see quest-window.js)
     this.showIdleCount();
     for (const row of this.rows) {
       const v = row.villager;

@@ -110,7 +110,7 @@ Object.assign(UIScene.prototype, {
 
   // What a villager has to do with a job: a key of WORK_CELLS.
   workCellState(v, key) {
-    if (this.colony.isChild(v)) return 'child';
+    if (this.colony.noWork(v)) return 'child';   // (or a guest)
     if (v.trade === key) return 'main';
     if (!this.colony.tradeUnlocked(key)) return 'locked';
     if (this.colony.activeHelps(v).includes(key)) return 'helps';
@@ -144,7 +144,7 @@ Object.assign(UIScene.prototype, {
     fitText(work.rules, colony.jobRulesText() + (cost > 0 ? ' You have ' + Math.floor(colony.power) + '.' : ''), panel.area.width - 20);
 
     // How many have each job (grown-ups): main + helping. Red: needed, and nobody able has it.
-    const grownUps = colony.villagers.filter((v) => !v.dead && !colony.isChild(v));
+    const grownUps = colony.villagers.filter((v) => !v.dead && !colony.noWork(v));
     work.missing = {};
     for (const key of Object.keys(TRADES)) {
       const main = grownUps.filter((v) => v.trade === key).length;
@@ -225,7 +225,7 @@ Object.assign(UIScene.prototype, {
     const lines = [v.name + ', ' + job + (v.calling === key ? ' (their calling)' : '')];
     const state = this.workCellState(v, key);
     if (state === 'child') {
-      return lines[0] + '\nChildren don\'t work yet.';
+      return colony.isGuest(v) ? v.name + '\nGuests don\'t work.' : lines[0] + '\nChildren don\'t work yet.';
     }
     if (state === 'locked') {
       return lines[0] + '\n' + colony.whyNotTrade(key) + '.';

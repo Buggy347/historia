@@ -241,7 +241,7 @@ Object.assign(ColonyScene.prototype, {
   waitsForMeal(v) {
     return this.needsMeal(v) && this.eatableFood() > 0 &&
       (v.food >= SICK_MEALS.selfBelow || (v.food > 0 && !!this.mealBringerOf(v))) &&
-      this.villagers.some((o) => o !== v && !o.dead && !o.carriedBy && !o.drafted && !o.held && !this.isChild(o) && !this.isSick(o));
+      this.villagers.some((o) => o !== v && !o.dead && !o.carriedBy && !o.drafted && !o.held && !this.noWork(o) && !this.isSick(o));
   },
 
   // The villager bringing this one a meal, or handing it over (or null).

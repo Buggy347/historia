@@ -215,9 +215,11 @@ Object.assign(ColonyScene.prototype, {
 
   // How long a step from (x0, y0) to (x1, y1) takes, when a straight step
   // takes "base" ms: a diagonal is about 1.4 times as far (the square root
-  // of 2), so it takes that much longer.
+  // of 2), so it takes that much longer. Outdoors, heavy rain or snow slows
+  // everyone down (the "walk" of an effect going on, see EFFECTS).
   stepTime(base, x0, y0, x1, y1) {
-    return (x0 !== x1 && y0 !== y1) ? base * Math.SQRT2 : base;
+    const weather = this.roomOf(x1, y1) ? 1 : this.effectFactor('walk');
+    return ((x0 !== x1 && y0 !== y1) ? base * Math.SQRT2 : base) * weather;
   },
 });
 

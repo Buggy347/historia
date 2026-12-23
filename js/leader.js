@@ -125,9 +125,9 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The candidates of each way (see SUCCESSION), best first. Only grown-ups
-  // at home.
+  // at home (no guests).
   grownUpsHere() {
-    return this.villagers.filter((v) => !v.dead && !this.isChild(v));
+    return this.villagers.filter((v) => !v.dead && !this.noWork(v));
   },
   eldersCandidates() {
     return this.grownUpsHere().sort((a, b) => this.ageOf(b) - this.ageOf(a));
@@ -188,7 +188,7 @@ Object.assign(ColonyScene.prototype, {
   devMakeLeader() {
     const v = this.selection[0];
     if (!v) return 'Select a villager first';
-    if (this.isChild(v)) return 'Only a grown-up can lead';
+    if (this.noWork(v)) return 'Only a grown-up of the village can lead';
     this.crownLeader(v.id, this.rollLeaderTraits(v), 'Dev tools');
     return null;
   },

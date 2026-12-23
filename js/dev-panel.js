@@ -285,6 +285,17 @@ Object.assign(UIScene.prototype, {
           return (chance * 100).toFixed(1) + '% a day (in season), x' + colony.villageFactor('trade').toFixed(2) + ' trade';
         } },
         { note: 'Send now: that kind walks in at an edge, whatever the place or year (one already here goes).' },
+        // Quests (see quests.js).
+        { heading: 'Quests' },
+        ...Object.keys(QUESTS).sort((a, b) => a.localeCompare(b)).reduce((rows, key, i) => {   // (3 buttons a row)
+          if (i % 3 === 0) rows.push({ label: i === 0 ? 'Offer now' : '', buttons: [] });
+          rows[rows.length - 1].buttons.push([key, withNote(() => colony.devOfferQuest(key))]);
+          return rows;
+        }, []),
+        { label: 'Going on', buttons: [
+          ['Fill the goods', withNote(() => colony.devFillQuests())],
+          ['Time is up', withNote(() => colony.devEndQuests())],
+        ], status: () => String(colony.quests.length) },
         { heading: 'Every year' },
         ...yearly.map(eventRow),
         { column: true },
@@ -312,6 +323,11 @@ Object.assign(UIScene.prototype, {
         { note: 'Start: as many days as the event that starts it (warNearby: 40), no banner. ' +
           'End: quietly, without its note.' },
         { column: true },
+        { heading: 'The times' },
+        { label: 'Tension', buttons: [
+          ['+25', () => colony.devTension(25)],
+          ['−25', () => colony.devTension(-25)],
+        ], status: () => colony.tension + '%, heading for ' + colony.tensionTarget() + '%' },
         { heading: 'This year\'s harvest' },
         { label: 'Harvest', text: () => colony.harvest },
         { label: 'Set', buttons: [
@@ -470,7 +486,11 @@ Object.assign(UIScene.prototype, {
           ['Captive raid', withNote(() => colony.devCaptiveRaid())],
           ['Hurt all', () => colony.devHurtFighters()],
           ['Remove all', () => colony.devRemoveAllFighters()],
-        ] },
+        ], status: () => {
+          const wealth = colony.villageWealth();
+          return 'a raid now: ' + colony.raidSize(colony.storyteller().raidSize) + ' (wealth: stock ' + wealth.stock +
+            ', buildings ' + wealth.buildings + ')';
+        } },
         { label: 'Watch', buttons: [
           ['Watchtower at screen centre', withNote(() => colony.devWatchtowerHere())],
           ['Raid arrives now', withNote(() => colony.devRaidArrives())],

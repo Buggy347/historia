@@ -104,6 +104,9 @@ const CHRONICLE_LINES = {
     any: '{name} settled in {village}.',
   },
   cameBack: '{name} came home.',
+  // Guests (see quests.js): {name}
+  guestIn: '{name} was given a roof and a place by the fire.',
+  guestOut: '{name} was sent away before the promised time.',
   // {name}, {with} (", taking Bram and Cora" or nothing)
   left: {
     prehistory: '{name} turned away from our fires{with}, and did not come back.',

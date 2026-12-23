@@ -780,7 +780,7 @@ const GATE_REFUND = 1;
 const TRADING_POST_COST = 25;   // a trading post (merchants come more often, see data/merchants.js)
 const TRADING_POST_REFUND = 12;
 // Watchtowers (tiles with "watch" in TILES): with one, a raid is seen coming
-// before it reaches the edge of the map (see startRaid in calendar.js).
+// before it reaches the edge of the map (see startRaid in raids.js).
 const WATCHTOWER_COST = 30;
 const WATCHTOWER_REFUND = 15;
 const WATCH = {
@@ -1349,9 +1349,9 @@ const JOBS = {
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.
   // One research session at a table (research: true): adds points to the project.
   research: { tile: 'researchTable', research: true, duration: RESEARCH.sessionTime, going: 'Going to research', doing: 'Researching' },
-  // Putting out one burning tile (see blaze.js).
-  douse: { check: 'isOnFire', done: 'finishDouse', sameMap: true, duration: BLAZE.douseTime, going: 'Going to put out the fire', doing: 'Putting out the fire' },
-  // A guard's turn of keeping watch by a watchtower (see calendar.js).
+  // Putting out one burning tile (see blaze.js). anyWeather: rain doesn't slow it.
+  douse: { check: 'isOnFire', done: 'finishDouse', sameMap: true, anyWeather: true, duration: BLAZE.douseTime, going: 'Going to put out the fire', doing: 'Putting out the fire' },
+  // A guard's turn of keeping watch by a watchtower (see raids.js).
   watch: { tile: 'watchtower', done: 'finishWatch', sameMap: true, duration: WATCH.watchTime, going: 'Going to keep watch', doing: 'Keeping watch' },
   // Kicking a wall or door in a mood break (see MOOD_BREAKS and mood.js).
   kick: { check: 'isBreakable', done: 'finishKick', sameMap: true, duration: MOOD_BREAK.kickTime,
@@ -1590,12 +1590,16 @@ const SHELTER = {
 };
 const DEV_RAIDER_GROUP = 3;   // how many raiders the dev tools spawn at once
 
-// The raid event (see startRaid in calendar.js). Raiders come for the
+// The raid event (see startRaid in raids.js). Raiders come for the
 // stockpile, steal what they can carry, and run back off the map.
 const RAID = {
   baseSize: 2,          // raiders in a raid on a poor village...
-  wealthPerRaider: 50,  // ...plus one for every 50 things in the stockpile
-  maxSize: 8,           // never more than this
+  // A rich village draws more (see villageWealth and raidSize in raids.js):
+  wealthPerRaider: 50,  // ...plus one for every 50 things in the stockpile...
+  buildingsPerRaider: 150,   // ...and one for every 150 wood or stone that went into its buildings
+  wealthGroups: ['furniture', 'production'],   // which buildings count (BUILD_GROUPS): not walls, fences and towers
+  maxSize: 8,           // never more than this...
+  maxPerVillager: 0.25, // ...or, in a big village, than this many per villager
   carry: 10,            // how much one raider can carry away
   engageRange: 3,       // tiles: raiders fight villagers this close, and ignore the rest
   fleeHealth: 30,       // a raider hurt down to this health gives up and runs

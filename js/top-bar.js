@@ -1,8 +1,8 @@
 // top-bar.js - part of Historia (see DESIGN.md for how the files fit together).
 //  The bar along the top of the screen: on the left the Menu button, the
 //  speed buttons and the date; on the right the settlement (hamlet,
-//  village...), the stability, the political power and how many days the
-//  food lasts. Methods of the UI scene.
+//  village...), the stability, the political power, the tension and how many
+//  days the food lasts. Methods of the UI scene.
 
 // Room on the left of a top-bar number for its picture (see makeTopBarRight).
 const TOP_ICON_ROOM = 24;
@@ -85,7 +85,7 @@ Object.assign(UIScene.prototype, {
     this.addTooltip(dateText, () => this.registry.get('date') + '\n' + this.colony.eraNow().name);
   },
 
-  // ----- SETTLEMENT, STABILITY, POWER AND FOOD (right) -----
+  // ----- SETTLEMENT, STABILITY, POWER, TENSION AND FOOD (right) -----
   // A picture (UI_ICONS) and a short number each; hover one for its name and
   // the details. Clicking the stability or the power opens the Politics panel.
   // (Each text has room on its left for its picture: see layoutTopBarRight.)
@@ -95,19 +95,20 @@ Object.assign(UIScene.prototype, {
     const settlementText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const stabilityText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const powerText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
+    const tensionText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     const foodText = this.add.text(0, y, '', style).setOrigin(1, 0.5);
     // Left to right as they show (placed right to left by layoutTopBarRight).
-    this.topBarRight = [settlementText, stabilityText, powerText, foodText];
-    this.topBarIcons = ['settlement', 'stability', 'power', 'food'].map((icon) => uiIcon(this, 0, y, icon));
+    this.topBarRight = [settlementText, stabilityText, powerText, tensionText, foodText];
+    this.topBarIcons = ['settlement', 'stability', 'power', 'tension', 'food'].map((icon) => uiIcon(this, 0, y, icon));
     this.topBarPower = powerText;
     this.topBarSettlement = settlementText;
 
     // The settlement's tier and its headcount (see checkSettlement in
-    // politics.js): "Village (12)", or just "Village" if the bar is full.
+    // politics.js): "Village (12)", or just "Village" (or "12") if the bar is full.
     const showSettlement = (s) => {
       if (!s || !SETTLEMENT.tiers[s.tier]) return;
       const name = SETTLEMENT.tiers[s.tier].name;
-      this.settlementTexts = { full: name + ' (' + s.count + ')', short: name };
+      this.settlementTexts = { full: name + ' (' + s.count + ')', short: name, shortest: String(s.count) };
       settlementText.setText(this.settlementTexts.full);
       this.layoutTopBarRight();
     };
@@ -158,6 +159,17 @@ Object.assign(UIScene.prototype, {
         '\nClick: the Politics panel (P)' : '';
     });
 
+    // How troubled the times are, 0% to 100% (see tension.js): orange in
+    // troubled times, red in dark ones. Hover it for why, and what it does.
+    const showTension = () => {
+      const color = this.colony.tensionLevel().color;
+      tensionText.setText(this.colony.tension + '%').setColor(color ? COLORS[color] : THEME.color.text);
+      this.layoutTopBarRight();
+    };
+    showTension();
+    this.listen('tension', showTension);
+    this.addTooltip(tensionText, () => this.colony.tensionText());
+
     // How many days the food in the stockpile lasts (see foodDaysLeft in
     // eating.js); red when it's running low. Hover it for the details.
     const showFood = () => {
@@ -176,8 +188,8 @@ Object.assign(UIScene.prototype, {
 
   // Place the texts on the right, from the right edge leftwards (their
   // widths change with the numbers). If they would run into the date, the
-  // power drops its change a day, then the settlement its headcount (both
-  // are in their tooltips).
+  // power drops its change a day, then the settlement its headcount, then its
+  // name (it's all in their tooltips).
   layoutTopBarRight() {
     if (!this.topBarRight) {
       return;
@@ -192,16 +204,17 @@ Object.assign(UIScene.prototype, {
       }
       return x + 14;   // the left edge of the first one
     };
-    // [text, its full and short forms], dropped to short in this order.
-    const shortenable = [[this.topBarPower, this.powerTexts], [this.topBarSettlement, this.settlementTexts]];
-    for (const [text, forms] of shortenable) {
+    // [text, its forms, which one], made shorter in this order.
+    const shorter = [[this.topBarPower, this.powerTexts, 'short'], [this.topBarSettlement, this.settlementTexts, 'short'],
+      [this.topBarSettlement, this.settlementTexts, 'shortest']];
+    for (const [text, forms] of shorter) {
       if (forms) text.setText(forms.full);
     }
     const dateEnd = this.topBarDate ? this.topBarDate.x + this.topBarDate.width + 12 : 0;
-    for (const [text, forms] of shortenable) {
+    for (const [text, forms, form] of shorter) {
       if (place() >= dateEnd) break;
       if (forms) {
-        text.setText(forms.short);
+        text.setText(forms[form]);
       }
     }
     place();

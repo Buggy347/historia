@@ -53,7 +53,7 @@ Object.assign(ColonyScene.prototype, {
   carryOn(villager) {
     const urgent = (villager.food < HUNGRY_AT && this.eatableFood() > 0) || this.wantsWarmth(villager) ||
       this.wantsSleep(villager) || villager.moodBreak;
-    if (!urgent && !this.isChild(villager)) {
+    if (!urgent && !this.noWork(villager)) {
       if (this.useCarried(villager)) {
         return true;
       }
@@ -446,6 +446,7 @@ Object.assign(ColonyScene.prototype, {
       // (A job can bring its own time, like writing a book: see RECORDS.)
       duration: (job.duration || jobInfo.duration) * (this.isStarving(villager) ? STARVING_SLOWDOWN : 1) *
         (this.isExhausted(villager) ? SLEEP.exhaustedSlowdown : 1) * this.stabilityWorkFactor() *
+        this.weatherWorkFactor(villager, jobInfo) *   // (heavy rain or snow: slower outdoors, see calendar.js)
         this.traitFactor(villager, 'work') *   // (hard-working: faster, see TRAITS)
         this.workTimeFactor(villager, jobInfo) *   // (main job and calling: faster, not their job: slower, see work.js)
         (jobInfo.group ? this.villageFactor(factorGroup(jobInfo.group)) : 1),   // (building faster... see JOB_GROUPS)

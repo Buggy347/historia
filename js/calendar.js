@@ -66,8 +66,12 @@ Object.assign(ColonyScene.prototype, {
     // Effects that have run their time end (see EFFECTS), and villagers away
     // whose time is up come back, or don't (see away.js).
     this.endEffects();
+    this.updateTension();   // how troubled the times are (see tension.js)
     if (!this.gameOver) {
       this.checkAway();
+    }
+    if (!this.gameOver) {
+      this.checkQuests();   // quests whose time is up (see quests.js)
     }
 
     // The village's stability moves toward its target (see politics.js).
@@ -154,6 +158,9 @@ Object.assign(ColonyScene.prototype, {
     } finally {
       this.eventKey = null;
     }
+    if (result !== false && EVENTS[key].tension) {
+      this.addTension(EVENTS[key].tension * this.eventSeverity(key));   // the times are more troubled
+    }
     if (result !== false && EVENTS[key].lesson) {
       this.learnLesson(EVENTS[key].lesson);   // research on some techs is faster for a while
     }
@@ -218,6 +225,8 @@ Object.assign(ColonyScene.prototype, {
       if (e.eras && !(Array.isArray(e.eras) && e.eras.length === 2 && e.eras.every((x) => ERAS[x]))) {
         wrong.push('eras must be [first era, last era]');
       }
+      if (e.tension !== undefined && typeof e.tension !== 'number') wrong.push('tension must be a number');
+      if (e.minTension !== undefined && typeof e.minTension !== 'number') wrong.push('minTension must be a number');
       if (e.run === 'showChoice') {
         wrong.push(...this.checkChoiceEvent(e));   // its choices (see choices.js)
       }
@@ -226,7 +235,7 @@ Object.assign(ColonyScene.prototype, {
         console.error('EVENTS.' + key + ' is broken: ' + problems[key]);
       }
       // (Not broken, but its chronicle entry would only be its title.)
-      if (!e.chronicle) console.warn('EVENTS.' + key + ' has no chronicle words (see data/chronicle.js)');
+      if (!e.chronicle && e.chronicle !== false) console.warn('EVENTS.' + key + ' has no chronicle words (see data/chronicle.js)');
     }
     // Effects that change the chance of an event that isn't there.
     for (const [key, effect] of Object.entries(EFFECTS)) {
@@ -276,21 +285,23 @@ Object.assign(ColonyScene.prototype, {
     if (e.after && !this.eventsDone.includes(e.after)) return 'after ' + e.after;
     if (e.effects && !this.effects.some((on) => e.effects.includes(on.key))) return 'needs ' + e.effects.join('/');
     if (e.notDuring && this.effects.some((on) => e.notDuring.includes(on.key))) return 'not during ' + e.notDuring.join('/');
+    if (e.minTension !== undefined && this.tension < e.minTension) return 'needs tension ' + e.minTension + '%';
     if (e.harvest && this.harvest !== e.harvest) return 'needs a ' + e.harvest + ' harvest';
     if (e.inStock && !(this.stock[e.inStock] > 0)) return 'needs ' + ITEMS[e.inStock].name.toLowerCase();
     if (e.people && this.pickAway(e.people, 1).length === 0) return 'needs ' + AWAY_GROUPS[e.people].name;
     return null;
   },
 
-  // The event's chance today: its chancePerDay times the effects going on
-  // and, for a bad event, the storyteller's badChance (undefined if it has
+  // The event's chance today: its chancePerDay times the effects going on,
+  // how troubled the times are (see TENSION) and, for a bad event, the storyteller's badChance (undefined if it has
   // no chance: then it always happens on a day that fits).
   eventChanceToday(key) {
     const e = EVENTS[key];
     if (e.chancePerDay === undefined) return undefined;
     const storyteller = this.isBadEvent(key) ? this.storyteller().badChance : 1;
     const factor = e.factor ? this.villageFactor(e.factor) : 1;   // (the Newcomers policies, see POLICIES)
-    return e.chancePerDay * this.effectChance(key) * this.eventSeverity(key) * storyteller * factor;
+    return e.chancePerDay * this.effectChance(key) * this.eventSeverity(key) * storyteller * factor *
+      this.tensionChance(e.run);   // (troubled times: more raids and refugees)
   },
 
   // ----- THE STORYTELLER -----
@@ -340,6 +351,24 @@ Object.assign(ColonyScene.prototype, {
       text += '\n\n' + EFFECTS[e.effect].text;
     }
     this.showEvent(e.title, text);
+  },
+
+  // ----- WEATHER -----
+  // Heavy rain or snow (run: 'startWeather'): the entry's effect starts, with
+  // a note instead of a banner. It's only the weather, so it doesn't count as
+  // an event weathered (that's what returning false means, see checkEvents).
+  startWeather(key) {
+    const e = EVENTS[key];
+    this.addEffect(e.effect, this.severityDays(key, e.effectDays));
+    this.scene.get('UI').showNote(e.text);
+    return false;
+  },
+
+  // How many times as long a job takes in this weather: outdoors, longer
+  // (an effect's "outdoorWork"); under a roof (the villager stands in a
+  // room), no change. A job with "anyWeather" in JOBS never changes.
+  weatherWorkFactor(villager, jobInfo) {
+    return jobInfo.anyWeather || this.roomOf(villager.tileX, villager.tileY) ? 1 : this.effectFactor('outdoorWork');
   },
 
   // ----- DUES -----
@@ -427,7 +456,7 @@ Object.assign(ColonyScene.prototype, {
     return times;
   },
 
-  // One kind of modifier ('work') from every effect going on, multiplied
+  // One kind of modifier ('work', 'outdoorWork', 'walk') from every effect going on, multiplied
   // together (1 = no change). See EFFECTS.
   effectFactor(kind) {
     return this.effects.reduce((f, e) => f * (EFFECTS[e.key][kind] || 1), 1);
@@ -446,12 +475,14 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Tell the UI which effects are on, with the days left (shown top-left),
-  // who is away (see awayLines in away.js), and a raid seen coming.
+  // who is away (see awayLines in away.js), the quests going on (questLines
+  // in quests.js), and a raid seen coming.
   showEffects() {
     const today = this.todayNumber();
     const daysText = (days) => ' (' + days + (days === 1 ? ' day)' : ' days)');
     this.registry.set('effects', [
       ...this.raidComingLines(),
+      ...this.questLines().map((line) => line.text + daysText(line.days)),
       ...this.effects.map((e) => EFFECTS[e.key].name + daysText(e.until - today)),
       ...this.awayLines().map((line) => line.text + daysText(line.days)),
     ].join('\n'));
@@ -466,6 +497,7 @@ Object.assign(ColonyScene.prototype, {
     // "twice as", "half as", "3 times as" (times: 2, 0.5, 3).
     const asMuch = (times) => (times === 2 ? 'twice' : times === 0.5 ? 'half' : times + ' times') + ' as';
     for (const [eventKey, times] of Object.entries(fx.chance || {})) {
+      if (this.eventSeverity(eventKey) <= 0) continue;   // it never happens here
       const ev = EVENTS[eventKey] || {};
       const disease = DISEASES[ev.disease];
       const what = eventKey === 'raid' ? 'Raids are'
@@ -490,6 +522,15 @@ Object.assign(ColonyScene.prototype, {
     if (fx.work && fx.work !== 1) {
       rules.push('Every job takes ' + Math.round((fx.work - 1) * 100) + '% longer.');
     }
+    if (fx.outdoorWork) {
+      rules.push('Work outdoors takes ' + Math.round((fx.outdoorWork - 1) * 100) + '% longer.');
+    }
+    if (fx.walk) {
+      rules.push('Walking outdoors takes ' + Math.round((fx.walk - 1) * 100) + '% longer, for raiders and animals too.');
+    }
+    if (fx.tension) {
+      rules.push('It makes the times more troubled (tension up to +' + fx.tension + '%, see the top bar).');
+    }
     for (const [tech, times] of Object.entries(fx.research || {})) {
       if (TECHS[tech]) {
         rules.push('Research on ' + TECHS[tech].name + ' is ' + asMuch(times) + ' fast as usual.');
@@ -504,200 +545,12 @@ Object.assign(ColonyScene.prototype, {
     const today = this.todayNumber();
     const raid = this.raidComingLines().map((line) => line + '\n  • ' + this.raidComing.count +
       (this.raidComing.count === 1 ? ' raider' : ' raiders') + ', seen from the watchtower. Draft villagers (R) before they arrive.');
-    return raid.concat(this.effects.map((e) => {
+    const quests = this.quests.length > 0 ? ['Quests: click to see what to do, the reward and the cost of failing.'] : [];
+    return raid.concat(quests, this.effects.map((e) => {
       const days = e.until - today;
       const lines = [EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day' : ' days') + ' left)'];
       return lines.concat(this.effectRules(e.key).map((rule) => '  • ' + rule)).join('\n');
     })).join('\n\n');
-  },
-
-  // ----- RAIDS -----
-  // A raid event fits today (see EVENTS.raid: its chance, no winter, not
-  // in the first year). It starts unless a raid is still going on. Its own
-  // entry says how many (size), who, the banner, and how many villagers they
-  // may carry off (captives), so another raid event (Vikings...) can have its own.
-  // Returns whether one started (or was seen coming).
-  checkRaid(key) {
-    const e = EVENTS[key];
-    if (this.gameOver || this.raidOn()) {
-      return false;
-    }
-    // (The storyteller makes it smaller or bigger, see STORYTELLERS.)
-    this.startRaid({ size: (e.size || 1) * this.eventSeverity(key) * this.storyteller().raidSize,
-      who: e.who, title: e.title, text: e.text, chronicle: e.chronicle,
-      captives: e.captives });
-    return this.raidOn();
-  },
-
-  // How many raiders come: a few, plus more for a richer stockpile (one more
-  // per RAID.wealthPerRaider things stored), times this year's era's size
-  // (and "times", for a bigger raid, like angry soldiers). poor (optional):
-  // true = how many would come if the stockpile were empty.
-  raidSize(times, poor) {
-    const era = this.eraNow();
-    const wealth = poor ? 0 : ITEM_ORDER.reduce((sum, item) => sum + this.stock[item], 0);
-    const size = (RAID.baseSize + Math.floor(wealth / RAID.wealthPerRaider)) *
-      (era.raidSize || 1) * (times || 1) * this.villageFactor('raidSize');   // (Watchmen: smaller)
-    return Phaser.Math.Clamp(Math.round(size), 1, RAID.maxSize);
-  },
-
-  // Is there a raid now: going on, or seen coming (one at a time)?
-  raidOn() {
-    return !!(this.raid || this.raidComing);
-  },
-
-  // Every watchtower on the map: [{ x, y }, ...].
-  watchtowers() {
-    return WATCH_TILES.flatMap((kind) => (this.tilesByKind && this.tilesByKind[kind]) || []);
-  },
-
-  // Work (see WORK): keep watch by a watchtower, one guard at a time (the
-  // 'watch' job). Returns true if they took it on.
-  findWatchWork(villager) {
-    if (this.villagers.some((v) => v !== villager && !v.dead && v.job && v.job.type === 'watch')) {
-      return false;
-    }
-    return this.takeClosestJob(villager, this.watchtowers().map((t) => ({ type: 'watch', x: t.x, y: t.y })));
-  },
-
-  // A turn of watching is over: remember when (in days, like 1234.5).
-  finishWatch() {
-    this.lastWatch = this.todayNumber() + this.calendar.timeToday / DAY_LENGTH;
-  },
-
-  // Has anyone kept watch in the last day? (A guard sleeps and eats too.)
-  isWatchKept() {
-    const now = this.todayNumber() + this.calendar.timeToday / DAY_LENGTH;
-    return this.lastWatch !== null && now >= this.lastWatch && now - this.lastWatch < 1;
-  },
-
-  // For the hover text of a watchtower: how far ahead raids are seen now.
-  watchText(x, y) {
-    const tile = this.tileInfo(x, y);
-    if (!tile || !tile.watch) {
-      return '';
-    }
-    return ' · ' + this.watchHours() + ' hours ahead, ' + (this.isWatchKept() ? 'a guard keeps watch' : 'no guard');
-  },
-
-  // How many hours ahead a raid is seen: from the watchtowers built (see
-  // WATCH; more with a guard keeping watch, and with the Watchmen policy, the
-  // 'watch' factor). 0 without a tower.
-  watchHours() {
-    const towers = this.watchtowers().length;
-    if (towers === 0) {
-      return 0;
-    }
-    const hours = WATCH.hours + WATCH.moreHours * (Math.min(towers, WATCH.upTo) - 1);
-    return Math.round(hours * (this.isWatchKept() ? WATCH.guard : 1) * this.villageFactor('watch'));
-  },
-
-  // A raid: a group of raiders appears at one edge, heading for the stockpile
-  // (see raidStep in combat.js), and a banner warns the player. With a
-  // watchtower the banner comes first, and the raiders some hours later
-  // (raidComing, see updateRaidComing).
-  // "options" (optional, from the event, see checkRaid and refuseRaid in demandDues):
-  //   who: who they are, for the banner; size: times the number of raiders;
-  //   title, text: the banner (else EVENTS.raid's), with {who}, {count}, {raiders};
-  //   chronicle: the chronicle's words (else EVENTS.raid's), with {who};
-  //   captives: raiders may grab up to this many villagers and carry them
-  //   off for good if they get away (see CAPTIVES in combat.js).
-  startRaid(options) {
-    const o = options || {};
-    const edge = this.edgeStart();
-    if (!edge) {
-      return;   // no edge with a way in: no raid
-    }
-    // Who: the event's, else an effect's (like the Great Companies), else the era's.
-    const effect = this.effects.find((e) => EFFECTS[e.key].raiders);
-    const who = o.who || (effect && EFFECTS[effect.key].raiders) || this.eraNow().raiders || 'Raiders';
-    let count = this.raidSize(o.size);
-    const ifPoor = this.raidSize(o.size, true);
-    let warning = '';
-    const hours = this.watchHours();
-    if (hours > 0) {
-      const { x, y } = edge.start;
-      this.raidComing = { who: who, count: count, captives: o.captives || 0, x: x, y: y, timeLeft: hours * DAY_LENGTH / 24,
-        event: this.eventKey || null };   // (event: the EVENTS key it was counted under, see uncountEvent)
-      this.showEffects();   // the hours left, top-left
-      this.alert('Raiders seen from the watchtower', { tileX: x, tileY: y });
-      warning = '\n\nSeen from the watchtower: they come from the ' + this.edgeSide(x, y) + ' and will be here in about ' + hours + ' hours.';
-    } else {
-      count = this.landRaid(count, o.captives, edge);
-      if (count === 0) {
-        return;
-      }
-    }
-    if (count > ifPoor) {
-      warning = '\n\nYour full stockpile drew more of them: ' + (count - ifPoor) + ' more than would come to a poor village.' + warning;
-    }
-    this.hint('raid');
-    const values = { who: who, count: count, raiders: count === 1 ? 'raider' : 'raiders' };
-    this.showEvent(fillIn(o.title || EVENTS.raid.title, values), fillIn(o.text || EVENTS.raid.text, values) + warning, false, null, null,
-      this.voiced(o.chronicle || EVENTS.raid.chronicle, values), 'danger');
-  },
-
-  // The raiders are here: they appear at the edge spot ("edge", from
-  // edgeStart). Returns how many.
-  landRaid(count, captives, edge) {
-    const here = this.spawnFighters('raiders', count, 'raid', edge);
-    if (here > 0) {
-      this.alert('Raiders spotted', this.fighters[this.fighters.length - here]);
-      // How it goes, for the banner at the end (see checkRaidOver).
-      this.raid = { killed: 0, escaped: 0, stolen: {}, captives: captives || 0, taken: [], lost: [],
-        hurt: [], dead: [] };   // (hurt: the ids of villagers hit; dead: the names of those killed)
-      this.addVillageMemory('raided');   // it weighs on the village for a while (see politics.js)
-    }
-    return here;
-  },
-
-  // Every frame: a raid seen from a watchtower comes closer (the hours left
-  // show top-left), and then it's here: where it was seen, or if that spot is
-  // built over or cut off, from another edge.
-  updateRaidComing(delta) {
-    const r = this.raidComing;
-    if (!r || this.gameOver) {
-      return;
-    }
-    const hoursBefore = this.raidHoursLeft();
-    r.timeLeft -= delta * this.speed;
-    if (r.timeLeft > 0) {
-      if (this.raidHoursLeft() !== hoursBefore) {
-        this.showEffects();
-      }
-      return;
-    }
-    this.raidComing = null;
-    this.showEffects();
-    const open = this.isWalkable(r.x, r.y);
-    const reaches = open && this.shortestPath({ tileX: r.x, tileY: r.y }, this.stockpileTiles()) !== null;
-    // (No way in at all: they come to the spot anyway, and break their way in.)
-    const edge = (reaches ? null : this.edgeStart()) || (open ? { start: { x: r.x, y: r.y } } : null);
-    if (!edge || this.landRaid(r.count, r.captives, edge) === 0) {
-      this.scene.get('UI').showNote(r.who + ' found no way in, and turned back');
-      this.addChronicle(r.who + ' turned back', 'They found no way in.', 'event', this.lineFor('raidTurnedBack', { who: r.who }));
-      this.uncountEvent(r.event);   // (no quiet spell after a raid that never came)
-    }
-  },
-
-  // Whole hours until the raid seen coming is here (at least 1).
-  raidHoursLeft() {
-    return Math.max(1, Math.ceil(this.raidComing.timeLeft / DAY_LENGTH * 24));
-  },
-
-  // The side of the map an edge tile is on: 'north', 'south', 'west', 'east'.
-  edgeSide(x, y) {
-    return y === 0 ? 'north' : y === MAP_HEIGHT - 1 ? 'south' : x === 0 ? 'west' : 'east';
-  },
-
-  // The top-left line of a raid seen coming, or none.
-  raidComingLines() {
-    const r = this.raidComing;
-    if (!r) {
-      return [];
-    }
-    const hours = this.raidHoursLeft();
-    return [r.who + ' from the ' + this.edgeSide(r.x, r.y) + ' (' + hours + (hours === 1 ? ' hour)' : ' hours)')];
   },
 
   // ----- THE HARVEST -----
@@ -737,6 +590,9 @@ Object.assign(ColonyScene.prototype, {
     const h = EVENTS.harvest;
     this.harvest = kind;
     this.registry.set('harvest', this.harvest);   // the UI shows it
+    if (kind === 'bad') {
+      this.addTension(h.badTension);   // the whole region goes hungry (see tension.js)
+    }
 
     const count = this.berriesPerBush();
     const berries = count + (count === 1 ? ' berry' : ' berries') + ' per bush this year.';

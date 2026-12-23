@@ -313,6 +313,7 @@ Object.assign(ColonyScene.prototype, {
       huntTargetId: v.huntTargetId,   // the animal they hunt, by id (see hunting.js). Version 47 saves: none.
       queue: v.queue.map((o) => ({ type: o.type, x: o.x, y: o.y })),
       bed: tile(v.bed),        // their own bed, see rooms.js (older saves: none, they take a free one)
+      guest: v.guest, guestLeaving: v.guestLeaving,   // a guest: their quest's id (see quests.js). Version 52 saves: none.
       held: v.held === true,   // stopped with the Stop button (older saves: not stopped)
       drafted: v.drafted === true,          // drafted to fight (older saves: not drafted)
       attackTargetId: v.attackTargetId,     // the enemy they were sent after (an id), or null
@@ -392,6 +393,10 @@ Object.assign(ColonyScene.prototype, {
       eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
       effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
+      // Quests going on (see quests.js): [{ id, key, title, until, ... }], and the next one's id. Version 52 saves: none.
+      quests: this.quests.map((q) => JSON.parse(JSON.stringify(q))),
+      nextQuestId: this.nextQuestId,
+      tension: this.tension,   // how troubled the times are, 0 to 100 (see tension.js). Version 51 saves: none.
       // The village's stability and its memories, like "raided" (see politics.js). Version 10 saves: none.
       stability: this.stability,
       villageMemories: this.villageMemories.map((m) => ({ key: m.key, until: m.until })),

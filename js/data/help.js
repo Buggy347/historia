@@ -69,6 +69,8 @@ const HINTS = [
       'Hunt about a third of a herd each year and it stays as big. Give hunters spears (a workbench) before they go after boar.' },
   { id: 'build', on: 'panel:build',
     text: 'Drag a line to place walls. Walls and a door all round make a room: a home with a bed keeps villagers warm. Right-drag a box to cancel plans (start it on a building to take buildings down). Shift + click plans to number them: they are built first.' },
+  { id: 'quest', on: 'quest',
+    text: 'The quest is a line on the left, with the days you have. Click it to see what to do and the reward, to send goods, or to give up.' },
   { id: 'badFood', on: 'badFood',
     text: 'Raw grain and food going off can make villagers sick. Cook stew over a campfire or hearth, bake bread (a mill and an oven), and keep the stockpile under a roof.' },
   { id: 'zone', on: 'panel:zone',

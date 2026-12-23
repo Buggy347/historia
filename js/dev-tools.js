@@ -130,6 +130,11 @@ Object.assign(ColonyScene.prototype, {
     this.addEffect(key, this.devEffectDays(key));
   },
 
+  // The times: more or less tension at once (see tension.js).
+  devTension(amount) {
+    this.addTension(amount);
+  },
+
   // End one effect now (without its end note).
   devEndEffect(key) {
     this.effects = this.effects.filter((e) => e.key !== key);
@@ -232,11 +237,11 @@ Object.assign(ColonyScene.prototype, {
   // The selected villagers go away with the army for 1 day (see away.js), to
   // test coming back. Someone must stay home. (Bring them back: devBringBack.)
   devSendAway() {
-    const going = this.selection.filter((v) => !v.dead);
+    const going = this.selection.filter((v) => !v.dead && !this.isGuest(v));
     if (going.length === 0) {
       return 'Select the villagers to send away first';
     }
-    if (going.length >= this.villagers.length) {
+    if (going.length >= this.ownVillagers().length) {
       return 'Someone must stay at home';
     }
     const before = this.away.length;
@@ -369,7 +374,7 @@ Object.assign(ColonyScene.prototype, {
   // Give every grown-up villager this weapon item (null: back to fists).
   devSetWeapons(item) {
     for (const v of this.villagers) {
-      if (!this.isChild(v)) {
+      if (!this.noWork(v)) {
         v.weapon = item;
       }
     }

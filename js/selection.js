@@ -106,7 +106,12 @@ Object.assign(ColonyScene.prototype, {
     const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const tileX = Math.floor(world.x / TILE_SIZE);
     const tileY = Math.floor(world.y / TILE_SIZE);
-    const group = this.selection;
+    // (Guests don't take orders, see quests.js.)
+    const group = this.selection.filter((v) => !this.isGuest(v));
+    if (group.length === 0) {
+      if (this.selection.length > 0) ui.showNote('A guest: they don\'t take orders');
+      return;
+    }
 
     // On an enemy: the drafted ones go after them (see combat.js).
     const enemy = this.fighterNear(world.x, world.y);

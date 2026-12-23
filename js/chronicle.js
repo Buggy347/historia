@@ -132,7 +132,7 @@ Object.assign(ColonyScene.prototype, {
   // The most villagers alive at once (for the summary).
   notePopulation() {
     if (this.chronicleStats) {
-      this.chronicleStats.peakPopulation = Math.max(this.chronicleStats.peakPopulation, this.villagers.length);
+      this.chronicleStats.peakPopulation = Math.max(this.chronicleStats.peakPopulation, this.ownVillagers().length);
     }
   },
 
@@ -157,7 +157,7 @@ Object.assign(ColonyScene.prototype, {
     return [
       this.villageName + ' · founded ' + formatYear(s.foundedYear) + ' · ' + years + (years === 1 ? ' year' : ' years')
         + ' survived · now ' + this.dateText() + ' (' + this.eraNow().name + ')',
-      'Villagers: ' + this.villagers.length + ' now, ' + s.peakPopulation + ' at the most · '
+      'Villagers: ' + this.ownVillagers().length + ' now, ' + s.peakPopulation + ' at the most · '
         + s.births + (s.births === 1 ? ' birth' : ' births') + ' · ' + s.deaths + (s.deaths === 1 ? ' death' : ' deaths')
         + (s.buried > 0 ? ' · ' + s.buried + ' laid to rest' : '')
         + (s.left > 0 ? ' · ' + s.left + ' left' : '') + ' · ' + s.eventsWeathered + ' events weathered',

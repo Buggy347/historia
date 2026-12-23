@@ -45,7 +45,7 @@ Object.assign(ColonyScene.prototype, {
       v.breakCooldown = Math.max(0, v.breakCooldown - ms);
       return;
     }
-    if (this.gameOver || v.dead || v.mood >= MOOD_BREAK.below || this.isChild(v) || this.isSick(v) || v.drafted) {
+    if (this.gameOver || v.dead || v.mood >= MOOD_BREAK.below || this.noWork(v) || this.isSick(v) || v.drafted) {
       return;
     }
     if (Math.random() < MOOD_BREAK.chancePerDay * ms / DAY_LENGTH) {

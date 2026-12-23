@@ -1509,3 +1509,24 @@ How the last features work together (and with the older ones), checked in the co
 - Save version 51 (`shelter`).
 - Dev tools: World > Facilities > "Shelter at screen centre".
 - To test: build one with the dev tools, spawn raiders far off and close by, and watch everyone run in and come out again; draft a few to fight; break a wall; a shelter that is too small; save during a raid and load; load an older save.
+
+## Weather, troubled times, and raids by wealth
+
+- **Weather:** heavy rain (spring to autumn) or heavy snow (winter, on the continents where it freezes) lasts a day or two. Outdoors, work takes 30% (snow: 50%) longer and walking 25% (snow: 50%) longer, for raiders and animals too. Inside a room nothing changes, and putting out a fire is never slowed. Shown in the effects list, with a short note and no banner. A wet year or a hard winter makes it more likely.
+- **The times:** a tension from 0% to 100% for the region, in the top bar (crossed swords; hover it for the reasons): Quiet, Uneasy, Troubled or Dark times. Wars, plagues and famines close by raise it, it calms down by 1 a day. At 100, raids are 60% more likely and refugees twice as likely. Numbers in `TENSION` (data/events.js).
+- **Raids by wealth:** besides the stockpile (1 raider per 50 things), furniture and workshops now draw raiders too (1 per 150 wood or stone they cost); walls, fences and watchtowers do not count. At most 8 raiders, or a quarter of the headcount in a village above 32. Numbers in `RAID`.
+- The raid code moved from `calendar.js` to the new `raids.js`; the times are in `tension.js`.
+- Save version 52 (`tension`).
+- Dev tools: Effects > heavyRain / heavySnow, Effects > Tension, and World > Raiders shows how many would come now and the wealth.
+- **Refugees on every continent:** a hungry stranger may ask to join whenever the tension is 5 or more, in any year (`refugeesTroubled` in `EVENTS`; `minTension` is a new condition for events). To test: Effects > Tension +25, then Events > refugeesTroubled (green: it can happen today) > Run.
+- To test: start heavyRain and heavySnow and watch villagers in and out of rooms; hover the effect line and the date; start warNearby and skip some days; build beds and mills and look at the raid number; load an older save.
+
+## Quests from messengers
+
+- About once a year, from the second year and never in winter, a **messenger** asks for help. Accept or Decline (declining is free). At most 2 quests at once, and none under Close the village.
+- Three kinds: **send goods** in time (the amount grows with the village; seed for the fields never counts), **shelter a guest** who arrives hurt or sick, and **lend workers** (at least one must come back). 10 quests, so that every continent and era has some of each (`QUESTS` in `data/quests.js`; everyday stories, not documented history).
+- A quest is a line top-left with its days left. Click the lines for a card: what to do, how far along, the reward, the cost of failing, Send and Give up (the same as failing; not for workers, who are already away).
+- **Guests** eat, take a free bed, get bandaged and treated, and run for the shelter. They don't work, fight, take orders or count as villagers, and nobody mourns them. When the time is up they walk off the map.
+- Save version 53 (`quests`, `nextQuestId`, `guest` on a villager, `quest` on someone away).
+- Dev tools: Events > Quests: offer any quest now, Fill the goods, Time is up.
+- To test: offer `timber`, click the line top-left, Fill the goods, Send; offer `hungryNeighbours` and press Time is up (they come for the food); offer `woundedFighter` and watch him being bandaged, try to give him orders, then Time is up; `sickTraveller` the same; `mendRoad`, then Time is up; a guest during a raid; save and load with a guest here and with the messenger's banner open; load an older save.

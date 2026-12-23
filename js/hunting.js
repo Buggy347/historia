@@ -243,7 +243,7 @@ Object.assign(ColonyScene.prototype, {
       ui.showNote('Marked: a free villager will hunt it');
       return;
     }
-    const hunters = group.filter((v) => !v.drafted && !this.isChild(v) && !this.onStrike(v));
+    const hunters = group.filter((v) => !v.drafted && !this.noWork(v) && !this.onStrike(v));
     if (hunters.length < group.length) {
       ui.showNote(group.some((v) => this.isChild(v)) ? 'Children don\'t hunt'
         : group.some((v) => this.onStrike(v)) ? 'On strike: they won\'t work until it\'s over'

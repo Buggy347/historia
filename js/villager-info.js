@@ -201,6 +201,7 @@ Object.assign(UIScene.prototype, {
     const lines = [SEX_NAMES[v.sex] + ', ' + age + ' year' + (age === 1 ? '' : 's') + ' old (born ' + born + ')'];
     if (this.colony.isLeader(v)) lines.push('Leader of the village (' + this.colony.leaderTitle() + ')');   // (see leader.js)
     if (age >= AGE.oldAt) lines.push('Old: may die of old age');
+    if (this.colony.isGuest(v)) lines.push('Guest: doesn\'t work, fight or take orders');
     if (this.colony.isChild(v)) lines.push('Child: doesn\'t work or fight (grows up at ' + AGE.adult + ')');
     const partner = this.colony.partnerOf(v);
     const partnerAway = v.partnerId != null ? this.colony.awayEntryOf(v.partnerId) : null;   // (see away.js)
@@ -230,6 +231,7 @@ Object.assign(UIScene.prototype, {
   infoWork(v) {
     const colony = this.colony;
     const calling = TRADES[v.calling].name;
+    if (colony.isGuest(v)) return ['A guest: doesn\'t work'];
     if (colony.isChild(v)) return ['Calling: ' + calling + ' (when grown up)'];
     const helps = colony.activeHelps(v);
     const lines = ['Main job: ' + TRADES[v.trade].name + ' (' + TRADES[v.trade].about.replace(/\.$/, '').toLowerCase() + ')',

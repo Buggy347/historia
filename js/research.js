@@ -282,7 +282,7 @@ Object.assign(ColonyScene.prototype, {
   completeResearch(key, quiet, villager) {
     const tech = TECHS[key];
     const who = villager || this.selection.find((v) => !v.dead)
-      || this.villagers.find((v) => !v.dead && !this.isChild(v)) || this.villagers[0];
+      || this.villagers.find((v) => !v.dead && !this.noWork(v)) || this.villagers[0];
     delete this.researchProgress[key];
     this.researchProjects = this.researchProjects.filter((k) => k !== key);
     if (!who) {
@@ -349,7 +349,7 @@ Object.assign(ColonyScene.prototype, {
   // Who needs this tech for their main job and doesn't know it yet ("own" in
   // TRADES: a new Scribe who can't write).
   jobLearners(key) {
-    return this.villagers.filter((v) => !v.dead && !this.isChild(v) && TRADES[v.trade].own &&
+    return this.villagers.filter((v) => !v.dead && !this.noWork(v) && TRADES[v.trade].own &&
       TRADES[v.trade].tech === key && !v.knows.includes(key));
   },
 
@@ -357,7 +357,7 @@ Object.assign(ColonyScene.prototype, {
   // not sick (they wouldn't wait, and the teacher could catch it), not
   // drafted, not teaching, nobody else teaching them, and they don't know it yet.
   canLearn(v, key) {
-    return !v.dead && !v.knows.includes(key) && this.ageOf(v) >= TEACH.minAge && !this.isSick(v)
+    return !v.dead && !this.isGuest(v) && !v.knows.includes(key) && this.ageOf(v) >= TEACH.minAge && !this.isSick(v)
       && !v.drafted && !v.sleeping && !(v.job && v.job.type === 'teach') && !this.teacherOf(v);
   },
 

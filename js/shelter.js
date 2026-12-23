@@ -197,7 +197,7 @@ Object.assign(ColonyScene.prototype, {
     villager.path = [];
     villager.job = null;
     villager.marker.setVisible(false);
-    if (!this.isChild(villager) && !this.isSick(villager) && !this.tenderOf(villager) && this.findTendWork(villager, inHere)) {
+    if (!this.noWork(villager) && !this.isSick(villager) && !this.tenderOf(villager) && this.findTendWork(villager, inHere)) {
       return true;
     }
     if (this.wantsSleep(villager)) {

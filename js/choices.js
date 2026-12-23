@@ -119,7 +119,7 @@ const CHOICE_OUTCOMES = {
     },
     run(tech, outcome) {
       const learners = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) =>
-        !v.dead && !this.isChild(v) && !v.knows.includes(tech)));
+        !v.dead && !this.noWork(v) && !v.knows.includes(tech)));
       for (const v of learners.slice(0, outcome.count || 1)) {
         this.learn(v, tech);
       }
@@ -291,6 +291,19 @@ const ASKS = {
     return [
       { label: s.welcome || usual.welcome, about: () => ['They join the village: one more to work, and to feed'], action: () => this.addStranger(ask.stranger, s.food) },
       { label: s.turnAway || usual.turnAway, about: () => ['They go on their way'], action: () => {} },   // they go on their way
+    ];
+  },
+  // A messenger asks for help (offerQuest, quests.js). amount: goods;
+  // stranger: the guest. { kind: 'quest', key, amount, stranger }
+  quest(ask) {
+    const info = QUESTS[ask.key];
+    if (!info) return [];
+    return [
+      { label: 'Accept', can: () => this.canStartQuest(ask.key), about: () => [
+        this.canStartQuest(ask.key) ? 'It starts now, and runs for ' + daysText(info.days)
+          : this.quests.length >= QUEST.max ? 'At most ' + QUEST.max + ' quests at once' : 'The village can\'t spare ' + info.count + ' grown-ups',
+        'Reward: ' + this.questListText(info.reward), 'If you fail: ' + this.questListText(info.fail)], action: () => this.startQuest(ask) },
+      { label: 'Decline', about: () => ['The messenger rides on. It costs you nothing'], action: () => {} },
     ];
   },
   // An outbreak caused by something in the stockpile (startOutbreak,

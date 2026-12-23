@@ -154,7 +154,7 @@ Object.assign(ColonyScene.prototype, {
   // Right-click on a stray: the closest of the selected villagers fetches it.
   orderLeadHome(group, animal) {
     const ui = this.scene.get('UI');
-    const able = group.filter((v) => !v.drafted && !this.isChild(v) && !this.onStrike(v));
+    const able = group.filter((v) => !v.drafted && !this.noWork(v) && !this.onStrike(v));
     if (able.length === 0) {
       ui.showNote('On strike: they won\'t work until it\'s over');
       return;

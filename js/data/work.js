@@ -137,5 +137,5 @@ const WORK = [
   { name: 'Read',      find: 'findReadWork', group: 'research' },          // the same, but learning it from a book in the stockpile
   { name: 'Write',     find: 'findWriteWork', group: 'scribe' },         // a tech with too few written copies (see copiesWanted in research.js)
   { name: 'Research',  find: 'findResearchWork', group: 'research', endless: true },      // a project is picked and a research table is free
-  { name: 'Watch',     find: 'findWatchWork', group: 'guard', endless: true },      // a watchtower where nobody keeps watch (see calendar.js)
+  { name: 'Watch',     find: 'findWatchWork', group: 'guard', endless: true },      // a watchtower where nobody keeps watch (see raids.js)
 ];

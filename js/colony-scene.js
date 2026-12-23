@@ -210,6 +210,8 @@ class ColonyScene extends Phaser.Scene {
     this.effects = save && save.effects
       ? save.effects.filter((e) => EFFECTS[e.key]).map((e) => ({ key: e.key, until: e.until }))
       : [];
+    this.makeTension(save);   // how troubled the times are (see tension.js)
+    this.makeQuests(save);   // quests going on (see quests.js)
     // Villagers away from home, like conscripts (see away.js): [{ villager,
     // kind, back, fate }]. Older saves: nobody; a kind no longer in AWAY is dropped.
     this.away = save && Array.isArray(save.away)
@@ -367,7 +369,7 @@ class ColonyScene extends Phaser.Scene {
       this.nextDay();
     }
 
-    this.updateRaidComing(delta);   // a raid seen from a watchtower comes closer (see calendar.js)
+    this.updateRaidComing(delta);   // a raid seen from a watchtower comes closer (see raids.js)
 
     // Planted trees and bushes grow (berries come back each summer: see regrowBerries).
     this.updateGrowing(delta);

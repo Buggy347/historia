@@ -12,6 +12,7 @@ Object.assign(UIScene.prototype, {
   // stay, who would go, and a Trade button.
   openTraderCard(trader) {
     this.closeTraderCard();
+    this.closeQuestCard();   // (they share the same place)
     const colony = this.colony;
     const m = MERCHANTS[trader.merchant];
     if (!m || trader.fleeing || this.tradeOpen) {

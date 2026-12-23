@@ -69,7 +69,7 @@ Object.assign(ColonyScene.prototype, {
   // A grown-up's side jobs, all of them (picked for them the first time, see
   // autoHelps). Children have none yet.
   helpsOf(v) {
-    if (!v.helps && !this.isChild(v)) {
+    if (!v.helps && !this.noWork(v)) {
       v.helps = this.autoHelps(v);
     }
     return v.helps || [];
@@ -91,7 +91,7 @@ Object.assign(ColonyScene.prototype, {
   // Can this villager work at all now? (A grown-up at home, not sick, in a
   // sickbed, drafted or stopped. Asleep or eating is fine.)
   isAble(v) {
-    return !v.dead && !this.isChild(v) && !this.isSick(v) && !v.sickbed && !v.drafted && !v.held;
+    return !v.dead && !this.noWork(v) && !this.isSick(v) && !v.sickbed && !v.drafted && !v.held;
   },
 
   // Does anyone able have this job (and know how to do it)? If not, idle
@@ -107,7 +107,7 @@ Object.assign(ColonyScene.prototype, {
     const count = {};
     for (const key of Object.keys(TRADES)) count[key] = 0;
     for (const o of this.villagers || []) {
-      if (o !== v && !o.dead && !this.isChild(o)) {
+      if (o !== v && !o.dead && !this.noWork(o)) {
         for (const key of [o.trade, ...(o.helps || []).slice(0, AUTO_HELPS_COUNTED)]) count[key]++;
       }
     }
@@ -126,7 +126,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Why this can't become their main job, or '' if it can.
   whyNotMain(v, group) {
-    if (this.isChild(v)) return 'Children don\'t work yet';
+    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children don\'t work yet';
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     const cost = this.mainJobCost(v, group);
     return this.power < cost ? 'Not enough political power (needs ' + cost + ')' : '';
@@ -158,7 +158,7 @@ Object.assign(ColonyScene.prototype, {
 
   // A side job on or off. Returns why not, or '' if it's done.
   toggleSideJob(v, group) {
-    if (this.isChild(v)) return 'Children don\'t work yet';
+    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children don\'t work yet';
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     if (v.trade === group) return 'That is their main job: right-click another job to change it';
     const active = this.activeHelps(v);
@@ -196,7 +196,7 @@ Object.assign(ColonyScene.prototype, {
   // Keep count of when they were last kept from their calling. (Not while
   // the village has no such job: its tech was lost.)
   noteCalling(v) {
-    if (this.isChild(v) || this.hasJob(v, v.calling) || !this.tradeUnlocked(v.calling)) {
+    if (this.noWork(v) || this.hasJob(v, v.calling) || !this.tradeUnlocked(v.calling)) {
       v.offCallingSince = null;
     } else if (v.offCallingSince === null) {
       v.offCallingSince = this.todayNumber();
@@ -206,10 +206,10 @@ Object.assign(ColonyScene.prototype, {
   // Mood (see MOOD_CAUSES): their calling is their main job; or they've been
   // kept from it for CALLING.missAfter days.
   moodCalling(v) {
-    return !this.isChild(v) && v.trade === v.calling;
+    return !this.noWork(v) && v.trade === v.calling;
   },
   moodOffCalling(v) {
-    return v.offCallingSince !== null && !this.isChild(v) &&
+    return v.offCallingSince !== null && !this.noWork(v) &&
       this.todayNumber() - v.offCallingSince >= CALLING.missAfter && !this.hasJob(v, v.calling);
   },
   callingName(v) {
@@ -295,7 +295,7 @@ Object.assign(ColonyScene.prototype, {
   },
   // Nobody has this job any more.
   devNobodyDoes(group) {
-    for (const v of this.villagers.filter((o) => !this.isChild(o))) {
+    for (const v of this.villagers.filter((o) => !this.noWork(o))) {
       const helps = this.helpsOf(v).filter((key) => key !== group);
       if (v.trade === group) {
         v.trade = helps.shift() || Object.keys(TRADES).find((key) => key !== group);
@@ -307,7 +307,7 @@ Object.assign(ColonyScene.prototype, {
   },
   // The selected villagers (or everyone) were kept from their calling for long enough to mind.
   devNeglectCalling() {
-    for (const v of this.devTargets().filter((o) => !this.isChild(o))) {
+    for (const v of this.devTargets().filter((o) => !this.noWork(o))) {
       const helps = this.helpsOf(v).filter((key) => key !== v.calling);
       if (v.trade === v.calling) {
         v.trade = helps.shift() || Object.keys(TRADES).find((key) => key !== v.calling);

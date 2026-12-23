@@ -12,6 +12,7 @@
 //    back:     the day number their time away is up
 //    fate:     'back' once it's decided they come back (they may wait a day
 //              for a way in from the edge); none until then
+//    quest:    the quest they were lent out for (see quests.js), if any
 //  While away they are off the map: what they know is missing from the
 //  village, but they still count toward MAX_VILLAGERS (see headcount), and
 //  their partner stays their partner.
@@ -20,9 +21,9 @@
 
 Object.assign(ColonyScene.prototype, {
 
-  // Everyone in the village: at home and away. For MAX_VILLAGERS.
+  // Everyone in the village: at home and away (not guests). For MAX_VILLAGERS.
   headcount() {
-    return this.villagers.length + (this.away || []).length;
+    return this.ownVillagers().length + (this.away || []).length;
   },
 
   // The away entry of the villager with this id, or null.
@@ -58,7 +59,7 @@ Object.assign(ColonyScene.prototype, {
     if (!group) {
       return [];
     }
-    let grownUpsLeft = this.villagers.filter((v) => !v.dead && !this.isChild(v)).length;
+    let grownUpsLeft = this.villagers.filter((v) => !v.dead && !this.noWork(v)).length;
     const chosen = [];
     // How many of those still at home know each tech: { masonry: 2 }.
     const knowers = {};
@@ -67,7 +68,7 @@ Object.assign(ColonyScene.prototype, {
     // How many techs nobody at home would know any more if these people went.
     const techsLost = (people) => [...new Set(people.flatMap((v) => v.knows))]
       .filter((key) => knowers[key] <= people.filter((v) => v.knows.includes(key)).length).length;
-    const candidates = Phaser.Utils.Array.Shuffle(this.villagers.filter((v) => this.inAwayGroup(v, group)));
+    const candidates = Phaser.Utils.Array.Shuffle(this.ownVillagers().filter((v) => this.inAwayGroup(v, group)));   // (guests aren't the village's to send)
     for (let picked = 0; picked < count; picked++) {
       let best = null;
       for (const v of candidates) {
@@ -101,19 +102,22 @@ Object.assign(ColonyScene.prototype, {
   // AWAY.kinds). A kind with days keeps them in this.away; one without is
   // gone for good. Everyone sent together comes back the same day. No
   // banner (see sendAway). Returns the techs the village no longer knows.
-  takeAway(people, kindKey) {
+  // opts (optional): days: exactly this long instead of the kind's; quest:
+  // the id of the quest they went for (see quests.js), kept in their entry.
+  takeAway(people, kindKey, opts) {
+    const o = opts || {};
     const kind = AWAY.kinds[kindKey];
-    const back = kind.days ? this.todayNumber() + Phaser.Math.Between(kind.days[0], kind.days[1]) : null;
+    const back = kind.days ? this.todayNumber() + (o.days || Phaser.Math.Between(kind.days[0], kind.days[1])) : null;
     const lost = [];
     for (const v of people) {
       if (v.dead) {
         continue;
       }
       if (kind.days) {
-        this.away.push({ villager: this.villagerData(v), kind: kindKey, back: back });
+        this.away.push({ villager: this.villagerData(v), kind: kindKey, back: back, ...(o.quest ? { quest: o.quest } : {}) });
       } else {
         v.left = true;
-        this.chronicleStats.left++;
+        if (!this.isGuest(v)) this.chronicleStats.left++;
       }
       for (const key of this.removeVillager(v)) {
         if (!lost.includes(key)) lost.push(key);
@@ -125,14 +129,15 @@ Object.assign(ColonyScene.prototype, {
 
   // Send these villagers away (see takeAway), with a banner that says who
   // went and what knowledge went with them. Nobody: just a note.
-  sendAway(people, kindKey) {
+  // opts: see takeAway.
+  sendAway(people, kindKey, opts) {
     if (people.length === 0) {
       this.scene.get('UI').showNote('There was nobody the village could spare.');
       return;
     }
     const kind = AWAY.kinds[kindKey];
     const names = this.namesText(people.map((v) => v.name));
-    const lost = this.takeAway(people, kindKey);
+    const lost = this.takeAway(people, kindKey, opts);
     const text = fillIn(kind.went, { names: names, has: people.length === 1 ? 'has' : 'have' });
     this.showEvent(kind.title, text + this.awayKnowledgeText(lost, kind), false, null, 'people',
       this.voiced(kind.chronicle, { names: names, was: people.length === 1 ? 'was' : 'were' }));
@@ -250,6 +255,9 @@ Object.assign(ColonyScene.prototype, {
       carried: {}, bed: null, held: false, drafted: false, attackTargetId: null,
       food: Math.max(s.food || 0, 60),
     }, edge, ' comes back to the village', 'cameBack');
+    if (entry.quest) {
+      this.questWorkerBack(entry.quest);   // (see quests.js)
+    }
     this.scene.get('UI').showNote(fillIn(kind.back, { name: s.name }));
   },
 
@@ -274,6 +282,9 @@ Object.assign(ColonyScene.prototype, {
     const today = this.todayNumber();
     const groups = [];
     for (const e of this.away || []) {
+      if (e.quest && this.quests.some((q) => q.id === e.quest)) {
+        continue;   // (their quest's line names them, see questLines)
+      }
       let group = groups.find((g) => g.kind === e.kind && g.back === e.back);
       if (!group) {
         group = { kind: e.kind, back: e.back, names: [] };

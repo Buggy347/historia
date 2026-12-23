@@ -15,33 +15,33 @@ Object.assign(EFFECTS, {
   // happens while this lasts). Started by the news of the Antonine plague
   // (165-180) and the plague of Cyprian (249-262).
   pestilence: {
-    name: 'Pestilence in the Empire', chance: { romanPestilence: 3 },
+    name: 'Pestilence in the Empire', tension: 30, chance: { romanPestilence: 3 },
     text: 'The pestilence may reach the village while it lasts. Those who have had it and lived will not catch it again.',
     endNote: 'The pestilence seems to have passed the village by.',
   },
   // Maternus's deserters plundering Gaul (186-187).
   deserters: {
-    name: 'Deserters in the country', chance: { raid: 3 }, raiders: 'Maternus\'s deserters',
+    name: 'Deserters in the country', tension: 20, chance: { raid: 3 }, raiders: 'Maternus\'s deserters',
     text: 'They may come to the village too.',
     endNote: 'The deserters have moved on.',
   },
   // Raids from across the Rhine in the troubled years of the third and
   // fourth centuries.
   barbarians: {
-    name: 'Raiders from across the Rhine', chance: { raid: 3 }, raiders: 'Franks and Alamanni',
+    name: 'Raiders from across the Rhine', tension: 35, chance: { raid: 3 }, raiders: 'Franks and Alamanni',
     text: 'Your village may be raided too.',
     endNote: 'The war bands have gone back across the Rhine.',
   },
   // A great invasion: 275-276, 406-409, Attila in 451.
   invasion: {
-    name: 'An invasion', chance: { raid: 4 }, raiders: 'Barbarian war bands',
+    name: 'An invasion', tension: 60, chance: { raid: 4 }, raiders: 'Barbarian war bands',
     text: 'The invaders are in this part of the country, and farms are burning nearby.',
     endNote: 'The invaders have moved on.',
   },
   // Northern China overrun by the peoples of the steppe (304-439): the
   // Sixteen Kingdoms.
   steppeWars: {
-    name: 'Horsemen from the steppe', chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
+    name: 'Horsemen from the steppe', tension: 40, chance: { raid: 3 }, raiders: 'Horsemen from the steppe',
     text: 'Horsemen from the steppe are raiding villages in this part of the country.',
     endNote: 'The horsemen have ridden away.',
   },
@@ -116,6 +116,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: -58, season: 'Spring', day: 3 },
     memory: 'badNews', about: 'the Romans in Gaul',
+    tension: 25,
     title: 'The Romans are coming',
     chronicle: 'Caesar marched into Gaul with his legions.',
     text: 'Julius Caesar, a Roman governor, has marched into Gaul with his legions. He says he is here to stop the ' +
@@ -128,6 +129,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: -52, season: 'Autumn', day: 3 },
     memory: 'badNews', about: 'Alesia',
+    tension: 10,
     title: 'Alesia has fallen',
     chronicle: 'Alesia fell. Vercingetorix gave himself up to Caesar.',
     text: 'All of Gaul rose this year behind Vercingetorix, the young chief of the Arverni. Caesar besieged him in ' +
@@ -275,6 +277,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 260, season: 'Autumn', day: 1 },
+    tension: 10,
     title: 'An emperor of Gaul',
     chronicle: 'Postumus made emperor of Gaul by the Rhine army.',
     text: 'The Persians have captured the Emperor Valerian, and the Empire is falling apart. In the West, the army ' +
@@ -324,6 +327,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 376, season: 'Autumn', day: 4 },
     memory: 'badNews', about: 'the Huns',
+    tension: 10,
     title: 'A people from the steppe',
     chronicle: 'The Goths fled the Huns to the Danube.',
     text: 'A whole people, the Goths, has come to the Danube and begged to be let into the Empire. They are fleeing ' +

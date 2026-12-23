@@ -11,13 +11,13 @@ Object.assign(EFFECTS, {
   // harvest comes, see rollHarvest). For the great famines of 1661, 1693,
   // 1709, 1740 and 1788.
   famineYear: {
-    name: 'A year of hunger', harvest: { good: 0, bad: 4 },
+    name: 'A year of hunger', tension: 30, harvest: { good: 0, bad: 4 },
     text: 'This summer\'s harvest will almost certainly be bad. Store as much food as you can.',
   },
   // The Great Frost of 1709: far colder than an ordinary hard winter.
   // (Kept short: a room alone isn't warm enough for it.)
   greatFrost: {
-    name: 'The Great Frost', cold: 14,
+    name: 'The Great Frost', tension: 15, cold: 14, chance: { heavySnow: 2 },
     text: 'Keep everyone inside, in the warmest rooms.',
     endNote: 'The great frost is over.',
   },
@@ -43,6 +43,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1562, season: 'Spring', day: 1 },
     memory: 'badNews', about: 'war between Catholics and Huguenots',
+    tension: 20,
     title: 'Massacre at Wassy',
     chronicle: 'Protestants massacred at Wassy. The wars of religion began.',
     text: 'The Duke of Guise\'s men have attacked the Protestants of Wassy while they sang psalms in a barn, and ' +
@@ -56,6 +57,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1572, season: 'Summer', day: 10 },
     memory: 'badNews', about: 'the massacre in Paris',
+    tension: 15,
     title: 'Saint Bartholomew\'s Day',
     chronicle: 'The Huguenots murdered in Paris on Saint Bartholomew\'s Day.',
     text: 'The Huguenot lords had come to Paris for the wedding of the king\'s sister to their prince, Henri of ' +
@@ -126,6 +128,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1628, season: 'Autumn', day: 7 },
+    tension: 10,
     title: 'La Rochelle has fallen',
     chronicle: 'La Rochelle surrendered to the king after fourteen months.',
     text: 'After a siege of fourteen months, La Rochelle has surrendered to the king and Cardinal Richelieu. Four in ' +
@@ -138,6 +141,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1635, season: 'Spring', day: 9 },
     memory: 'badNews', about: 'war with Spain',
+    tension: 15,
     title: 'War with Spain',
     chronicle: 'War declared on the King of Spain.',
     text: 'France has declared war on the King of Spain. Cardinal Richelieu wants to break the power of the ' +
@@ -179,6 +183,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1648, season: 'Summer', day: 10 },
+    tension: 20,
     title: 'Barricades in Paris',
     chronicle: 'Barricades in Paris against Cardinal Mazarin.',
     text: 'Paris has risen against Cardinal Mazarin, who rules for the young King Louis and his mother. The streets ' +
@@ -256,6 +261,7 @@ Object.assign(EVENTS, {
     lesson: 'plagueLessons',
     date: { year: 1720, season: 'Summer', day: 5 },
     memory: 'badNews', about: 'the plague at Marseille',
+    tension: 10,
     title: 'Plague at Marseille',
     chronicle: 'Plague at Marseille. Provence closed off.',
     text: 'A ship from the East has brought the plague to Marseille, and half the city is dying. The king has sent ' +
@@ -279,6 +285,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1775, season: 'Spring', day: 7 },
+    tension: 10,
     title: 'The Flour War',
     chronicle: 'Crowds seized grain in the markets: the Flour War.',
     text: 'The price of bread has doubled since the king set the grain trade free. In the markets around Paris, ' +
@@ -394,6 +401,7 @@ Object.assign(EVENTS, {
     places: { africa: 1 },
     run: 'showNews', once: true,
     date: { year: 1712, season: 'Spring', day: 4 },
+    tension: 15,
     title: 'A king at Ségou',
     chronicle: 'Biton Coulibaly made himself king at Ségou.',
     text: 'Upriver, at Ségou, a hunter named Biton Coulibaly has made himself king. His army, the tonjon, made of ' +
@@ -436,6 +444,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1775, season: 'Spring', day: 7 },
     memory: 'badNews', about: 'war in the colonies',
+    tension: 20,
     title: 'War in the colonies',
     chronicle: 'The colonists fought the King\'s soldiers at Lexington.',
     text: 'At Lexington and Concord, near Boston, the colonists\' militia has fought the King\'s soldiers and chased ' +

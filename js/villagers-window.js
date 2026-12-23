@@ -144,9 +144,9 @@ Object.assign(UIScene.prototype, {
     }
   },
 
-  // A villager's main job by name (children have none yet).
+  // A villager's main job by name (children have none yet, guests none at all).
   mainJobName(v) {
-    return this.colony.isChild(v) ? '' : TRADES[v.trade].name;
+    return this.colony.isGuest(v) ? 'Guest' : this.colony.isChild(v) ? '' : TRADES[v.trade].name;
   },
 
   // The headings: the sorted one is yellow, with ▲ or ▼. ('#' and Name

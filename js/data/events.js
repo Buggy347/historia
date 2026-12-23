@@ -24,27 +24,43 @@
 //            of the era's, see startRaid)
 //   work:    jobs take this many times as long while it lasts (1.15 = 15%
 //            longer; see effectFactor and stabilityWorkFactor)
+//   outdoorWork: jobs done outdoors take this many times as long (see
+//            weatherWorkFactor)
+//   walk:    every step outdoors takes this many times as long, for everyone:
+//            villagers, raiders, animals (see stepTime in pathfinding.js)
+//   tension: how troubled it makes the times while it lasts, 0 to 100 (see TENSION)
 //   research: { tech: times }: research on these techs (keys of TECHS) goes
 //            this many times as fast (see researchBoost in research.js)
 //   days:    how long it lasts when it comes as an event's "lesson"
 const EFFECTS = {
   wetYear: {
-    name: 'A wet year', harvest: { good: 0.5, bad: 2 },
+    name: 'A wet year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3 },
     text: 'A wet spring often means a poor harvest. Store what food you can before summer.',
   },
   hardWinter: {
-    name: 'A hard winter', cold: 8,
+    name: 'A hard winter', cold: 8, chance: { heavySnow: 2 },
     text: 'Make sure your people have warm rooms and plenty of wood.',
     endNote: 'The hard winter is over.',
   },
+  // The weather of a day or two (see startWeather in calendar.js).
+  heavyRain: {
+    name: 'Heavy rain', outdoorWork: 1.3, walk: 1.25,
+    text: 'The paths have turned to mud.',
+    endNote: 'The rain has stopped.',
+  },
+  heavySnow: {
+    name: 'Heavy snow', outdoorWork: 1.5, walk: 1.5,
+    text: 'The snow lies deep on the paths.',
+    endNote: 'It has stopped snowing.',
+  },
   warNearby: {
-    name: 'War nearby', chance: { raid: 2, flux: 2, merchants: 0.5 },
+    name: 'War nearby', tension: 30, chance: { raid: 2, flux: 2, merchants: 0.5 },
     research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'Soldiers and deserters will be looking for food, and armies bring sickness with them.',
     endNote: 'The war has moved away from the village.',
   },
   armyNearby: {
-    name: 'An army nearby', chance: { raid: 4, flux: 3, merchants: 0.5 },
+    name: 'An army nearby', tension: 45, chance: { raid: 4, flux: 3, merchants: 0.5 },
     research: { smithing: 1.5, plateArmour: 1.5, handCannon: 1.5 },
     text: 'The army sends foragers to every farm along its way, and the flux travels with it.',
     endNote: 'The army has moved on.',
@@ -63,6 +79,28 @@ const EFFECTS = {
     name: 'Defied the king\'s men', chance: { raid: 2 },
     endNote: 'The king\'s men seem to have forgotten the village.',
   },
+};
+
+// ----- THE TIMES (TENSION) -----
+// How troubled the region around the village is, 0 (quiet) to 100 (see
+// tension.js; saved). Wars, plagues and famines close by raise it: effects
+// going on ("tension" in EFFECTS) while they last, and news ("tension" in
+// EVENTS) at once. Afterwards it slowly calms down. Shown in the top bar, as
+// a percent.
+//   rise, fall: the most it goes up / down in a day (toward what the effects add up to)
+//   chance: times the chance of random events with this "run", at 100 (at 50:
+//           halfway there, at 0: no change)
+//   levels: its names, from this tension on (lowest first); color: a key of
+//           COLORS for the number (none: the usual text colour)
+const TENSION = {
+  rise: 5, fall: 1,
+  chance: { checkRaid: 1.6, offerRefugee: 2 },
+  levels: [
+    { from: 0, name: 'Quiet times' },
+    { from: 20, name: 'Uneasy times' },
+    { from: 45, name: 'Troubled times', color: 'warning' },
+    { from: 75, name: 'Dark times', color: 'danger' },
+  ],
 };
 
 // ----- STORYTELLERS -----
@@ -157,6 +195,14 @@ const AWAY = {
       stayed: 'A letter came from {name}: they have settled near the goldfields, and will not come back.',
       back: '{name} is back from the goldfields, no richer than before.',
     },
+    // For a quest (see QUESTS in data/quests.js, which sets the days).
+    lent: {
+      name: 'Helping neighbours', title: 'Gone to help', days: [6, 12], dieChance: 0.08,
+      chronicle: '{names} went to help our neighbours.',
+      went: '{names} {has} gone to help, as you promised.',
+      died: '{name} was killed in an accident while helping the neighbours.',
+      back: '{name} is back from helping the neighbours.',
+    },
     // Gone for good (no days):
     newLand: {
       title: 'Gone to find new land',
@@ -207,7 +253,10 @@ const AWAY_GROUPS = {
 //   chancePerDay: a random chance on each day that fits
 //   chronicle:    the chronicle's words when it happens, one sentence (by era
 //                 and place if wanted, see data/chronicle.js; {name} and the
-//                 like as in its banner). Every event should have one.
+//                 like as in its banner). Every event should have one (false:
+//                 it isn't written down, like the weather).
+//   tension:      how much more troubled the times are after it, at once
+//                 (news of a war or plague in the region; see TENSION)
 //   factor:       its chance is also times this village factor (see
 //                 villageFactor in politics.js: 'newcomers' for the policies)
 //   bad:          true = a bad event for the storyteller (see STORYTELLERS),
@@ -217,6 +266,7 @@ const AWAY_GROUPS = {
 //                 "once" event, as only those are remembered): a chain of news
 //   effects:      only while one of these EFFECTS is going on
 //   notDuring:    never while one of these EFFECTS is going on
+//   minTension:   only when the times are at least this troubled (0 to 100, see TENSION)
 //   harvest:      only when this year's harvest is this ('good', 'normal', 'bad')
 //   inStock:      only when the stockpile has some of this item
 //   people:       only when someone of this group can be sent away (a key
@@ -313,13 +363,14 @@ const EVENTS = {
   //   goodChance / badChance: how likely a good / bad year is (the rest is normal)
   //   badBerries: berries per bush in a bad year
   //   goodCrop / badCrop: field crops give this many times their yield (see CROPS)
+  //   badTension: a bad year makes the times this much more troubled (see TENSION)
   //   good / normal / bad: the message shown for each kind of year
   //   titles: the banner's title for each kind of year
   //   chronicle: the chronicle's words for each kind of year (see data/chronicle.js)
   harvest: {
     places: everywhere(),
     run: 'rollHarvest', seasons: ['Summer'], day: 1,
-    goodChance: 0.25, badChance: 0.25, badBerries: 1, goodCrop: 1.5, badCrop: 0.5,
+    goodChance: 0.25, badChance: 0.25, badBerries: 1, goodCrop: 1.5, badCrop: 0.5, badTension: 10,
     titles: { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' },
     chronicle: {
       good: {
@@ -401,6 +452,15 @@ const EVENTS = {
     chronicle: 'Merchants came to trade.',   // (each kind has its own, see MERCHANTS)
   },
 
+  // A messenger asks for help: a quest with a reward (QUESTS in
+  // data/quests.js, offerQuest in quests.js). About once a year.
+  messenger: {
+    places: everywhere(),
+    run: 'offerQuest', seasons: ['Spring', 'Summer', 'Autumn'], notFirstYear: true, chancePerDay: 0.03, bad: false,
+    title: 'A messenger',
+    chronicle: 'A messenger came to ask for our help.',   // (each quest has its own)
+  },
+
   // Refugees: while the war is close, people whose villages were burned ask
   // to join, even when there's no food to spare (see offerRefugee). They
   // arrive hungry. Any season. {name}, {age}, {She}, {she}, {him}, {his}:
@@ -420,6 +480,26 @@ const EVENTS = {
       'next village?',
   },
 
+  // Refugees on every continent and in any year, whenever the times are
+  // troubled (see TENSION): a war, a plague or a bad harvest close by. Its
+  // text fits any of them. (Europe's wars have refugees of their own, so half
+  // as often there; little raises the tension in Oceania, so twice as often.)
+  refugeesTroubled: {
+    places: { ...everywhere(), europe: 0.5, oceania: 2 },
+    run: 'offerRefugee', minTension: 5, chancePerDay: 0.02, food: 20,
+    title: '{name}, a refugee',
+    chronicle: {
+      prehistory: '{name} came to our fires, hungry and without a people.',
+      classical: 'A refugee, {name}, came asking for shelter.',
+      medieval: 'A refugee, {name}, came begging shelter in those hard times.',
+      earlyModern: 'A refugee, {name}, came asking for shelter.',
+      modern: '{name}, a refugee, asked for shelter here.',
+    },
+    text: '{name} has walked for days with a small bundle and nothing to eat. Times are bad where {she} comes from, ' +
+      'and there is nobody left there to go back to. {She} is {age} years old.\n\nWill you take {him} in, hungry as ' +
+      '{she} is, or send {him} on?',
+  },
+
   // Bad weather, a warning a season ahead (random, any year). A wet spring
   // makes a bad harvest likelier (it ends when the harvest comes, see
   // rollHarvest); a hard winter is colder (from the end of autumn to spring).
@@ -435,11 +515,29 @@ const EVENTS = {
     text: 'It has rained for weeks. The fields are mud, and the young grain is yellow and thin.',
     effect: 'wetYear', effectDays: 20,
   },
+  // Heavy rain or snow for a day or two: work and walking outdoors are slower
+  // (run: 'startWeather': only a note, no banner, and not in the chronicle).
+  // text: the note.
+  heavyRain: {
+    places: { ...everywhere(), africa: 0.5, oceania: 1.5 },   // (a dry land; a wet one)
+    run: 'startWeather', seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.06,
+    notDuring: ['heavyRain', 'heavySnow'], bad: false, chronicle: false,
+    title: 'Heavy rain', text: 'Heavy rain: work and walking outdoors are slower',
+    effect: 'heavyRain', effectDays: 2,
+  },
+  heavySnow: {
+    places: { europe: 1, asia: 1, northAmerica: 1 },   // (where winters freeze)
+    run: 'startWeather', seasons: ['Winter'], chancePerDay: 0.12,
+    notDuring: ['heavyRain', 'heavySnow'], bad: false, chronicle: false,
+    title: 'Heavy snow', text: 'Heavy snow: work and walking outdoors are much slower',
+    effect: 'heavySnow', effectDays: 2,
+  },
   // Lightning sets something near the village on fire (see blaze.js).
   // text: {thing}: what it struck ("a tree", "the stockpile").
   lightning: {
     places: everywhere(),
     run: 'lightningStrike', seasons: ['Summer'], notFirstYear: true, chancePerDay: 0.02, bad: true,
+    notDuring: ['heavyRain'],   // (a dry storm)
     title: 'Lightning',
     chronicle: {
       prehistory: 'Fire fell from the sky in a summer storm.',
@@ -563,6 +661,7 @@ const EVENTS = {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Summer', day: 2 },
+    tension: 10,
     title: 'War in Brittany',
     chronicle: 'War broke out again in Brittany, over who should be duke.',
     text: 'The war over who will be Duke of Brittany has started again. John of Montfort has escaped from the French ' +
@@ -576,6 +675,7 @@ const EVENTS = {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1345, season: 'Autumn', day: 6 },
+    tension: 10,
     title: 'War in Gascony',
     chronicle: 'The English took Bergerac and routed the French at Auberoche.',
     text: 'An English army under the Earl of Derby has taken the town of Bergerac, in the southwest. Then, at ' +
@@ -588,6 +688,7 @@ const EVENTS = {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 6 },
+    tension: 15,
     title: 'The English in Normandy',
     chronicle: 'King Edward of England landed in Normandy with a great army.',
     text: 'King Edward of England has landed in the Cotentin with a great army. His soldiers are burning their way ' +
@@ -598,6 +699,7 @@ const EVENTS = {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1346, season: 'Summer', day: 10 },
+    tension: 10,
     title: 'Disaster at Crécy',
     chronicle: 'The French host was destroyed by the English at Crécy.',
     text: 'The English have destroyed King Philip\'s army at Crécy, in Ponthieu. Their archers shot down the French ' +
@@ -620,6 +722,7 @@ const EVENTS = {
     places: { europe: 1 },
     run: 'showNews', once: true, after: 'plagueRumours',
     date: { year: 1347, season: 'Autumn', day: 9 },
+    tension: 10,
     title: 'The pestilence at Marseille',
     chronicle: 'The pestilence came by sea to Marseille.',
     text: 'Galleys from the East have brought the sickness to Sicily, and now to the port of Marseille. People there ' +
@@ -675,6 +778,7 @@ const EVENTS = {
     disease: 'plague', firstSick: 1,
     spirit: 'plagueScarred',   // (for 40 years: two generations remember it)
     lesson: 'plagueLessons',
+    tension: 40,
     title: 'The Black Death',
     chronicle: 'The great pestilence came to the village.',
     text: 'For months, travellers have told of a great pestilence in the ports of the south. Now it has reached the ' +

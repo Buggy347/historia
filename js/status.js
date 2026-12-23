@@ -20,8 +20,8 @@ Object.assign(ColonyScene.prototype, {
     if (v.task !== 'Wandering') {
       return v.task + (why ? ' (' + why + ')' : '');
     }
-    if (this.isChild(v)) {
-      return 'Wandering' + (why ? ' (' + why + ')' : '');   // (children don't work)
+    if (this.noWork(v)) {   // (children and guests don't work)
+      return (this.isGuest(v) ? 'Guest, resting' : 'Wandering') + (why ? ' (' + why + ')' : '');
     }
     return this.isWithoutWork(v) ? 'Idle: ' + why : 'Resting a moment';
   },
@@ -29,7 +29,7 @@ Object.assign(ColonyScene.prototype, {
   // Is this a grown-up with nothing to do, or who can't get on with it?
   // (Not someone catching their breath between two jobs.)
   isWithoutWork(v) {
-    return !v.dead && !v.carriedBy && v.task === 'Wandering' && !this.isChild(v) && !!(v.idle || v.waitWhy);
+    return !v.dead && !v.carriedBy && v.task === 'Wandering' && !this.noWork(v) && !!(v.idle || v.waitWhy);
   },
 
   idleVillagers() {
@@ -92,7 +92,7 @@ Object.assign(ColonyScene.prototype, {
     if (v.bleeding) {
       return 'bleeding, nobody free to help';
     }
-    if (this.isChild(v)) {
+    if (this.noWork(v)) {
       return '';
     }
     const waiting = this.workWaiting(v);
@@ -120,7 +120,7 @@ Object.assign(ColonyScene.prototype, {
         !this.canReap(x, y) && !this.canPlow(x, y) && !this.canSow(x, y)) {
       return '';
     }
-    const workers = this.villagers.filter((v) => !v.dead && !this.isChild(v));
+    const workers = this.villagers.filter((v) => !v.dead && !this.noWork(v));
     const sides = this.sidesOf(x, y);
     return workers.length > 0 && !workers.some((v) => this.canReach(v.tileX, v.tileY, sides)) ? ' (can\'t be reached)' : '';
   },

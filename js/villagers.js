@@ -74,10 +74,11 @@ Object.assign(ColonyScene.prototype, {
 
   // A stranger who might join: a woman or a man, with a name that fits the
   // place (one nobody has yet), a color nobody has yet, and a grown-up age
-  // (see AGE). Not in the village yet (see addStranger).
-  makeStranger() {
+  // (see AGE). Not in the village yet (see addStranger). sexKey: 'f' or 'm'
+  // (left out: either).
+  makeStranger(sexKey) {
     const usedColors = this.villagers.map((v) => v.color);
-    const sex = Math.random() < 0.5 ? 'f' : 'm';
+    const sex = sexKey || (Math.random() < 0.5 ? 'f' : 'm');
     const firstName = this.freeName(sex);
     const surname = this.randomSurname();
     return {
@@ -334,6 +335,10 @@ Object.assign(ColonyScene.prototype, {
         mood: s.mood != null ? s.mood : MOOD.base,   // 0 miserable .. 100 very happy (see mood.js)
         // Things that happened and still affect mood: [{ key, timeLeft, about }]
         memories: (s.memories || []).map((m) => ({ ...m })),
+        // A guest: the id of their quest (see quests.js), or null; and are they
+        // on their way home? Version 52 saves: none.
+        guest: s.guest || null,
+        guestLeaving: !!s.guestLeaving,
         held: s.held || false,              // true while stopped with the Stop button
         drafted: s.drafted || false,        // true while drafted to fight (see combat.js)
         attackTargetId: s.attackTargetId != null ? s.attackTargetId : null,  // the id of the enemy they were sent after
@@ -427,6 +432,10 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
 
+    if (villager.guestLeaving && this.guestLeaves(villager)) {
+      return;   // 2b. A guest whose time is up: off the map (see quests.js)
+    }
+
     // No path and no job left, so any order we were carrying out is done.
     villager.hasOrder = false;
 
@@ -514,10 +523,10 @@ Object.assign(ColonyScene.prototype, {
       this.goSleep(villager);
     } else if (villager.moodBreak && this.moodBreakAction(villager)) {
       // 6d. A mood break (see mood.js): sulk, eat too much or kick the walls; no work.
-    } else if (!this.isChild(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
+    } else if (!this.noWork(villager) && !this.tenderOf(villager) && !this.teacherOf(villager) &&
                !this.isCarrying(villager) && this.findWork(villager)) {
       // 7. Work was found (see WORK: build, take down, gather, plant...) and
-      // the villager is on the way to it. (Children don't work, see family.js.
+      // the villager is on the way to it. (Children and guests don't work, see noWork in quests.js.
       // Someone with a tender or a teacher coming waits for them instead.
       // Someone carrying things who can't reach the stockpile wanders, and
       // tries again after the next step.)

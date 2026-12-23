@@ -64,6 +64,15 @@ const UI_ICONS = {
     { shape: 'rect', x: -9, y: 3, w: 18, h: 3, color: 0xe6904e },
     { shape: 'circle', x: 0, y: 0, r: 1.5, color: 0xb33831 },
   ],
+  // Tension (how troubled the times are): two crossed swords.
+  tension: [
+    { shape: 'line', x1: -5, y1: 5, x2: 8, y2: -8, color: 0xc7dcd0, width: 3 },
+    { shape: 'line', x1: 5, y1: 5, x2: -8, y2: -8, color: 0xc7dcd0, width: 3 },
+    { shape: 'line', x1: -8, y1: 2, x2: -2, y2: 8, color: ICON_GOLD, width: 2 },
+    { shape: 'line', x1: 8, y1: 2, x2: 2, y2: 8, color: ICON_GOLD, width: 2 },
+    { shape: 'line', x1: -5, y1: 5, x2: -9, y2: 9, color: ICON_WOOD, width: 3 },
+    { shape: 'line', x1: 5, y1: 5, x2: 9, y2: 9, color: ICON_WOOD, width: 3 },
+  ],
   food: ITEMS.bread.icon,
 
   // ----- bottom bar -----

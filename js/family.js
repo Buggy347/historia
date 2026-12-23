@@ -164,7 +164,7 @@ Object.assign(ColonyScene.prototype, {
   canPair(a, b) {
     const ageA = this.ageOf(a);
     const ageB = this.ageOf(b);
-    return a.sex !== b.sex && !this.partnerOf(a) && !this.partnerOf(b) &&
+    return a.sex !== b.sex && !this.isGuest(a) && !this.isGuest(b) && !this.partnerOf(a) && !this.partnerOf(b) &&
       !this.partnerAway(a) && !this.partnerAway(b) &&
       ageA >= FAMILY.coupleMinAge && ageB >= FAMILY.coupleMinAge &&
       Math.abs(ageA - ageB) <= FAMILY.coupleMaxGap &&

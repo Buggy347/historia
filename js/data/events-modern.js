@@ -11,7 +11,7 @@
 Object.assign(EFFECTS, {
   // The Fulani jihad in the Hausa lands (1804-1812).
   jihadWars: {
-    name: 'War of the jihad', chance: { raid: 3 }, raiders: 'Fulani horsemen',
+    name: 'War of the jihad', tension: 40, chance: { raid: 3 }, raiders: 'Fulani horsemen',
     text: 'The horsemen raid villages that have not submitted.',
     endNote: 'The fighting has moved away from the village.',
   },
@@ -24,6 +24,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1789, season: 'Summer', day: 4 },
+    tension: 15,
     title: 'The Bastille has fallen',
     chronicle: 'The people of Paris stormed the Bastille.',
     text: 'The people of Paris have stormed the Bastille, the old fortress where the king kept his prisoners, and ' +
@@ -48,6 +49,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1793, season: 'Summer', day: 7 },
     memory: 'badNews', about: 'the levée en masse',
+    tension: 20,
     title: 'The levée en masse',
     chronicle: 'The levée en masse decreed.',
     text: 'The Republic is at war with half of Europe, and the Convention has decreed the levée en masse: "The young ' +
@@ -176,6 +178,7 @@ Object.assign(EVENTS, {
     places: { southAmerica: 1 },
     run: 'showNews', once: true,
     date: { year: 1820, season: 'Autumn', day: 1 },
+    tension: 20,
     title: 'San Martín',
     chronicle: 'San Martín landed to free Peru.',
     text: 'General San Martín has landed on the coast with an army from Chile, to free Peru from Spain. The ' +

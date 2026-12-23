@@ -52,12 +52,13 @@ Object.assign(ColonyScene.prototype, {
     this.showStability();
   },
 
-  // The villagers' average mood (see mood.js), 0 to 100.
+  // The villagers' average mood (see mood.js), 0 to 100. (Not the guests'.)
   averageMood() {
-    if (this.villagers.length === 0) {
+    const own = this.ownVillagers();
+    if (own.length === 0) {
       return MOOD.base;
     }
-    return this.villagers.reduce((sum, v) => sum + v.mood, 0) / this.villagers.length;
+    return own.reduce((sum, v) => sum + v.mood, 0) / own.length;
   },
 
   // Every cause that fits right now: [{ text, value }, ...]. Checks first
@@ -221,7 +222,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Is this villager on strike? Every grown-up is, during a strike.
   onStrike(villager) {
-    return this.isStrike() && !this.isChild(villager);
+    return this.isStrike() && !this.noWork(villager);
   },
 
   // Once a day (from updateStability): in unrest, maybe a strike starts.
@@ -296,9 +297,9 @@ Object.assign(ColonyScene.prototype, {
   // The grown-up most likely to leave: the unhappiest one with a mood below
   // LEAVING.moodBelow, whose family isn't the whole village. Or null.
   unhappiestLeaver() {
-    const unhappy = this.villagers.filter((v) => !v.dead && !this.isChild(v) && v.mood < LEAVING.moodBelow)
+    const unhappy = this.villagers.filter((v) => !v.dead && !this.noWork(v) && v.mood < LEAVING.moodBelow)
       .sort((a, b) => a.mood - b.mood);
-    return unhappy.find((v) => this.familyOf(v).length < this.villagers.length) || null;
+    return unhappy.find((v) => this.familyOf(v).length < this.ownVillagers().length) || null;
   },
 
   // A villager and those who'd go with them: their partner, and the children
@@ -686,8 +687,8 @@ Object.assign(ColonyScene.prototype, {
   // The unhappiest grown-up leaves now (whatever the stability and mood),
   // if anyone could without emptying the village.
   devSomeoneLeaves() {
-    const candidates = this.villagers.filter((v) => !this.isChild(v)).sort((a, b) => a.mood - b.mood);
-    const leaver = candidates.find((v) => this.familyOf(v).length < this.villagers.length);
+    const candidates = this.villagers.filter((v) => !this.noWork(v)).sort((a, b) => a.mood - b.mood);
+    const leaver = candidates.find((v) => this.familyOf(v).length < this.ownVillagers().length);
     if (leaver) {
       this.leaveVillage(leaver);
     }

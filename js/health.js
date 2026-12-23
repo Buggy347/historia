@@ -99,7 +99,10 @@ Object.assign(ColonyScene.prototype, {
     if (villager.dead) {
       return;
     }
-    this.chronicleStats.deaths++;   // for the chronicle's summary
+    const guest = this.isGuest(villager);   // (a stranger: not counted, nor mourned, see quests.js)
+    if (!guest) {
+      this.chronicleStats.deaths++;   // for the chronicle's summary
+    }
     // Killed by the raiders here now, or bled to death from their wounds: the
     // banner at the end of the raid says so (see checkRaidOver in combat.js).
     if (this.raid && this.raid.hurt.includes(villager.id) && (cause === SIDES.raiders.killer || cause === 'bleeding')) {
@@ -113,7 +116,7 @@ Object.assign(ColonyScene.prototype, {
 
     // Everyone mourns them (see mood.js); their partner takes it hardest,
     // and is single again (see family.js).
-    for (const other of this.villagers) {
+    for (const other of guest ? [] : this.villagers) {
       if (other.partnerId === villager.id) {
         this.addMemory(other, 'lostPartner', villager.name);
         other.partnerId = null;
@@ -125,10 +128,11 @@ Object.assign(ColonyScene.prototype, {
 
     // The news. If that was the last villager, the game is over.
     let message = villager.name + ' has died of ' + cause + '.' + this.childLostText(villager);
-    if (this.villagers.length > 0) {
+    const anyoneLeft = this.ownVillagers().length > 0;
+    if (anyoneLeft) {
       message += this.knowledgeLostText(lost) + this.burialNote();
     }
-    if (this.villagers.length === 0) {
+    if (!anyoneLeft) {
       this.gameOver = true;
       this.showEvent(this.villageName + ' is gone',
         message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
@@ -185,6 +189,10 @@ Object.assign(ColonyScene.prototype, {
     // game runs again (after the banner that says what happened).
     if (this.isLeader(villager)) {
       this.time.delayedCall(1, () => this.checkLeader());
+    }
+
+    if (this.isGuest(villager)) {
+      this.guestGone();   // their quest may have failed (see quests.js)
     }
 
     // What only they knew is lost (see research.js).

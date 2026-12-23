@@ -381,10 +381,10 @@ Object.assign(ColonyScene.prototype, {
         v.side || v.carriedBy || !this.inAwayGroup(v, AWAY_GROUPS.anyone) || this.isLeader(v)) {
       return false;
     }
-    if (this.isChild(v)) {
-      return true;
+    if (this.noWork(v)) {
+      return true;   // (a child, or a guest: see quests.js)
     }
-    const grownUps = this.villagers.filter((o) => !o.dead && !o.carriedBy && !this.isChild(o)).length;
+    const grownUps = this.villagers.filter((o) => !o.dead && !o.carriedBy && !this.noWork(o)).length;
     return grownUps - 1 >= AWAY.keepHome;
   },
 
@@ -460,8 +460,10 @@ Object.assign(ColonyScene.prototype, {
     const name = v.name;
     v.carriedBy = null;
     const lost = this.takeAway([v], 'captive');
-    for (const other of this.villagers) {
-      this.addMemory(other, other.partnerId === v.id ? 'lostPartner' : 'mourning', name);
+    if (!this.isGuest(v)) {   // (a guest is a stranger: nobody mourns them)
+      for (const other of this.villagers) {
+        this.addMemory(other, other.partnerId === v.id ? 'lostPartner' : 'mourning', name);
+      }
     }
     this.alert(name + ' has been carried off', { tileX: fighter.tileX, tileY: fighter.tileY }, ALERTS.danger);
     if (this.raid) {
@@ -706,6 +708,10 @@ Object.assign(ColonyScene.prototype, {
   // and only fights (and moves where you send them). Click again to let them
   // go back to work.
   toggleDraft(villager) {
+    if (this.isGuest(villager)) {
+      this.scene.get('UI').showNote(villager.name + ' is a guest: guests don\'t fight');
+      return;
+    }
     if (!villager.drafted && this.isChild(villager)) {
       this.scene.get('UI').showNote('Children don\'t fight (' + villager.name + ' grows up at ' + AGE.adult + ')');
       return;

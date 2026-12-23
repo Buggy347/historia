@@ -131,7 +131,7 @@ Object.assign(ColonyScene.prototype, {
   // Who would go to trade: a selected grown-up (not drafted), or else the
   // nearest one. null if no one can.
   traderVillager(trader) {
-    const can = (v) => !v.dead && !this.isChild(v) && !v.drafted && !v.carriedBy;
+    const can = (v) => !v.dead && !this.noWork(v) && !v.drafted && !v.carriedBy;
     const picked = this.selection.find(can);
     if (picked) {
       return picked;

@@ -10,32 +10,32 @@ Object.assign(EFFECTS, {
   // The plague comes back now and then after 1348 (see EVENTS.plagueReturns,
   // which only happens while this lasts). Started by the news of a new wave.
   plagueNearby: {
-    name: 'Plague in the country', chance: { plagueReturns: 3 },
+    name: 'Plague in the country', tension: 35, chance: { plagueReturns: 3 },
     text: 'The plague may reach the village while it lasts. Those who caught it before and lived will not catch it ' +
       'again, but children born since then can.',
     endNote: 'The plague seems to have passed the village by.',
   },
   // Soldiers out of work after the peace of 1360, living off the land.
   freeCompanies: {
-    name: 'A Great Company nearby', chance: { raid: 3 }, raiders: 'Routiers of a Great Company',
+    name: 'A Great Company nearby', tension: 35, chance: { raid: 3 }, raiders: 'Routiers of a Great Company',
     text: 'As long as they are near, your village may be robbed too.',
     endNote: 'The company has moved on to another part of the country.',
   },
   // The same in the 1430s and 1440s.
   ecorcheurs: {
-    name: 'Écorcheurs nearby', chance: { raid: 3 }, raiders: 'Écorcheurs',
+    name: 'Écorcheurs nearby', tension: 35, chance: { raid: 3 }, raiders: 'Écorcheurs',
     text: 'They may come to your village too.',
     endNote: 'The écorcheurs have moved on.',
   },
   // After the Jacquerie of 1358, the nobles took their revenge on the villages.
   jacquerieReprisals: {
-    name: 'The lords\' revenge', chance: { raid: 2 }, raiders: 'Knights and their men',
+    name: 'The lords\' revenge', tension: 25, chance: { raid: 2 }, raiders: 'Knights and their men',
     text: 'The lords are punishing villages without asking which ones rose up.',
     endNote: 'The lords have stopped punishing the villages.',
   },
   // The Mongol conquest of the Jin in northern China (1211-1234).
   mongolWar: {
-    name: 'The Mongols nearby', chance: { raid: 3 }, raiders: 'Mongol horsemen',
+    name: 'The Mongols nearby', tension: 45, chance: { raid: 3 }, raiders: 'Mongol horsemen',
     text: 'Mongol riders are raiding all over the country, and have killed everyone in some towns.',
     endNote: 'The Mongol horsemen have ridden on.',
   },
@@ -86,6 +86,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 799, season: 'Summer', day: 5 },
+    tension: 10,
     title: 'Northmen on the coast',
     chronicle: 'Pagan Northmen plundered the monasteries on the coast.',
     text: 'Pirates from the north have come in long ships and plundered the monasteries on the islands off ' +
@@ -110,6 +111,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 845, season: 'Spring', day: 2 },
     memory: 'badNews', about: 'Paris sacked',
+    tension: 20,
     title: 'Paris sacked',
     chronicle: 'The Northmen sacked Paris, and were paid silver to go.',
     text: 'On Easter Sunday, a fleet of Northmen under a chief called Ragnar sailed up the Seine and took Paris. ' +
@@ -178,6 +180,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1215, season: 'Summer', day: 5 },
     memory: 'badNews', about: 'Zhongdu burned',
+    tension: 20,
     title: 'Zhongdu has fallen',
     chronicle: 'Zhongdu fell to the Mongols, and burned for a month.',
     text: 'After a long siege, the Jin capital, Zhongdu, has fallen to the Mongols. The emperor had fled south ' +
@@ -230,6 +233,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1241, season: 'Summer', day: 2 },
     memory: 'badNews', about: 'the Tartars',
+    tension: 10,
     title: 'The Tartars',
     chronicle: 'The Tartars destroyed the armies of Poland and Hungary.',
     text: 'Horsemen from the far east, called the Tartars, have destroyed the armies of Poland and Hungary in two ' +
@@ -281,6 +285,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1356, season: 'Autumn', day: 3 },
     memory: 'badNews', about: 'the king taken',
+    tension: 15,
     title: 'The king is taken',
     chronicle: 'King John was taken by the English at Poitiers.',
     text: 'The Black Prince, the English king\'s son, has beaten the French army at Poitiers. King John himself has ' +
@@ -362,6 +367,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1369, season: 'Spring', day: 8 },
+    tension: 15,
     title: 'The war begins again',
     chronicle: 'The war with England began again.',
     text: 'King Charles has broken the peace of Brétigny. The lords of Gascony appealed to him against the Black ' +
@@ -410,6 +416,7 @@ Object.assign(EVENTS, {
     places: { europe: 1 },
     run: 'showNews', once: true,
     date: { year: 1407, season: 'Autumn', day: 10 },
+    tension: 10,
     title: 'Murder in Paris',
     chronicle: 'The Duke of Orléans was murdered in Paris.',
     text: 'The Duke of Orléans, the king\'s brother, has been murdered in a Paris street. The Duke of Burgundy says ' +
@@ -422,6 +429,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1415, season: 'Autumn', day: 7 },
     memory: 'badNews', about: 'Agincourt',
+    tension: 15,
     title: 'Disaster at Agincourt',
     chronicle: 'The French knights were destroyed at Agincourt.',
     text: 'King Henry of England landed in Normandy and took Harfleur. Now his small, sick and hungry army has ' +
@@ -548,6 +556,7 @@ Object.assign(EVENTS, {
     run: 'showNews', once: true,
     date: { year: 1433, season: 'Spring', day: 6 },
     memory: 'badNews', about: 'Timbuktu lost',
+    tension: 10,
     title: 'Timbuktu has fallen',
     chronicle: 'The Tuareg took Timbuktu.',
     text: 'The Tuareg of the desert have taken Timbuktu, and the Mansa of Mali sent no army to stop them. The great ' +
@@ -575,6 +584,7 @@ Object.assign(EVENTS, {
     places: { southAmerica: 1 },
     run: 'showNews', once: true,
     date: { year: 1470, season: 'Spring', day: 5 },
+    tension: 15,
     title: 'The Inca',
     chronicle: 'The Sapa Inca\'s officials came to count every household.',
     text: 'Messengers have come from Cusco. The Sapa Inca, the Son of the Sun, now rules this valley. His officials ' +

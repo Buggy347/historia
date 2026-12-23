@@ -780,7 +780,7 @@ const BUILD_PLANS = {};
 const TAKE_DOWN = {};
 const BUILDABLE = [];
 const FACTOR_TILES = [];   // buildings that change a village factor ("factors", see buildingFactor)
-const WATCH_TILES = [];    // buildings that see raids coming ("watch", see watchHours in calendar.js)
+const WATCH_TILES = [];    // buildings that see raids coming ("watch", see watchHours in raids.js)
 for (const [kind, tile] of Object.entries(TILES)) {
   if (tile.build) {
     BUILDABLE.push(kind);
