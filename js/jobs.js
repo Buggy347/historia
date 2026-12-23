@@ -49,11 +49,16 @@ Object.assign(ColonyScene.prototype, {
   // while their hands aren't full, or bring it all to the stockpile. Not when
   // they're hungry, cold, tired or in a mood break: then straight to the
   // stockpile. Returns false if the stockpile can't be reached, so nextAction
-  // goes on to eating, warming up and sleeping.
+  // goes on to eating, warming up and sleeping. (A child only goes on picking
+  // close by, up to CHORES.carry, and not when there's a class to go to.)
   carryOn(villager) {
     const urgent = (villager.food < HUNGRY_AT && this.eatableFood() > 0) || this.wantsWarmth(villager) ||
       this.wantsSleep(villager) || villager.moodBreak;
-    if (!urgent && !this.noWork(villager)) {
+    if (!urgent && this.doesChores(villager) && !this.wantsGathering(villager) && !this.classFor(villager) &&
+        this.carriedTotal(villager) < CHORES.carry && this.findGatherWork(villager, CARRY.nearby)) {
+      return true;
+    }
+    if (!urgent && !this.noWork(villager) && !this.wantsGathering(villager)) {   // (off to a feast: just put it away)
       if (this.useCarried(villager)) {
         return true;
       }
@@ -131,8 +136,9 @@ Object.assign(ColonyScene.prototype, {
   // waits until after that, unless it's their main job. (Orders don't come
   // through here, so they're always obeyed.)
   findWork(villager) {
-    // (On strike: only what's marked duringStrike, see politics.js.)
-    const striking = this.onStrike(villager);
+    // (On strike, or while the village gathers: only what's marked
+    // duringStrike, see politics.js and gathering.js.)
+    const striking = this.onStrike(villager) || this.wantsGathering(villager);
     const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) &&
       (!work.group || this.tradeUnlocked(work.group)) && this[work.find](villager));
     const main = (work) => !work.group || work.group === villager.trade;
@@ -256,14 +262,17 @@ Object.assign(ColonyScene.prototype, {
   // it works exactly like a right-click order (but without the order). A
   // picked bush that's still marked waits until its berries grow back. Like
   // the other work, a mark is "taken" if a villager already has a job on that
-  // tile.
-  findGatherWork(villager) {
+  // tile. A child only takes the jobs marked "children" in JOBS (berries).
+  // within (optional): only marks at most this many tiles away.
+  findGatherWork(villager, within = Infinity) {
+    const child = this.isChild(villager);
     const targets = [];
     for (const key of Object.keys(this.gatherMarks)) {
       const [x, y] = key.split(',').map(Number);
       const entry = this.markedEntry(x, y);
       const type = entry && entry.job && !this.jobSupply(entry.job) ? entry.job : null;
-      if (type) {
+      const near = Math.abs(x - villager.tileX) + Math.abs(y - villager.tileY) <= within;
+      if (type && near && (!child || JOBS[type].children)) {
         targets.push({ type: type, x: x, y: y });
       }
     }

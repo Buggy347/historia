@@ -281,6 +281,9 @@ const AWAY_GROUPS = {
 //   title, text:  the banner
 //   memory:       optional, a key of MOOD_CAUSES every villager gets...
 //   about:        ...with this as its {name}
+//   gather:       optional, true = a feast: the village gathers that day, and is
+//                 happier the more who come (see gathering.js; needs memory
+//                 and about). More feasts are in data/feasts.js.
 //   effect:       optional, a key of EFFECTS that starts (or lasts longer)...
 //   effectDays:   ...for this many days
 // A choice event (run: 'showChoice', see choices.js) asks a question with
@@ -325,7 +328,7 @@ const EVENTS = {
   // the countryside of Gaul had become Christian.
   easter: {
     places: { europe: 1 },
-    run: 'showNews', seasons: ['Spring'], day: 4, fromYear: 500,
+    run: 'showNews', gather: true, seasons: ['Spring'], day: 4, fromYear: 500,
     memory: 'feast', about: 'Easter',
     title: 'Easter',
     chronicle: 'The village kept Easter, and broke the Lenten fast together.',
@@ -334,7 +337,7 @@ const EVENTS = {
   },
   saintJohn: {
     places: { europe: 1 },
-    run: 'showNews', seasons: ['Summer'], day: 3, fromYear: 500,
+    run: 'showNews', gather: true, seasons: ['Summer'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Saint John\'s Eve',
     title: 'Saint John\'s Eve',
     chronicle: 'The fires of Saint John were lit, and the young people danced.',
@@ -343,7 +346,7 @@ const EVENTS = {
   },
   martinmas: {
     places: { europe: 1 },
-    run: 'showNews', seasons: ['Autumn'], day: 8, fromYear: 500,
+    run: 'showNews', gather: true, seasons: ['Autumn'], day: 8, fromYear: 500,
     memory: 'feast', about: 'Martinmas',
     title: 'Martinmas',
     chronicle: 'Martinmas was kept, and the new wine tasted.',
@@ -352,7 +355,7 @@ const EVENTS = {
   },
   christmas: {
     places: { europe: 1 },
-    run: 'showNews', seasons: ['Winter'], day: 3, fromYear: 500,
+    run: 'showNews', gather: true, seasons: ['Winter'], day: 3, fromYear: 500,
     memory: 'feast', about: 'Christmas',
     title: 'Christmas',
     chronicle: 'Christmas was kept, and what could be spared was shared.',

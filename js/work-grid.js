@@ -225,7 +225,8 @@ Object.assign(UIScene.prototype, {
     const lines = [v.name + ', ' + job + (v.calling === key ? ' (their calling)' : '')];
     const state = this.workCellState(v, key);
     if (state === 'child') {
-      return colony.isGuest(v) ? v.name + '\nGuests don\'t work.' : lines[0] + '\nChildren don\'t work yet.';
+      return colony.isGuest(v) ? v.name + '\nGuests don\'t work.' : lines[0] + '\nChildren have no job yet. From ' + CHORES.fromAge +
+        ' they pick marked berries and bring wood to the fires on their own.';
     }
     if (state === 'locked') {
       return lines[0] + '\n' + colony.whyNotTrade(key) + '.';

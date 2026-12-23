@@ -97,6 +97,15 @@ const COVER = {
   slow: 1.5,       // how long it takes (1.5 = 50% longer)
 };
 
+// Chores: light work older children do on their own, once there is nothing
+// better to do: no feast, class or service (see findChore in work.js). Which
+// work: the WORK entries and the JOBS with "children: true".
+const CHORES = {
+  fromAge: 10,     // from this age (until they grow up, see AGE.adult)
+  slow: 1.5,       // how long a job takes them (1.5 = 50% longer than a grown-up)
+  carry: 6,        // they gather until they carry this much, then bring it home (grown-ups: CARRY.limit)
+};
+
 // The side jobs a villager starts with are picked so that the village has
 // some of everything (see autoHelps in work.js): this many of each one's
 // side jobs are counted.
@@ -112,6 +121,8 @@ const AUTO_HELPS_COUNTED = 3;
 // after people, not work for the village.)
 // (group: the job whose work it is, see TRADES; none = everyone's work,
 // done whatever their jobs and the Trades policy.)
+// (children: older children do it too, see CHORES; of gathering, only the
+// jobs marked "children" in JOBS.)
 // (endless: it never runs out, so those who only help with it first cover
 // the jobs nobody has, see findWork in jobs.js.)
 const WORK = [
@@ -120,14 +131,14 @@ const WORK = [
   { name: 'Remedy',    find: 'findRemedyWork', group: 'heal', duringStrike: true },          // someone is sick, and there are herbs (see sickness.js)
   { name: 'Meals',     find: 'findMealWork', duringStrike: true },   // someone sick and kept apart is hungry (see sickness.js)
   { name: 'Bury',      find: 'findBuryWork', duringStrike: true },   // a body and a free graveyard plot (see burial.js)
-  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true },   // a hearth or campfire is low on wood (see warmth.js; before Build, or a big building site lets people freeze)
+  { name: 'Fires',     find: 'findRefuelWork', duringStrike: true, children: true },   // a hearth or campfire is low on wood (see warmth.js; before Build, or a big building site lets people freeze)
   { name: 'Build',     find: 'findBuildWork', group: 'build' },        // a plan is waiting and there's wood
   { name: 'Take down', find: 'findDeconstructWork', group: 'build' },   // something is marked to be taken down
   { name: 'Arm',       find: 'findArmWork', duringStrike: true },      // no weapon (or a weaker one), and a better one is in the stockpile (see combat.js)
   { name: 'Farm',      find: 'findFarmWork', group: 'farm' },         // a field to reap, sow or plow (see farming.js)
   { name: 'Herd',      find: 'findHerdWork', group: 'herd' },         // a stray, an animal too many, or milk, eggs or wool to collect (see herding.js)
   { name: 'Hunt',      find: 'findHuntWork', group: 'hunt' },         // an animal is marked, or lies there to be butchered (see hunting.js)
-  { name: 'Gather',    find: 'findGatherWork', group: 'gather' },        // a tree or bush is marked
+  { name: 'Gather',    find: 'findGatherWork', group: 'gather', children: true },        // a tree or bush is marked
   { name: 'Plant',     find: 'findPlantWork', group: 'gather' },         // ground is marked for planting and there's a seed
   { name: 'Smith',     find: 'findSmithWork', group: 'smith' },         // the smith's recipes ("trade" in RECIPES)
   { name: 'Craft',     find: 'findCraftWork', group: 'craft' },         // grind, bake, cook...: below the stock target (see RECIPES)

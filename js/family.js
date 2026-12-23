@@ -48,7 +48,8 @@ Object.assign(ColonyScene.prototype, {
     return Math.max(0, Math.floor((this.todayNumber() - dateNumber(villager.born)) / DAYS_PER_YEAR));
   },
 
-  // Not grown up yet (see AGE.adult): no work, no fighting.
+  // Not grown up yet (see AGE.adult): no job and no fighting, only chores
+  // from CHORES.fromAge (see doesChores in work.js).
   isChild(villager) {
     return this.ageOf(villager) < AGE.adult;
   },
@@ -321,8 +322,8 @@ Object.assign(ColonyScene.prototype, {
     const who = parents.map((p) => p.name).join(' and ');
     this.showEvent('A child is born',
       who + (father ? ' have' : ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.\n\n' +
-      'Children don\'t work or fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
-      ', and grow up at ' + AGE.adult + '.\n\nGive the child a name, or keep the one offered.', false,
+      'Children don\'t fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
+      ', help with light chores from ' + CHORES.fromAge + ', and grow up at ' + AGE.adult + '.\n\nGive the child a name, or keep the one offered.', false,
       { kind: 'nameChild', childId: child.id, name: child.firstName }, 'people',
       this.lineFor('born', { child: name, parents: who, son: sex === 'f' ? 'daughter' : 'son' }));
   },

@@ -540,10 +540,16 @@ Object.assign(ColonyScene.prototype, {
         villager.waitTimer = null;
         this.nextAction(villager);
       });
+    } else if (this.goToGathering(villager)) {
+      // 7c. A feast or a funeral: to the gathering spot or the meeting hall,
+      // children too (see gathering.js). In 7 they only looked for urgent work.
     } else if (this.goToClass(villager) || this.goToService(villager)) {
-      // 7c. A class is on in a school that they could learn from, or a
+      // 7d. A class is on in a school that they could learn from, or a
       // service in the church: go into the room and listen (children, and
       // grown-ups with nothing to do; see facilities.js).
+    } else if (this.findChore(villager)) {
+      // 7e. An older child helps with light work: picking berries, wood for
+      // the fires (see CHORES in data/work.js, and findChore in work.js).
     } else {
       // 8. Nothing to do: hide the marker, rest a moment, then wander.
       villager.marker.setVisible(false);

@@ -234,6 +234,20 @@ Object.assign(ColonyScene.prototype, {
     return added < count ? 'Only ' + added + ' could come in (no way in from the edge?)' : null;
   },
 
+  // A child old enough for chores comes to live here (see CHORES in
+  // data/work.js), knowing nothing yet, so they go to class too.
+  devAddChild() {
+    const sex = Math.random() < 0.5 ? 'f' : 'm';
+    const child = this.addNewcomer(this.freeName(sex), Phaser.Utils.Array.GetRandom(NEWCOMER_COLORS), sex, CHORES.fromAge, true);
+    if (!child) {
+      return 'No way in from the edge';
+    }
+    child.knows = [];
+    this.updateKnown();
+    this.select(child);
+    return null;
+  },
+
   // The selected villagers go away with the army for 1 day (see away.js), to
   // test coming back. Someone must stay home. (Bring them back: devBringBack.)
   devSendAway() {
@@ -502,6 +516,40 @@ Object.assign(ColonyScene.prototype, {
       buried++;
     }
     return buried > 0 ? 'Laid ' + buried + ' to rest' : 'No body, or no free graveyard plot';
+  },
+
+  // ----- DEV TOOLS: GATHERINGS (see gathering.js) -----
+
+  // A 6 x 5 gathering spot around the middle of the screen (only open ground is added).
+  devGatherSpotHere() {
+    const view = this.cameras.main.worldView;
+    const x = Math.floor(view.centerX / TILE_SIZE);
+    const y = Math.floor(view.centerY / TILE_SIZE);
+    const before = Object.keys(this.gatherSpot).length;
+    this.setGatherSpotArea(Math.max(0, x - 3), Math.max(0, y - 2),
+      Math.min(MAP_WIDTH - 1, x + 2), Math.min(MAP_HEIGHT - 1, y + 2), true);
+    const added = Object.keys(this.gatherSpot).length - before;
+    return added > 0 ? 'Added ' + added + ' tiles to the gathering spot' : 'No open ground there';
+  },
+
+  // A feast right now (it ends at dusk, like any other).
+  devFeastNow() {
+    const line = this.callGathering('feast', 'the feast', null, true);
+    return this.gathering ? 'The village gathers ' + this.gatherPlace().name : line;
+  },
+
+  // A funeral right now, for those buried lately; nobody? For those the
+  // villagers are mourning.
+  devFuneralNow() {
+    if (this.awaitingFuneral.length === 0) {
+      const names = this.villagers.flatMap((v) => v.memories.filter((m) => m.key === 'mourning').map((m) => m.about));
+      new Set(names).forEach((name) => this.noteBuried(name));
+    }
+    if (this.awaitingFuneral.length === 0) {
+      return 'Nobody to bury: use Village > Mourn 5 dead first';
+    }
+    return this.checkFuneral(true) ? 'Funeral of ' + this.gathering.about
+      : 'Not now: something else is on today, it is past midday, or there is nowhere to gather';
   },
 
   // ----- DEV TOOLS: NATURE -----

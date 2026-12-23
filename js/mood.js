@@ -136,7 +136,7 @@ Object.assign(ColonyScene.prototype, {
       if (cause && cause.most !== undefined) {
         (together[memory.key] = together[memory.key] || []).unshift(memory.about || '');
       } else if (cause) {
-        list.push({ text: cause.text.replace('{name}', memory.about || ''), value: cause.value });
+        list.push({ text: cause.text.replace('{name}', memory.about || ''), value: memory.value !== undefined ? memory.value : cause.value });
       }
     }
     // Those count together, but never for more than "most": "Mourning Ada and 4 others".
@@ -157,11 +157,15 @@ Object.assign(ColonyScene.prototype, {
   // A memory: something that happened and affects mood for a while (a key
   // of MOOD_CAUSES with "lasts"). about: a name, like who they're mourning.
   // The same memory again (about the same one) starts it over, not twice.
-  addMemory(v, key, about) {
+  // value: (optional) how much it's worth this time, instead of the cause's own.
+  addMemory(v, key, about, value) {
     v.memories = v.memories.filter((m) => !(m.key === key && m.about === about));
     const memory = { key: key, timeLeft: MOOD_CAUSES[key].lasts };
     if (about) {
       memory.about = about;
+    }
+    if (value !== undefined) {
+      memory.value = value;
     }
     v.memories.push(memory);
   },

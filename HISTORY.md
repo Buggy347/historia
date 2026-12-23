@@ -1530,3 +1530,23 @@ How the last features work together (and with the older ones), checked in the co
 - Save version 53 (`quests`, `nextQuestId`, `guest` on a villager, `quest` on someone away).
 - Dev tools: Events > Quests: offer any quest now, Fill the goods, Time is up.
 - To test: offer `timber`, click the line top-left, Fill the goods, Send; offer `hungryNeighbours` and press Time is up (they come for the food); offer `woundedFighter` and watch him being bandaged, try to give him orders, then Time is up; `sickTraveller` the same; `mendRoad`, then Time is up; a guest during a raid; save and load with a guest here and with the messenger's banner open; load an older save.
+
+## Feasts and funerals at a gathering spot
+
+- **Gathering spot** (Areas and Zones, Z): a zone on open ground, one person per tile. Without one the village uses a working Meeting hall; in winter, heavy rain or heavy snow the hall comes first.
+- **Feast days:** from midday to dusk everyone finishes what they have in hand and gathers, children too. Not the sick, the drafted, or anyone on your orders; food, warmth, sleep, the wounded and fires go first. Everyone still gets +8 mood, and those who came +2 to +8 more, by the share of the village that was there. With nowhere to gather, a feast works as before (the banner says so).
+- **32 new feast days**, so every continent and era has at least one (`data/feasts.js`); Europe's four stay. Moving feasts have one fixed day. What is a guess (a day, a first year, or the feast itself) is marked "guess" in the file.
+- **Funerals:** the day after a burial, a short gathering at midday for everyone buried since the last one. For those who come, what is left of their mourning is halved, and they get a small comfort. At most one every 2 days, never on a feast day; more than 6 days after a burial it's too late. Not for guests or raiders.
+- Raiders end a gathering (a feast is then lost, a funeral is held later), and Close the village allows none.
+- Numbers in `GATHERING` (data/feasts.js).
+- Save version 54 (`gatherSpot`, `gathering`, `awaitingFuneral`, `lastFuneral`).
+- Dev tools: Events > Gatherings: a gathering spot at the screen centre, Feast now, Funeral now (use them before the afternoon).
+- To test: draw a spot, press Feast now, and watch the line top-left count who came; the same with only a meeting hall, and with neither; one in winter with both; a burial and its funeral the next midday; spawn raiders during a feast; run a feast of another continent; save and load in the middle of one; load an older save.
+
+## Children's chores
+
+- Children from 10 until they grow up (14) help on their own: they pick marked berry bushes, carry the berries home, and bring wood to hearths and campfires. It takes them 50% longer than a grown-up, and they carry 6 at a time.
+- Food, warmth, sleep, feasts, class and church come first. They never chop, mine, build or hunt, take no work orders, and still don't count as workers.
+- Numbers in `CHORES` (data/work.js); which work: `children: true` in `WORK` and `JOBS`. Nothing new in the save.
+- Dev tools: Village > Child > "Add a child of 10".
+- To test: add a child, mark berry bushes in summer (and some trees, which they leave alone) and watch them pick and carry; let a hearth run low in winter; hold a class and see them go there first; a feast day; a child under 10 does nothing.

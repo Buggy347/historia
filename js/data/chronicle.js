@@ -85,6 +85,14 @@ const CHRONICLE_LINES = {
     prehistory: 'The last hearth of {village} went cold.',
     any: 'The last villager of {village} died, and the village stood empty.',
   },
+  // {names}: a gathering for the newly buried (see gathering.js)
+  funeral: {
+    prehistory: 'The people sang for {names}, and let them go.',
+    classical: 'The funeral rites were held for {names}.',
+    medieval: { europe: 'All prayed together for {names}.', any: 'The village mourned {names} together.' },
+    earlyModern: { europe: 'All prayed together for {names}.', any: 'The village mourned {names} together.' },
+    any: 'A funeral was held for {names}.',
+  },
   // {name}
   grownUp: {
     prehistory: '{name} was counted among the grown.',

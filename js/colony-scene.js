@@ -123,6 +123,8 @@ class ColonyScene extends Phaser.Scene {
     this.setupFacilities(save);
     // The room marked as the shelter (see shelter.js). Older saves have none.
     this.setupShelter(save);
+    // The gathering spot, today's feast or funeral (see gathering.js). Older saves have none.
+    this.setupGathering(save);
 
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.
@@ -369,6 +371,7 @@ class ColonyScene extends Phaser.Scene {
       this.nextDay();
     }
 
+    this.updateGathering();   // a feast or a funeral begins or ends (see gathering.js)
     this.updateRaidComing(delta);   // a raid seen from a watchtower comes closer (see raids.js)
 
     // Planted trees and bushes grow (berries come back each summer: see regrowBerries).

@@ -144,6 +144,7 @@ Object.assign(ColonyScene.prototype, {
         }
       }
     }
+    this.checkFuneral();   // for those buried lately, if today isn't a feast day (see gathering.js)
   },
 
   // Start an event: its method runs, and a banner it shows goes into the
@@ -207,6 +208,7 @@ Object.assign(ColonyScene.prototype, {
       for (const x of [e.memory, e.refuseMemory]) {
         if (x !== undefined && !MOOD_CAUSES[x]) wrong.push('no mood ' + x);
       }
+      if (e.gather && !(e.run === 'showNews' && e.memory && e.about)) wrong.push('gather needs showNews, a memory and an about');
       if (e.inStock !== undefined && !ITEMS[e.inStock]) wrong.push('no item ' + e.inStock);
       if (e.spirit !== undefined && !SPIRITS[e.spirit]) wrong.push('no spirit ' + e.spirit);
       if (e.people !== undefined && !AWAY_GROUPS[e.people]) wrong.push('no group ' + e.people);
@@ -350,6 +352,9 @@ Object.assign(ColonyScene.prototype, {
       this.addEffect(e.effect, this.severityDays(key, e.effectDays));
       text += '\n\n' + EFFECTS[e.effect].text;
     }
+    if (e.gather) {
+      text += '\n\n' + this.callGathering('feast', e.about);   // the village gathers today (see gathering.js)
+    }
     this.showEvent(e.title, text);
   },
 
@@ -482,6 +487,7 @@ Object.assign(ColonyScene.prototype, {
     const daysText = (days) => ' (' + days + (days === 1 ? ' day)' : ' days)');
     this.registry.set('effects', [
       ...this.raidComingLines(),
+      ...this.gatheringLines(),   // a feast or a funeral today (see gathering.js)
       ...this.questLines().map((line) => line.text + daysText(line.days)),
       ...this.effects.map((e) => EFFECTS[e.key].name + daysText(e.until - today)),
       ...this.awayLines().map((line) => line.text + daysText(line.days)),
@@ -546,7 +552,8 @@ Object.assign(ColonyScene.prototype, {
     const raid = this.raidComingLines().map((line) => line + '\n  • ' + this.raidComing.count +
       (this.raidComing.count === 1 ? ' raider' : ' raiders') + ', seen from the watchtower. Draft villagers (R) before they arrive.');
     const quests = this.quests.length > 0 ? ['Quests: click to see what to do, the reward and the cost of failing.'] : [];
-    return raid.concat(quests, this.effects.map((e) => {
+    const gathering = this.gatheringLines().map((line) => line + '\n  • Everyone who can comes from midday on. Food, warmth, sleep and the wounded go first.');
+    return raid.concat(gathering, quests, this.effects.map((e) => {
       const days = e.until - today;
       const lines = [EFFECTS[e.key].name + ' (' + days + (days === 1 ? ' day' : ' days') + ' left)'];
       return lines.concat(this.effectRules(e.key).map((rule) => '  • ' + rule)).join('\n');

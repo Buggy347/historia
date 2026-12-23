@@ -393,6 +393,8 @@ Object.assign(ColonyScene.prototype, {
       eventsPending: this.eventsPending === true,   // today's events still to come (an autosave, see nextDay)
       // Effects going on (see EFFECTS): [{ key: 'warNearby', until: a day number }]. Older saves: none.
       effects: this.effects.map((e) => ({ key: e.key, until: e.until })),
+      // The gathering spot, today's gathering, and who gets a funeral (see gathering.js). Version 53 saves: none.
+      ...this.gatheringToSave(),
       // Quests going on (see quests.js): [{ id, key, title, until, ... }], and the next one's id. Version 52 saves: none.
       quests: this.quests.map((q) => JSON.parse(JSON.stringify(q))),
       nextQuestId: this.nextQuestId,
@@ -458,7 +460,7 @@ Object.assign(ColonyScene.prototype, {
       bodies: this.bodies.map((b) => ({
         id: b.id, name: b.name, side: b.side, color: b.color, x: b.x, y: b.y,
         diedDay: b.diedDay, diedText: b.diedText, cause: b.cause, disease: b.disease,
-        bornYear: b.bornYear, carrierId: b.carrierId,
+        bornYear: b.bornYear, carrierId: b.carrierId, guest: b.guest,
       })),
       nextBodyId: this.nextBodyId,
       // Who lies in each grave: [{ x, y, name, bornYear, died, cause, style, raider }].

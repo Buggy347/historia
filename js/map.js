@@ -216,6 +216,7 @@ Object.assign(ColonyScene.prototype, {
     this.findFacilities();   // which school (etc.) zones work, see facilities.js
     this.findShelter();      // the floor of the shelter, see shelter.js
     this.updateHomes();
+    this.findGatherSpot();   // where the village gathers, see gathering.js
     this.findPasture();      // where livestock can graze, and whether it's closed in, see livestock.js
 
     // The picture is made in layers, bottom to top:
@@ -341,6 +342,7 @@ Object.assign(ColonyScene.prototype, {
     // The graveyard, drawn the same way in grey-purple (see burial.js).
     this.drawGraveyard(g);
     this.drawPasture(g);   // (see livestock.js)
+    this.drawGatherSpot(g);   // (see gathering.js)
     // Zones for a room's use (school...), each in its colour (see facilities.js).
     this.drawUseZones(g);
     this.drawShelter(g);   // (see shelter.js)
@@ -567,7 +569,7 @@ Object.assign(ColonyScene.prototype, {
     if (tile.health && this.tileDamageAt(tileX, tileY) > 0) {
       marked += ' (health ' + Math.ceil(tile.health - this.tileDamageAt(tileX, tileY)) + '/' + tile.health + ')';
     }
-    return name + marked + this.pastureTileText(tileX, tileY) + this.reachText(tileX, tileY) + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
+    return name + marked + this.pastureTileText(tileX, tileY) + this.reachText(tileX, tileY) + this.gatherSpotText(tileX, tileY) + this.graveText(tileX, tileY) + this.fieldText(tileX, tileY) + this.bedText(tileX, tileY) +
       this.hearthText(tileX, tileY) + this.watchText(tileX, tileY) + this.blazeText(tileX, tileY) + this.facilityText(tileX, tileY) + this.shelterText(tileX, tileY) + this.roomText(tileX, tileY);
   },
 

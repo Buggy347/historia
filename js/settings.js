@@ -601,7 +601,7 @@ const BANNERS = {
 // ----- AGE ----- (see family.js)
 // Ages are real years of the calendar (a year is 40 minutes at 1x speed;
 // the 10x button makes them pass quickly).
-//   adult:            grown up at this age (children don't work or fight)
+//   adult:            grown up at this age (children don't fight, and only do chores: CHORES in data/work.js)
 //   startMin/Max:     the age range of newcomers (and of villagers in older saves)
 //   oldAt:            from this age, they may die of old age
 //   oldDeathPerYear:  the chance of dying of old age in a year, at oldAt...
@@ -1141,6 +1141,9 @@ const MOOD_CAUSES = {
   prayed:        { text: 'Prayed at the {name}',         value: 4,   lasts: DAY_LENGTH },
   noServices:    { text: 'Pious, but no services held',  value: -4,  check: 'moodNoServices' },
   feast:         { text: 'Celebrated {name}',            value: 8,   lasts: 2 * DAY_LENGTH },
+  // At a gathering (see gathering.js): the feast's value goes by how many came (GATHERING.mood).
+  feastTogether: { text: 'Came together for {name}',     value: 5,   lasts: 2 * DAY_LENGTH },
+  saidGoodbye:   { text: 'Said goodbye to {name}',       value: 4,   lasts: 2 * DAY_LENGTH },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
   badNews:       { text: 'Worried by the news: {name}',  value: -3,  lasts: 2 * DAY_LENGTH },
@@ -1229,6 +1232,9 @@ const ZONES = {
   graveyard: { label: 'Graveyard', color: BURIAL.graveyardColor, set: 'setGraveyardArea', size: 'graveyardInfo',
     sizeText: (info) => info || 'none',
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
+  gathering: { label: 'Gathering spot', color: 0xf04f78, set: 'setGatherSpotArea', size: 'gatherSpotInfo',   // (the colour is GATHERING.color)
+    sizeText: (info) => info || 'none',
+    about: 'On feast days and for funerals the village gathers here from midday: one person per tile, and the more who come, the happier they are. In winter and heavy rain they use a meeting hall if there is one. A campfire next to it keeps people warm.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
     sizeText: (n) => n + ' tiles', options: 'crops' },
   pasture: { label: 'Pasture', color: PASTURE.color, set: 'setPastureArea', size: 'pastureInfo',
@@ -1284,10 +1290,11 @@ const STEPS = [
 //   also:     (optional) another tile the job works on too (or a list of them)
 //   duration: how long the job takes, in ms
 //   going / doing: what the villager panel says while walking there / working
+//   children: (optional) true: older children do it too (see CHORES in data/work.js)
 const JOBS = {
   tend:    { patient: true, duration: WOUND.tendTime, going: 'Going to tend wounds', doing: 'Tending wounds' },
   chop:    { tile: 'tree', duration: CHOP_TIME,    going: 'Going to chop',    doing: 'Chopping' },
-  harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting' },
+  harvest: { tile: 'bush', duration: HARVEST_TIME, going: 'Going to harvest', doing: 'Harvesting', children: true },
   uproot:  { tile: 'bush', also: 'emptyBush', duration: CLEAR_BUSH_TIME, going: 'Going to clear', doing: 'Clearing bush' },
   build:   { tile: 'blueprint', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstruct: { tile: 'wallRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
@@ -1343,7 +1350,7 @@ const JOBS = {
   buildCampfire:       { tile: 'campfirePlan', duration: BUILD_TIME, going: 'Going to build', doing: 'Building' },
   deconstructCampfire: { tile: 'campfireRemove', duration: DECONSTRUCT_TIME, going: 'Going to take down', doing: 'Taking down' },
   // Putting wood on a fire (FIRES; see warmth.js and crafting.js).
-  refuel: { tile: 'hearth', also: Object.keys(FIRES), done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime,
+  refuel: { tile: 'hearth', also: Object.keys(FIRES), done: 'finishRefuel', sameMap: true, duration: HEARTH.refuelTime, children: true,
             going: 'Going to tend the fire', doing: 'Putting wood on the fire' },
   // (Grinding and baking are added by data/recipes.js, one job per recipe.)
   // sameMap: the job doesn't change the map, so it isn't redrawn after it.

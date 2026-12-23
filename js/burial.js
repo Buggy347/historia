@@ -7,7 +7,7 @@
 //  (see MOOD_CAUSES) and may spread sickness. (Methods of the colony scene.)
 //
 //  this.bodies: [{ id, name, side, color, x, y, diedDay, diedText, cause,
-//    disease, bornYear, carrierId, shape }]. side: null for a villager, else
+//    disease, bornYear, carrierId, guest, shape }]. side: null for a villager, else
 //    a key of SIDES (a raider). disease: a sickness that spreads, which they
 //    had when they died (or null). carrierId: the villager carrying them to
 //    the graveyard (or null). shape: their picture (not saved).
@@ -56,6 +56,7 @@ Object.assign(ColonyScene.prototype, {
       disease: DISEASES[b.disease] ? b.disease : null,
       bornYear: b.bornYear != null ? b.bornYear : null,
       carrierId: b.carrierId != null ? b.carrierId : null,
+      guest: !!b.guest,   // a stranger (see quests.js): no funeral
       shape: shape,
     };
     this.placeBodyShape(body);
@@ -83,6 +84,7 @@ Object.assign(ColonyScene.prototype, {
       // (A sickness that spreads goes on spreading from the body.)
       disease: sickness && sickness.spreadChance > 0 ? who.sickness.disease : null,
       bornYear: who.born ? who.born.year : null,
+      guest: this.isGuest(who),
     });
     this.bodies.push(body);
     this.hint('body');
@@ -389,6 +391,9 @@ Object.assign(ColonyScene.prototype, {
       const laid = body.name + ' was ' + BURIAL_STYLES[style].laid + when + body.cause + '.';
       this.addChronicle('Laid to rest: ' + body.name, laid, 'burial', laid);
       this.chronicleStats.buried = (this.chronicleStats.buried || 0) + 1;
+      if (!body.guest) {
+        this.noteBuried(body.name);   // they get a funeral (see gathering.js)
+      }
     }
     this.drawMap();
     this.graveyardChanged();

@@ -296,6 +296,13 @@ Object.assign(UIScene.prototype, {
           ['Fill the goods', withNote(() => colony.devFillQuests())],
           ['Time is up', withNote(() => colony.devEndQuests())],
         ], status: () => String(colony.quests.length) },
+        // Feasts and funerals (see gathering.js).
+        { heading: 'Gatherings' },
+        { label: 'Now', buttons: [
+          ['Gathering spot at screen centre', withNote(() => colony.devGatherSpotHere())],
+          ['Feast now', withNote(() => colony.devFeastNow())],
+          ['Funeral now', withNote(() => colony.devFuneralNow())],
+        ], status: () => (colony.gatheringLines()[0] || 'none today') + ' · ' + colony.awaitingFuneral.length + ' waiting for a funeral' },
         { heading: 'Every year' },
         ...yearly.map(eventRow),
         { column: true },
@@ -382,6 +389,7 @@ Object.assign(UIScene.prototype, {
           ['Split up', () => colony.devSplitCouples()],
         ] },
         { label: 'Child', buttons: [
+          ['Add a child of ' + CHORES.fromAge, withNote(() => colony.devAddChild())],
           ['Expecting', withNote(() => colony.devExpecting())],
           ['Give birth now', withNote(() => colony.devGiveBirth())],
         ] },

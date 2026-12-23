@@ -9,7 +9,8 @@
 //  Some jobs need a tech the village knows ("tech" in TRADES, tradeUnlocked).
 //  - villager.offCallingSince: the day number they were last kept from it, or null.
 //  The limits come from the Trades policy (jobRules), but not in a hamlet.
-//  Looking for the work itself is in jobs.js (findWork).
+//  Looking for the work itself is in jobs.js (findWork); children's chores
+//  (CHORES) are here (findChore).
 //  Methods of the colony scene.
 
 Object.assign(ColonyScene.prototype, {
@@ -126,7 +127,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Why this can't become their main job, or '' if it can.
   whyNotMain(v, group) {
-    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children don\'t work yet';
+    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children have no job yet';
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     const cost = this.mainJobCost(v, group);
     return this.power < cost ? 'Not enough political power (needs ' + cost + ')' : '';
@@ -158,7 +159,7 @@ Object.assign(ColonyScene.prototype, {
 
   // A side job on or off. Returns why not, or '' if it's done.
   toggleSideJob(v, group) {
-    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children don\'t work yet';
+    if (this.noWork(v)) return this.isGuest(v) ? 'Guests don\'t work' : 'Children have no job yet';
     if (!this.tradeUnlocked(group)) return this.whyNotTrade(group);
     if (v.trade === group) return 'That is their main job: right-click another job to change it';
     const active = this.activeHelps(v);
@@ -180,9 +181,12 @@ Object.assign(ColonyScene.prototype, {
 
   // How long a job takes for this villager because of whose job it is (see
   // startJob): faster in their main job (the Trades policy) and in their
-  // calling, slower outside their own jobs. 1 = no change.
+  // calling, slower outside their own jobs, and for a child. 1 = no change.
   workTimeFactor(v, jobInfo) {
     const group = jobInfo.group;
+    if (this.isChild(v)) {
+      return CHORES.slow;   // (a chore)
+    }
     if (!group || !TRADES[group]) {
       return 1;
     }
@@ -214,6 +218,20 @@ Object.assign(ColonyScene.prototype, {
   },
   callingName(v) {
     return TRADES[v.calling].name;
+  },
+
+  // ----- CHORES (older children, see CHORES in data/work.js) -----
+
+  // Is this a child old enough to help? (They still don't count as a worker:
+  // see noWork in quests.js.)
+  doesChores(v) {
+    return this.isChild(v) && !this.isGuest(v) && this.ageOf(v) >= CHORES.fromAge;
+  },
+
+  // From nextAction, when there's nothing better to do: light work for a
+  // child (the WORK entries with "children"). Returns true if they took some on.
+  findChore(v) {
+    return this.doesChores(v) && WORK.some((work) => work.children && this[work.find](v));
   },
 
   // ----- MISSING JOBS -----
