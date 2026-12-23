@@ -155,16 +155,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Why the village can't build this (a key of BUILDABLE) here and now: the
-  // wrong place, too early, or a tech it doesn't know ("places", "fromYear"
-  // and "tech" of its "build" in TILES). '' if it can.
+  // wrong place, or a tech it doesn't know ("places" and "tech" of its
+  // "build" in TILES). '' if it can.
   whyNotBuildable(kind) {
     const build = TILES[kind].build;
     if (placeSeverity(build, this.placeKey) <= 0) {
       return 'Not built in ' + this.place.name;
-    }
-    const from = placeValue(build.fromYear, this.placeKey);
-    if (this.calendar.year < from) {
-      return 'Not built here before ' + formatYear(from);
     }
     return this.isUnlocked(build.tech) ? '' : this.lockedNote(build.tech);
   },

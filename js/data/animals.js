@@ -148,6 +148,22 @@ const ANIMALS = {
     count: 12, herd: [3, 6], meat: 2, hides: 0, health: 5, walk: 700, run: 150,
     art: birdArt(0x625565, 0x2e222f, 0x4d9be6),
   },
+  // Kangaroos: only once the village lies in Australia (see oceania in PLACES).
+  kangaroo: {
+    name: 'Kangaroo', one: 'a kangaroo', many: 'kangaroos', places: { oceania: 1 }, eras: ['modern', 'modern'],
+    count: 12, herd: [3, 6], meat: 9, hides: 2, health: 22, walk: 800, run: 140,
+    art: [
+      { shape: 'line', x1: -4, y1: 5, x2: -14, y2: 11, color: 0x966c6c, width: 4 },            // the tail
+      { shape: 'line', x1: -2, y1: 8, x2: 5, y2: 12, color: 0x4c3e24, width: 3 },              // a long foot
+      { shape: 'circle', x: -2, y: 4, r: 6.5, color: 0x966c6c, outline: 0x4c3e24 },
+      { shape: 'circle', x: 2, y: -3, r: 4.5, color: 0x966c6c, outline: 0x4c3e24 },
+      { shape: 'circle', x: 1, y: 1, r: 3.5, color: 0xab947a },
+      { shape: 'line', x1: 4, y1: -2, x2: 8, y2: 2, color: 0x4c3e24, width: 2 },               // a short arm
+      { shape: 'line', x1: 5, y1: -12, x2: 4, y2: -17, color: 0x4c3e24, width: 2 },            // the ears
+      { shape: 'line', x1: 7, y1: -12, x2: 8, y2: -17, color: 0x4c3e24, width: 2 },
+      { shape: 'circle', x: 7, y: -10, r: 3.5, color: 0x966c6c, outline: 0x4c3e24 },
+    ],
+  },
   // The islands had no big game: only small animals, and little meat.
   wildFowl: {
     name: 'Wild fowl', one: 'a wild fowl', many: 'wild fowl', places: { oceania: 1 },

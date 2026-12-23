@@ -1595,7 +1595,45 @@ How the last features work together (and with the older ones), checked in the co
 ## Accuracy fixes 2: millet, earth walls, and each continent's own bread
 
 - **Pearl millet** (Africa) is the Sahel's starting crop: ripe in 12 days, and the best grain in a bad year. Sorghum is slower but gives more now (6 a tile); only villages founded from 900 on start with its seed. Peddlers in Africa sell seed of both, so an older save can get millet.
-- **Earth walls** (Build > Structure): mud brick in Africa (from 250 BC) and South America, pounded earth in Asia. No materials, but 9 seconds of work (wood: 3). Between wood and stone in strength (160) and warmth (+7 °C), and they don't burn. A door can go on them. They don't count as stone for a cathedral.
+- **Earth walls** (Build > Structure): mud brick in Africa and South America, pounded earth in Asia. No materials, but 9 seconds of work (wood: 3). Between wood and stone in strength (160) and warmth (+7 °C), and they don't burn. A door can go on them. They don't count as stone for a cathedral.
 - **Bread by continent:** Asia steams cakes in a steamer; Africa pounds grain in a mortar and cooks porridge; North America boils corn bread; South America steams cakes in leaves; Oceania has no mill and bakes roots straight in an earth oven (5 roots and 1 wood make 6). Same rules otherwise. All in `LOCAL_NAMES` (data/local-names.js).
 - The saved keys stay (`bread`, `oven`, `mill`), so save version unchanged (56). An old mill in Oceania stays on the map, but does nothing.
-- To test: a new village in each continent: Build > Structure and Production, and the Production panel (X); in Oceania build an earth oven and watch taro being baked; draw an earth wall with no wood in stock, and put a door on it; in Africa start in Prehistory (walls grey until 250 BC) and in the Middle Ages (sorghum seed); then load an older save, and one from another continent right after it.
+- To test: a new village in each continent: Build > Structure and Production, and the Production panel (X); in Oceania build an earth oven and watch taro being baked; draw an earth wall with no wood in stock, and put a door on it; in Africa start in the Middle Ages (sorghum seed); then load an older save, and one from another continent right after it.
+
+## Foxtail millet for northern China
+
+- **Foxtail millet** (Asia) is the main starting crop there (30 seed): sown in spring or summer, ripe in 12 days, and good in a bad year. Rice is now a small extra (10 seed, was 30). Peddlers in Asia sell millet seed, so an older save can get it. Save version unchanged (56).
+- To test: a new village in Asia: the crops in Areas and Zones (Z) > Fields, a millet field from sowing to ripe, and its stack in the stockpile; load an older Asian save and call a peddler from the dev tools (Events > Merchants).
+
+## Wood walls: a new name, and dearer where trees are few
+
+- The wall is called Wood Wall now. It costs 8 wood in Asia and 10 in Africa and South America, still 5 elsewhere. In Africa it stays 5 until 250 BC, when mud brick became common there; an alert says so.
+- Turning a wood wall into a door still costs 3 more wood, and taking one down gives 3 back, everywhere. Walls and plans in old saves stay; plans not built yet cost the new price. Numbers: `WALL_COST_IN`, `WALL_COST_FROM` (settings.js). Save version unchanged (56).
+- To test: the price in Build > Structure on each continent; in Africa start in Prehistory (5 wood), open Build, go to 250 BC with the dev tools (Time > Go to a date) and see the price and the alert; build one wood wall there and count the wood.
+
+## Earth Building: a technology for earth walls
+
+- **Earth walls need a tech now:** Earth Building (`TECHS`, cost 20). Villages in Asia and South America know it from the start, and in Africa those founded after 250 BC. A village in Africa's Prehistory can research it early, for up to twice the points. It's lost when the last villager who knows it dies; walls already built stay.
+- Europe, North America and Oceania don't have it in their tree (`places` in `TECHS`, used for the first time: `techsHere`, research.js).
+- Save version 57: villagers in older saves learn it where it was common by then.
+- To test: in Africa start in Prehistory: the mud-brick wall is locked; research Earth Building (T, Classical tab; dev tools: Research) and build one. Asia, South America and Africa in the Middle Ages: known at the start. Europe: not in the tree. Load an older save from Asia, Africa or South America: the wall can still be built.
+
+## Accuracy fixes 3: the medium rows that only needed data
+
+- **Crops:** yams moved from Africa to Oceania; African rice in Africa (seed at the start from 250 BC on; peddlers sell it).
+- **North America:** tame turkeys only from 1776 (`startFrom` in `LIVESTOCK`), and fur traders bring only pigs; from 1776 traders with a wagon (`frontierTraders`) bring the other animals.
+- **Masonry** is known from a year in each place (`knownFrom`): at the start in Europe, Asia and South America from the Classical era on, in Africa from the Middle Ages, in North America and Oceania in the Modern era. Earlier it costs up to twice as much.
+- **Places of worship:** the zone is called Place of Worship (key `church`). Mosques in Africa from 750; chapels, churches and churchyards in colonial and modern America and Oceania.
+- **Ideologies:** Free Commune only in Europe, no Lordship in North America. An old village that follows one keeps it until another takes over.
+- **Traders and events:** the caravan from the west no longer brings silk; salt caravans from 750 on; no canoes in Oceania's Prehistory, and other names there; the drying Sahara instead of the Bantu expansion; the Inca's share in late May.
+- Someone who brings a tech the village never knew "brings knowledge the village lacked" (it said "lost").
+- Save version unchanged (57). To test: a new village in Africa (Classical), Oceania and North America (Early Modern, then Modern): the crops in Areas and Zones (Z) > Fields and the animals; Masonry in Research (T); the Place of Worship zone; call merchants and run newLandSouth and incaShare from the dev tools; load an older save, best an African one with yam fields.
+
+## Accuracy fixes 4: the high rows that only needed data
+
+- **North America:** goosefoot (a grain to pound) and sunflowers are the first crops. Maize comes in 900 and beans in 1300 (`startFrom` in `CROPS`, a year per place): until then they aren't in the Fields menu, unless the village already has them. Before 900 the mortar pounds seeds (`before` in `LOCAL_NAMES`).
+- **Oceania:** bananas, breadfruit and coconuts; sweet potatoes from 1000; kangaroos from 1788. Traders with a pack sell the seed of all these crops.
+- **Epidemics:** the Black Death only in Europe. China has a great pestilence in 1353; Africa hears of the dead in Tunis and Cairo in winter 1348, and it comes about one time in three. The Americas: 1617 and 1634 (North), 1525, 1558, 1589 and 1720 (South). Smallpox now and then in the Americas from 1641 and in Asia from 960.
+- **The mita of Potosí** (South America, every spring 1573–1812, not in the first year): send a man to the mines for a year, pay with food, or refuse and be raided.
+- **The Sahel:** late rains instead of a wet spring, and a bad harvest is a drought (`events` in `LOCAL_NAMES`).
+- Save version unchanged (57). To test: new villages in North America (Prehistory, then Middle Ages) and Oceania (Prehistory, then Modern): the Fields menu, a field of each new crop, the kangaroos; with the dev tools (Events) run lateRains and a bad harvest in Africa, pestilenceChina in Asia, epidemicNA1617, and mitaPotosi in South America with each answer; load an older save from North America or Oceania.

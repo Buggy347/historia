@@ -49,18 +49,18 @@ Object.assign(EVENTS, {
       { label: 'Persuade them to stay (15 power)', needs: { power: 15 }, outcomes: [{ power: -15 }] },
     ],
   },
-  // The Bantu expansion (from about 1000 BC): farming families from the
-  // edge of West Africa clear new land to the south and east, generation
-  // after generation. Now and then a family of the village wants to go too.
+  // The Sahara dries out: over the centuries herders and farmers move south
+  // with the rains (Dhar Tichitt, in Mauritania, was left empty by about 300
+  // BC). Now and then a family of the village wants to go too.
   newLandSouth: {
     places: { africa: 0.5 },
     run: 'showChoice', years: [[-1100, -501]], notFirstYear: true, people: 'families',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.006,
     title: 'New land to the south',
-    chronicle: 'A family spoke of going south to clear new land.',
-    text: 'All over West Africa, farming families are moving into the forests and valleys to the south and east to ' +
-      'clear new fields. They bring their crops, their pots and their languages, and one day Bantu languages will ' +
-      'be spoken across half of Africa.\n\nNow a family of your village wants to go too.',
+    chronicle: 'A family spoke of following the rains south, to clear new land.',
+    text: 'The great desert in the north grows drier with every generation. Its lakes are gone, and herders and ' +
+      'farmers are leaving with their cattle, their goats and their millet for the south, where the rain still ' +
+      'falls.\n\nNow a family of your village wants to go south too.',
     choices: [
       { label: 'Let them go', outcomes: [{ sendAway: 'newLand', who: 'families', count: 1 }] },
       { label: 'Persuade them to stay (15 power)', needs: { power: 15 }, outcomes: [{ power: -15 }] },

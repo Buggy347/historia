@@ -27,6 +27,9 @@
 //              wall only costs the difference: the wall is already there.)
 //              item: what it's built from (a key of ITEMS; left out = wood).
 //              giveBack: { item, amount } the builder gets back when done.
+//              costIn: another cost in some places ({ africa: 10 }), from the
+//              year costFrom has for that place, if any; usualCost: the cost
+//              otherwise (updateBuildCosts in building.js sets cost to one of them)
 //   takeDown:  (a tile marked to be taken down) the job, and the wood back
 //              (item: what comes back instead of wood)
 //   cancelTo:  what a plan turns back into if you take the plan back
@@ -39,7 +42,7 @@
 //              (a key of TECHS) the village must know to build it; left out =
 //              always. about: one line for its Build button's tooltip.
 //              places: where it's built (see placeSeverity; left out =
-//              everywhere), fromYear: from when (one year, or one per place).
+//              everywhere).
 //              Some have another name and picture in some places: see
 //              data/local-names.js.
 //   removeAs:  the tile it becomes when you mark it to be taken down
@@ -170,14 +173,14 @@ const TILES = {
 
   // Walls: brown planks, with dark lines between them.
   blueprint: {
-    name: 'Wall blueprint (needs {cost} wood)', letter: 'p', walkable: true,
+    name: 'Wood wall plan (needs {cost} wood)', letter: 'p', walkable: true,
     art: [PLAN_BOX], cancelTo: 'grass',
-    plan: { job: 'build', cost: WALL_COST, becomes: 'wall' },
+    plan: { job: 'build', cost: WALL_COST, usualCost: WALL_COST, costIn: WALL_COST_IN, costFrom: WALL_COST_FROM, becomes: 'wall' },
   },
   wall: {
-    name: 'Wooden wall', letter: 'w', burns: 'wood', walkable: false, removeAs: 'wallRemove',
+    name: 'Wood wall', letter: 'w', burns: 'wood', walkable: false, removeAs: 'wallRemove',
     health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
-    build: { label: 'Wall', group: 'structure', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
+    build: { label: 'Wood wall', group: 'structure', plan: 'blueprint', about: 'Closes in rooms: shelter, warmth and homes.' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0xcd683d },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0x6e2727 },
@@ -187,7 +190,7 @@ const TILES = {
     ],
   },
   wallRemove: {
-    name: 'Wooden wall (marked to take down)', letter: 'r', walkable: false,
+    name: 'Wood wall (marked to take down)', letter: 'r', walkable: false,
     like: 'wall', overlay: REMOVE_MARK, restoreTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     takeDown: { job: 'deconstruct', refund: WALL_REFUND },
   },
@@ -203,7 +206,7 @@ const TILES = {
   },
   // A wall that will become a door: a light blue door shape on it.
   wallDoorPlan: {
-    name: 'Wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false, turns: 'walls',
+    name: 'Wood wall, to become a door (needs {cost} more wood)', letter: 'v', walkable: false, turns: 'walls',
     like: 'wall', cancelTo: 'wall', health: WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: WALL_INSULATION,
     overlay: [
       { shape: 'rect', x: 8, y: 4, w: TS - 16, h: TS - 4, color: 0x4d9be6, alpha: 0.45, outline: 0x8fd3ff, width: 2 },
@@ -319,7 +322,7 @@ const TILES = {
   shrine: {
     name: 'Shrine', letter: 'U', burns: 'furniture', walkable: false, removeAs: 'shrineRemove',
     build: { label: 'Shrine', group: 'furniture', plan: 'shrinePlan',
-      about: 'In a Church zone in a closed room: a villager holds a service here each day.' },
+      about: 'In a Place of Worship zone in a closed room: a villager holds a service here each day.' },
     art: [
       { shape: 'rect', x: 14, y: 18, w: 4, h: 10, color: 0x4c3e24 },                      // the post
       { shape: 'rect', x: 9, y: 9, w: 14, h: 10, color: 0xcd683d, outline: 0x6e2727 },    // the little house
@@ -344,7 +347,7 @@ const TILES = {
   altar: {
     name: 'Altar', letter: '3', walkable: false, removeAs: 'altarRemove',
     build: { label: 'Altar', group: 'furniture', plan: 'altarPlan',
-      about: 'In a Church zone in a closed room: services here. A room of 16 tiles makes a church, a stone room of 40 a cathedral.' },
+      about: 'In a Place of Worship zone in a closed room of 16 tiles: a grander place for services than a shrine. A stone room of 40 tiles is the grandest.' },
     art: [
       { shape: 'rect', x: 3, y: 12, w: TS - 6, h: 16, color: 0x9babb2, outline: 0x3e3546 },   // the stone block
       { shape: 'rect', x: 3, y: 12, w: TS - 6, h: 5, color: 0xffffff },                     // the cloth
@@ -642,7 +645,7 @@ const TILES = {
   stoneWall: {
     name: 'Stone wall', letter: 'W', walkable: false, removeAs: 'stoneWallRemove',
     health: STONE_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: STONE_WALL_INSULATION,
-    build: { label: 'Stone wall', group: 'structure', about: 'Warmer and tougher than a wooden wall, and it doesn\'t burn.', plan: 'stoneWallPlan', tech: 'masonry' },
+    build: { label: 'Stone wall', group: 'structure', about: 'Warmer and tougher than a wood wall, and it doesn\'t burn.', plan: 'stoneWallPlan', tech: 'masonry' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0x9babb2 },
       { shape: 'line', x1: 0, y1: 8,  x2: TS, y2: 8,  color: 0xc7dcd0 },
@@ -675,8 +678,8 @@ const TILES = {
   },
 
   // Earth walls: where wood is scarce, walls were made of earth. Mud bricks in
-  // the Sahel (the oldest known there: about 250 BC, Djenne-Djeno) and the Andes;
-  // in Asia pounded earth (see data/local-names.js). They cost only work.
+  // the Sahel and the Andes; in Asia pounded earth (see data/local-names.js).
+  // They cost only work. When people learned it: earthBuilding in TECHS.
   earthWallPlan: {
     name: 'Mud-brick wall plan', letter: 'ö', walkable: true, cancelTo: 'grass',
     art: [PLAN_BOX, { shape: 'line', x1: 4, y1: 11, x2: TS - 4, y2: 11, color: 0x8fd3ff }, { shape: 'line', x1: 4, y1: 21, x2: TS - 4, y2: 21, color: 0x8fd3ff }],
@@ -686,7 +689,7 @@ const TILES = {
     name: 'Mud-brick wall', letter: 'ù', walkable: false, removeAs: 'earthWallRemove',
     health: EARTH_WALL_HEALTH, breaksTo: 'grass', encloses: true, insulation: EARTH_WALL_INSULATION,
     build: { label: 'Mud-brick wall', group: 'structure', plan: 'earthWallPlan',
-      places: { asia: 1, africa: 1, southAmerica: 1 }, fromYear: { africa: -250 },
+      places: { asia: 1, africa: 1, southAmerica: 1 }, tech: 'earthBuilding',
       about: 'Bricks of mud and straw, dried in the sun. Needs no wood, but takes longer to build. Tougher and a little warmer than wood, and it doesn\'t burn.' },
     art: [
       { shape: 'rect', x: 0, y: 0, w: TS, h: TS, color: 0xab947a },

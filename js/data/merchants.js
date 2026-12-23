@@ -65,8 +65,10 @@ const MERCHANTS = {
       { item: 'salt', amount: [3, 6] }, { item: 'honey', amount: [4, 8] }, { item: 'cloth', amount: [2, 5] },
       { item: 'spear', amount: [1, 2] }, { item: 'bread', amount: [6, 10], places: { europe: 1 } },
       { item: 'driedFood', amount: [6, 12], places: { asia: 1, africa: 1 } },
-      // (Seed: sorghum for a village older than its coming, millet for one from an older save.)
+      // (Seed: rice and sorghum for a village older than their coming, millet for one from an older save.)
+      { item: 'foxtailMillet', amount: [10, 20], places: { asia: 1 } },
       { item: 'pearlMillet', amount: [10, 20], places: { africa: 1 } },
+      { item: 'rice', amount: [10, 20], places: { africa: 1 }, fromYear: -250 },
       { item: 'sorghum', amount: [10, 20], places: { africa: 1 }, fromYear: 900 },
     ],
     sick: { flux: 0.03 },
@@ -87,6 +89,16 @@ const MERCHANTS = {
     goods: [
       { item: 'salt', amount: [3, 6] }, { item: 'driedFood', amount: [6, 12] }, { item: 'cloth', amount: [2, 5] },
       { item: 'spear', amount: [1, 2] },
+      // (Seed: for a village from an older save, or older than the crop's coming, see startFrom in CROPS.)
+      { item: 'goosefoot', amount: [8, 15], places: { northAmerica: 1 } },
+      { item: 'sunflower', amount: [8, 15], places: { northAmerica: 1 } },
+      { item: 'maize', amount: [10, 20], places: { northAmerica: 1 }, fromYear: 900 },
+      { item: 'beans', amount: [8, 15], places: { northAmerica: 1 }, fromYear: 1300 },
+      { item: 'yams', amount: [8, 15], places: { oceania: 1 } },
+      { item: 'bananas', amount: [6, 12], places: { oceania: 1 } },
+      { item: 'breadfruit', amount: [6, 12], places: { oceania: 1 } },
+      { item: 'coconuts', amount: [6, 12], places: { oceania: 1 } },
+      { item: 'sweetPotato', amount: [10, 20], places: { oceania: 1 }, fromYear: 1000 },
     ],
     sick: { flux: 0.03 },
   },
@@ -127,13 +139,13 @@ const MERCHANTS = {
     sick: { flux: 0.04, plague: 0.01 },
   },
 
-  // Asia.
+  // Asia. (Silk went west on this road, not east.)
   silkRoad: {
     name: 'Silk Road caravan', places: { asia: 1 }, eras: ['classical', 'earlyModern'], weight: 2,
     title: 'A caravan from the west',
-    chronicle: 'A caravan came along the long road with silk and salt.',
-    text: 'A caravan of camels and carts has stopped by the village on the long road, with silk and cloth, ' +
-      'salt, rice wine and good iron.',
+    chronicle: 'A caravan came along the long road from the west with wool, jade and grape wine.',
+    text: 'A caravan of camels and carts has stopped by the village on the long road from the west, with woollen cloth ' +
+      'and jade, grape wine, salt and good iron. They will take silk home with them.',
     wants: ['grain', 'wood', 'stone', 'hides'],
     animals: 'local',
     goods: [
@@ -147,9 +159,9 @@ const MERCHANTS = {
     sick: { flux: 0.04, plague: 0.01 },
   },
 
-  // Africa.
+  // Africa. (Regular camel caravans over the desert: from about 750.)
   saltCaravan: {
-    name: 'Salt caravan', places: { africa: 1 }, weight: 2,
+    name: 'Salt caravan', places: { africa: 1 }, eras: ['medieval', 'modern'], weight: 2,
     title: 'A salt caravan',
     chronicle: 'A caravan came out of the desert with slabs of salt.',
     text: 'A caravan has come out of the desert with slabs of salt on its camels, and cloth and honey besides.',
@@ -175,13 +187,28 @@ const MERCHANTS = {
     sick: { flux: 0.02 },
   },
   furTraders: {
-    name: 'Fur traders', places: { northAmerica: 1 }, eras: ['earlyModern', 'modern'], weight: 2,
+    name: 'Fur traders', places: { northAmerica: 1 }, eras: ['earlyModern', 'earlyModern'], weight: 2,
     title: 'Fur traders',
     chronicle: 'Fur traders came with iron, cloth and brandy.',
     text: 'Traders from the coast have come with iron tools, wool blankets and brandy. ' +
       'They sometimes bring sickness with them.',
     wants: ['grain', 'wood', 'hides'],
-    animals: ['sheep', 'cattle', 'pig', 'hen'],   // (from Europe)
+    animals: ['pig'],   // (from Europe; Native towns took up pigs first)
+    goods: [
+      { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
+      { item: 'salt', amount: [3, 6] },
+    ],
+    rare: [{ tech: 'smithing', label: 'an iron axe' }, { tech: 'writing', label: 'a primer' }],
+    sick: { smallpox: 0.15, flux: 0.03 },
+  },
+  frontierTraders: {
+    name: 'Frontier traders', places: { northAmerica: 1 }, eras: ['modern', 'modern'], weight: 2,
+    title: 'Traders with a wagon',
+    chronicle: 'Traders came up the road with a wagon of iron, cloth and spirits.',
+    text: 'Traders from the towns have come up the road with a wagon: iron tools, cloth, spirits and salt, with a few ' +
+      'animals tied on behind. They sometimes bring sickness with them.',
+    wants: ['grain', 'wood', 'hides'],
+    animals: ['sheep', 'cattle', 'pig', 'hen'],
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
       { item: 'salt', amount: [3, 6] },
@@ -219,13 +246,13 @@ const MERCHANTS = {
     sick: { smallpox: 0.15, flux: 0.04 },
   },
 
-  // Oceania.
+  // Oceania. (No canoes in Prehistory: that village lies in the highlands.)
   canoeTraders: {
-    name: 'Canoe traders', places: { oceania: 1 }, eras: ['prehistory', 'earlyModern'], weight: 2,
+    name: 'Canoe traders', places: { oceania: 1 }, eras: ['classical', 'earlyModern'], weight: 2,
     title: 'Canoes from another island',
     chronicle: 'Canoes came from another island with cloth and stone.',
     text: 'Great canoes have come from another island, with bark cloth, sea salt and good stone for tools.',
-    wants: ['taro', 'yams', 'wood'],
+    wants: ['taro', 'yams', 'breadfruit', 'coconuts', 'wood'],
     animals: 'local',
     goods: [
       { item: 'cloth', amount: [2, 5] }, { item: 'salt', amount: [3, 6] }, { item: 'stone', amount: [8, 15] },
@@ -238,7 +265,7 @@ const MERCHANTS = {
     chronicle: 'A whaling ship put in to trade iron and cloth.',
     text: 'A whaling ship has put in at the bay. The crew want food and wood, and will give iron, cloth and ' +
       'spirits for them. Whalers often bring sickness with them.',
-    wants: ['taro', 'yams', 'sweetPotato', 'wood'],
+    wants: ['taro', 'yams', 'sweetPotato', 'bananas', 'coconuts', 'wood'],
     animals: ['sheep', 'cattle', 'goat', 'pig'],   // (ships carried them for food)
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },

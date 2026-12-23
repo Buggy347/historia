@@ -82,8 +82,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The crops grown in this village's place (keys of CROPS, see their "places").
-  cropsHere() {
-    return Object.keys(CROPS).filter((crop) => placeSeverity(CROPS[crop], this.placeKey) > 0);
+  // One that comes later (startFrom) is only there from its year on, or once
+  // the village has its seed or a field of it (an older save, for example).
+  // all: true = of every year.
+  cropsHere(all) {
+    return Object.keys(CROPS).filter((key) => {
+      const crop = CROPS[key];
+      return placeSeverity(crop, this.placeKey) > 0 && (all === true || cropHasCome(crop, this.placeKey, this.calendar.year) ||
+        this.stock[crop.seed] > 0 || Object.values(this.fields).some((f) => f.crop === key || f.next === key));
+    });
   },
 
   // Can this crop be sown today? (Its sowSeasons, see CROPS.) Never a fallow field.

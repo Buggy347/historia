@@ -70,7 +70,8 @@ class ColonyScene extends Phaser.Scene {
     // like. (If there's no choice, for example while testing, use the default.)
     this.placeKey = PLACES[this.registry.get('place')] ? this.registry.get('place') : DEFAULT_PLACE;
     this.place = PLACES[this.placeKey];
-    useLocalNames(this.placeKey);   // what things are called here (see data/local-names.js)
+    // What things are called here, in this year (see data/local-names.js).
+    useLocalNames(this.placeKey, save ? save.calendar.year : (ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA]).startYear);
     // The village's name (typed on the start screen; saved). In the registry
     // too, so the UI can show it.
     this.villageName = (save ? save.villageName : this.registry.get('villageName'))
@@ -169,6 +170,7 @@ class ColonyScene extends Phaser.Scene {
           year: save.calendar.year, timeToday: save.calendar.timeToday }
       : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
     this.registry.set('date', this.dateText());
+    this.updateBuildCosts();   // what walls cost here and now (see building.js)
 
     // The villagers: the usual three for a new game, or the saved ones.
     this.villagers = this.makeVillagers(save ? save.villagers : null);

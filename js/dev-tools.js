@@ -52,6 +52,7 @@ Object.assign(ColonyScene.prototype, {
     }
     c.timeToday = 0;
     this.registry.set('date', this.dateText());
+    this.updateBuildCosts(true);
     this.endEffects();   // effects whose time is up by then end
     this.checkEvents();
   },

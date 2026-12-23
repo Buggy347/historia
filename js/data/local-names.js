@@ -1,6 +1,6 @@
 // data/local-names.js - part of Historia (see DESIGN.md for how the files fit together).
 //  What things are called, and how they look, on each continent (LOCAL_NAMES).
-//  The tables (ITEMS, TILES, RECIPES, TECHS, MOOD_CAUSES) say it the European
+//  The tables (ITEMS, CROPS, TILES, RECIPES, TECHS, MOOD_CAUSES) say it the European
 //  way: a mill, an oven, bread. Elsewhere people steamed, boiled or baked their
 //  food in other ways. The keys stay the same everywhere ('bread', 'oven'), so
 //  saves and rules don't change: only the words and pictures do (and in Oceania,
@@ -33,7 +33,10 @@ function mortarArt(grain) {
 // One entry per place that differs from the tables (left out = as written there):
 //   items:   { name, unit, icon }         tiles:   { label, name, about, art }
 //   recipes: { going, doing, uses, makes } techs:   { name, text }
-//   moods:   { text }
+//   moods:   { text }                         crops:  { name }
+//   events:  { title, text, chronicle... }  (fields of EVENTS)
+//   before:  { year, items, tiles... }: other names on top of these, for a game
+//            started or loaded before that year
 // A tile's label also names its plan and "marked to take down" tiles. Add a
 // line here to give anything else a local name. Plain data only.
 const LOCAL_NAMES = {
@@ -77,11 +80,22 @@ const LOCAL_NAMES = {
     recipes: { bread: { going: 'Going to steam cakes', doing: 'Steaming cakes' } },
     techs: { milling: { name: 'Milling and Steaming', text: 'Grinding grain into flour between stones, and steaming it into cakes over a pot.' } },
     moods: { ateBread: { text: 'Ate fresh steamed cakes' } },
+    // (Nobody knows which sickness it was: no Chinese record tells of the swellings of the plague.)
+    events: {
+      plagueReturns: {
+        title: 'The pestilence',
+        chronicle: 'The pestilence of the towns came to the village.',
+        text: '{Sick} {has|have} fallen sick with a high fever. It is the pestilence that has broken out in the towns.\n\nIt ' +
+          'spreads to those who stay close to the sick. Those who had it before and lived are safe from it.',
+      },
+    },
   },
 
   // The Sahel: grain pounded and stirred into a thick porridge.
   africa: {
+    crops: { rice: { name: 'African rice' } },
     items: {
+      rice: { name: 'African rice' },
       bread: { name: 'Porridge', unit: 'porridge', icon: [
         { shape: 'circle', x: 0, y: -2, r: 6, color: 0xfdcbb0, outline: 0xab947a },
         { shape: 'poly', points: [[-9, -2], [9, -2], [5, 7], [-5, 7]], color: 0xcd683d, outline: 0x4c3e24 },   // the bowl
@@ -102,6 +116,21 @@ const LOCAL_NAMES = {
     },
     techs: { milling: { name: 'Pounding Grain', text: 'Pounding grain into flour in a mortar, and stirring it into a thick porridge over the fire.' } },
     moods: { ateBread: { text: 'Ate warm porridge' } },
+    // In the Sahel a bad year is a dry year. (Whether the plague ever crossed
+    // the desert is disputed, see pestilenceAfrica in events-middle-ages.js.)
+    events: {
+      harvest: {
+        good: 'The rains have been good. The bushes are full of berries and the grain is tall.',
+        bad: 'The rains have failed. Most of the berries have dried up on the bushes, and the young grain is withering ' +
+          'in the dust.',
+      },
+      plagueReturns: {
+        title: 'The pestilence',
+        chronicle: 'The pestilence of the trade roads came to the village.',
+        text: '{Sick} {has|have} fallen sick with a high fever. People say it is the pestilence that travels with the ' +
+          'caravans.\n\nIt spreads to those who stay close to the sick. Those who had it before and lived are safe from it.',
+      },
+    },
   },
 
   // The eastern woodlands: corn pounded in a hollow log, and boiled into loaves.
@@ -132,6 +161,35 @@ const LOCAL_NAMES = {
     },
     techs: { milling: { name: 'Pounding Corn', text: 'Pounding corn into meal in a hollowed log, and boiling it into loaves of corn bread.' } },
     moods: { ateBread: { text: 'Ate fresh corn bread' } },
+    // Before maize (see CROPS): the seeds of goosefoot, pounded and cooked into cakes.
+    before: {
+      year: 900,
+      items: {
+        flour: { name: 'Seed meal', unit: 'seed meal' },
+        bread: { name: 'Seed cakes', unit: 'seed cakes', icon: [
+          { shape: 'circle', x: -4, y: 2, r: 5.5, color: 0x966c6c, outline: 0x4c3e24 },
+          { shape: 'circle', x: 4, y: 2, r: 5.5, color: 0x966c6c, outline: 0x4c3e24 },
+          { shape: 'circle', x: 0, y: -4, r: 5.5, color: 0xab947a, outline: 0x4c3e24 },
+        ] },
+      },
+      tiles: {
+        mill: { label: 'Seed mortar', name: 'Seed mortar (pounds seeds into meal)', about: 'A hollowed log and a pestle: pounds seeds into meal, for seed cakes.',
+          art: mortarArt(0xa24b6f) },
+        oven: { label: 'Cooking pot', name: 'Cooking pot (cooks seed meal into cakes)',
+          about: 'Cooks seed meal into cakes: more food and better mood.',
+          art: potArt(0x4c3e24, 0x9babb2, [
+            { shape: 'circle', x: 13, y: 12, r: 2.8, color: 0x966c6c, outline: 0x4c3e24 },
+            { shape: 'circle', x: 19, y: 12, r: 2.8, color: 0x966c6c, outline: 0x4c3e24 },
+            { shape: 'circle', x: 16, y: 17, r: 2.8, color: 0x966c6c, outline: 0x4c3e24 },
+          ]) },
+      },
+      recipes: {
+        flour: { going: 'Going to pound seeds', doing: 'Pounding seeds' },
+        bread: { going: 'Going to cook seed cakes', doing: 'Cooking seed cakes' },
+      },
+      techs: { milling: { name: 'Pounding Seeds', text: 'Pounding seeds into meal in a hollowed log, and cooking it into cakes.' } },
+      moods: { ateBread: { text: 'Ate fresh seed cakes' } },
+    },
   },
 
   // The Andes: maize and quinoa ground under a rocking stone, and steamed in leaves.
@@ -162,7 +220,10 @@ const LOCAL_NAMES = {
         ]) },
     },
     recipes: { bread: { going: 'Going to steam cakes', doing: 'Steaming cakes' } },
-    techs: { milling: { name: 'Grinding and Steaming', text: 'Grinding maize and quinoa into flour under a rocking stone, and steaming it wrapped in leaves.' } },
+    techs: {
+      milling: { name: 'Grinding and Steaming', text: 'Grinding maize and quinoa into flour under a rocking stone, and steaming it wrapped in leaves.' },
+      masonry: { name: 'Masonry', text: 'Shaping stones until they fit close together, with little mortar or none: walls that keep the cold out.' },
+    },
     moods: { ateBread: { text: 'Ate fresh steamed cakes' } },
   },
 
@@ -200,9 +261,11 @@ const LOCAL_NAMES = {
 };
 
 // Put a place's names into the tables, after taking out the last place's (a new
-// or loaded game may be somewhere else). Called first thing when a colony starts.
+// or loaded game may be somewhere else). Called first thing when a colony
+// starts, with its year. (A village that lives past a "before" year gets the
+// later names the next time it's loaded.)
 const localChanges = [];   // what was changed: [{ entry, old }], to put it back
-function useLocalNames(place) {
+function useLocalNames(place, year) {
   for (const { entry, old } of localChanges.splice(0).reverse()) {
     Object.assign(entry, old);
   }
@@ -214,28 +277,32 @@ function useLocalNames(place) {
     localChanges.push({ entry: entry, old: old });
     Object.assign(entry, values);
   };
-  const names = LOCAL_NAMES[place] || {};
-  for (const [key, values] of Object.entries(names.items || {})) change(ITEMS[key], values);
-  for (const [key, values] of Object.entries(names.recipes || {})) change(RECIPES[key], values);
-  for (const [key, values] of Object.entries(names.moods || {})) change(MOOD_CAUSES[key], values);
-  for (const [key, values] of Object.entries(names.techs || {})) {
-    change(TECHS[key], values);
-    for (const [record, r] of Object.entries(RECORDS)) {   // (books are named after their tech)
-      change(ITEMS[recordItem(record, key)], { name: r.name + ' of ' + values.name, unit: r.plural + ' of ' + values.name });
+  const local = LOCAL_NAMES[place] || {};
+  for (const names of [local, ...(local.before && year < local.before.year ? [local.before] : [])]) {
+    for (const [key, values] of Object.entries(names.items || {})) change(ITEMS[key], values);
+    for (const [key, values] of Object.entries(names.crops || {})) change(CROPS[key], values);
+    for (const [key, values] of Object.entries(names.recipes || {})) change(RECIPES[key], values);
+    for (const [key, values] of Object.entries(names.moods || {})) change(MOOD_CAUSES[key], values);
+    for (const [key, values] of Object.entries(names.techs || {})) {
+      change(TECHS[key], values);
+      for (const [record, r] of Object.entries(RECORDS)) {   // (books are named after their tech)
+        change(ITEMS[recordItem(record, key)], { name: r.name + ' of ' + values.name, unit: r.plural + ' of ' + values.name });
+      }
     }
-  }
-  for (const [key, { label, about, ...values }] of Object.entries(names.tiles || {})) {
-    const tile = TILES[key];
-    change(tile, values);
-    if (label || about) {
-      change(tile.build, { label: label || tile.build.label, about: about || tile.build.about });
+    for (const [key, { label, about, ...values }] of Object.entries(names.tiles || {})) {
+      const tile = TILES[key];
+      change(tile, values);
+      if (label || about) {
+        change(tile.build, { label: label || tile.build.label, about: about || tile.build.about });
+      }
+      if (label) {
+        const plan = TILES[tile.build.plan];
+        const item = ITEMS[plan.plan.item || 'wood'].unit;
+        change(plan, { name: label + ' plan' + (plan.plan.cost > 0 ? ' (needs {cost} ' + item + ')' : '') });
+        change(TILES[tile.removeAs], { name: label + ' (marked to take down)' });
+      }
     }
-    if (label) {
-      const plan = TILES[tile.build.plan];
-      const item = ITEMS[plan.plan.item || 'wood'].unit;
-      change(plan, { name: label + ' plan' + (plan.plan.cost > 0 ? ' (needs {cost} ' + item + ')' : '') });
-      change(TILES[tile.removeAs], { name: label + ' (marked to take down)' });
-    }
+    for (const [key, values] of Object.entries(names.events || {})) change(EVENTS[key], values);
   }
   // The villager jobs of the recipes say the same as the recipes (see recipes.js).
   for (const r of Object.values(RECIPES)) {

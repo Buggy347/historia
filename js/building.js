@@ -22,6 +22,31 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // What plans cost in this place and year ("costIn" in TILES: wood walls cost
+  // more where trees are few). At the start, and each day in case a year with
+  // another cost has come; tell: then the player hears about it.
+  updateBuildCosts(tell) {
+    for (const plan of Object.values(BUILD_PLANS)) {
+      if (!plan.costIn) {
+        continue;
+      }
+      const early = this.calendar.year < placeValue(plan.costFrom, this.placeKey);
+      const cost = (!early && plan.costIn[this.placeKey]) || plan.usualCost;
+      if (cost === plan.cost) {
+        continue;
+      }
+      const dearer = cost > plan.cost;
+      plan.cost = cost;
+      if (tell) {
+        this.registry.set('buildCosts', this.calendar.year);   // (the Build panel shows them)
+        if (dearer) {
+          this.alert('Good timber is getting scarce: a ' + TILES[plan.becomes].build.label.toLowerCase() + ' now needs ' + cost + ' ' +
+            ITEMS[plan.item || 'wood'].unit + '.', null, ALERTS.warning);
+        }
+      }
+    }
+  },
+
   // Wood, stone... in the stockpile already promised to builders who haven't
   // fetched it yet, and wood to those fetching it for a fire: { wood: 15 }.
   // except (optional): { x, y }, a plan whose own builder doesn't count.

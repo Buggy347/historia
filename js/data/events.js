@@ -37,6 +37,11 @@ const EFFECTS = {
     name: 'A Wet Year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3, heavyRainSahel: 3 },
     text: 'A wet spring often means a poor harvest. Store what food you can before summer.',
   },
+  // The same for the Sahel, where a bad year is a dry one (see lateRains in EVENTS).
+  lateRains: {
+    name: 'Late Rains', harvest: { good: 0.5, bad: 2 }, chance: { heavyRainSahel: 0.3 },
+    text: 'When the rains are late, the harvest is often poor. Store what food you can before summer.',
+  },
   hardWinter: {
     name: 'A Hard Winter', cold: 8, chance: { heavySnow: 2 },
     text: 'Make sure your people have warm rooms and plenty of wood.',
@@ -171,6 +176,16 @@ const AWAY = {
         'They should be back in a season or two.',
       died: '{name} died of exhaustion at the labour service.',
       back: '{name} is back from the labour service.',
+    },
+    // The mita of Potosí: a year in the mines. (How many died isn't known: the
+    // chances are guesses. Some stayed on there to work for wages.)
+    mines: {
+      name: 'At the mines of Potosí', title: 'Gone to the mines', days: [38, 45], dieChance: 0.15, stayChance: 0.15,
+      chronicle: '{names} left for the silver mines of Potosí.',
+      went: '{names} {has} gone to the silver mines of Potosí, weeks of walking from here, for a year.',
+      died: '{name} died at the mines of Potosí. A man from the next valley brought the news home.',
+      stayed: '{name} has stayed at Potosí to work for wages, and will not come back.',
+      back: '{name} is back from the mines of Potosí.',
     },
     fled: {
       name: 'Hiding in the wild', title: 'Fled', days: [6, 15], dieChance: 0.05,
@@ -380,7 +395,7 @@ const EVENTS = {
         prehistory: 'The earth gave plenty.',
         classical: 'A rich harvest.',
         medieval: { europe: 'By God\'s grace, a rich harvest.', any: 'A rich harvest.' },
-        earlyModern: 'A plentiful harvest. Bread was cheap.',
+        earlyModern: { europe: 'A plentiful harvest. Bread was cheap.', any: 'A plentiful harvest.' },
         modern: 'An excellent harvest.',
       },
       normal: {
@@ -391,10 +406,11 @@ const EVENTS = {
       bad: {
         prehistory: 'The earth gave little, and the people went hungry.',
         medieval: { europe: 'The harvest failed. The Lord tries us.', any: 'The harvest failed.' },
-        earlyModern: 'A poor harvest. The price of bread rose.',
+        earlyModern: { europe: 'A poor harvest. The price of bread rose.', any: 'A poor harvest.' },
         any: 'The harvest failed.',
       },
     },
+    // (Africa has its own words for a good and a bad year: data/local-names.js.)
     good: 'The spring was mild, with good rain. The bushes are full of berries and the grain is tall.',
     normal: 'It was an ordinary year. The bushes and fields give about as much as usual.',
     bad: 'The weather has been cold and wet. Most of the berries have rotted on the bushes, and the grain is lying ' +
@@ -507,7 +523,7 @@ const EVENTS = {
   // makes a bad harvest likelier (it ends when the harvest comes, see
   // rollHarvest); a hard winter is colder (from the end of autumn to spring).
   wetSpring: {
-    places: everywhere(),
+    places: { ...everywhere(), africa: 0 },   // (Africa: lateRains)
     run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'], bad: true,
     title: 'Rain, and more rain',
     chronicle: {
@@ -517,6 +533,19 @@ const EVENTS = {
     },
     text: 'It has rained for weeks. The fields are mud, and the young grain is yellow and thin.',
     effect: 'wetYear', effectDays: 20,
+  },
+  // The Sahel's own warning: it's the rain that doesn't come.
+  lateRains: {
+    places: { africa: 1 },
+    run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['lateRains'], bad: true,
+    title: 'No sign of rain',
+    chronicle: {
+      prehistory: 'The sky stayed empty, and the rains were late.',
+      any: 'The rains were late, and the old people spoke of drought.',
+    },
+    text: 'The sky stays pale and empty. The first rains should be near, but the wind brings only dust, and the old ' +
+      'people talk about the years when the rains failed.',
+    effect: 'lateRains', effectDays: 20,
   },
   // Heavy rain or snow for a day or two: work and walking outdoors are slower
   // (run: 'startWeather': only a note, no banner, and not in the chronicle).
@@ -784,7 +813,9 @@ const EVENTS = {
   //   firstSick: how many villagers catch it at the start
   //   title, text: the banner ({Sick}, {has|have}: see outbreakText in sickness.js)
   blackDeath: {
-    places: { europe: 1, asia: 0.8, africa: 0.7 },   // (it never reached the Americas or the Pacific)
+    // (China and Africa: pestilenceChina and pestilenceAfrica in events-middle-ages.js.
+    // It never reached the Americas or the Pacific.)
+    places: { europe: 1 },
     run: 'startOutbreak',
     date: { year: 1348, season: 'Summer', day: 5 }, once: true,
     disease: 'plague', firstSick: 1,

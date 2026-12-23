@@ -71,7 +71,7 @@ const PLACES = {
     temperature: [12, 21, 12, 4],   // °C outdoors by day: spring, summer, autumn, winter (see COLD)
     eras: {
       prehistory: {
-        description: 'Farmers of the late Stone Age, before metal and writing reach Gaul',
+        description: 'Farmers of the early Bronze Age, long before writing reaches Gaul',
         raiders: 'Raiders from another tribe',
         // No names are recorded from this time: these are made up.
         names: {
@@ -228,6 +228,7 @@ const PLACES = {
         description: 'The empire of Mali, in the years after Mansa Musa',
         hall: { name: 'Council vestibule', furniture: 'hearth', power: 0.5 },   // the entrance house where a Mande chief received people
         raiders: 'Raiders from the desert',
+        worship: ['Shrine', 'Mosque', 'Great mosque'],   // (see CHURCH)
         names: {
           female: ['Kassi', 'Sogolon', 'Nana', 'Sira', 'Kadiatou', 'Fanta', 'Mariama', 'Djeneba'],
           male: ['Musa', 'Mamadou', 'Bakary', 'Sekou', 'Fode', 'Lansana', 'Karamoko', 'Siriman'],
@@ -239,6 +240,7 @@ const PLACES = {
         description: 'The Niger bend, after the fall of Songhai',
         hall: { name: 'Council vestibule', furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders and slavers',
+        worship: ['Shrine', 'Mosque', 'Great mosque'],   // (see CHURCH)
         names: {
           female: ['Aissata', 'Fatoumata', 'Hawa', 'Kadidia', 'Aminata', 'Bintou', 'Oumou', 'Kadja'],
           male: ['Mahmud', 'Ishaq', 'Daoud', 'Alfa', 'Boubacar', 'Hamadou', 'Issa', 'Moussa'],
@@ -250,6 +252,7 @@ const PLACES = {
         description: 'The Sokoto Caliphate and the kingdoms of the Sahel',
         hall: { name: "Chief's council house", furniture: 'hearth', power: 0.5 },
         raiders: 'Raiders from a rival emirate',
+        worship: ['Shrine', 'Mosque', 'Great mosque'],   // (see CHURCH)
         names: {
           female: ['Hadiza', 'Maryam', 'Habiba', 'Hauwa', 'Zainab', 'Saratu', 'Ladi', 'Asma'],
           male: ['Usman', 'Bello', 'Abdullahi', 'Umaru', 'Garba', 'Audu', 'Haruna', 'Yakubu'],
@@ -314,6 +317,8 @@ const PLACES = {
         fromYear: 1776,
         description: 'The American frontier, with railroads and farms spreading west',
         raiders: 'Outlaws',
+        burial: 'churchyard',
+        worship: ['Chapel', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Mary', 'Sarah', 'Martha', 'Hannah', 'Eliza', 'Abigail', 'Lydia', 'Ruth'],
           male: ['John', 'William', 'James', 'Samuel', 'Thomas', 'Henry', 'George', 'Isaac'],
@@ -342,7 +347,7 @@ const PLACES = {
       // From about 900 BC: Chavín, the first great temples.
       classical: {
         fromYear: -900,
-        description: 'The Andes of the Moche and Nazca, master potters and builders',
+        description: 'The highlands of the Recuay and Pukara, carvers of stone',
         raiders: 'Warriors from a rival valley',
         names: {
           female: ['Anka', 'Killa', 'Nina', 'Sisa', 'Tika', 'Urpi', 'Yaku', 'Wayta'],
@@ -365,6 +370,8 @@ const PLACES = {
         description: 'Colonial Peru, under the Spanish viceroys',
         hall: { name: 'Cabildo', furniture: 'researchTable', power: 0.5 },   // the Spanish town council
         raiders: 'Bandits and runaway soldiers',
+        burial: 'churchyard',
+        worship: ['Chapel', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Juana', 'Catalina', 'Isabel', 'Inés', 'María', 'Francisca', 'Ana', 'Beatriz'],
           male: ['Diego', 'Juan', 'Francisco', 'Pedro', 'Martín', 'Alonso', 'Felipe', 'Cristóbal'],
@@ -375,6 +382,8 @@ const PLACES = {
         fromYear: 1821,
         description: 'The young republic of Peru, in the years of the guano boom',
         raiders: 'Bandits',
+        burial: 'churchyard',
+        worship: ['Chapel', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Rosa', 'Manuela', 'Josefa', 'Mercedes', 'Petrona', 'Dolores', 'Carmen', 'Gregoria'],
           male: ['José', 'Manuel', 'Mariano', 'Santiago', 'Agustín', 'Ramón', 'Toribio', 'Faustino'],
@@ -394,10 +403,11 @@ const PLACES = {
         description: 'Taro gardeners in the highlands of New Guinea',
         hall: { name: 'Clan house', furniture: 'hearth', power: 0.3 },
         raiders: 'Raiders from another clan',
-        // No names are recorded from before contact: these are made up.
+        // No names are recorded from this time: these are made up (and not
+        // Polynesian: those languages came a thousand years later).
         names: {
-          female: ['Ana', 'Hina', 'Lani', 'Mele', 'Sina', 'Tia', 'Vai', 'Lose'],
-          male: ['Afa', 'Kai', 'Manu', 'Rangi', 'Tama', 'Tane', 'Tui', 'Vaka'],
+          female: ['Aipe', 'Dembi', 'Gewa', 'Kelup', 'Mondi', 'Nemba', 'Pakin', 'Wairu'],
+          male: ['Andak', 'Bokul', 'Dirim', 'Kombe', 'Mekil', 'Ongu', 'Taruk', 'Yamok'],
         },
       },
       // From about 1500 BC: the Lapita voyagers settle the islands.
@@ -440,6 +450,8 @@ const PLACES = {
         description: 'The colonies of the South Seas, in the years of the gold rush',
         hall: { name: "Mechanics' institute", furniture: 'lectern', power: 0.6 },   // the public hall of many a gold rush town
         raiders: 'Bushrangers',
+        burial: 'churchyard',
+        worship: ['Chapel', 'Church', 'Cathedral'],   // (see CHURCH)
         names: {
           female: ['Mary', 'Ellen', 'Margaret', 'Catherine', 'Bridget', 'Ann', 'Jane', 'Elizabeth'],
           male: ['John', 'Patrick', 'James', 'Michael', 'William', 'Thomas', 'Charles', 'Robert'],
@@ -690,7 +702,11 @@ const GOOD_HARVEST_BERRIES = 5;   // ...in a good harvest year
 // (In a bad year it depends on the place: see badBerries in EVENTS.harvest.)
 
 // Building. Walls are planned as blueprints; idle villagers build them.
-const WALL_COST = 5;          // wood one wall needs
+const WALL_COST = 5;          // wood one wall needs...
+const WALL_COST_IN = { asia: 8, africa: 10, southAmerica: 10 };   // ...and where trees are few (there people built with earth instead)
+// The year that cost starts, where earth walls came later (Earth Building in
+// TECHS, its knownFrom). Until then a wood wall costs as much as elsewhere.
+const WALL_COST_FROM = { africa: -250 };
 const BUILD_TIME = 3000;      // ms it takes to build one wall (3 seconds)
 // Taking a wall down (after marking it in build mode with a right-click).
 const DECONSTRUCT_TIME = 2000;  // ms it takes to take one wall down (2 seconds)
@@ -981,7 +997,7 @@ const HERBS = {
 const HALL = {
   otherShare: 0.5,       // with other furniture than the era's: this share of the power
 };
-// Churches (a Church zone in a closed room with a shrine or an altar, see
+// Churches (a Place of Worship zone, key 'church', in a closed room with a shrine or an altar, see
 // facilities.js): once a day a villager holds a service there (a Priest is
 // quicker). Everyone in the room prays (a memory), and for a day after it
 // the whole village is happier, more the grander the place. Tiers, lowest
@@ -1288,10 +1304,10 @@ const ZONES = {
     needs: ['sickbed'], needsText: 'a sickbed',
     sizeText: (info) => info || 'none',
     about: 'Draw it in a closed room with sickbeds (Build). The sick and badly hurt lie there, a villager treats them (a Healer best), and they get better faster; more with Medicine.' },
-  church: { label: 'Church', color: 0xf9c22b, set: 'setUseZone', size: 'churchInfo', use: true,
+  church: { label: 'Place of Worship', color: 0xf9c22b, set: 'setUseZone', size: 'churchInfo', use: true,
     needs: ['shrine', 'altar'], needsText: 'a shrine or an altar', name: 'churchName',
     sizeText: (info) => info || 'none',
-    about: 'Draw it in a closed room with a shrine or an altar (Build). A villager holds a service there each day, and the village is happier. An altar in a room of 16 tiles is a church, in a stone room of 40 a cathedral (names follow the era).' },
+    about: 'Draw it in a closed room with a shrine or an altar (Build). A villager holds a service there each day, and the village is happier. The grander the place, the more: an altar in a room of 16 tiles, best of all in a stone room of 40. What it\'s called follows the place and era.' },
   hall: { label: 'Meeting Hall', color: 0xa884f3, set: 'setUseZone', size: 'hallInfo', use: true,
     needs: ['hearth', 'researchTable', 'lectern', 'shrine', 'altar'], needsText: 'a hearth, research table, lectern, shrine or altar',
     name: 'hallText', aboutNow: 'hallAbout',   // (what it's called and wants follows the era, see HALL)
@@ -1303,7 +1319,7 @@ const ZONES = {
   // One room, marked as a whole (no "use": it can be a school or a home too).
   shelter: { label: 'Shelter', color: 0x0eaf9b, set: 'setShelterArea', size: 'shelterInfo',
     sizeText: (info) => info || 'none', limitNote: 'The shelter must be a closed room (walls and a door)',
-    about: 'Click a closed room (it can be a home, school or church too). In a raid, everyone who isn\'t drafted runs there and stays until the raiders are gone. One shelter at a time, one person per tile.' },
+    about: 'Click a closed room (it can be a home, school or place of worship too). In a raid, everyone who isn\'t drafted runs there and stays until the raiders are gone. One shelter at a time, one person per tile.' },
 };
 const DEFAULT_ZONE = 'stockpile';
 

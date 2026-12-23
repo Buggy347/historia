@@ -255,7 +255,7 @@ const SPIRITS = {
   },
   pious: {
     name: 'Pious', icon: 'P', years: 20,
-    text: 'The village keeps its holy days, which cheers people but takes time from work. Church services cheer them ' +
+    text: 'The village keeps its holy days, which cheers people but takes time from work. Services cheer them ' +
       'more, and they miss them when none are held.',
     stability: 5, factors: { work: 1.05 },
   },

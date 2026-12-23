@@ -51,7 +51,8 @@ Object.assign(ColonyScene.prototype, {
       trader.goods[g.item] = Phaser.Math.Between(g.amount[0], g.amount[1]);
     }
     // ...and some livestock (see "animals" in MERCHANTS).
-    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => placeSeverity(LIVESTOCK[k], this.placeKey) > 0) : m.animals || [];
+    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => placeSeverity(LIVESTOCK[k], this.placeKey) > 0 &&
+      !(this.calendar.year < LIVESTOCK[k].startFrom)) : m.animals || [];
     for (const kind of Phaser.Utils.Array.Shuffle([...kinds]).slice(0, MERCHANT.animals)) {
       trader.goods[kind] = Phaser.Math.Between(MERCHANT.animalCount[0], MERCHANT.animalCount[1]);
     }

@@ -70,9 +70,19 @@ const TECHS = {
     text: 'Sealing food in jars and boiling them, as the French cook Nicolas Appert showed in 1810. No one yet knows why it works.',
     does: 'Food in the stockpile spoils 40% slower', factors: { spoil: 0.6 },
   },
+  earthBuilding: {
+    name: 'Earth Building', cost: 20, places: { asia: 1, africa: 1, southAmerica: 1 },
+    // Pounded-earth houses on China's Loess Plateau, mud brick at Djenne-Djeno
+    // on the Niger, adobe at Los Morteros in Peru (rough dates).
+    knownFrom: { asia: -3000, africa: -250, southAmerica: -3100 },
+    text: 'Shaping earth into walls: mud and straw dried into bricks in the sun, or earth pounded hard between boards.',
+  },
   masonry: {
-    name: 'Masonry', era: 'classical',   // (mortared stone came to Gaul with the Romans; no date, see era)
-    cost: 30, needs: ['carpentry'],
+    name: 'Masonry', cost: 30, needs: ['carpentry'],
+    // The Romans in Gaul; the stone shrines and tombs of the Eastern Han; the
+    // stone buildings of Gao; Chavin in the Andes (rough dates); the rest with
+    // the Europeans.
+    knownFrom: { europe: -50, asia: 25, africa: 900, northAmerica: 1650, southAmerica: -900, oceania: 1830 },
     text: 'Cutting stone and laying it with mortar: walls that keep the cold out.',
   },
   plateArmour: {

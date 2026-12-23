@@ -26,12 +26,18 @@ Object.assign(ColonyScene.prototype, {
     this.researchChanged();
   },
 
+  // The techs there are in this place ("places" in TECHS): the tree shows
+  // only these.
+  techsHere() {
+    return Object.keys(TECHS).filter((key) => placeSeverity(TECHS[key], this.placeKey) > 0);
+  },
+
   // What people already know in a year: every tech whose knownFrom year
   // has come, in this place (newcomers know this).
   commonKnowledge(year) {
-    return Object.keys(TECHS).filter((key) => {
+    return this.techsHere().filter((key) => {
       const from = placeValue(TECHS[key].knownFrom, this.placeKey);   // (see placeValue)
-      return from !== undefined && from <= year && placeSeverity(TECHS[key], this.placeKey) > 0;
+      return from !== undefined && from <= year;
     });
   },
 

@@ -42,6 +42,17 @@ function sheafIcon(stalk, ear) {
     { shape: 'circle', x: 0,  y: -7, r: 3, color: ear, outline: 0x676633 },
   ];
 }
+// Millet: three long spikes on their stalks.
+function spikeIcon(spike) {
+  return [
+    { shape: 'line', x1: -5, y1: 9, x2: -4, y2: 1, color: 0x676633, width: 2 },
+    { shape: 'line', x1: 0, y1: 9, x2: 0, y2: 0, color: 0x676633, width: 2 },
+    { shape: 'line', x1: 5, y1: 9, x2: 4, y2: 1, color: 0x676633, width: 2 },
+    { shape: 'rect', x: -7, y: -6, w: 4, h: 9, color: spike, outline: 0x676633 },
+    { shape: 'rect', x: 3, y: -6, w: 4, h: 9, color: spike, outline: 0x676633 },
+    { shape: 'rect', x: -2, y: -9, w: 4, h: 10, color: spike, outline: 0x676633 },
+  ];
+}
 function pileIcon(color, outline, r) {
   return [
     { shape: 'circle', x: -r, y: r * 0.7,  r: r, color: color, outline: outline },
@@ -135,21 +146,14 @@ const ITEMS = {
     icon: sheafIcon(0xe6904e, 0xfbb954), dot: cropDot(0xfbb954) },
   rye:    { name: 'Rye', unit: 'rye', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x676633, 0xab947a), dot: cropDot(0xab947a) },
-  // The staple grains of other continents (see PLACES): rice (Asia), millet and sorghum
+  // The staple grains of other continents (see PLACES): millet and rice (Asia), millet and sorghum
   // (Africa), maize (the Americas). The mill grinds them too.
+  foxtailMillet: { name: 'Foxtail millet', unit: 'foxtail millet', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: spikeIcon(0xfbb954), dot: cropDot(0xfbb954) },
   rice:    { name: 'Rice', unit: 'rice', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0xb2ba90, 0xc7dcd0), dot: cropDot(0xc7dcd0) },
   pearlMillet: { name: 'Pearl millet', unit: 'pearl millet', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
-    // Three long spikes on their stalks.
-    icon: [
-      { shape: 'line', x1: -5, y1: 9, x2: -4, y2: 1, color: 0x676633, width: 2 },
-      { shape: 'line', x1: 0, y1: 9, x2: 0, y2: 0, color: 0x676633, width: 2 },
-      { shape: 'line', x1: 5, y1: 9, x2: 4, y2: 1, color: 0x676633, width: 2 },
-      { shape: 'rect', x: -7, y: -6, w: 4, h: 9, color: 0xb2ba90, outline: 0x676633 },
-      { shape: 'rect', x: 3, y: -6, w: 4, h: 9, color: 0xb2ba90, outline: 0x676633 },
-      { shape: 'rect', x: -2, y: -9, w: 4, h: 10, color: 0xb2ba90, outline: 0x676633 },
-    ],
-    dot: cropDot(0xb2ba90) },
+    icon: spikeIcon(0xb2ba90), dot: cropDot(0xb2ba90) },
   sorghum: { name: 'Sorghum', unit: 'sorghum', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x676633, 0xb33831), dot: cropDot(0xb33831) },
   maize:   { name: 'Maize', unit: 'maize', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
@@ -164,6 +168,16 @@ const ITEMS = {
     icon: sheafIcon(0xa2a947, 0xfdcbb0), dot: cropDot(0xfdcbb0) },
   quinoa:  { name: 'Quinoa', unit: 'quinoa', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
     icon: sheafIcon(0x9e4539, 0xe6904e), dot: cropDot(0xe6904e) },
+  // North America's first crops: goosefoot, tiny dark seeds to pound like
+  // grain, and sunflower seeds, eaten as they are.
+  goosefoot: { name: 'Goosefoot', unit: 'goosefoot', stack: STACK_SIZE, from: 'start', food: true, group: 'grain',
+    icon: sheafIcon(0x676633, 0xa24b6f), dot: cropDot(0xa24b6f) },
+  sunflower: { name: 'Sunflower seeds', unit: 'sunflower seeds', stack: STACK_SIZE, from: 'start', food: true,
+    icon: [
+      { shape: 'circle', x: 0, y: 0, r: 8, color: 0xf9c22b, outline: 0xe6904e },
+      { shape: 'circle', x: 0, y: 0, r: 4.5, color: 0x4c3e24 },
+    ],
+    dot: cropDot(0x4c3e24) },
   // Peas and beans (dried, so they keep), and vegetables (they spoil): a little pile each.
   peas:    { name: 'Peas', unit: 'peas', stack: STACK_SIZE, from: 'start', food: true,
     icon: pileIcon(0x91db69, 0x676633, 3.5), dot: cropDot(0x91db69) },
@@ -206,6 +220,28 @@ const ITEMS = {
     icon: pileIcon(0xab947a, 0x676633, 4.5), dot: cropDot(0xab947a) },
   sweetPotato: { name: 'Sweet potatoes', unit: 'sweet potatoes', stack: STACK_SIZE, from: 'start', food: true, group: 'roots', spoils: 0.015,
     icon: pileIcon(0xcd683d, 0x9e4539, 4.5), dot: cropDot(0xcd683d) },
+  // The fruit of the islands' trees: bananas and breadfruit go soft within
+  // days, coconuts keep for months in their shells. (Breadfruit goes into the
+  // earth oven with the roots, so it's in their group.)
+  bananas:     { name: 'Bananas', unit: 'bananas', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.08,
+    icon: [
+      { shape: 'poly', points: [[-7, -6], [-3, -7], [0, 2], [7, 5], [5, 8], [-3, 6]], color: 0xf9c22b, outline: 0x676633 },
+      { shape: 'line', x1: -5, y1: -6, x2: -5, y2: -9, color: 0x676633, width: 2 },
+    ],
+    dot: cropDot(0xf9c22b) },
+  breadfruit:  { name: 'Breadfruit', unit: 'breadfruit', stack: STACK_SIZE, from: 'start', food: true, group: 'roots', spoils: 0.08,
+    icon: [
+      { shape: 'circle', x: 0, y: 1, r: 7.5, color: 0xa2a947, outline: 0x676633 },
+      ...[[-3, -2], [2, -3], [-4, 3], [1, 2], [4, 4]].map(([x, y]) => ({ shape: 'circle', x: x, y: y, r: 0.9, color: 0x676633 })),
+      { shape: 'line', x1: 0, y1: -6, x2: 1, y2: -9, color: 0x239063, width: 2 },
+    ],
+    dot: cropDot(0xa2a947) },
+  coconuts:    { name: 'Coconuts', unit: 'coconuts', stack: STACK_SIZE, from: 'start', food: true, spoils: 0.005,
+    icon: [
+      { shape: 'circle', x: 0, y: 0, r: 7.5, color: 0x9e4539, outline: 0x4c3e24 },
+      ...[[-2, -3], [2, -3], [0, 0]].map(([x, y]) => ({ shape: 'circle', x: x, y: y, r: 1.2, color: 0x2e222f })),
+    ],
+    dot: cropDot(0x9e4539) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
     name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end', store: 'dry',
@@ -381,7 +417,7 @@ for (const item of Object.keys(ITEMS)) {
 }
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
-const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'pearlMillet', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'mapleSugar', 'wine', 'salt', 'cloth', 'hides', 'wool'];
+const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'foxtailMillet', 'rice', 'pearlMillet', 'sorghum', 'maize', 'fonio', 'quinoa', 'goosefoot', 'sunflower', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'bananas', 'breadfruit', 'coconuts', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'mapleSugar', 'wine', 'salt', 'cloth', 'hides', 'wool'];
 // The kinds of goods a stockpile area can take (picked in the Areas and Zones
 // panel; the rules are in stockpile.js). Every item is one kind (stockKind).
 // The keys are in saves: never rename one. A new kind is one more entry, and

@@ -19,6 +19,7 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.registry.set('date', this.dateText());   // the UI shows it
+    this.updateBuildCosts(true);   // (a wood wall costs more from some year on, see building.js)
 
     // Crops in the fields grow (or die when winter comes), see farming.js,
     // and food in the stockpile spoils (see spoilFood in stockpile.js).

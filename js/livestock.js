@@ -40,6 +40,7 @@ Object.assign(ColonyScene.prototype, {
     this.freeGrazeUntil = this.todayNumber() + DAYS_PER_SEASON;
     const at = this.villageMiddle();
     for (const [kind, info] of Object.entries(LIVESTOCK)) {
+      if (this.calendar.year < info.startFrom) continue;   // (none here yet)
       this.addLivestock(kind, (info.start && info.start[this.placeKey]) || 0, at.x, at.y);
     }
   },

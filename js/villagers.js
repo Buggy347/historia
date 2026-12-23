@@ -191,8 +191,8 @@ Object.assign(ColonyScene.prototype, {
     const regained = this.known.filter((key) => !knownBefore.includes(key));
     if (regained.length > 0) {
       const names = regained.map((key) => TECHS[key].name).join(', ');
-      this.alert(villager.name + ' brings back lost knowledge: ' + names, villager);
-      this.addChronicle('Knowledge regained: ' + names, villager.name + ' brought it back to the village.', 'knowledge');
+      this.alert(villager.name + ' brings knowledge the village lacked: ' + names, villager);
+      this.addChronicle('Knowledge gained: ' + names, villager.name + ' brought it to the village.', 'knowledge');
     }
     this.researchChanged();
   },

@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 56;
+const SAVE_VERSION = 57;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -379,6 +379,9 @@ const SAVE_MIGRATIONS = {
       t.first = false;
     }
   },
+  // 56 -> 57: Earth Building, the tech for earth walls (they needed none
+  // before), known like the techs above.
+  56: (save) => teachNewTechs(save, ['earthBuilding']),
 };
 
 // For a step that adds techs: villagers (also those away) who know anything

@@ -193,7 +193,8 @@ Object.assign(EVENTS, {
 
   // ----- NORTH AMERICA (the eastern woodlands) -----
   // The yearly ceremonies of the Haudenosaunee and their neighbours. How
-  // old each one is, is a guess; Green Corn came with maize.
+  // old each one is, is a guess; Green Corn came with maize (900), and the
+  // thanks for all three sisters with the beans (1300).
   midwinterNA: {
     places: { northAmerica: 1 }, eras: ['prehistory', 'earlyModern'],
     run: 'showNews', gather: true, seasons: ['Winter'], day: 6,
@@ -213,7 +214,7 @@ Object.assign(EVENTS, {
   },
   greenCorn: {
     places: { northAmerica: 1 }, eras: ['medieval', 'earlyModern'],
-    run: 'showNews', gather: true, seasons: ['Summer'], day: 8,
+    run: 'showNews', gather: true, seasons: ['Summer'], day: 8, fromYear: 900,
     memory: 'feast', about: 'the Green Corn',
     title: 'The Green Corn',
     chronicle: 'The Green Corn was kept: the fires were lit anew, and old quarrels dropped.',
@@ -222,7 +223,7 @@ Object.assign(EVENTS, {
   },
   harvestFeastNA: {
     places: { northAmerica: 1 }, eras: ['medieval', 'earlyModern'],
-    run: 'showNews', gather: true, seasons: ['Autumn'], day: 5,
+    run: 'showNews', gather: true, seasons: ['Autumn'], day: 5, fromYear: 1300,
     memory: 'feast', about: 'the harvest thanksgiving',
     title: 'The harvest thanksgiving',
     chronicle: 'Thanks were given for the maize, the beans and the squash.',

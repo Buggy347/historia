@@ -21,7 +21,7 @@ const CONTROLS = [
   ['Q / E', 'In build mode: turn a bed before placing it'],
   ['Shift + click', 'In build mode: number a plan to build it first (again: take the number off)'],
   ['G', 'Actions (chop, harvest, clear, mine, hunt)'],
-  ['Z', 'Areas and Zones (stockpile, graveyard, gathering spot, fields, school, hospital, church, meeting hall, shelter)'],
+  ['Z', 'Areas and Zones (stockpile, graveyard, gathering spot, fields, school, hospital, worship, meeting hall, shelter)'],
   ['F', 'Areas and Zones, on Fields'],
   ['X', 'Production (stock targets, what is in stock, gain and use)'],
   ['Click / right-click', 'In Villagers > Work: a side job on or off / make it their main job'],

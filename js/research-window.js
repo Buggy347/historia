@@ -62,7 +62,7 @@ Object.assign(UIScene.prototype, {
 
     // (A tech with no year here and no good "era" goes in the first tab: say so.)
     const place = colony.placeKey;
-    for (const key of Object.keys(TECHS).filter((k) => techYear(k, place) === null && !ERAS[TECHS[k].era])) {
+    for (const key of colony.techsHere().filter((k) => techYear(k, place) === null && !ERAS[TECHS[k].era])) {
       console.warn('TECHS.' + key + ': no year in ' + place + ', and era "' + TECHS[key].era + '" is not a key of ERAS');
     }
 
@@ -85,12 +85,12 @@ Object.assign(UIScene.prototype, {
     panel.lines = this.add.graphics();
     panel.tree.add(panel.lines);
 
-    // One box per tech (only the open tab's show, where layoutResearchTab
+    // One box per tech of this place (only the open tab's show, where layoutResearchTab
     // puts them): its name, how it stands, and a progress bar, in a small
     // container of its own. The colors and words are filled in by
     // refreshResearchPanel. (A box scrolled out of the window can't be
     // clicked or pointed at: masks don't stop the mouse, see inResearchWindow.)
-    panel.boxes = Object.keys(TECHS).map((key) => {
+    panel.boxes = colony.techsHere().map((key) => {
       const background = this.add.rectangle(0, 0, TREE.boxWidth, TREE.boxHeight, 0x2e222f)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: true });

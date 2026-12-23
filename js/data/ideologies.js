@@ -58,12 +58,14 @@ const IDEOLOGIES = {
   },
   lordship: {
     name: 'Lordship', title: 'Lord', succession: 'heir', eras: ['medieval', 'earlyModern'],
+    places: { europe: 1, asia: 1, africa: 1, southAmerica: 1, oceania: 1 },   // (North America: councils and chiefs)
     text: 'A lord holds the land; the villagers owe work and obedience.',
     needs: { population: 10, techs: ['carpentry'] },
     pull: 30, stability: -6, power: 1, factors: { work: 0.9, changeJob: 0.5 }, policies: { trades: 'allHands' },
   },
   freeCommune: {
     name: 'Free Commune', title: 'Mayor', succession: 'election', eras: ['medieval', 'modern'],
+    places: { europe: 1 },   // (villages with a charter of their own: western Europe)
     text: 'The villagers keep their own charter and choose their own head.',
     needs: { population: 12, techs: ['writing'] },
     pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9, changeJob: 1.5 }, policies: { trades: 'ownTradeOnly' },
@@ -74,7 +76,8 @@ const IDEOLOGIES = {
     needs: {
       history: {
         events: ['antoninePlague', 'plagueCyprian', 'justinianPlague', 'blackDeath', 'plagueAgain', 'plague1374',
-          'plague1400', 'plagueLyon', 'plagueProvence', 'plagueMarseille'],
+          'plague1400', 'plagueLyon', 'plagueProvence', 'plagueMarseille', 'pestilenceChina', 'pestilenceAfrica',
+          'epidemicNA1617', 'epidemicNA1634', 'epidemicSA1525', 'epidemicSA1558', 'epidemicSA1589', 'epidemicSA1720'],
         spirits: ['plagueScarred', 'pious'],
       },
       historyText: 'a great plague lived through, or a Pious or Plague-Scarred village',

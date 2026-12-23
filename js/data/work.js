@@ -67,7 +67,7 @@ const TRADES = {
   craft:    { name: 'Crafter',  column: 'Craft',   wanted: 'wantedCraft',    about: 'Cooks, dries food, bakes, weaves, and carves wooden spears.' },
   teach:    { name: 'Teacher',  column: 'Teach',   wanted: 'wantedTeach',    about: 'Teaches what they know, and holds classes in a school.' },
   heal:     { name: 'Healer',   column: 'Heal',    wanted: 'wantedHeal',     about: 'Treats the sick in a hospital, brings herbal remedies, and as a main job bandages wounds better.' },
-  worship:  { name: 'Priest',   column: 'Pray',    wanted: 'wantedWorship',  about: 'Holds the daily service at the shrine or church.' },
+  worship:  { name: 'Priest',   column: 'Pray',    wanted: 'wantedWorship',  about: 'Holds the daily service at the place of worship.' },
   smith:    { name: 'Smith',    column: 'Smith',   wanted: 'wantedSmith',    tech: 'smithing', like: 'craft', about: 'Forges iron spears at the workbench.' },
   scribe:   { name: 'Scribe',   column: 'Scribe',  wanted: 'wantedScribe',   tech: 'writing', own: true, like: 'research',
               about: 'Writes down what they know, and as a main job keeps a second copy of each book.' },

@@ -75,6 +75,39 @@ function podArt(pod) {
   };
 }
 
+// Sunflowers: one tall stalk each, ripe with a big flower head.
+function flowerArt(petals, heart) {
+  return {
+    sprout: SPROUT_ART,
+    growing: gridShapes([8, 24], [4, 18], [{ shape: 'rect', x: -1, y: 0, w: 2, h: 11, color: 0x1ebc73 }]),
+    ripe: gridShapes([8, 24], [6, 21], [
+      { shape: 'rect', x: -1, y: 0, w: 2, h: 10, color: 0x239063 },
+      { shape: 'circle', x: 0, y: 0, r: 5, color: petals, outline: 0xe6904e },
+      { shape: 'circle', x: 0, y: 0, r: 2.5, color: heart },
+    ]),
+  };
+}
+// Bananas and coconuts: one tall plant with long leaves, ripe with its fruit under them.
+function palmArt(trunk, leaf, fruit, outline) {
+  const leaves = (x, y, s) => [[-11, -4], [11, -4], [-9, 5], [9, 5], [0, -10]]
+    .map(([dx, dy]) => ({ shape: 'line', x1: x, y1: y, x2: x + dx * s, y2: y + dy * s, color: leaf, width: 3 }));
+  const tree = [{ shape: 'line', x1: 16, y1: 30, x2: 16, y2: 13, color: trunk, width: 4 }, ...leaves(16, 13, 1)];
+  return {
+    sprout: leaves(16, 22, 0.4),
+    growing: [{ shape: 'line', x1: 16, y1: 28, x2: 16, y2: 19, color: trunk, width: 3 }, ...leaves(16, 19, 0.7)],
+    ripe: [...tree, ...[[12, 16], [20, 16], [16, 19]].map(([x, y]) => ({ shape: 'circle', x: x, y: y, r: 3, color: fruit, outline: outline }))],
+  };
+}
+// A round tree (breadfruit), ripe with fruit in its crown.
+function crownArt(leaf, dark, fruit) {
+  return {
+    sprout: [{ shape: 'rect', x: 15, y: 20, w: 2, h: 7, color: 0x4c3e24 }, { shape: 'circle', x: 16, y: 18, r: 4, color: leaf, outline: dark }],
+    growing: [{ shape: 'rect', x: 14, y: 20, w: 4, h: 9, color: 0x4c3e24 }, { shape: 'circle', x: 16, y: 16, r: 8, color: leaf, outline: dark }],
+    ripe: [{ shape: 'rect', x: 14, y: 22, w: 4, h: 8, color: 0x4c3e24 }, { shape: 'circle', x: 16, y: 13, r: 11, color: leaf, outline: dark },
+      ...[[10, 11], [21, 9], [16, 17]].map(([x, y]) => ({ shape: 'circle', x: x, y: y, r: 3, color: fruit, outline: dark }))],
+  };
+}
+
 // Every crop that can be grown in a field. A new crop is one more entry
 // (and its item in ITEMS). Plain data only. The first one is picked when the
 // Fields zone shows. The first nine are the crops of France around 1345 (the
@@ -83,7 +116,10 @@ function podArt(pod) {
 //   places:     where it's grown (see placeSeverity in settings.js); every
 //               place needs at least one crop
 //   startSeed:  how much of its seed a new village there starts with
-//   startFrom:  (optional) only a village founded in this year or later starts with it
+//   startFrom:  (optional) the year it comes to a place: one year, or a year
+//               per place (see placeValue). Only a village founded then or later
+//               starts with its seed. Until then it isn't in the Fields menu,
+//               unless the village has it already (see cropsHere in farming.js)
 //   name:       shown in the Areas and Zones panel (Fields) and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
@@ -115,7 +151,8 @@ const CROPS = {
   // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
   peas:   { places: { europe: 1 }, startSeed: 10, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
     art: podArt(0x91db69) },
-  beans:  { places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 }, startSeed: 10, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
+  // (They came to eastern North America last of the Three Sisters, about 1300.)
+  beans:  { places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1 }, startSeed: 10, startFrom: { northAmerica: 1300 }, name: 'Beans', seed: 'beans', item: 'beans', sowSeasons: ['Spring'], growDays: 15, soil: 20, yield: 5,
     art: podArt(0x676633) },
   // The garden: cabbages and onions in the warm months; turnips are sown in
   // summer and can stay in the ground through the winter.
@@ -125,8 +162,15 @@ const CROPS = {
     art: rootArt(0xe6904e, 0x9e4539) },
   turnips: { places: { europe: 1, asia: 1 }, startSeed: 5, name: 'Turnips', seed: 'turnips', item: 'turnips', sowSeasons: ['Spring', 'Summer'], growDays: 10, winterHardy: true, soil: -10, yield: 6, badYear: 0.75,
     art: rootArt(0xeaaded, 0x905ea9) },
-  // The staples of the other continents. Rice: a summer grain of the wet fields.
-  rice:    { places: { asia: 1 }, startSeed: 30, name: 'Rice', seed: 'rice', item: 'rice', sowSeasons: ['Spring'], growDays: 16, soil: -20, yield: 6,
+  // The staples of the other continents. Foxtail millet: the old staple of
+  // northern China (since about 4000 BC). Quick, easy on the soil, and it
+  // stands a dry year well.
+  foxtailMillet: { places: { asia: 1 }, startSeed: 30, name: 'Foxtail millet', seed: 'foxtailMillet', item: 'foxtailMillet', sowSeasons: ['Spring', 'Summer'], growDays: 12, soil: -15, yield: 5, badYear: 0.85,
+    art: spikeArt(0xa2a947, 0xfbb954) },
+  // Rice: a summer grain of the wet fields, so only a small extra in the north
+  // of China. Africa has a rice of its own, grown on the floods of the Niger
+  // (found at Djenne-Djeno, from about 250 BC): see data/local-names.js.
+  rice:    { places: { asia: 1, africa: 1 }, startSeed: 10, startFrom: { africa: -250 }, name: 'Rice', seed: 'rice', item: 'rice', sowSeasons: ['Spring'], growDays: 16, soil: -20, yield: 6,
     art: grainArt(0xb2ba90, 0xffffff) },
   // Pearl millet: the old staple of the Sahel (farmed in Mali since about 2500
   // BC). Quick, and no other grain stands a dry year so well.
@@ -136,22 +180,31 @@ const CROPS = {
   // millet, but it gives more. It stands a dry, bad year better than most grains.
   sorghum: { places: { africa: 1 }, startSeed: 15, startFrom: 900, name: 'Sorghum', seed: 'sorghum', item: 'sorghum', sowSeasons: ['Spring', 'Summer'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
     art: grainArt(0xcd683d, 0xb33831) },
-  // Maize: tall stalks, a big yield, hard on the soil (beans put it back).
-  maize:   { places: { northAmerica: 1, southAmerica: 1 }, startSeed: 30, name: 'Maize', seed: 'maize', item: 'maize', sowSeasons: ['Spring'], growDays: 15, soil: -25, yield: 7,
+  // Maize: tall stalks, a big yield, hard on the soil (beans put it back). In
+  // eastern North America it only became the main crop from about 900 on.
+  maize:   { places: { northAmerica: 1, southAmerica: 1 }, startSeed: 30, startFrom: { northAmerica: 900 }, name: 'Maize', seed: 'maize', item: 'maize', sowSeasons: ['Spring'], growDays: 15, soil: -25, yield: 7,
     art: grainArt(0x239063, 0xf9c22b) },
   // Taro: a root of the island gardens. It can stay in the ground through the winter.
   taro:    { places: { oceania: 1 }, startSeed: 40, name: 'Taro', seed: 'taro', item: 'taro', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 20, winterHardy: true, soil: -10, yield: 6,
     art: headArt(0x239063, 0x165a4c) },
+  // Yams, the other root of the islands: a bigger harvest than taro, harder on
+  // the soil, and they keep in the ground too.
+  yams:    { places: { oceania: 1 }, startSeed: 15, name: 'Yams', seed: 'yams', item: 'yams', sowSeasons: ['Spring', 'Summer'], growDays: 20, winterHardy: true, soil: -15, yield: 7,
+    art: rootArt(0x6e2727, 0x4c3e24) },
   // A fast crop (ripe in 10 days or less) and one that lasts the winter for
-  // the continents that had none.
-  // Africa: fonio, the fastest grain of the Sahel, that stands a dry year;
-  // yams, that keep in the ground.
+  // the continents that had none. (Africa has none that lasts the winter.)
+  // Africa: fonio, the fastest grain of the Sahel, that stands a dry year.
   fonio:   { places: { africa: 1 }, startSeed: 15, name: 'Fonio', seed: 'fonio', item: 'fonio', sowSeasons: ['Spring', 'Summer'], growDays: 8, soil: -10, yield: 4, badYear: 0.8,
     art: grainArt(0xa2a947, 0xfdcbb0) },
-  yams:    { places: { africa: 1 }, startSeed: 15, name: 'Yams', seed: 'yams', item: 'yams', sowSeasons: ['Spring', 'Summer'], growDays: 20, winterHardy: true, soil: -15, yield: 7,
-    art: rootArt(0x6e2727, 0x4c3e24) },
-  // North America: squash, one of the "Three Sisters" with maize and beans;
-  // sunchokes, a native root that waits in the frozen ground.
+  // North America's own first crops, farmed there long before maize came (about
+  // 1800 BC): goosefoot, a cousin of quinoa with tiny seeds to pound, and
+  // sunflowers, whose seeds are eaten as they are.
+  goosefoot: { places: { northAmerica: 1 }, startSeed: 25, name: 'Goosefoot', seed: 'goosefoot', item: 'goosefoot', sowSeasons: ['Spring', 'Summer'], growDays: 13, soil: -15, yield: 5,
+    art: grainArt(0x676633, 0xa24b6f) },
+  sunflower: { places: { northAmerica: 1 }, startSeed: 15, name: 'Sunflowers', seed: 'sunflower', item: 'sunflower', sowSeasons: ['Spring'], growDays: 13, soil: -20, yield: 5, badYear: 0.75,
+    art: flowerArt(0xf9c22b, 0x4c3e24) },
+  // Squash, one of the "Three Sisters" with maize and beans; sunchokes, a
+  // native root that waits in the frozen ground.
   squash:  { places: { northAmerica: 1 }, startSeed: 15, name: 'Squash', seed: 'squash', item: 'squash', sowSeasons: ['Spring', 'Summer'], growDays: 9, soil: -10, yield: 5,
     art: headArt(0xf79617, 0x9e4539) },
   sunchokes: { places: { northAmerica: 1 }, startSeed: 15, name: 'Sunchokes', seed: 'sunchokes', item: 'sunchokes', sowSeasons: ['Spring', 'Summer'], growDays: 18, winterHardy: true, soil: -10, yield: 6,
@@ -162,8 +215,19 @@ const CROPS = {
     art: rootArt(0xab947a, 0x676633) },
   quinoa:  { places: { southAmerica: 1 }, startSeed: 15, name: 'Quinoa', seed: 'quinoa', item: 'quinoa', sowSeasons: ['Spring', 'Autumn'], growDays: 16, winterHardy: true, soil: -15, yield: 5, badYear: 0.8,
     art: grainArt(0x9e4539, 0xe6904e) },
-  // Oceania: sweet potatoes (kumara), quick in the island gardens.
-  sweetPotato: { places: { oceania: 1 }, startSeed: 20, name: 'Sweet potatoes', seed: 'sweetPotato', item: 'sweetPotato', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -10, yield: 6,
+  // Oceania's trees, that the first voyagers brought along with taro and yams.
+  // They grow slowly, give a lot, are easy on the soil and stand the winter.
+  // (Kept simple: the game has no orchards, so they are fields like the rest,
+  // planted again after each harvest.)
+  bananas: { places: { oceania: 1 }, startSeed: 10, name: 'Bananas', seed: 'bananas', item: 'bananas', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 22, winterHardy: true, soil: -10, yield: 8,
+    art: palmArt(0x239063, 0x1ebc73, 0xf9c22b, 0x676633) },
+  breadfruit: { places: { oceania: 1 }, startSeed: 10, name: 'Breadfruit', seed: 'breadfruit', item: 'breadfruit', sowSeasons: ['Spring', 'Summer'], growDays: 25, winterHardy: true, soil: -5, yield: 9,
+    art: crownArt(0x239063, 0x165a4c, 0xa2a947) },
+  coconuts: { places: { oceania: 1 }, startSeed: 10, name: 'Coconuts', seed: 'coconuts', item: 'coconuts', sowSeasons: ['Spring', 'Summer', 'Autumn'], growDays: 28, winterHardy: true, soil: -5, yield: 7,
+    art: palmArt(0xab947a, 0x239063, 0x9e4539, 0x4c3e24) },
+  // Sweet potatoes (kumara), quick in the island gardens. They came across the
+  // ocean from South America, about 1000.
+  sweetPotato: { places: { oceania: 1 }, startSeed: 20, startFrom: { oceania: 1000 }, name: 'Sweet potatoes', seed: 'sweetPotato', item: 'sweetPotato', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -10, yield: 6,
     art: rootArt(0xcd683d, 0x9e4539) },
 };
 // Every place must have a crop to grow (or a village there could never farm).
@@ -196,13 +260,18 @@ const FROST = {
   warnDays: 3,   // from this many days before, an alert each day while ripe ones aren't reaped
 };
 
+// Has this crop (an entry of CROPS) come to this place by this year?
+function cropHasCome(crop, place, year) {
+  return placeSeverity(crop, place) > 0 && !(year < placeValue(crop.startFrom, place));
+}
+
 // What a new game in a place, founded in this year, starts with in the
 // stockpile: seed for the first year, of every crop grown there (its
 // startSeed, from its startFrom year on).
 function startingStock(place, year) {
   const stock = {};
   for (const crop of Object.values(CROPS)) {
-    if (placeSeverity(crop, place) > 0 && !(year < crop.startFrom)) {
+    if (cropHasCome(crop, place, year)) {
       stock[crop.seed] = (stock[crop.seed] || 0) + (crop.startSeed || 0);
     }
   }

@@ -11,6 +11,8 @@
 //   places: where villages have them from the start (keys of PLACES); merchants
 //           can bring them elsewhere (see "animals" in MERCHANTS)
 //   start:  how many a new village there begins with (left out = none)
+//   startFrom: (optional) not before this year: a village founded earlier
+//           starts without them, and merchants don't have them as 'local' yet
 //   keep:   how many to keep, until the player changes it (Production > Livestock)
 //   tiles:  pasture tiles one needs to graze (young ones: half)
 //   feed:   food from the stores a day in winter, or without room to graze (young: half)
@@ -86,9 +88,10 @@ const LIVESTOCK = {
       { shape: 'circle', x: 5, y: 3, r: 1, color: 0x2e222f },
     ],
   },
-  // (Not "turkey": that's the wild one in ANIMALS.)
+  // (Not "turkey": that's the wild one in ANIMALS. Tame flocks came to the
+  // eastern woodlands with the settlers.)
   farmTurkey: {
-    name: 'Turkeys', one: 'a turkey', many: 'turkeys', places: { northAmerica: 1 }, start: { northAmerica: 4 }, keep: 10,
+    name: 'Turkeys', one: 'a turkey', many: 'turkeys', places: { northAmerica: 1 }, start: { northAmerica: 4 }, startFrom: 1776, keep: 10,
     tiles: 1, feed: 0.2, young: 0.8, meat: 4, hides: 0, worth: 6, health: 8, walk: 800, run: 180, size: 0.9,
     gives: { item: 'eggs', perDay: 0.12, most: 2 },
     art: birdArt(0x966c6c, 0x4c3e24, 0xea4f36),

@@ -15,6 +15,13 @@ Object.assign(EFFECTS, {
       'again, but children born since then can.',
     endNote: 'The plague seems to have passed the village by.',
   },
+  // The winter of 1348 in the Sahel: the caravans cross the desert in the cool
+  // season, and the sickness may cross with them (see pestilenceAfrica).
+  pestilenceNorth: {
+    name: 'Pestilence in the North', tension: 20,
+    text: 'The caravans come from there at this time of year. The sickness may come with them.',
+    endNote: 'The cool season is over, and the last caravans have gone home.',
+  },
   // Soldiers out of work after the peace of 1360, living off the land.
   freeCompanies: {
     name: 'A Great Company Nearby', tension: 35, chance: { raid: 3 }, raiders: 'Routiers of a Great Company',
@@ -241,10 +248,49 @@ Object.assign(EVENTS, {
       'Tartarus, where they came from.',
   },
 
+  // The great pestilence outside Europe. China: great epidemics are recorded
+  // from the 1330s to the 1350s, and one struck Datong, in the north, in 1353.
+  // Which sickness it was, nobody knows (so no swellings here). The season is a guess.
+  pestilenceChina: {
+    places: { asia: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1353, season: 'Autumn', day: 4 },
+    disease: 'plague', firstSick: 1,
+    spirit: 'plagueScarred', lesson: 'plagueLessons', tension: 40,
+    title: 'The great pestilence',
+    chronicle: 'A great pestilence came to the village. In Datong, they said, half the people were dead.',
+    text: 'For years there have been floods, hunger and rebels, and now a pestilence. In Datong, travellers say, every ' +
+      'second house stands empty. It has reached the village: {sick} {has|have} fallen sick with a burning fever.\n\n' +
+      'It spreads to those who stay close to the sick. The sick cannot work, and many of them will die.',
+  },
+  // Africa: it killed many in Tunis (from spring 1348) and Cairo (that autumn).
+  // Whether it ever crossed the Sahara is disputed. So: news, and about one
+  // chance in three that it comes while the caravans do.
+  pestilenceNewsAfrica: {
+    places: { africa: 1 },
+    run: 'showNews', once: true,
+    date: { year: 1348, season: 'Winter', day: 2 },
+    memory: 'badNews', about: 'the dead in the north',
+    title: 'The dead in the north',
+    chronicle: 'Traders told of the dead in Tunis and Cairo.',
+    text: 'The first caravan of the season has crossed the desert, and it is a small one. The traders say a pestilence has ' +
+      'come to Tunis and to Cairo, and that so many die there every day that the living can hardly bury them.',
+    effect: 'pestilenceNorth', effectDays: 10,
+  },
+  pestilenceAfrica: {
+    places: { africa: 1 },
+    run: 'startOutbreak', once: true, effects: ['pestilenceNorth'], chancePerDay: 0.04, bad: false,   // (history, not the storyteller's)
+    disease: 'plague', firstSick: 1,
+    spirit: 'plagueScarred', lesson: 'plagueLessons', tension: 30,
+    title: 'The pestilence from the north',
+    chronicle: 'The pestilence of the north came to the village with the caravans.',
+    text: 'What the traders told of has crossed the desert with them: {sick} {has|have} fallen sick with a burning ' +
+      'fever.\n\nIt spreads to those who stay close to the sick. The sick cannot work, and many of them will die.',
+  },
   // The plague comes back: only while news of a new wave has started the
   // plagueNearby effect (it makes this 3% a day; there's no chance without it).
   plagueReturns: {
-    places: { europe: 1, asia: 0.8, africa: 0.7 },   // (Asia and Africa: see plagueWave)
+    places: { europe: 1, asia: 0.8, africa: 0.7 },   // (Asia and Africa: see plagueWave, and local-names.js for their words)
     run: 'startOutbreak', effects: ['plagueNearby'], seasons: ['Spring', 'Summer', 'Autumn'],
     lesson: 'plagueLessons',
     chancePerDay: 0.01, disease: 'plague', firstSick: 1,
@@ -253,11 +299,11 @@ Object.assign(EVENTS, {
     text: '{Sick} {has|have} fallen sick with fever and dark swellings. It is the plague again.\n\nIt spreads to ' +
       'those who stay close to the sick. Those who had it before and lived are safe from it.',
   },
-  // Plague waves in Asia and Africa after the Black Death, now and then
-  // (France has its own, with dates: plagueAgain, plague1374...).
+  // Plague waves in Asia and Africa after the great pestilence (China: 1353),
+  // now and then (France has its own, with dates: plagueAgain, plague1374...).
   plagueWave: {
     places: { asia: 0.8, africa: 0.7 },
-    run: 'showNews', years: [[1350, 1450]],
+    run: 'showNews', years: [[1355, 1450]],
     lesson: 'plagueLessons',
     seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.0015, notDuring: ['plagueNearby'],
     title: 'The pestilence again',
@@ -605,15 +651,19 @@ Object.assign(EVENTS, {
       { label: 'Refuse', outcomes: [{ raid: { who: 'Inca soldiers', size: 1.5 } }] },
     ],
   },
-  // A share of the harvest for the storehouses of the Inca and of the Sun.
+  // What the village grew on the lands of the Inca and of the Sun goes to their
+  // storehouses (people worked those fields, and mostly kept what grew on their
+  // own). At the end of May, after the Andean harvest. The village has no such
+  // fields on the map: a share of its crops stands for them.
   incaShare: {
     places: { southAmerica: 1 },
-    run: 'demandDues', seasons: ['Autumn'], day: 4, fromYear: 1471, toYear: 1532,
+    run: 'demandDues', seasons: ['Spring'], day: 9, fromYear: 1471, toYear: 1532,
     take: { crops: 0.15 },
     title: 'The Inca\'s share',
-    chronicle: 'The Inca\'s officials came for a share of the harvest.',
-    text: 'The Inca\'s officials have come with their khipu, the knotted cords, to count the harvest. A share goes ' +
-      'to the storehouses of the Inca and of the Sun.',
+    chronicle: 'The Inca\'s officials came for what grew on the lands of the Inca and of the Sun.',
+    text: 'Part of the village\'s land belongs to the Inca, and part to the Sun, and the village works it for them. Now ' +
+      'the Inca\'s officials have come with their khipu, the knotted cords, to count what grew there and take it to ' +
+      'the storehouses. What grew on your own fields is yours.',
     pay: 'Hand it over', refuse: 'Refuse',
     refuseText: 'Refusing the Inca is rebellion, and his soldiers will come.',
     refuseRaid: { who: 'Inca soldiers', size: 1.5 },

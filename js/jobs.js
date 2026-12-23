@@ -545,7 +545,9 @@ Object.assign(ColonyScene.prototype, {
         // A wall or a door: the plan becomes the real thing...
         const plan = BUILD_PLANS[JOBS[job.type].tile];
         this.map[job.y][job.x] = plan.becomes;
-        this.addCarried(villager, plan.item || 'wood', -plan.cost);   // ...using up the wood (or stone) they carried
+        const item = plan.item || 'wood';
+        this.addCarried(villager, item, -Math.min(plan.cost, this.carriedOf(villager, item)));   // ...using up the wood (or stone) they carried
+        // (Never more than they have: the cost may have gone up while they built, see updateBuildCosts.)
         this.noteBuilt(plan.becomes);   // the first of its kind goes into the chronicle
         if (plan.giveBack) {
           this.addCarried(villager, plan.giveBack.item, plan.giveBack.amount);   // a door in a stone wall: some stone back

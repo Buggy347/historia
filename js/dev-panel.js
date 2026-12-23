@@ -524,7 +524,7 @@ Object.assign(UIScene.prototype, {
         { label: 'Rooms', buttons: [
           ['School at screen centre', withNote(() => colony.devFacilityHere('school'))],
           ['Hospital at screen centre', withNote(() => colony.devFacilityHere('hospital'))],
-          ['Church at screen centre', withNote(() => colony.devFacilityHere('church'))],
+          ['Place of worship at screen centre', withNote(() => colony.devFacilityHere('church'))],
           ['Meeting hall at screen centre', withNote(() => colony.devFacilityHere('hall'))],
           ['Shelter at screen centre', withNote(() => colony.devFacilityHere('shelter'))],
           ['Allow a service again today', () => { colony.service = { day: colony.todayNumber() - 1, tier: colony.service ? colony.service.tier : 0 }; }],
@@ -533,7 +533,7 @@ Object.assign(UIScene.prototype, {
           + ' · teach until ' + colony.teachWanted() + ' know · last service: '
           + (colony.service ? colony.tierName(colony.service.tier) + ', day ' + colony.service.day + ' (today ' + colony.todayNumber() + ')' : 'none')
           + ' · piety ' + colony.piety + '/' + CHURCH.piousAfter + (colony.hasSpirit('pious') ? ' (Pious)' : '') },
-        { note: 'A finished room with its furniture and zone, on open ground (a hospital gets one sickbed: build more; a church a shrine: an altar in a bigger room makes a church). Make someone a Teacher, Healer or Priest in their info window (I). ' +
+        { note: 'A finished room with its furniture and zone, on open ground (a hospital gets one sickbed: build more; a place of worship a shrine: an altar in a bigger room makes a grander one). Make someone a Teacher, Healer or Priest in their info window (I). ' +
           'Patients: Village > Diseases, or Health 10% (below ' + HOSPITAL.hurtAt + '). Medicine: Research tab.' },
         { heading: 'Burials' },
         { label: 'Bodies', buttons: [
@@ -553,7 +553,7 @@ Object.assign(UIScene.prototype, {
         { label: 'Projects', text: () => (colony.activeProjects().map((key) => TECHS[key].name + '  ' +
           Math.floor(colony.researchDone(key)) + ' / ' + colony.researchCost(key)).join(', ') || 'none') +
           '  (at most ' + colony.researchSlots() + ' at once)' },
-        { label: 'Known', text: () => colony.known.length + ' of ' + Object.keys(TECHS).length + ' techs' },
+        { label: 'Known', text: () => colony.known.length + ' of ' + colony.techsHere().length + ' techs' },
         { label: 'Points', buttons: [
           ['+10', withNote(() => colony.devAddResearch(10))],
           ['Finish projects', withNote(() => colony.devAddResearch(0, true))],
@@ -563,7 +563,7 @@ Object.assign(UIScene.prototype, {
         status: () => Object.keys(TECHS).filter((key) => colony.researchBoost(key).times > 1)
           .map((key) => TECHS[key].name + ' ' + colony.researchBoost(key).times + '×').join(', ') || 'nothing faster' },
         { label: 'Knowledge', buttons: [
-          ['Learn all', () => colony.devSetKnown(Object.keys(TECHS))],
+          ['Learn all', () => colony.devSetKnown(colony.techsHere())],
           ['Forget all', () => colony.devSetKnown([])],
           ['Starting', () => colony.devSetKnown(colony.startingKnowledge())],
         ] },

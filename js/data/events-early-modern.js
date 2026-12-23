@@ -1,7 +1,8 @@
 // data/events-early-modern.js - part of Historia (see DESIGN.md for how the files fit together).
-//  History of the Early Modern era (1500-1788): France, and the slave raids
-//  (Africa, North America), the Qing conquest (Asia), the Bambara wars of
-//  Ségou (Africa) and the American Revolution (North America).
+//  History of the Early Modern era (1500-1788): France, the epidemics of the
+//  Americas, the mines of Potosí (South America), the slave raids (Africa,
+//  North America), the Qing conquest (Asia), the Bambara wars of Ségou
+//  (Africa) and the American Revolution (North America).
 //  Added to EFFECTS and EVENTS (data/events.js, loaded before this file), the
 //  same way the colony scene's files add methods to it. See events.js for
 //  what each field means.
@@ -491,5 +492,120 @@ Object.assign(EVENTS, {
     text: 'The King has signed an alliance with the American rebels, who are fighting the King of England for their ' +
       'freedom. France is at war with England again, and the sailors of the coast are being called to the ' +
       'fleet.\n\nIn the village, people expect higher taxes.',
+  },
+});
+
+// ----- THE EPIDEMICS OF THE AMERICAS, AND SMALLPOX IN CHINA -----
+// Sicknesses from across the sea, that nobody in the Americas had met before.
+// They killed far more people than any war. In the game the ones who fall sick
+// have the closest entry of DISEASES. Days and seasons are guesses.
+// (Apart from the list above, because the last two are built on EVENTS.smallpox.)
+Object.assign(EVENTS, {
+  // 1616-1619: most of the people of the New England coast died. The colonists
+  // called it a plague; which sickness it was is still disputed.
+  epidemicNA1617: {
+    places: { northAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1617, season: 'Summer', day: 3 },
+    disease: 'plague', firstSick: 2,
+    spirit: 'plagueScarred', lesson: 'plagueLessons', tension: 40,
+    title: 'A sickness nobody knows',
+    chronicle: 'A sickness nobody knew came up from the coast, and the towns by the sea fell silent.',
+    text: 'Traders say that whole towns on the coast are empty, with nobody left to bury the dead. Now the sickness ' +
+      'has come here: {sick} {has|have} fallen sick with a burning fever. Nobody has seen it before, and no healer knows ' +
+      'what to do.\n\nIt spreads to those who stay close to the sick. The sick cannot work, and many of them will die.',
+  },
+  // 1633-1634: smallpox, from the coast to the Mohawk and the Great Lakes.
+  epidemicNA1634: {
+    places: { northAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1634, season: 'Autumn', day: 3 },
+    disease: 'smallpox', firstSick: 2,
+    lesson: 'plagueLessons', tension: 35,
+    title: 'The spotted sickness',
+    chronicle: 'Smallpox came from the coast. Half the Mohawk, they said, were dead.',
+    text: 'It came from the strangers\' towns on the coast and followed the rivers inland. Among the Mohawk, people say, ' +
+      'half have died of it. Now {sick} {has|have} a high fever, and red spots are coming out on the face and ' +
+      'hands.\n\nIt is smallpox. It spreads easily to those close by. Those who live through it are safe from it.',
+  },
+  // The Andes: Cusco's chronicles tell of epidemics from about 1524, before the
+  // Spanish came themselves. (Whether that first one was smallpox is disputed.)
+  epidemicSA1525: {
+    places: { southAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1525, season: 'Summer', day: 6 },
+    disease: 'smallpox', firstSick: 2,
+    spirit: 'plagueScarred', lesson: 'plagueLessons', tension: 40,
+    title: 'A sickness from the north',
+    chronicle: 'A sickness nobody knew came down the Inca\'s road from the north.',
+    text: 'The runners on the Inca\'s road bring bad news from the north: a sickness that nobody knows is killing lords ' +
+      'and farmers alike. It has come down the road as fast as they have. {Sick} {has|have} fallen sick with a burning ' +
+      'fever and sores on the skin.\n\nIt spreads easily to those close by. Those who live through it are safe from it.',
+  },
+  epidemicSA1558: {
+    places: { southAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1558, season: 'Autumn', day: 2 },
+    disease: 'smallpox', firstSick: 1,
+    lesson: 'plagueLessons', tension: 25,
+    title: 'Smallpox in the valley',
+    chronicle: 'Smallpox went through the valley again.',
+    text: 'The sickness that killed so many in our parents\' time is in the towns again, and it is worst for the young, ' +
+      'who have never had it. In the village, {sick} {has|have} a high fever and red spots on the face and hands.\n\n' +
+      'It spreads easily to those close by. Those who have had it before are safe.',
+  },
+  epidemicSA1589: {
+    places: { southAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1589, season: 'Autumn', day: 5 },
+    disease: 'smallpox', firstSick: 2,
+    lesson: 'plagueLessons', tension: 35,
+    title: 'The great smallpox',
+    chronicle: 'A great smallpox came over the mountains, from town to town.',
+    text: 'A great sickness is crossing the mountains from town to town, and many have died in Cusco. Now {sick} ' +
+      '{has|have} a high fever and red spots on the face and hands.\n\nIt is smallpox. It spreads easily to those close ' +
+      'by. Those who have had it before are safe.',
+  },
+  // 1719-1720: the worst epidemic of the colonial Andes, from Potosí to Cusco.
+  // (Perhaps influenza: disputed. The game has the plague for it, as deadly.)
+  epidemicSA1720: {
+    places: { southAmerica: 1 },
+    run: 'startOutbreak', once: true,
+    date: { year: 1720, season: 'Summer', day: 4 },
+    disease: 'plague', firstSick: 2,
+    spirit: 'plagueScarred', lesson: 'plagueLessons', tension: 40,
+    title: 'The great pestilence',
+    chronicle: 'The great pestilence came to the valley from Potosí.',
+    text: 'The pestilence that emptied the streets of Potosí last year has reached the valleys of Cusco. {Sick} {has|have} ' +
+      'fallen sick with a burning fever and pains in the head.\n\nIt spreads to those who stay close to the ' +
+      'sick. The sick cannot work, and many of them will die.',
+  },
+  // After that, now and then, as in Europe (see smallpox above).
+  smallpoxAmericas: {
+    ...EVENTS.smallpox, places: { northAmerica: 1, southAmerica: 1 }, fromYear: 1641,
+  },
+  // China knew it long before: a common sickness of children by the Song (960).
+  smallpoxAsia: {
+    ...EVENTS.smallpox, places: { asia: 1 }, fromYear: 960,
+  },
+
+  // ----- THE ANDES: THE MINES OF POTOSÍ (1573-1812) -----
+  // Viceroy Toledo made sixteen provinces send about one man in seven to the
+  // silver mines each year. Ended by the Cortes of Cádiz in 1812. (The Inca's
+  // own mita: see mita in events-middle-ages.js. Which provinces, the price of a
+  // hired man and the corregidor's men at the door: simplified.)
+  mitaPotosi: {
+    places: { southAmerica: 1 },
+    run: 'showChoice', years: [[1573, 1812]], seasons: ['Spring'], day: 6, people: 'men', notFirstYear: true,
+    title: 'The mita of Potosí',
+    chronicle: 'The village was called to send a man to the mines of Potosí.',
+    text: 'It is time for the mita again. By the viceroy\'s order the villages of the mountains send men to the silver ' +
+      'mines of Potosí, weeks of walking from here, to carry ore up the ladders in the dark. This village must send ' +
+      'one, for a year. Not everyone comes back.',
+    choices: [
+      { label: 'Send one man', outcomes: [{ sendAway: 'mines', who: 'men', count: 1 }] },
+      { label: 'Pay for a hired man', outcomes: [{ takeShare: { food: 0.25 } }] },
+      { label: 'Refuse', outcomes: [{ raid: { who: 'The corregidor\'s men', size: 1.5 } }] },
+    ],
   },
 });

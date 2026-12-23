@@ -272,6 +272,9 @@ Object.assign(UIScene.prototype, {
           groupButtons[group.key].setText(group.label + (group.key === openKey ? '  \u25be' : '  \u25b8'));
           paintButton(groupButtons[group.key], group.key === openKey ? 'tabOn' : 'tab');
         }
+        for (const [name, button] of Object.entries(buttons)) {
+          button.setText(opts.text(name));   // (a cost may have changed)
+        }
         this.highlightChoice(buttons, picked, opts.locked);
         hint.setText(opts.hint());
         placeLine();
@@ -317,6 +320,7 @@ Object.assign(UIScene.prototype, {
     });
     this.listen('buildChoice', grouped.refresh);
     this.listen('known', grouped.refresh);
+    this.listen('buildCosts', () => { showPick(); grouped.refresh(); });
     panel.showTab = grouped.open;             // (screenshots: "build:production")
     panel.openGroupOf = grouped.openGroupOf;  // (keys 1-9, see input.js)
     panel.container.add(pickText);
@@ -339,10 +343,6 @@ Object.assign(UIScene.prototype, {
     }
     lines.push('');
     lines.push(plan.cost > 0 ? 'Cost: ' + plan.cost + ' ' + ITEMS[item].unit + '   (you have ' + this.colony.stock[item] + ')' : 'Cost: no materials, only work');
-    const from = placeValue(build.fromYear, this.colony.placeKey);
-    if (this.colony.calendar.year < from) {
-      lines.push('Not built here before ' + formatYear(from));
-    }
     if (build.tech) {
       lines.push('Needs research: ' + TECHS[build.tech].name +
         (this.colony.isUnlocked(build.tech) ? ' (known)' : ' (not known yet)'));
@@ -388,10 +388,10 @@ Object.assign(UIScene.prototype, {
       zoneButtons[key] = uiButton(this, 0, 0, zone.label, () => this.colony.setZoneChoice(key));
     }
 
-    // The crops (options: 'crops'): the crops that grow here, and Fallow.
+    // The crops (options: 'crops'): the crops that grow here now, and Fallow.
     const cropText = (crop) => CROPS[crop].name + ' (' + this.registry.get(stockKey(CROPS[crop].seed)) + ')';
     const cropButtons = {};
-    for (const crop of this.colony.cropsHere()) {
+    for (const crop of this.colony.cropsHere(true)) {   // (every year's; only those of today show, see layout)
       cropButtons[crop] = uiButton(this, 0, 0, cropText(crop), () => this.colony.setFarmChoice(crop));
       this.addTooltip(cropButtons[crop], () => CROPS[crop].name + ': ' + this.colony.cropInfo(crop));
       // (The seed in stock on each crop's button stays up to date.)
@@ -417,7 +417,10 @@ Object.assign(UIScene.prototype, {
         paintButton(button, (key === 'first' ? choice.first : choice.kinds.includes(key)) ? 'picked' : 'normal');
       }
     };
-    const optionButtons = { crops: Object.values(cropButtons), stock: Object.values(stockButtons) };
+    const optionButtons = {
+      crops: () => [...this.colony.cropsHere(), FALLOW].map((crop) => cropButtons[crop]),
+      stock: () => Object.values(stockButtons),
+    };
 
     // The line about the picked zone (or crop), and the grey hint.
     const infoText = uiText(this, 10, 0, '', 'small', { wordWrap: { width: flow.width } });
@@ -439,11 +442,11 @@ Object.assign(UIScene.prototype, {
     const layout = () => {
       const zone = picked();
       let y = 28 + layoutFlow(Object.values(zoneButtons), { ...flow, x: 10, y: 28 });
-      for (const [options, buttons] of Object.entries(optionButtons)) {
-        buttons.forEach((b) => b.setVisible(zone.options === options));
-        if (zone.options === options) {
-          y += 7 + layoutFlow(buttons, { ...flow, x: 26, width: flow.width - 16, y: y + 7 });
-        }
+      [...Object.values(cropButtons), ...Object.values(stockButtons)].forEach((b) => b.setVisible(false));
+      if (optionButtons[zone.options]) {
+        const buttons = optionButtons[zone.options]();
+        buttons.forEach((b) => b.setVisible(true));
+        y += 7 + layoutFlow(buttons, { ...flow, x: 26, width: flow.width - 16, y: y + 7 });
       }
       infoText.setText(info()).setY(y + 9);
       hint.setY(infoText.y + infoText.height + 6);
@@ -460,9 +463,9 @@ Object.assign(UIScene.prototype, {
     this.listen('zoneChoice', refresh);
     this.listen('farmChoice', refresh);
     this.listen('stockChoice', refresh);
-    // (A line that follows the era: a new year may change it.)
+    // (A line that follows the era, or a crop that comes: a new year may change it.)
     this.listen('date', () => {
-      if (picked().aboutNow) {
+      if (picked().aboutNow || picked().options === 'crops') {
         layout();
       }
     });
