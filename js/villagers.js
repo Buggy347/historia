@@ -405,8 +405,11 @@ Object.assign(ColonyScene.prototype, {
     villager.sleeping = null;
     villager.wasWarming = villager.warming;   // the same for warming up (see warmth.js)
     villager.warming = false;
+    if (this.wantsShelter(villager, villager.wasAsleep) && this.goShelter(villager)) {
+      return;   // 0. Raiders are here (and they're not drafted): to the shelter, if there is one (see shelter.js)
+    }
     if (this.shouldFlee(villager, villager.wasAsleep)) {
-      // 0. An enemy is close (and they're not drafted): run away (see combat.js).
+      // 0b. No shelter (or no way to it), and an enemy is close: run away (see shelter.js).
       this.flee(villager);
       return;
     }
@@ -657,7 +660,7 @@ Object.assign(ColonyScene.prototype, {
       duration = WANDER_STEP_TIME;
     }
 
-    if (this.isChild(villager) && villager.task === 'Fleeing') {
+    if (this.isChild(villager) && (villager.task === 'Fleeing' || villager.task === SHELTER.going)) {
       // Children running from enemies are quick on their feet: faster than
       // any adult or raider, so raiders can't catch them (see AGE.childStepTime).
       duration = AGE.childStepTime;

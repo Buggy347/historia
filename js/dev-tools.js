@@ -429,7 +429,7 @@ Object.assign(ColonyScene.prototype, {
   // (a key of ZONES with "use"): 7 x 6 wooden walls with a door at the
   // bottom, the first thing it needs inside (a lectern for a school; for a
   // meeting hall what the era wants), and
-  // its zone over the floor. Only on open ground.
+  // its zone over the floor. (The shelter needs nothing inside.) Only on open ground.
   devFacilityHere(kind) {
     const view = this.cameras.main.worldView;
     const left = Math.floor(view.centerX / TILE_SIZE) - 3;
@@ -456,9 +456,11 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.map[bottom][left + 3] = 'door';
-    this.map[top + 1][left + 3] = kind === 'hall' ? this.hallNow().furniture : ZONES[kind].needs[0];
-    this.setUseZone(left + 1, top + 1, right - 1, bottom - 1, true, kind);
-    this.drawMap();
+    if (ZONES[kind].needs) {
+      this.map[top + 1][left + 3] = kind === 'hall' ? this.hallNow().furniture : ZONES[kind].needs[0];
+    }
+    this.drawMap();   // (the room is there now: the shelter needs that)
+    this[ZONES[kind].set](left + 1, top + 1, right - 1, bottom - 1, true, kind);
     return ZONES[kind].label + ' built at the screen centre';
   },
 

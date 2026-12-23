@@ -21,7 +21,7 @@ const CONTROLS = [
   ['Q / E', 'In build mode: turn a bed before placing it'],
   ['Shift + click', 'In build mode: number a plan to build it first (again: take the number off)'],
   ['G', 'Actions (chop, harvest, clear, mine, hunt)'],
-  ['Z', 'Areas and Zones (stockpile, graveyard, fields, school, hospital, church, meeting hall)'],
+  ['Z', 'Areas and Zones (stockpile, graveyard, fields, school, hospital, church, meeting hall, shelter)'],
   ['F', 'Areas and Zones, on Fields'],
   ['X', 'Production (stock targets, what is in stock, gain and use)'],
   ['Click / right-click', 'In Villagers > Work: a side job on or off / make it their main job'],
@@ -98,7 +98,7 @@ const HINTS = [
   { id: 'draft', on: 'draft',
     text: 'Drafted villagers stop working and wait for orders. Right-click a raider to attack. Press R again to send them back to work.' },
   { id: 'raid', on: 'raid',
-    text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders.' },
+    text: 'Raiders! Select your villagers (drag a box) and press R to draft them, then right-click the raiders. The others run to the shelter, if you marked a room as one (Z).' },
   { id: 'fire', on: 'fire',
     text: 'Fire! Villagers put it out by themselves, or right-click the flames to send someone. Fire only spreads to things right next to it: ' +
       'a tile of open ground or a stone wall stops it. Keep campfires a tile away from wood.' },

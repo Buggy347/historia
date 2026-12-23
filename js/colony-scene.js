@@ -121,6 +121,8 @@ class ColonyScene extends Phaser.Scene {
     this.setupPasture(save);
     // Zones for a room's use: school... (see facilities.js). Older saves have none.
     this.setupFacilities(save);
+    // The room marked as the shelter (see shelter.js). Older saves have none.
+    this.setupShelter(save);
 
     // The grid of 'grass' / 'tree' / 'bush'...: random for a new game, or
     // turned back from letters for a loaded one.

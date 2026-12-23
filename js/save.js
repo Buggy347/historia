@@ -464,6 +464,7 @@ Object.assign(ColonyScene.prototype, {
       // The graveyard zone's tiles: [{ x, y }].
       // Zones for a room's use (see facilities.js): [{ x, y, kind }]. Version 34 saves: none.
       service: this.service ? { day: this.service.day, tier: this.service.tier } : null,   // the last church service (version 36 saves: none)
+      shelter: this.shelter ? { x: this.shelter.x, y: this.shelter.y } : null,   // a tile of the shelter's room (version 50 saves: none)
       piety: this.piety,   // services toward the Pious spirit (version 37 saves: none)
       useZones: Object.keys(this.useZones).map((key) => {
         const [x, y] = key.split(',').map(Number);

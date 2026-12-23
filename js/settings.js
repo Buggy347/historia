@@ -1253,6 +1253,10 @@ const ZONES = {
     needs: ['hearth', 'researchTable', 'lectern', 'shrine', 'altar'], needsText: 'a hearth, research table, lectern, shrine or altar',
     name: 'hallText', aboutNow: 'hallAbout',   // (what it's called and wants follows the era, see HALL)
     sizeText: (info) => info || 'none' },
+  // One room, marked as a whole (no "use": it can be a school or a home too).
+  shelter: { label: 'Shelter', color: 0x0eaf9b, set: 'setShelterArea', size: 'shelterInfo',
+    sizeText: (info) => info || 'none', limitNote: 'The shelter must be a closed room (walls and a door)',
+    about: 'Click a closed room (it can be a home, school or church too). In a raid, everyone who isn\'t drafted runs there and stays until the raiders are gone. One shelter at a time, one person per tile.' },
 };
 const DEFAULT_ZONE = 'stockpile';
 
@@ -1574,6 +1578,15 @@ const COMBAT = {
   defaultWeapon: 'fists',  // for anyone with no weapon of their own
   engageRange: 8,       // tiles: a drafted villager goes after enemies this close by themselves
   fleeRange: 5,         // tiles: villagers who aren't drafted run from enemies this close
+};
+// The shelter: a room the player marks (Areas and Zones), where villagers who
+// aren't drafted run in a raid (see shelter.js).
+const SHELTER = {
+  tooClose: 2,          // tiles: with an enemy this close to their next step, they run from them first
+  wait: 1000,           // ms between two looks at whether the raiders are gone
+  lookAgain: 3000,      // ms before someone who found it full (or no way in) tries again
+  going: 'Running to the shelter',   // what they're doing, on the way (other code checks it)...
+  inside: 'In the shelter',          // ...and in there
 };
 const DEV_RAIDER_GROUP = 3;   // how many raiders the dev tools spawn at once
 

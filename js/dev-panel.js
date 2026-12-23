@@ -490,6 +490,7 @@ Object.assign(UIScene.prototype, {
           ['Hospital at screen centre', withNote(() => colony.devFacilityHere('hospital'))],
           ['Church at screen centre', withNote(() => colony.devFacilityHere('church'))],
           ['Meeting hall at screen centre', withNote(() => colony.devFacilityHere('hall'))],
+          ['Shelter at screen centre', withNote(() => colony.devFacilityHere('shelter'))],
           ['Allow a service again today', () => { colony.service = { day: colony.todayNumber() - 1, tier: colony.service ? colony.service.tier : 0 }; }],
           ['Piety: one service short of Pious', () => { colony.piety = CHURCH.piousAfter - 1; }],
         ], status: () => USE_ZONES.map((k) => ZONES[k].label + ': ' + colony.registry.get(ZONES[k].size)).join(', ')

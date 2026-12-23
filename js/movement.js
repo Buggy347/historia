@@ -77,17 +77,18 @@ Object.assign(ColonyScene.prototype, {
   canStepAside(v) {
     return this.sideOf(v) === 'village' && !v.dead && !v.sleeping && !v.drafted &&
       !v.hasOrder && !v.job && !v.workTween && v.waitTimer && v.path.length === 0 &&
-      (v.task === 'Wandering' || v.task === 'Stopped');
+      (v.task === 'Wandering' || v.task === 'Stopped' || v.task === SHELTER.inside);
   },
 
   // Step an idle villager to a free tile next to them, out of the way: not
   // onto any of the "avoid" tiles (where the one passing stands, and where
-  // they go next). Returns true if they moved.
+  // they go next), and not out of the shelter during a raid. Returns true if they moved.
   stepAside(v, avoid) {
     const free = STEPS.filter((d) => {
       const x = v.tileX + d.dx;
       const y = v.tileY + d.dy;
       return this.canStep(v.tileX, v.tileY, x, y) && !this.occupantOf(x, y, v) &&
+        (v.task !== SHELTER.inside || this.roomOf(x, y) === this.roomOf(v.tileX, v.tileY)) &&
         !avoid.some((t) => t && t.x === x && t.y === y);
     });
     if (free.length === 0) {

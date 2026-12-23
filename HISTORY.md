@@ -1499,3 +1499,13 @@ How the last features work together (and with the older ones), checked in the co
 - A tech researched before the year it's common in this place (`knownFrom`) costs more: 25% for each century too early, at most twice as much (`RESEARCH`). It gets cheaper as the years pass. Techs with no such year (Masonry) cost the same as before, and so does teaching.
 - Shown on the tech's box ("Early research penalty +76%") and explained under the tree.
 - To test: start in North America in the Middle Ages and look at Smithing and Writing (T); jump some years ahead and look again.
+
+## A shelter for raids
+
+- **Shelter** (Areas and Zones, Z): click a closed room to mark it. As soon as raiders are on the map, everyone who isn't drafted drops their work, runs there and stays until the raiders are gone. One shelter at a time, one person per tile; the room can be a home, school or church too.
+- In there they bandage each other and sleep when tired. The starving go out to eat. Those on one of your orders carry on; the stopped, the sick and those asleep in a closed room only go when a raider comes close.
+- Full, on fire, broken open, or a raider inside: they run from raiders close by, as before.
+- The running-away code moved from `combat.js` to the new `shelter.js`. Numbers in `SHELTER` (settings.js).
+- Save version 51 (`shelter`).
+- Dev tools: World > Facilities > "Shelter at screen centre".
+- To test: build one with the dev tools, spawn raiders far off and close by, and watch everyone run in and come out again; draft a few to fight; break a wall; a shelter that is too small; save during a raid and load; load an older save.

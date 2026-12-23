@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 50;
+const SAVE_VERSION = 51;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -341,6 +341,10 @@ const SAVE_MIGRATIONS = {
   49: (save) => {
     save.researchProjects = save.researchCurrent ? [save.researchCurrent] : [];
     delete save.researchCurrent;
+  },
+  // 50 -> 51: the shelter. None marked yet.
+  50: (save) => {
+    save.shelter = null;
   },
 };
 

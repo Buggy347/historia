@@ -63,9 +63,11 @@ Object.assign(ColonyScene.prototype, {
 
   // Look for a bleeding villager nobody is tending yet. Returns true if this
   // villager took it on: an ordinary job (see JOBS) aimed at the patient.
-  findTendWork(villager) {
+  // only (optional): a function that says which patients count (in the shelter:
+  // those in there, see shelter.js).
+  findTendWork(villager, only) {
     const patients = this.villagers.filter((p) => p !== villager && p.bleeding && !p.dead
-      && !this.tenderOf(p));
+      && !this.tenderOf(p) && (!only || only(p)));
     const distance = (p) => Math.abs(p.tileX - villager.tileX) + Math.abs(p.tileY - villager.tileY);
     patients.sort((a, b) => distance(a) - distance(b));
     for (const patient of patients) {
