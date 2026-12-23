@@ -146,7 +146,7 @@ Object.assign(ColonyScene.prototype, {
       if (this.shortestPath(villager, this.sidesOf(patient.tileX, patient.tileY)) === null) {
         continue;
       }
-      const path = this.shortestPath(villager, this.stockpileTiles());
+      const path = this.shortestPath(villager, this.stockTiles(jobType === 'fetchHerbs' ? 'herbs' : this.foodsInStock()));
       if (path === null) {
         return false;
       }

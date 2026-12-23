@@ -1243,12 +1243,13 @@ const PRISON = {
 //   size:      the registry key with its size (shown in the panel's header)...
 //   sizeText:  ...and how it reads
 //   about:     the panel's info line (or aboutNow: a colony method that gives it)
-//   options:   (optional) choices shown under the zones: 'crops' (the crop to sow)
+//   options:   (optional) choices shown under the zones: 'crops' (the crop to
+//              sow) or 'stock' (what the area takes, see STOCK_KINDS)
 // A new zone is one more entry (and its set method).
 const ZONES = {
-  stockpile: { label: 'Stockpile', color: 0xfdcbb0, set: 'setStockpileArea', size: 'stockpileSize',
-    sizeText: (n) => n + ' tiles', limitNote: 'The stockpile keeps at least 2 tiles',
-    about: 'Villagers carry what they gather here, and eat from it. Under a roof, food keeps longer.' },
+  stockpile: { label: 'Stockpile', color: 0xfdcbb0, set: 'setStockpileArea', size: 'stockpileInfo', options: 'stock',
+    sizeText: (info) => info, limitNote: 'The stockpile keeps at least 2 tiles',
+    about: 'Villagers carry what they gather here, and eat from it. Pick what the next area you draw takes; draw over an area to change it. Under a roof, fresh food keeps longer.' },
   graveyard: { label: 'Graveyard', color: BURIAL.graveyardColor, set: 'setGraveyardArea', size: 'graveyardInfo',
     sizeText: (info) => info || 'none',
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
@@ -1560,10 +1561,10 @@ const VILLAGE_NAME_LENGTH = 24;   // the longest village name you can type on th
 const MAX_VILLAGERS = 60;   // the village never grows bigger than this (newcomers and births)
 // Rows shown at once in the villager list (right; 40 pixels each, more
 // scroll) and in the Villagers table (bottom bar; 24 each): as many as fit
-// the UI size's height (12 and 18 at the Normal size).
+// the UI size's height (12 and 17 at the Normal size).
 const VILLAGER_LIST_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - TOP_BAR_HEIGHT - 8 - 22) / 40);
 const VILLAGER_LIST_WIDTH = 260; // how wide the villager list is, in pixels (room for full names)
-const VILLAGER_TABLE_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 4 - TOP_BAR_HEIGHT - 8 - 62) / 24);
+const VILLAGER_TABLE_ROWS = Math.floor((VIEW_HEIGHT - BOTTOM_BAR_HEIGHT - 4 - TOP_BAR_HEIGHT - 8 - 82) / 24);
 // Each newcomer gets a color nobody else has (the first free one in this
 // list; past 28 villagers a random one from it): purple, orange, teal, pink, white,
 // brown, then more.

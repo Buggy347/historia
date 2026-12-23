@@ -160,8 +160,8 @@ Object.assign(ColonyScene.prototype, {
     // 1. Not enough wood (or stone...) yet: fetch it from the stockpile.
     const item = plan.item || 'wood';
     if (this.carriedOf(villager, item) < plan.cost) {
-      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
-        const path = this.shortestPath(villager, this.stockpileTiles());
+      if (!this.isAtStock(villager, item)) {
+        const path = this.shortestPath(villager, this.stockTiles(item));   // (where it lies, see stockpile.js)
         if (path === null) {
           this.releaseBuild(villager);   // can't reach the stockpile
           villager.marker.setVisible(false);

@@ -1561,3 +1561,19 @@ How the last features work together (and with the older ones), checked in the co
 - Numbers in `PRISON` (settings.js). Save version 55 (`prisoner` on a villager, `alive` on a body, `prison` on a bury target, `fallen` on a raid).
 - Dev tools: World > Prisoners: Prison at screen centre, Add a prisoner, They will say yes, Starve them; World > Raiders: Raiders fall now.
 - To test: build a prison, spawn raiders, press Raiders fall now, and watch them carried in and fed; the same with no prison, and with every bed taken; ask to join (with and without They will say yes); let one go; take down a wall, and starve one, then stop them with drafted villagers; save and load with someone wounded, being carried, and locked up; load an older save.
+
+## Stockpile filters and priority
+
+- **What an area takes:** with Stockpile picked in Areas and Zones (Z), choose kinds of goods before drawing: Fresh food, Dry food, Materials, Other goods. With everything on, a click picks only that kind; more clicks add or take away kinds. Draw over an old area to change it. Small coloured dots on the tiles show the kinds; hover says it in words.
+- **Fill first** (a small yellow arrow): goods go there before any other area that takes them. Without it, areas that take fewer kinds fill before those that take everything.
+- Villagers bring goods to an area that takes them, and fetch and eat where the goods lie. If nothing takes a kind (the panel's header says so) or its area can't be reached, it goes on any stockpile tile.
+- **Roofs count per item now:** only the food that lies under a roof spoils slower (before: the share of all stockpile tiles under a roof, for all food alike). Food piled higher than a full stack doesn't count as under that tile's roof.
+- Fire burns what lies on the tile, as before. Raiders still steal from any part of the stockpile.
+- Kinds in `STOCK_KINDS` (data/items.js; `store` on an item). Save version 56 (`kinds` and `first` on each stockpile tile; older stockpiles take everything).
+- To test: draw an area for Fresh food in a room, and one for Materials outside; watch the stacks move, and villagers carry wood and berries to different places, eat in the room and fetch wood outside; hover both; Fill first on one of two areas; draw a stockpile where nothing takes materials (the header); draw over an area with everything on; save and load; load an older save.
+
+## Villagers panel spacing, and the quest card in the middle
+
+- The Villagers panel has more room between the tabs and filters, the column headings and the rows. The Work tab is now called "Click to Assign Jobs", and People "View Villagers".
+- The quest card opens in the middle of the screen (before: at the top).
+- To test: open Villagers, look at both tabs and scroll with many villagers; with a quest going on, click its line top-left.

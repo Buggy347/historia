@@ -27,6 +27,8 @@
 //           used up each day, seasons: only then (left out = always),
 //           text: what it does, for its tooltip }
 //   worth:  what it's worth in barter (set from ITEM_WORTH below)
+//   store:  the kind of goods it is for a stockpile area (a key of STOCK_KINDS;
+//           left out: worked out by stockKind below)
 // Small pictures for crop items (see ITEMS): a sheaf of grain, a pile of three
 // round things (peas, onions...), and the dot over a villager carrying one.
 function sheafIcon(stalk, ear) {
@@ -194,7 +196,7 @@ const ITEMS = {
     icon: pileIcon(0xcd683d, 0x9e4539, 4.5), dot: cropDot(0xcd683d) },
   // Flour (see RECIPES): a pale sack tied at the top. Not eaten as it is.
   flour: {
-    name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end',
+    name: 'Flour', unit: 'flour', stack: STACK_SIZE, from: 'end', store: 'dry',
     icon: [
       { shape: 'rect', x: -6, y: -4, w: 12, h: 12, color: 0xffffff, outline: 0xab947a },
       { shape: 'rect', x: -3, y: -8, w: 6, h: 4, color: 0xffffff, outline: 0xab947a },
@@ -222,7 +224,7 @@ const ITEMS = {
     dot: { shape: 'rect', size: 3, color: 0x9babb2, dx: -8, dy: 2 },
   },
   wood: {
-    name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end',
+    name: 'Wood', unit: 'wood', stack: STACK_SIZE, from: 'end', store: 'materials',
     // Two brown logs, one on top of the other, with lighter cut ends.
     icon: [
       { shape: 'rect',   x: -9, y: 1,    w: 16, h: 5, color: 0x9e4539 },
@@ -235,7 +237,7 @@ const ITEMS = {
   // Stone, mined from rocks (Actions: Mine rocks): a pile of grey blocks.
   // Stone walls are built from it.
   stone: {
-    fireproof: true, name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end',
+    fireproof: true, name: 'Stone', unit: 'stone', stack: STACK_SIZE, from: 'end', store: 'materials',
     icon: [
       { shape: 'rect', x: -9, y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
       { shape: 'rect', x: 1,  y: 1,  w: 8, h: 6, color: 0x9babb2, outline: 0x625565 },
@@ -246,7 +248,7 @@ const ITEMS = {
   // Iron ore: mined from the ore veins in hills (ironRock in TILES). Iron
   // spears are made from it, once the village knows Smithing.
   ironOre: {
-    fireproof: true, name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end',
+    fireproof: true, name: 'Iron ore', unit: 'iron ore', stack: STACK_SIZE, from: 'end', store: 'materials',
     // Rusty red-brown lumps.
     icon: [
       { shape: 'circle', x: -4, y: 3, r: 5, color: 0x9e4539, outline: 0x4c3e24 },
@@ -360,6 +362,22 @@ for (const item of Object.keys(ITEMS)) {
 // The order items are listed in (and who gets stockpile room first when
 // there isn't enough).
 const ITEM_ORDER = ['berries', 'milk', 'eggs', 'meat', 'bread', 'stew', 'driedFood', 'barley', 'oats', 'wheat', 'rye', 'peas', 'beans', 'cabbage', 'onions', 'turnips', 'rice', 'sorghum', 'maize', 'fonio', 'quinoa', 'taro', 'yams', 'squash', 'sunchokes', 'potatoes', 'sweetPotato', 'flour', 'spear', 'ironSpear', 'wood', 'stone', 'ironOre', 'treeSeeds', 'herbs', 'honey', 'wine', 'salt', 'cloth', 'hides', 'wool'];
+// The kinds of goods a stockpile area can take (picked in the Areas and Zones
+// panel; the rules are in stockpile.js). Every item is one kind (stockKind).
+// The keys are in saves: never rename one. A new kind is one more entry, and
+// "store" on its items.
+//   label: its button    about: its tooltip    color: its dot on the tiles
+const STOCK_KINDS = {
+  fresh:     { label: 'Fresh food', about: 'Food that spoils: berries, meat, milk, bread, stew, vegetables. It keeps longer under a roof', color: 0xea4f36 },
+  dry:       { label: 'Dry food', about: 'Food that keeps: grain, flour, peas, dried food, honey', color: 0xf9c22b },
+  materials: { label: 'Materials', about: 'Wood, stone and iron ore', color: 0x9e4539 },
+  goods:     { label: 'Other goods', about: 'Everything else: weapons, tree seeds, herbs, salt, cloth, wool, hides, books', color: 0x4d9be6 },
+};
+const ALL_STOCK_KINDS = Object.keys(STOCK_KINDS);
+function stockKind(item) {
+  const it = ITEMS[item];
+  return it.store || (it.spoils ? 'fresh' : it.food ? 'dry' : 'goods');
+}
 // The items in a group (see "group" above): itemsInGroup('grain').
 function itemsInGroup(group) {
   return ITEM_ORDER.filter((item) => ITEMS[item] && ITEMS[item].group === group);

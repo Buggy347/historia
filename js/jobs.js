@@ -153,17 +153,35 @@ Object.assign(ColonyScene.prototype, {
       tryWork(WORK.filter((work) => side(work) && work.endless));
   },
 
-  // Bring everything carried to the stockpile: drop it off if we're standing
-  // in it, otherwise walk to the closest stockpile tile. Returns false if
+  // Bring everything carried to the stockpile: put down what this tile takes
+  // (see canStoreAt in stockpile.js), and walk on to an area for the rest. If
+  // no such area can be reached, any stockpile tile will do. Returns false if
   // the stockpile can't be reached (then nothing is done here, and the
   // player is told once).
   deliverGoods(villager) {
-    if (this.isInStockpile(villager.tileX, villager.tileY)) {
-      // We're there: add what they carry to the stock. (The registry tells
-      // the UI and redraws the stacks.)
-      for (const item of ITEM_ORDER) {
+    const held = () => ITEM_ORDER.filter((item) => this.carriedOf(villager, item) > 0);
+    // (The registry tells the UI and redraws the stacks.)
+    const putDown = (items) => {
+      for (const item of items) {
         this.addStock(item, this.carriedOf(villager, item));
+        delete villager.carried[item];
       }
+    };
+    const inside = this.isInStockpile(villager.tileX, villager.tileY);
+    if (inside) {
+      putDown(held().filter((item) => this.canStoreAt(item, villager.tileX, villager.tileY)));
+    }
+    let path = null;
+    for (const item of held()) {
+      const way = this.shortestPath(villager, this.storeTiles(item));
+      if (way !== null && way.length > 0) {
+        path = way;
+        break;
+      }
+    }
+    if (inside && path === null) {
+      // Nothing left to carry, or nowhere better for it: all of it stays here.
+      putDown(held());
       villager.carried = {};
       villager.stuckAlerted = false;
       villager.marker.setVisible(false);
@@ -171,7 +189,7 @@ Object.assign(ColonyScene.prototype, {
       return true;
     }
 
-    const path = this.shortestPath(villager, this.stockpileTiles());
+    path = path || this.shortestPath(villager, this.stockpileTiles());
     if (path === null) {
       // Can't reach the stockpile right now (walled in?): the caller goes
       // on (eat, warm up, sleep, wander) and we try again after the next step.
@@ -181,9 +199,7 @@ Object.assign(ColonyScene.prototype, {
     villager.stuckAlerted = false;
 
     // Walk there. Show the marker on the stockpile tile we're heading to.
-    villager.task = 'Carrying ' + ITEM_ORDER
-      .filter((item) => this.carriedOf(villager, item) > 0)
-      .map((item) => ITEMS[item].unit).join(' and ');
+    villager.task = 'Carrying ' + held().map((item) => ITEMS[item].unit).join(' and ');
     villager.path = path;
     const goal = path[path.length - 1];
     villager.marker.setPosition(this.tileCenter(goal.x), this.tileCenter(goal.y));
@@ -373,8 +389,8 @@ Object.assign(ColonyScene.prototype, {
     }
     // 1. No seed yet: fetch one.
     if (this.carriedOf(villager, item) < 1) {
-      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
-        const path = this.shortestPath(villager, this.stockpileTiles());
+      if (!this.isAtStock(villager, item)) {
+        const path = this.shortestPath(villager, this.stockTiles(item));
         if (path === null) {
           this.releaseBuild(villager);
           villager.marker.setVisible(false);

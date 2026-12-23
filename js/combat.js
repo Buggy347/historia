@@ -130,7 +130,7 @@ Object.assign(ColonyScene.prototype, {
     }
     const name = ITEMS[item].name.toLowerCase();
     const aName = (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;   // "a spear", "an iron spear"
-    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+    if (this.isAtStock(villager, item)) {
       // We're there: put back the old one (if any) and take it.
       if (villager.weapon) {
         this.addStock(villager.weapon, 1);
@@ -143,7 +143,7 @@ Object.assign(ColonyScene.prototype, {
       this.waitThenStep(villager);
       return true;
     }
-    const path = this.shortestPath(villager, this.stockpileTiles());
+    const path = this.shortestPath(villager, this.stockTiles(item));
     if (path === null || path.length === 0) {
       return false;
     }

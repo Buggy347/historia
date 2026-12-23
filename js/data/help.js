@@ -89,7 +89,7 @@ const HINTS = [
   { id: 'research', on: 'panel:research',
     text: 'Pick a tech to research. Villagers with nothing else to do study at a research table (build one with B).' },
   { id: 'villagers', on: 'panel:villagers',
-    text: 'All your villagers in one table. Click a row to find them; press I for one villager\'s full info. The Work tab says who does what.' },
+    text: 'All your villagers in one table. Click a row to find them; press I for one villager\'s full info. The "Click to Assign Jobs" tab says who does what.' },
   { id: 'work', on: 'tab:work',
     text: 'Click a job to have someone help with it, right-click to make it their main job. ★ is their calling: they are happier and faster at it. ' +
       'A hamlet has no limits; from 10 people on, the Trades policy (Politics, P) sets them.' },

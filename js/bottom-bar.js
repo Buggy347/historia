@@ -398,6 +398,23 @@ Object.assign(UIScene.prototype, {
     }
     cropButtons[FALLOW] = uiButton(this, 0, 0, 'Fallow', () => this.colony.setFarmChoice(FALLOW));
 
+    // What a drawn stockpile takes (options: 'stock', see STOCK_KINDS): the
+    // kinds that are on are yellow, and so is Fill first.
+    const stockButtons = {};
+    for (const [key, kind] of Object.entries(STOCK_KINDS)) {
+      stockButtons[key] = uiButton(this, 0, 0, kind.label, () => this.colony.toggleStockKind(key));
+      this.addTooltip(stockButtons[key], () => kind.about);
+    }
+    stockButtons.first = uiButton(this, 0, 0, 'Fill first', () => this.colony.toggleStockFirst());
+    this.addTooltip(stockButtons.first, () => 'Goods go there before any other area that takes them');
+    const showStockChoice = () => {
+      const choice = this.registry.get('stockChoice');
+      for (const [key, button] of Object.entries(stockButtons)) {
+        paintButton(button, (key === 'first' ? choice.first : choice.kinds.includes(key)) ? 'picked' : 'normal');
+      }
+    };
+    const optionButtons = { crops: Object.values(cropButtons), stock: Object.values(stockButtons) };
+
     // The line about the picked zone (or crop), and the grey hint.
     const infoText = uiText(this, 10, 0, '', 'small', { wordWrap: { width: flow.width } });
     const hint = uiText(this, 10, 0, 'Left-drag: draw  \u00b7  Right-drag: remove', 'small', { color: THEME.color.dim });
@@ -418,10 +435,11 @@ Object.assign(UIScene.prototype, {
     const layout = () => {
       const zone = picked();
       let y = 28 + layoutFlow(Object.values(zoneButtons), { ...flow, x: 10, y: 28 });
-      const showCrops = zone.options === 'crops';
-      Object.values(cropButtons).forEach((b) => b.setVisible(showCrops));
-      if (showCrops) {
-        y += 7 + layoutFlow(Object.values(cropButtons), { ...flow, x: 26, width: flow.width - 16, y: y + 7 });
+      for (const [options, buttons] of Object.entries(optionButtons)) {
+        buttons.forEach((b) => b.setVisible(zone.options === options));
+        if (zone.options === options) {
+          y += 7 + layoutFlow(buttons, { ...flow, x: 26, width: flow.width - 16, y: y + 7 });
+        }
       }
       infoText.setText(info()).setY(y + 9);
       hint.setY(infoText.y + infoText.height + 6);
@@ -430,12 +448,14 @@ Object.assign(UIScene.prototype, {
     const refresh = () => {
       this.highlightChoice(zoneButtons, this.registry.get('zoneChoice'));
       this.highlightChoice(cropButtons, this.registry.get('farmChoice'));
+      showStockChoice();
       showSize();
       layout();
     };
     refresh();
     this.listen('zoneChoice', refresh);
     this.listen('farmChoice', refresh);
+    this.listen('stockChoice', refresh);
     // (A line that follows the era: a new year may change it.)
     this.listen('date', () => {
       if (picked().aboutNow) {
@@ -453,7 +473,7 @@ Object.assign(UIScene.prototype, {
         this.colony.setZoneChoice(key);
       }
     };
-    panel.container.add([sizeText, ...Object.values(zoneButtons), ...Object.values(cropButtons), infoText, hint]);
+    panel.container.add([sizeText, ...Object.values(zoneButtons), ...Object.values(cropButtons), ...Object.values(stockButtons), infoText, hint]);
     return panel;
   },
 

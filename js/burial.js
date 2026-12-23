@@ -307,8 +307,8 @@ Object.assign(ColonyScene.prototype, {
         if (missing <= 0) {
           continue;
         }
-        if (!this.isInStockpile(villager.tileX, villager.tileY)) {
-          this.walkForBurial(villager, this.stockpileTiles(), 'Fetching ' + ITEMS[item].name.toLowerCase() + ' for a pyre');
+        if (!this.isAtStock(villager, item)) {
+          this.walkForBurial(villager, this.stockTiles(item), 'Fetching ' + ITEMS[item].name.toLowerCase() + ' for a pyre');
           return;
         }
         if (this.stock[item] < missing) {

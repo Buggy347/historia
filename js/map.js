@@ -333,10 +333,15 @@ Object.assign(ColonyScene.prototype, {
       const px = t.x * TILE_SIZE;
       const py = t.y * TILE_SIZE;
       g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-      if (!this.isInStockpile(t.x, t.y - 1)) g.lineBetween(px, py, px + TILE_SIZE, py);   // top
-      if (!this.isInStockpile(t.x, t.y + 1)) g.lineBetween(px, py + TILE_SIZE, px + TILE_SIZE, py + TILE_SIZE);   // bottom
-      if (!this.isInStockpile(t.x - 1, t.y)) g.lineBetween(px, py, px, py + TILE_SIZE);   // left
-      if (!this.isInStockpile(t.x + 1, t.y)) g.lineBetween(px + TILE_SIZE, py, px + TILE_SIZE, py + TILE_SIZE);   // right
+      // (An area that takes other goods is an area of its own, see stockpile.js.)
+      const same = (x, y) => this.sameStockSettings(this.stockpileZone[x + ',' + y], this.stockpileZone[t.x + ',' + t.y]);
+      if (!same(t.x, t.y - 1)) g.lineBetween(px, py, px + TILE_SIZE, py);   // top
+      if (!same(t.x, t.y + 1)) g.lineBetween(px, py + TILE_SIZE, px + TILE_SIZE, py + TILE_SIZE);   // bottom
+      if (!same(t.x - 1, t.y)) g.lineBetween(px, py, px, py + TILE_SIZE);   // left
+      if (!same(t.x + 1, t.y)) g.lineBetween(px + TILE_SIZE, py, px + TILE_SIZE, py + TILE_SIZE);   // right
+    }
+    for (const t of this.stockpileTiles()) {
+      this.drawStockMarks(g, t);   // what it takes: dots, and an arrow if it's filled first
     }
 
     // The graveyard, drawn the same way in grey-purple (see burial.js).
@@ -423,13 +428,15 @@ Object.assign(ColonyScene.prototype, {
 
   // Is tile (x, y) part of the stockpile (any stockpile area)?
   isInStockpile(x, y) {
-    return this.stockpileZone[x + ',' + y] === true;
+    return this.stockpileZone[x + ',' + y] !== undefined;
   },
 
   // Add (add = true) or remove (add = false) stockpile tiles in the box from
   // (left, top) to (right, bottom): what a dragged box in Stockpile mode does.
   // Only open ground can become stockpile (not trees, bushes, walls, doors or
-  // plans). The stockpile always keeps at least 2 tiles, so the village has
+  // plans). They take what the panel says (this.stockChoice, see stockpile.js);
+  // drawn over tiles that are stockpile already, it changes what those take.
+  // The stockpile always keeps at least 2 tiles, so the village has
   // somewhere to keep things. Returns false if some tiles had to stay.
   setStockpileArea(left, top, right, bottom, add) {
     let changed = false;
@@ -437,9 +444,14 @@ Object.assign(ColonyScene.prototype, {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && this.isOpenGround(x, y) && !this.stockpileZone[key] && !this.fields[key] && !this.isInGraveyard(x, y)) {
+        if (add && this.stockpileZone[key]) {
+          if (!this.sameStockSettings(this.stockpileZone[key], this.stockChoice)) {
+            this.stockpileZone[key] = { ...this.stockChoice };
+            changed = true;
+          }
+        } else if (add && this.isOpenGround(x, y) && !this.fields[key] && !this.isInGraveyard(x, y)) {
           this.clearWildPlant(x, y);
-          this.stockpileZone[key] = true;
+          this.stockpileZone[key] = { ...this.stockChoice };
           changed = true;
         } else if (!add && this.stockpileZone[key]) {
           if (Object.keys(this.stockpileZone).length <= 2) {
@@ -452,7 +464,7 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     if (changed) {
-      this.registry.set('stockpileSize', this.stockpileTiles().length);
+      this.stockpileChanged();
       this.drawMap();
       this.drawStockpile();   // the stacks spread over the new tiles
     }
@@ -520,7 +532,7 @@ Object.assign(ColonyScene.prototype, {
       // here and in all, and for food whether it spoils and how much is seed.
       const stack = this.stackAt(tileX, tileY);
       if (!stack) {
-        return 'Stockpile (empty)' + this.facilityText(tileX, tileY) + this.shelterText(tileX, tileY) + this.roomText(tileX, tileY);
+        return 'Stockpile (empty)' + this.stockTakesText(tileX, tileY) + this.facilityText(tileX, tileY) + this.shelterText(tileX, tileY) + this.roomText(tileX, tileY);
       }
       const item = ITEMS[stack.type];
       let notes = '';
@@ -537,7 +549,7 @@ Object.assign(ColonyScene.prototype, {
         notes += ' (' + seed + ' kept as seed)';
       }
       return item.name + ': ' + stack.amount + ' (' + this.stock[stack.type] + ' total in stock)' +
-        notes + this.blazeText(tileX, tileY) + this.roomText(tileX, tileY);
+        notes + this.stockTakesText(tileX, tileY) + this.blazeText(tileX, tileY) + this.roomText(tileX, tileY);
     }
     // The tile's name from TILES: {ground} is the place's groundName (Grass), {cost}
     // the wood (or stone...) a plan needs.

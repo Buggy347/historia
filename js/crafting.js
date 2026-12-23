@@ -211,8 +211,11 @@ Object.assign(ColonyScene.prototype, {
     }
     // 1. Nothing fetched yet: go to the stockpile and take it.
     if (!target.took) {
-      if (!this.isInStockpile(villager.tileX, villager.tileY)) {
-        const path = this.shortestPath(villager, this.stockpileTiles());
+      // (Where the first thing it uses lies; the rest is taken there too, even
+      // if it lies in another area.)
+      const wanted = this.usesItems(recipe.uses[0]).filter((item) => this.stock[item] > 0);
+      if (!this.isAtStock(villager, wanted)) {
+        const path = this.shortestPath(villager, this.stockTiles(wanted));
         if (path === null) {
           this.releaseBuild(villager);
           villager.marker.setVisible(false);

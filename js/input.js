@@ -253,6 +253,7 @@ Object.assign(ColonyScene.prototype, {
     this.zoneMode = false;
     this.registry.set('zoneMode', false);   // the Areas and Zones panel follows this
     this.setZoneChoice(DEFAULT_ZONE);
+    this.setStockChoice(this.stockSettings());   // what a drawn stockpile takes: everything
     // The crop the Fields zone draws: a key of CROPS, or FALLOW.
     this.setFarmChoice(this.cropsHere()[0] || FALLOW);
     this.input.keyboard.addKey('Z').on('down', () => {

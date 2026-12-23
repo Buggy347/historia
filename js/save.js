@@ -454,7 +454,12 @@ Object.assign(ColonyScene.prototype, {
         zoom: this.viewZoom(),
       },
       // The stockpile tiles: [{ x: 39, y: 29 }, ...] (older saves: the 3 x 3 square).
-      stockpile: this.stockpileTiles().map((t) => ({ x: t.x, y: t.y })),
+      // kinds: what a tile takes (keys of STOCK_KINDS), null = everything;
+      // first: filled first. Version 55 saves: neither.
+      stockpile: this.stockpileTiles().map((t) => {
+        const s = this.stockpileZone[t.x + ',' + t.y];
+        return { x: t.x, y: t.y, kinds: s.kinds.length < ALL_STOCK_KINDS.length ? [...s.kinds] : null, first: s.first };
+      }),
       // Burials (see burial.js). Version 15 saves: none.
       // Bodies waiting to be laid to rest (a carried one at its carrier's tile,
       // with the carrier's id): [{ id, name, side, color, x, y, diedDay, ... }].

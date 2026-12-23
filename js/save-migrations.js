@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 55;
+const SAVE_VERSION = 56;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -370,6 +370,13 @@ const SAVE_MIGRATIONS = {
     }
     if (save.raid) {
       save.raid.fallen = 0;
+    }
+  },
+  // 55 -> 56: stockpile areas that take only some goods. All take everything.
+  55: (save) => {
+    for (const t of Array.isArray(save.stockpile) ? save.stockpile : []) {
+      t.kinds = null;
+      t.first = false;
     }
   },
 };

@@ -5,19 +5,20 @@
 Object.assign(ColonyScene.prototype, {
 
   // ----- EATING -----
-  // Go and eat: start eating if we're standing in the stockpile, otherwise
-  // walk to the closest stockpile tile. (When we get there, nextAction()
+  // Go and eat: start eating if we're standing where food lies in the
+  // stockpile, otherwise walk there. (When we get there, nextAction()
   // asks again, sees we're still hungry, and calls this again to eat.)
   // Can't reach the stockpile, or nothing in it to eat, but food in their
   // hands: they eat that where they are.
   goEat(villager, wander = true) {
     const fromHands = this.carriedFood(villager) > 0;
-    if (this.isInStockpile(villager.tileX, villager.tileY)) {
+    const foods = this.foodsInStock();
+    if (this.eatableFood() > 0 ? this.isAtStock(villager, foods) : this.isInStockpile(villager.tileX, villager.tileY)) {
       this.startEating(villager, this.eatableFood() <= 0 && fromHands);
       return true;
     }
 
-    const path = this.eatableFood() > 0 ? this.shortestPath(villager, this.stockpileTiles()) : null;
+    const path = this.eatableFood() > 0 ? this.shortestPath(villager, this.stockTiles(foods)) : null;
     if (path === null) {
       if (fromHands) {
         this.startEating(villager, true);
@@ -95,16 +96,13 @@ Object.assign(ColonyScene.prototype, {
   // "spoils" share, faster in summer, slower under a roof, with salt or
   // Salting... (as in spoilFood).
   checkBadFood(villager, eaten) {
-    const roofed = this.stockUnderRoof();
-    const going = SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof) *
-      this.villageFactor('spoil');
     let worst = 0;
     let why = '';
     for (const item of eaten) {
       const it = ITEMS[item];
       if (it.safe) continue;
       const raw = it.group === 'grain' ? BAD_FOOD.raw : 0;
-      const off = (it.spoils || 0) * going * BAD_FOOD.perSpoil;
+      const off = it.spoils ? it.spoils * this.spoilSpeed(item) * BAD_FOOD.perSpoil : 0;
       if (Math.max(raw, off) > worst) {
         worst = Math.max(raw, off);
         why = raw >= off ? 'from eating raw ' + it.name.toLowerCase() : 'from ' + it.name.toLowerCase() + ' going off';
@@ -137,6 +135,11 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     return eaten;
+  },
+
+  // The kinds of food in the stockpile: ['berries', 'barley'].
+  foodsInStock() {
+    return FOOD_ITEMS.filter((item) => this.stock[item] > 0);
   },
 
   // All the food in the stockpile (every item with "food" in ITEMS).

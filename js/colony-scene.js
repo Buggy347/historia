@@ -77,14 +77,15 @@ class ColonyScene extends Phaser.Scene {
     this.registry.set('villageName', this.villageName);
 
     // The stockpile: the tiles where the village keeps its food and wood, as
-    // a set like { '39,29': true, ... } (tile x,y). The player can add and
+    // a list like { '39,29': { kinds, first }, ... } (tile x,y, and what it takes: see stockpile.js). The player can add and
     // remove tiles anywhere (Stockpile in the bottom bar). A new game starts
     // with a 3 x 3 square in the middle of the map; a loaded game has its own.
     // (We need this before making the map, so the map can keep it clear.)
+    this.layoutNow = null;   // where everything lies, worked out when it's needed (see stockLayout)
     this.stockpileZone = {};
     if (save && save.stockpile) {
       for (const t of save.stockpile) {
-        this.stockpileZone[t.x + ',' + t.y] = true;
+        this.stockpileZone[t.x + ',' + t.y] = this.stockSettings(t.kinds, t.first);   // (version 55 saves: everything)
       }
     } else {
       // (Older saves without stockpile tiles get the starting square too.)
@@ -93,7 +94,7 @@ class ColonyScene extends Phaser.Scene {
       const half = Math.floor(STOCKPILE_SIZE / 2);   // 1 for a 3 x 3 stockpile
       for (let y = midY - half; y < midY - half + STOCKPILE_SIZE; y++) {
         for (let x = midX - half; x < midX - half + STOCKPILE_SIZE; x++) {
-          this.stockpileZone[x + ',' + y] = true;
+          this.stockpileZone[x + ',' + y] = this.stockSettings();
         }
       }
     }
@@ -155,7 +156,7 @@ class ColonyScene extends Phaser.Scene {
     // they're needed (the stockpile can grow).
     this.stockGraphics = this.add.graphics().setDepth(2);
     this.stockNumbers = [];
-    this.registry.set('stockpileSize', this.stockpileTiles().length);   // the Areas and Zones panel shows it
+    this.stockpileChanged();   // the Areas and Zones panel shows its size
 
     // The calendar. The village is founded on day 1 of spring, in the
     // starting year of the chosen era. "timeToday" counts how much of the

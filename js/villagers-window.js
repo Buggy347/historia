@@ -12,9 +12,14 @@
 
 // The panel's tabs, left to right.
 const VILLAGER_TABS = [
-  { key: 'people', label: 'People' },
-  { key: 'work', label: 'Work' },
+  { key: 'people', label: 'View Villagers' },
+  { key: 'work', label: 'Click to Assign Jobs' },
 ];
+
+// The People table's lines (y inside the panel): the column headings (with
+// some room under the tabs and filters) and the first row. The room above and
+// under the rows is counted in VILLAGER_TABLE_ROWS (settings.js).
+const VILLAGER_TABLE = { heads: 38, rows: 62 };
 
 // Where each column starts, in pixels inside a panel this wide: Name, Job,
 // Food, Health and the buttons keep their width; Doing and Carrying share the rest.
@@ -84,7 +89,7 @@ Object.assign(UIScene.prototype, {
     // The column headings, on the line under the title: sort buttons, and
     // Carrying (just a heading).
     const look = { size: 'small', pad: { x: 3, y: 1 } };
-    panel.sortButtons = VILLAGER_SORTS.map((sort) => uiButton(this, c[sort.column], 24, sort.label, () => {
+    panel.sortButtons = VILLAGER_SORTS.map((sort) => uiButton(this, c[sort.column], VILLAGER_TABLE.heads, sort.label, () => {
       if (panel.sort.key === sort.key) {
         panel.sort.up = !panel.sort.up;
       } else {
@@ -93,7 +98,7 @@ Object.assign(UIScene.prototype, {
       this.showVillagerSort(panel);
       this.layoutVillagerTable();
     }, look));
-    const carryingHead = uiText(this, c.carrying, 25, 'Carrying', 'tiny');
+    const carryingHead = uiText(this, c.carrying, VILLAGER_TABLE.heads + 1, 'Carrying', 'tiny');
     panel.container.add([...panel.sortButtons, carryingHead]);
     this.showVillagerSort(panel);
 
@@ -105,7 +110,7 @@ Object.assign(UIScene.prototype, {
     // at the bottom says which rows show.
     panel.scroll = 0;
     panel.scrollText = uiText(this, width / 2, 0, '', 'tiny').setOrigin(0.5, 0);
-    panel.emptyText = uiText(this, c.name + 16, 44, 'Nobody here.', 'small', { color: THEME.color.dim }).setVisible(false);
+    panel.emptyText = uiText(this, c.name + 16, VILLAGER_TABLE.rows + 2, 'Nobody here.', 'small', { color: THEME.color.dim }).setVisible(false);
     panel.container.add([panel.scrollText, panel.emptyText]);
     this.addWheelTarget((x, y) => this.openPanel === 'villagers' && rectContains(panel.area, x, y),
       (dx, dy) => this.scrollVillagerTable(dy), 10);
@@ -243,13 +248,13 @@ Object.assign(UIScene.prototype, {
       const place = places.has(row) ? places.get(row) : -1;
       const showing = place >= 0 && place < VILLAGER_TABLE_ROWS;
       // (Hidden rows also go far off screen, so they can't be clicked.)
-      row.container.setVisible(showing).setY(showing ? 42 + place * 24 : -2000);
+      row.container.setVisible(showing).setY(showing ? VILLAGER_TABLE.rows + place * 24 : -2000);
     }
     const scrolls = list.length > VILLAGER_TABLE_ROWS;
-    panel.scrollText.setVisible(scrolls).setY(42 + shown * 24);
+    panel.scrollText.setVisible(scrolls).setY(VILLAGER_TABLE.rows + shown * 24);
     panel.scrollText.setText(scrollLabel(panel.scroll, shown, list.length));
-    panel.emptyText.setVisible(list.length === 0).setY(44);
-    const height = 46 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0);
+    panel.emptyText.setVisible(list.length === 0).setY(VILLAGER_TABLE.rows + 2);
+    const height = VILLAGER_TABLE.rows + 4 + Math.max(1, shown) * 24 + (scrolls ? 16 : 0);
     if (panel.area.height !== height) {
       this.setPanelHeight(panel, height);
     }

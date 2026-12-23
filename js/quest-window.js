@@ -1,5 +1,5 @@
 // quest-window.js - part of Historia (see DESIGN.md for how the files fit together).
-//  The quest card: a small window at the top with every quest going on (see
+//  The quest card: a small window in the middle of the screen with every quest going on (see
 //  quests.js), opened by a click on the lines top-left. For each: what to
 //  do, how far along it is, the reward, the cost of failing, Send (goods)
 //  and Give up. Methods of the UI scene.
@@ -21,7 +21,7 @@ Object.assign(UIScene.prototype, {
   openQuestCard(quiet) {
     const giveUpId = quiet && this.questCard ? this.questCard.giveUpId : null;   // (Give up was clicked once)
     this.closeQuestCard();
-    this.closeTraderCard();   // (they share the same place)
+    this.closeTraderCard();   // (one card at a time)
     this.closePrisonCard();
     const colony = this.colony;
     const quests = colony.questCards();
@@ -30,9 +30,8 @@ Object.assign(UIScene.prototype, {
     }
     const width = 400;
     const x = Math.round((VIEW_WIDTH - width) / 2);
-    const y = TOP_BAR_HEIGHT + 8;
     const win = uiWindow(this, {
-      x: x, y: y, width: width, height: 100, title: quests.length === 1 ? 'Quest' : 'Quests', titleAlign: 'left',
+      x: x, y: 0, width: width, height: 100, title: quests.length === 1 ? 'Quest' : 'Quests', titleAlign: 'left',
       alpha: THEME.panelAlpha, edge: THEME.color.edge, edgeWidth: 1, depth: THEME.depth.info,
       onClose: () => this.time.delayedCall(0, () => this.closeQuestCard()),
     });
@@ -76,6 +75,9 @@ Object.assign(UIScene.prototype, {
       top += (button ? button.height + 6 : 0) + 10;
     }
     win.resize(width, top);
+    // In the middle of the screen, now its height is known (never over the top bar).
+    const y = Math.max(TOP_BAR_HEIGHT + 8, Math.round((VIEW_HEIGHT - win.height) / 2));
+    win.container.setY(y);
     const area = { x: x, y: y, width: width, height: win.height };
     this.uiAreas.push(area);
     this.questCard = { win: win, area: area, shown: JSON.stringify(quests), last: this.time.now, giveUpId: giveUpId };
