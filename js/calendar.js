@@ -27,8 +27,8 @@ Object.assign(ColonyScene.prototype, {
     this.rollStockFlow();
     this.growCrops();
     this.warnFrost();   // ripe crops the frost will kill (see farming.js)
-    if (c.season >= SEASONS.indexOf('Autumn')) {
-      this.hint('winter');   // (shows once)
+    if (this.growingDaysLeft() < DAYS_PER_SEASON) {
+      this.hint(this.climate().rest === 'frost' ? 'winter' : 'drySeason');   // (shows once)
     }
     if (c.day === 1) {
       this.noteSpoiled();   // last season's spoiled food, for the chronicle
@@ -36,16 +36,17 @@ Object.assign(ColonyScene.prototype, {
     this.spoilFood();
     this.useSupplies();   // salt, cloth... (see supplyFactor in stockpile.js)
     // The first day of summer: picked bushes have berries again (see regrowBerries).
-    if (c.day === 1 && SEASONS[c.season] === BERRY_SEASON) {
+    // (These go by the farming year of the place, see climate.js.)
+    if (c.day === 1 && this.farmSeason() === BERRY_SEASON) {
       this.regrowBerries();
     }
     // The first day of spring: new healing herbs (see growHerbs).
-    if (c.day === 1 && SEASONS[c.season] === HERBS.season) {
+    if (c.day === 1 && this.farmSeason() === HERBS.season) {
       this.growHerbs();
     }
     // Carcasses nobody fetched rot; in spring the wild animals have young (see animals.js).
     this.rotCarcasses();
-    if (c.day === 1 && SEASONS[c.season] === HUNT.season) {
+    if (c.day === 1 && this.farmSeason() === HUNT.season) {
       this.breedAnimals();
     }
     this.livestockDay();   // the village's own animals: feed, milk, young, strays (see livestock.js)
@@ -265,7 +266,6 @@ Object.assign(ColonyScene.prototype, {
     const e = EVENTS[key];
     const c = this.calendar;
     const season = SEASONS[c.season];
-    const era = ERAS[this.registry.get('era')] || ERAS[DEFAULT_ERA];
     if (this.eventProblems && this.eventProblems[key]) return 'broken: ' + this.eventProblems[key];
     if (this.eventSeverity(key) <= 0) return 'not in ' + this.place.name;
     if (!inEraRange(e.eras, this.placeKey, c.year)) return 'only in ' + e.eras.map((x) => ERAS[x].name).join(' to ');
@@ -274,14 +274,15 @@ Object.assign(ColonyScene.prototype, {
     if (e.years && !e.years.some(([from, to]) => c.year >= from && c.year <= to)) {
       return 'in ' + e.years.map(([from, to]) => formatYear(from) + '–' + formatYear(to)).join(', ');
     }
-    if (e.seasons && !e.seasons.includes(season)) return 'not in ' + season;
+    const seasons = e.seasons && e.farmSeasons ? this.calendarSeasons(e.seasons) : e.seasons;   // (see climate.js)
+    if (seasons && !seasons.includes(season)) return 'not in ' + season;
     if (e.day !== undefined && c.day !== this.eventDay(e.day)) return 'on day ' + this.eventDay(e.day);
     const date = e.date;
     if (date && (c.year !== date.year || season !== date.season || c.day !== this.eventDay(date.day))) {
       return 'on ' + date.season + ' ' + this.eventDay(date.day) + ', ' + formatYear(date.year);
     }
     // (An event an effect makes more likely can happen in the first year too.)
-    if (e.notFirstYear && c.year === era.startYear && this.effectChance(key) <= 1) return 'not in the first year';
+    if (e.notFirstYear && this.isFirstYear() && this.effectChance(key) <= 1) return 'not in the first year';
     if (this.isBadEvent(key) && this.todayNumber() < this.quietUntil) {
       return 'quiet spell (' + (this.quietUntil - this.todayNumber()) + ' days)';
     }
@@ -516,12 +517,12 @@ Object.assign(ColonyScene.prototype, {
     if (fx.harvest) {
       const { good, bad } = fx.harvest;
       if (good === 0) {
-        rules.push('This summer\'s harvest can\'t be a good one.');
+        rules.push('This year\'s harvest can\'t be a good one.');
       } else if (good !== undefined && good !== 1) {
-        rules.push('A good harvest this summer is ' + asMuch(good) + ' likely as usual.');
+        rules.push('A good harvest this year is ' + asMuch(good) + ' likely as usual.');
       }
       if (bad !== undefined && bad !== 1) {
-        rules.push('A bad harvest this summer is ' + asMuch(bad) + ' likely as usual.');
+        rules.push('A bad harvest this year is ' + asMuch(bad) + ' likely as usual.');
       }
     }
     if (fx.cold) {
@@ -649,11 +650,6 @@ Object.assign(ColonyScene.prototype, {
     }
     this.setSpeed(0);
     this.scene.get('UI').showBanner({ title: title, text: text, final: !!final, ask: ask || null });
-  },
-
-  // Is it winter right now?
-  isWinter() {
-    return SEASONS[this.calendar.season] === 'Winter';
   },
 
   // The date as text, for example "Spring, Day 3, 1200 AD".

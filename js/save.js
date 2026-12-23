@@ -345,6 +345,7 @@ Object.assign(ColonyScene.prototype, {
       stock: { ...this.stock },
       growing: this.growing.map((g) => ({ x: g.x, y: g.y, plant: g.plant, timeLeft: g.timeLeft })),
       // Fields (see farming.js): [{ x, y, crop: 'barley', sown: true, growth: 5, soil: 80, last: 'wheat', next: null }]. Older saves: none.
+      cropsSafeUntil: this.cropsSafeUntil,   // (version 57 saves: see SAVE_MIGRATIONS)
       fields: Object.keys(this.fields).map((key) => {
         const [x, y] = key.split(',').map(Number);
         const f = this.fields[key];

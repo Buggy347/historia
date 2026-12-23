@@ -27,7 +27,8 @@ const QUEST_GOODS = {
 //             'workers' (lend grown-ups; at least one must come back)
 //   places, eras: where and when (see placeSeverity and inEraRange)
 //   except:   { europe: ['medieval'] }: not there in these eras
-//   seasons:  only asked in these (left out: whenever a messenger comes)
+//   seasons:  only asked in these (left out: whenever a messenger comes);
+//             farmSeasons: true = they are the farming ones (see climate.js)
 //   days:     how long it takes, or how long there is for it
 //   want, perPerson, min, max: goods only: what (QUEST_GOODS), how many for
 //             each villager, and never fewer or more than these
@@ -124,7 +125,7 @@ const QUESTS = {
     },
   },
   warmClothes: {
-    kind: 'goods', places: everywhere(), seasons: ['Summer', 'Autumn'], days: 18,
+    kind: 'goods', places: everywhere(), seasons: ['Summer', 'Autumn'], farmSeasons: true, days: 18,
     want: 'warm', perPerson: 0.5, min: 5, max: 25,
     title: { prehistory: 'Hides for the cold', any: 'Clothes for the cold' },
     text: {
@@ -227,7 +228,7 @@ const QUESTS = {
     },
   },
   neighbourHarvest: {
-    kind: 'workers', places: everywhere(), seasons: ['Summer', 'Autumn'], days: 6, count: 2,
+    kind: 'workers', places: everywhere(), seasons: ['Summer', 'Autumn'], farmSeasons: true, days: 6, count: 2,
     title: 'Help with the harvest',
     text: 'A messenger comes from a village nearby. Many there are sick, and the crops will rot in the fields. ' +
       'They ask for {count} grown-ups for {days} days, and offer a share of the harvest.',

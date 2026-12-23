@@ -178,7 +178,7 @@ Object.assign(UIScene.prototype, {
     // how many to keep.
     const pastureLine = uiText(this, 10, top, '', 'body', { wordWrap: { width: width - 20 } });
     const feedLine = uiText(this, 10, top, '', 'body', { wordWrap: { width: width - 20 } });
-    const herdNote = uiText(this, 10, top, 'A Herder butchers grown animals above the number to keep. Two or more of a kind have young in spring. Hover a line for what they need and give.',
+    const herdNote = uiText(this, 10, top, 'A Herder butchers grown animals above the number to keep. Two or more of a kind have young once a year. Hover a line for what they need and give.',
       'small', { color: THEME.color.dim, wordWrap: { width: width - 20 } });
     const herdRows = Object.keys(LIVESTOCK).map((kind) => {
       const plus = uiButton(this, width - 10, top, '+', () => { this.colony.changeLivestockKeep(kind, 1); fillLivestock(); }, look);
@@ -187,7 +187,7 @@ Object.assign(UIScene.prototype, {
       const info = LIVESTOCK[kind];
       const gives = info.gives && info.gives.item;
       this.addTooltip(line, () => info.name + ': each needs ' + info.tiles + (info.tiles === 1 ? ' pasture tile' : ' pasture tiles') + ', or ' + info.feed +
-        ' food a day from the stores (in winter always). Young ones: half.\nButchered: ' + info.meat + ' meat' +
+        ' food a day from the stores' + (this.colony.needsWinterFeed() ? ' (in the cold season always)' : '') + '. Young ones: half.\nButchered: ' + info.meat + ' meat' +
         (info.hides > 0 ? ', ' + info.hides + ' hides' : '') + '.' + (gives ? ' Gives ' + gives + '.' : ''));
       return { kind: kind, line: line, plus: plus, minus: minus };
     });
@@ -201,13 +201,15 @@ Object.assign(UIScene.prototype, {
       const spare = Math.floor(colony.spareFeed());
       pastureLine.setText('Pasture: ' + colony.pastureText() + (colony.pastureTiles.length === 0 ? ' (draw one in Areas and Zones, Z)' : ''))
         .setColor(colony.pastureNeed() > colony.pastureTiles.length && !colony.grazesFreely() ? COLORS.warning : THEME.color.text);
-      feedLine.setText('A winter takes ' + need + ' crops from the stores (' + spare + ' to spare now, without the seed).')
+      feedLine.setText(colony.needsWinterFeed()
+        ? 'The cold season takes ' + need + ' crops from the stores (' + spare + ' to spare now, without the seed).'
+        : 'Your animals can graze all year here.')
         .setColor(colony.winterFeedLeft() < 0 ? COLORS.danger : THEME.color.text)
         .setY(pastureLine.y + pastureLine.height + 4);
       let y = feedLine.y + feedLine.height + 10;
       for (const row of herdRows) {
         const all = colony.livestock(row.kind);
-        const show = all.length > 0 || placeSeverity(LIVESTOCK[row.kind], colony.placeKey) > 0;
+        const show = all.length > 0 || livestockHasCome(row.kind, colony.placeKey, colony.calendar.year);
         [row.line, row.plus, row.minus].forEach((p) => p.setVisible(show));
         if (!show) {
           continue;

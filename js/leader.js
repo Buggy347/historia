@@ -34,10 +34,15 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // What the leader is called now: the ideology's title ("Lord"), or else
-  // the era's ("Reeve", see LEADER.titles).
+  // the one of the era and place ("Consul", see LEADER.titles).
   leaderTitle() {
-    const ideology = IDEOLOGIES[this.ideology];
-    return ideology ? ideology.title : LEADER.titles[eraOfYear(this.placeKey, this.calendar.year)] || 'Leader';
+    return this.ideologyTitle(this.ideology);
+  },
+
+  // ...and what they'd be called under this ideology, now and here.
+  ideologyTitle(key) {
+    const title = IDEOLOGIES[key] ? IDEOLOGIES[key].title : LEADER.titles;
+    return voiceText(title, eraOfYear(this.placeKey, this.calendar.year), this.placeKey) || 'Leader';
   },
 
   // One kind of factor (see "factors" in LEADER_TRAITS) from the leader's
@@ -113,7 +118,7 @@ Object.assign(ColonyScene.prototype, {
     // Which ideology each one leans to (see IDEOLOGIES).
     const leanings = candidates.filter((c) => IDEOLOGIES[c.leaning]).map((c) =>
       this.villagers.find((v) => v.id === c.id).name + ' leans to ' + IDEOLOGIES[c.leaning].name + '.');
-    this.showEvent('A new ' + title.toLowerCase(), 'The village needs a ' + title.toLowerCase() + '. ' +
+    this.showEvent('A new ' + title.toLowerCase(), 'The village needs ' + (/^[aeiou]/i.test(title) ? 'an ' : 'a ') + title.toLowerCase() + '. ' +
       SUCCESSION[way].text + (leanings.length ? '\n\n' + leanings.join('\n') : '') +
       '\n\nWho will lead ' + this.villageName + '?',
       false, { kind: 'leader', candidates: candidates }, 'village', this.lineFor('succession', { title: title.toLowerCase() }));

@@ -6,13 +6,23 @@
 // The numbers.
 //   candidates: how many the player can choose from (when there's a choice)
 //   traitCount: [fewest, most] leader traits a new leader gets
-//   titles:     what the leader is called in each era (keys of ERAS)
+//   titles:     what the leader is called, by era and place (see voiceText in
+//               data/chronicle.js). Used under the Council of Elders (see
+//               IDEOLOGIES), and when there's no ideology
 //   succession: the usual way a new leader is found in each era (keys of
 //               SUCCESSION; later an ideology may have its own)
 const LEADER = {
   candidates: 3,
   traitCount: [1, 2],
-  titles: { prehistory: 'Elder', classical: 'Headman', medieval: 'Reeve', earlyModern: 'Syndic', modern: 'Mayor' },
+  titles: {
+    prehistory: { oceania: 'Big Man', any: 'Elder' },   // (New Guinea)
+    classical: 'Elder',
+    // The consuls of French villages, the village heads of China, the dugu-tigi of
+    // the Mande lands, the sachems of the north-east, the kuraka of the Andes.
+    medieval: { europe: 'Consul', asia: 'Village Head', africa: 'Dugu-tigi', northAmerica: 'Sachem', southAmerica: 'Kuraka', any: 'Elder' },
+    earlyModern: { europe: 'Syndic', asia: 'Village Head', africa: 'Dugu-tigi', northAmerica: 'Sachem', southAmerica: 'Kuraka', any: 'Elder' },
+    modern: { asia: 'Village Head', africa: 'Dugu-tigi', any: 'Mayor' },
+  },
   succession: { prehistory: 'elders', classical: 'elders', medieval: 'elders', earlyModern: 'election', modern: 'election' },
 };
 

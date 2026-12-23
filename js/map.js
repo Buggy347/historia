@@ -556,7 +556,7 @@ Object.assign(ColonyScene.prototype, {
     const tile = this.tileInfo(tileX, tileY);
     // (Rock deep in a hill gives nothing away, not even ore: see isUnexplored.)
     const name = (this.isUnexplored(tileX, tileY) ? UNEXPLORED_ROCK.name
-      : this.isWinter() && tile.winterName ? tile.winterName : tile.name)
+      : this.nothingGrows() && tile.winterName ? tile.winterName : tile.name)
       .replace('{ground}', this.place.groundName)
       .replace('{cost}', tile.plan ? tile.plan.cost : '');
     // Marked in gather mode? Say so.
@@ -716,10 +716,10 @@ Object.assign(ColonyScene.prototype, {
     this.growing.push({ x: x, y: y, plant: plant, timeLeft: Phaser.Math.Between(info.growMin, info.growMax) });
   },
 
-  // Every frame: count down each sapling. Nothing grows in winter (the wait
-  // just stops until spring). A sapling that's gone (dug up) is forgotten.
+  // Every frame: count down each sapling. Nothing grows in winter or a dry
+  // season (the wait just stops until then, see climate.js). A sapling that's gone (dug up) is forgotten.
   updateGrowing(delta) {
-    if (this.isWinter()) {
+    if (this.nothingGrows()) {
       return;
     }
     let changed = false;

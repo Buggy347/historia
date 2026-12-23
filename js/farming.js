@@ -93,9 +93,20 @@ Object.assign(ColonyScene.prototype, {
     });
   },
 
-  // Can this crop be sown today? (Its sowSeasons, see CROPS.) Never a fallow field.
+  // Can this crop be sown today? (Its sowSeasons, see CROPS: farming seasons,
+  // see climate.js.) Never a fallow field, and not when it's too late.
   isSowingTime(crop) {
-    return crop !== FALLOW && CROPS[crop].sowSeasons.includes(SEASONS[this.calendar.season]);
+    return crop !== FALLOW && CROPS[crop].sowSeasons.includes(this.farmSeason()) && !this.isTooLate(crop);
+  },
+
+  // Sown today, would the frost (or the dry season) kill it before it's ripe?
+  isTooLate(crop) {
+    return !CROPS[crop].winterHardy && CROPS[crop].growDays >= this.growingDaysLeft();
+  },
+
+  // The seasons of the calendar in which it's sown here: "Spring or Summer".
+  sowText(crop) {
+    return this.calendarSeasons(CROPS[crop].sowSeasons).join(' or ');
   },
 
   // The name of a field's crop ("Wheat"), or "Fallow".
@@ -227,12 +238,17 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- GROWING (once a day, from nextDay in calendar.js) -----
-  // Every sown crop grows one day. In winter nothing grows: winter-hardy crops
-  // (wheat, rye, turnips) wait for spring, the others die of the frost. Empty
-  // fields rest: their soil comes back a little (faster when fallow), but not
-  // in winter. The map is redrawn only if a field looks different.
+  // Every sown crop grows one day. In winter (or a dry season, see climate.js)
+  // nothing grows: winter-hardy crops (wheat, rye, turnips) wait for spring,
+  // the others die of the frost (in a dry season, only those not ripe yet).
+  // Empty fields rest: their soil comes back a little (faster when fallow), but
+  // not in that time. The map is redrawn only if a field looks different.
+  // (cropsSafeUntil: a save from before places had their own farming year. Its
+  // crops wait too, until that day.)
   growCrops() {
-    const winter = this.isWinter();
+    const winter = this.nothingGrows();
+    const rest = this.restInfo();
+    const safe = this.cropsSafeUntil !== null && this.todayNumber() < this.cropsSafeUntil;
     let changed = false;
     const died = [];   // the tiles ("x,y") whose crop the frost killed
     for (const [key, field] of Object.entries(this.fields)) {
@@ -244,7 +260,7 @@ Object.assign(ColonyScene.prototype, {
         }
         continue;
       }
-      if (winter && !CROPS[field.crop].winterHardy) {
+      if (winter && !safe && !CROPS[field.crop].winterHardy && !(rest.keepsRipe && this.cropStage(field) === 'ripe')) {
         this.emptyField(field);
         died.push(key);
         changed = true;
@@ -257,9 +273,9 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     if (died.length > 0) {
-      const text = 'The frost has killed ' + died.length + (died.length === 1 ? ' field tile' : ' field tiles') + ' of crops';
+      const text = rest.killed + ' ' + died.length + (died.length === 1 ? ' field tile' : ' field tiles') + ' of crops';
       this.alert(text, this.fieldSpot(died[0]), ALERTS.warning);
-      this.addChronicle('Crops lost to the frost', text + '.', 'event', this.lineFor('frost'));
+      this.addChronicle(rest.title, text + '.', 'event', this.lineFor(rest.line));
     }
     if (changed) {
       this.drawMap();
@@ -270,13 +286,13 @@ Object.assign(ColonyScene.prototype, {
   // crops that won't survive it are still in the fields: an alert.
   warnFrost() {
     const days = this.growingDaysLeft() + 1;   // until the first day of winter
-    if (this.isWinter() || days > FROST.warnDays) {
+    if (this.nothingGrows() || days > FROST.warnDays || this.restInfo().keepsRipe) {
       return;
     }
     const ripe = Object.keys(this.fields).filter((key) =>
       this.cropStage(this.fields[key]) === 'ripe' && !CROPS[this.fields[key].crop].winterHardy);
     if (ripe.length > 0) {
-      this.alert('Frost ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ': ' + ripe.length +
+      this.alert(this.restInfo().soon + ' ' + (days === 1 ? 'tomorrow' : 'in ' + days + ' days') + ': ' + ripe.length +
         (ripe.length === 1 ? ' ripe field tile' : ' ripe field tiles') + ' still to reap', this.fieldSpot(ripe[0]), ALERTS.warning);
     }
   },
@@ -322,7 +338,8 @@ Object.assign(ColonyScene.prototype, {
     } else if (field.crop === FALLOW) {
       state = 'resting';
     } else if (!field.sown) {
-      state = this.isSowingTime(field.crop) ? 'to sow' : 'sow in ' + crop.sowSeasons.join(' or ');
+      state = this.isSowingTime(field.crop) ? 'to sow' : crop.sowSeasons.includes(this.farmSeason())
+        ? 'too late to sow this year' : 'sow in ' + this.sowText(field.crop);
     } else if (this.cropStage(field) === 'ripe') {
       state = 'ripe, to reap';
     } else {
@@ -330,22 +347,14 @@ Object.assign(ColonyScene.prototype, {
       const left = crop.growDays - field.growth;
       let when = ', ripe in ' + left + (left === 1 ? ' day' : ' days');
       if (left > this.growingDaysLeft()) {
-        when += crop.winterHardy ? ' (after the winter)' : ' (the frost comes first!)';
+        when += crop.winterHardy ? ' (after ' + this.climate().restName + ')' : ' (' + this.restInfo().first + ')';
       }
       state = 'growing, ' + Math.floor(100 * field.growth / crop.growDays) + '%' +
-        (this.isWinter() ? ', waiting for spring' : when);
+        (this.nothingGrows() ? ', waiting for ' + this.nextGrowingSeason() : when);
     }
     const next = field.next ? '; then ' + this.cropName(field.next).toLowerCase() : '';
     const soil = '; soil ' + Math.floor(field.soil) + '%' + (field.last ? ', last: ' + CROPS[field.last].name.toLowerCase() : '');
     return ' (' + this.cropName(field.crop) + ' field: ' + state + next + soil + ')';
-  },
-
-  // How many more days crops grow before winter comes (0 in winter): each
-  // new day until the end of autumn is one day of growth (see growCrops).
-  growingDaysLeft() {
-    const winter = SEASONS.indexOf('Winter');
-    const c = this.calendar;
-    return c.season >= winter ? 0 : (winter - c.season) * DAYS_PER_SEASON - c.day;
   },
 
   // A short description of a crop, for the Areas and Zones panel (Fields):
@@ -353,8 +362,9 @@ Object.assign(ColonyScene.prototype, {
   cropInfo(crop) {
     const c = CROPS[crop];
     const spoils = ITEMS[c.item].spoils;
-    return 'Sow in ' + c.sowSeasons.join(' or ') + ' · ripe after ' + c.growDays + ' days · ' +
-      (c.winterHardy ? 'survives the winter' : 'dies in winter') + ' · ' + c.yield + ' per tile' +
+    const rest = this.restInfo();
+    return 'Sow in ' + this.sowText(crop) + ' · ripe after ' + c.growDays + ' days · ' +
+      (rest ? (c.winterHardy ? 'survives ' : 'dies in ') + this.climate().restName + ' · ' : '') + c.yield + ' per tile' +
       (c.badYear !== undefined ? ' (stands bad years)' : '') + ' · ' +
       (!spoils ? 'keeps in store' : spoils >= 0.03 ? 'spoils quickly' : 'spoils slowly') + ' · ' +
       (c.soil > 0 ? 'feeds the soil (+' + c.soil + ')' : 'uses up the soil (' + c.soil + ')');

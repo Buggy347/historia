@@ -40,7 +40,7 @@ Object.assign(ColonyScene.prototype, {
     this.freeGrazeUntil = this.todayNumber() + DAYS_PER_SEASON;
     const at = this.villageMiddle();
     for (const [kind, info] of Object.entries(LIVESTOCK)) {
-      if (this.calendar.year < info.startFrom) continue;   // (none here yet)
+      if (!livestockHasCome(kind, this.placeKey, this.calendar.year)) continue;   // (none here yet)
       this.addLivestock(kind, (info.start && info.start[this.placeKey]) || 0, at.x, at.y);
     }
   },
@@ -282,7 +282,7 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- EACH DAY (from nextDay, calendar.js) -----
   livestockDay() {
-    const season = SEASONS[this.calendar.season];
+    const season = this.farmSeason();   // (the farming year of the place, see climate.js)
     const first = this.calendar.day === 1;
     for (const animal of this.livestock()) {
       this.sizeAnimal(animal);   // (grown up today?)
@@ -300,11 +300,12 @@ Object.assign(ColonyScene.prototype, {
     this.livestockChanged();
   },
 
-  // The animals that find grass today: none in winter; else as many as the
-  // pasture has room for (in the order they came). Strays find their own.
+  // The animals that find grass today: none in a winter with frost (dry grass
+  // will do, so a dry season is fine); else as many as the pasture has room for
+  // (in the order they came). Strays find their own.
   grazingAnimals() {
     const all = this.livestock();
-    if (this.isWinter()) {
+    if (this.isFrostSeason()) {
       return all.filter((a) => a.strayDay !== null);
     }
     if (this.grazesFreely()) {
@@ -331,6 +332,11 @@ Object.assign(ColonyScene.prototype, {
     return FEED_ITEMS.reduce((sum, item) => sum + this.spareOf(item, needs), 0);
   },
 
+  // Does the village need crops for its animals in winter? (Only where it freezes.)
+  needsWinterFeed() {
+    return this.climate().rest === 'frost';
+  },
+
   // What all of them need for a whole winter.
   winterFeedNeed() {
     return this.feedFor(this.livestock()) * DAYS_PER_SEASON;
@@ -339,11 +345,11 @@ Object.assign(ColonyScene.prototype, {
   // For the warning (see WARNINGS): the crops left over once the livestock has
   // eaten for the rest of the winter (below 0: not enough). Only from autumn on.
   winterFeedLeft() {
-    const autumn = SEASONS[this.calendar.season] === 'Autumn';
-    if ((!autumn && !this.isWinter()) || this.livestock().length === 0) {
+    const autumn = this.farmSeason() === 'Autumn';
+    if (!this.needsWinterFeed() || (!autumn && !this.isFrostSeason()) || this.livestock().length === 0) {
       return Infinity;
     }
-    const days = this.isWinter() ? DAYS_PER_SEASON - this.calendar.day : DAYS_PER_SEASON;
+    const days = this.isFrostSeason() ? DAYS_PER_SEASON - this.calendar.day : DAYS_PER_SEASON;
     return this.spareFeed() - this.feedFor(this.livestock()) * days;
   },
 
@@ -415,7 +421,7 @@ Object.assign(ColonyScene.prototype, {
         if (first && season === gives.yearly.season) {
           animal.ready = gives.yearly.amount;
         }
-      } else if (season !== 'Winter') {
+      } else if (!this.isFrostSeason()) {
         animal.ready = Math.min(gives.most, animal.ready + gives.perDay);
       }
     }

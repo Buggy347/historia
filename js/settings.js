@@ -54,6 +54,17 @@ const MAX_ZOOM = 2;        // most zoomed in (see things bigger)
 //                            (0.12 = 12% of tiles)
 //   rockChance: how much of it is rock, gathered into hills (see HILLS)
 //   temperature: how warm it is outdoors by day in each season, in °C
+//   climate: what each season means for farming there (left out:
+//         DEFAULT_CLIMATE, the French year). See climate.js:
+//           farming: for spring, summer, autumn and winter of the calendar,
+//                    the farming season it is there: 'Spring' = the growing
+//                    starts, 'Winter' = nothing grows (some places have none)
+//                    (each year must have one first day of 'Spring' and of 'Summer')
+//           start:   the season a new village is founded in (0 = spring): when
+//                    the growing starts, so there's time to farm
+//           rest:    why nothing grows then (a key of RESTS), or null
+//           restName: what that time is called there
+//           spoil, dry: optional, its own numbers for SPOIL.season and BLAZE.season
 //   eras: what each era is like there (see ERAS): when it begins
 //         (fromYear), its description, who raids, the names of its
 //         people and how it buries its dead (burial). Anything left out
@@ -85,7 +96,8 @@ const PLACES = {
         description: 'Roman Gaul, in the long peace of the Empire',
         hall: { name: 'Curia', furniture: 'lectern', power: 0.4 },   // where a Roman town's council met
         raiders: 'Brigands',
-        burial: 'pyre',   // Romans and Gauls mostly burned their dead
+        burial: 'pyre',   // Romans and Gauls mostly burned their dead...
+        burialLater: { from: 250, style: 'grave' },   // ...until burying took over, during the 200s
         names: {
           female: ['Julia', 'Claudia', 'Secundina', 'Marcella', 'Lucilla', 'Prima', 'Severa', 'Vera'],
           male: ['Marcus', 'Lucius', 'Gaius', 'Sextus', 'Titus', 'Secundus', 'Togirix', 'Cintus'],
@@ -200,7 +212,10 @@ const PLACES = {
     description: 'A village in the Sahel of West Africa: dry grassland, warm all year',
     groundName: 'Dry grass', groundColors: [0xa2a947, 0x979d42], leafColor: 0x165a4c,
     treeChance: 0.04, bushChance: 0.04, rockChance: 0.04,
-    temperature: [30, 28, 27, 24],
+    temperature: [39, 34, 35, 32],   // (Mopti: hottest in spring, before the rains)
+    // The rains come from June to September. From then on it's dry.
+    climate: { farming: ['Winter', 'Spring', 'Summer', 'Winter'], start: 1, rest: 'drought', restName: 'the dry season',
+      spoil: [1, 1.5, 1, 1], dry: [1.5, 0.6, 1, 1.5] },
     eras: {
       prehistory: {
         description: 'Herders and millet farmers of a greener Sahel',
@@ -332,7 +347,9 @@ const PLACES = {
     description: 'A village in an Andean valley: rocky mountain grass, mild all year',
     groundName: 'Mountain grass', groundColors: [0x92a984, 0x889d7b], leafColor: 0x374e4a,
     treeChance: 0.05, bushChance: 0.05, rockChance: 0.12,
-    temperature: [15, 16, 15, 10],
+    temperature: [15, 10, 15, 16],   // (Cusco: June to August is cold and dry)
+    // South of the equator: sowing from September, frost from June to August.
+    climate: { farming: ['Autumn', 'Winter', 'Spring', 'Summer'], start: 2, rest: 'frost', restName: 'the cold season' },
     eras: {
       prehistory: {
         description: 'Farmers of the Andean valleys, growing maize and beans',
@@ -359,6 +376,7 @@ const PLACES = {
         fromYear: 600,
         description: 'An Andean valley, before the rise of the Inca',
         raiders: 'Warriors of a rival lord',
+        burialLater: { from: 1000, style: 'stoneTomb' },   // the tomb towers of the highlands (chullpas)
         names: {
           female: ['Ocllo', 'Cusi', 'Chimpu', 'Rahua', 'Curi', 'Tocto', 'Chuqui', 'Sisa'],
           male: ['Huaman', 'Tupac', 'Amaru', 'Yupanqui', 'Sinchi', 'Quispe', 'Mayta', 'Titu'],
@@ -397,7 +415,9 @@ const PLACES = {
     description: 'A village on a Pacific island: thick green growth, warm all year',
     groundName: 'Grass', groundColors: [0x1ebc73, 0x1caf6b], leafColor: 0x165a4c,
     treeChance: 0.14, bushChance: 0.08, rockChance: 0.03,
-    temperature: [25, 27, 25, 22],
+    temperature: [27, 24, 25, 28],   // (Tonga: warm and wet from November to April)
+    // South of the equator, and warm enough for crops all year.
+    climate: { farming: ['Autumn', 'Autumn', 'Spring', 'Summer'], start: 2, rest: null, restName: '' },
     eras: {
       prehistory: {
         description: 'Taro gardeners in the highlands of New Guinea',
@@ -461,6 +481,19 @@ const PLACES = {
   },
 };
 
+// The farming year of a place with no climate of its own (see PLACES).
+const DEFAULT_CLIMATE = { farming: ['Spring', 'Summer', 'Autumn', 'Winter'], start: 0, rest: 'frost', restName: 'winter' };
+// Why nothing grows in a farming 'Winter' (see climate.js and growCrops in farming.js):
+//   killed: the alert's words; title, line: the chronicle's (a key of CHRONICLE_LINES)
+//   soon:   the warning's word; first: for a crop that won't be ripe in time
+//   keepsRipe: true = ripe crops can stand in the field until they're reaped
+const RESTS = {
+  frost:   { killed: 'The frost has killed', title: 'Crops lost to the frost', line: 'frost', soon: 'Frost',
+             first: 'the frost comes first!', keepsRipe: false },
+  drought: { killed: 'The dry season has killed', title: 'Crops lost to the dry season', line: 'drought', soon: 'Dry season',
+             first: 'the dry season comes first!', keepsRipe: true },
+};
+
 // The eras, in the order of time. The one you pick at the start sets the
 // year the village is founded; after that, the era follows the calendar
 // (eraOfYear): a village in Europe founded in 1345 is in the Early Modern
@@ -471,7 +504,8 @@ const PLACES = {
 //   startYear: the year a new village of this era is founded
 //   raidSize:  times the number of raiders in a raid (see RAID)
 //   burial:    how the dead are laid to rest (a key of BURIAL_STYLES); a
-//              place can have its own (see PLACES eras)
+//              place can have its own (see PLACES eras), and there also
+//              burialLater: { from: year, style }: another way from that year on
 //   hall:      the village's meeting place (the Meeting hall zone, see HALL):
 //              { name, furniture: the tile that belongs in it, power: the
 //              political power it gives a day }. A place can have its own
@@ -524,9 +558,10 @@ function placeSeverity(entry, place) {
 
 // A number that can differ by place: either one number for everywhere, or
 // { europe: -800, asia: -600 } (a place left out has none: undefined).
-// Used for a tech's knownFrom and a record's fromYear.
+// Used for a tech's knownFrom and a record's fromYear. any: every place left
+// out: { asia: 868, any: 1450 }.
 function placeValue(value, place) {
-  return value !== null && typeof value === 'object' ? value[place] : value;
+  return value !== null && typeof value === 'object' ? (value[place] !== undefined ? value[place] : value.any) : value;
 }
 
 // Is this year inside an era range ['medieval', 'earlyModern'] (from the
@@ -953,7 +988,7 @@ const HUNT = {
   herdRadius: 4,         // tiles: further than this from its herd, an animal walks back
   awayFromMiddle: 10,    // tiles: the first herds keep this far from the middle of the map
   rotDays: 1,            // days a carcass lies before it rots
-  season: 'Spring',      // on its first day the animals have young:
+  season: 'Spring',      // on its first day (the farming spring, see climate.js) the animals have young:
   growth: 0.5,           // this share of how many are left (0.5: 8 become 12), up to "count" in ANIMALS
   returnChance: 0.3,     // chance each spring that a kind that's gone comes back from the edge
 };
@@ -963,7 +998,7 @@ const PASTURE = {
   color: 0x91db69,       // the zone on the map
   growDays: 20,          // days until a young one is grown up (half a year)
   youngSize: 0.6,        // how big a young one is drawn
-  season: 'Spring',      // on its first day they have young ("young" in LIVESTOCK)
+  season: 'Spring',      // on its first day (the farming spring, see climate.js) they have young ("young" in LIVESTOCK)
   most: 60,              // livestock in all: no more are born above this
   starveDays: 5,         // days without food until one dies
   strayChance: 0.03,     // chance a day that an animal walks off, if the pasture isn't closed in...
@@ -1026,7 +1061,7 @@ const CHURCH = {
 };
 
 // Planting. A chopped tree sometimes drops a seed; planted (Actions: Plant
-// tree), it becomes a sapling that grows into a tree. Growing stops in winter.
+// tree), it becomes a sapling that grows into a tree. Growing stops when nothing grows (see climate.js).
 const SEED_DROP_CHANCE = 0.3;   // 30% of chopped trees drop a seed
 const PLANT_TIME = 1500;        // ms it takes to plant a seed
 // What can be planted. Each entry: the item that is planted (a key of ITEMS),
@@ -1242,6 +1277,7 @@ const BURIAL_STYLES = {
   pyre:       { name: 'Pyre', tile: 'graveUrn', laid: 'burned on a pyre', needs: { wood: 5 } },
   grave:      { name: 'Grave', tile: 'graveMarker', laid: 'buried' },
   churchyard: { name: 'Churchyard grave', tile: 'graveCross', laid: 'buried in the churchyard' },
+  stoneTomb:  { name: 'Stone tomb', tile: 'graveTower', laid: 'laid in a stone tomb' },
 };
 const DEFAULT_BURIAL = 'grave';   // for an era with no (or an unknown) burial
 
@@ -1287,12 +1323,12 @@ const ZONES = {
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
   gathering: { label: 'Gathering Spot', color: 0xf04f78, set: 'setGatherSpotArea', size: 'gatherSpotInfo',   // (the colour is GATHERING.color)
     sizeText: (info) => info || 'none',
-    about: 'On feast days and for funerals the village gathers here from midday: one person per tile, and the more who come, the happier they are. In winter and heavy rain they use a meeting hall if there is one. A campfire next to it keeps people warm.' },
+    about: 'On feast days and for funerals the village gathers here from midday: one person per tile, and the more who come, the happier they are. In frost and heavy rain they use a meeting hall if there is one. A campfire next to it keeps people warm.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
     sizeText: (n) => n + ' tiles', options: 'crops' },
   pasture: { label: 'Pasture', color: PASTURE.color, set: 'setPastureArea', size: 'pastureInfo',
     sizeText: (info) => info || 'none',
-    about: 'The village\'s animals live and graze here. Put a fence and a gate round it (Build), or they stray. Too small, and some eat from the stores; in winter all of them do.' },
+    about: 'The village\'s animals live and graze here. Put a fence and a gate round it (Build), or they stray. Too small, and some eat from the stores; where it freezes, all of them do in the cold season.' },
   // Zones for a room's use (use: true, see facilities.js): one only works in
   // a closed room that holds one of its "needs" (tile families). The zone can
   // cover any floor tile, furniture included. size: the panel's line.
@@ -1517,7 +1553,7 @@ const ACTIONS = {
   },
   harvest: {
     label: 'Harvest berries', color: 0xf04f78, group: 'plants',
-    about: 'Villagers pick the berries of the marked bushes (a picked bush has berries again next summer).',
+    about: 'Villagers pick the berries of the marked bushes (each bush gives berries once a year).',
     tiles: {
       bush:      { job: 'harvest', hover: 'marked to harvest' },
       emptyBush: { hover: 'marked to harvest' },
@@ -1526,7 +1562,7 @@ const ACTIONS = {
   },
   herbs: {
     label: 'Pick herbs', color: 0x8ff8e2, group: 'plants', tech: 'herbalism',
-    about: 'Villagers pick the marked healing herbs, to make remedies for the sick. New ones grow each spring.',
+    about: 'Villagers pick the marked healing herbs, to make remedies for the sick. New ones grow each year.',
     tiles: {
       herbs: { job: 'pickHerbs', hover: 'marked to pick' },
     },
@@ -1561,7 +1597,7 @@ const ACTIONS = {
   hunt: {
     label: 'Hunt', color: 0xea4f36, group: 'animals', animals: true,
     about: 'Villagers hunt the marked animals for meat and hides (a spear hits better than thrown stones). ' +
-      'Leave enough of each kind: they have young in spring. Boar, warthogs and aurochs fight back.',
+      'Leave enough of each kind: they have young once a year. Boar, warthogs and aurochs fight back.',
     tiles: {},
     summary: [{ one: 'animal', many: 'animals', animals: true }],
   },

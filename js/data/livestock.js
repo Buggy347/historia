@@ -11,8 +11,9 @@
 //   places: where villages have them from the start (keys of PLACES); merchants
 //           can bring them elsewhere (see "animals" in MERCHANTS)
 //   start:  how many a new village there begins with (left out = none)
-//   startFrom: (optional) not before this year: a village founded earlier
-//           starts without them, and merchants don't have them as 'local' yet
+//   startFrom: (optional) not before this year (one, or a year per place, see
+//           placeValue): a village founded earlier starts without them, and
+//           merchants don't have them as 'local' yet (see livestockHasCome)
 //   keep:   how many to keep, until the player changes it (Production > Livestock)
 //   tiles:  pasture tiles one needs to graze (young ones: half)
 //   feed:   food from the stores a day in winter, or without room to graze (young: half)
@@ -28,7 +29,8 @@
 // ANIMALS or ITEMS (they share lists).
 const LIVESTOCK = {
   sheep: {
-    name: 'Sheep', one: 'a sheep', many: 'sheep', places: { europe: 1, asia: 1 }, start: { europe: 2 }, keep: 8,
+    name: 'Sheep', one: 'a sheep', many: 'sheep', places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 1, oceania: 1 },
+    start: { europe: 2, oceania: 2 }, startFrom: { northAmerica: 1776, southAmerica: 1540, oceania: 1788 }, keep: 8,   // (with the settlers and the Spanish)
     tiles: 4, feed: 0.6, young: 0.6, meat: 8, hides: 1, worth: 14, health: 20, walk: 1000, run: 220,
     gives: { item: 'wool', yearly: { season: 'Summer', amount: 2 } },
     art: [
@@ -38,7 +40,8 @@ const LIVESTOCK = {
     ],
   },
   cattle: {
-    name: 'Cattle', one: 'a cow', many: 'cattle', places: { europe: 1, asia: 1, africa: 1 }, keep: 4,
+    name: 'Cattle', one: 'a cow', many: 'cattle', places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1, oceania: 1 },
+    startFrom: { northAmerica: 1776, southAmerica: 1540, oceania: 1788 }, keep: 4,
     tiles: 8, feed: 2, young: 0.4, meat: 30, hides: 4, worth: 45, health: 60, walk: 1200, run: 240,
     gives: { item: 'milk', perDay: 1, most: 3 },
     art: [
@@ -59,13 +62,17 @@ const LIVESTOCK = {
       { shape: 'line', x1: 11, y1: -7, x2: 11, y2: -4, color: 0x9babb2, width: 2 }],
   },
   pig: {
-    name: 'Pigs', one: 'a pig', many: 'pigs', places: { europe: 1, asia: 1, oceania: 1 }, start: { asia: 2, oceania: 2 }, keep: 5,
+    name: 'Pigs', one: 'a pig', many: 'pigs', places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 1, oceania: 1 },
+    // (The islands: with the Lapita people or after them, about 1000 BC.)
+    start: { asia: 2, northAmerica: 2, oceania: 2 }, startFrom: { northAmerica: 1776, southAmerica: 1540, oceania: -1000 }, keep: 5,
     tiles: 3, feed: 1, young: 1.2, meat: 14, hides: 1, worth: 16, health: 30, walk: 1000, run: 220,
     art: boarArt(0xf5a097, 0x9e4539, 0xf5a097),
   },
   hen: {
-    name: 'Hens', one: 'a hen', many: 'hens', places: { europe: 1, asia: 1, africa: 1, oceania: 1 },
-    start: { europe: 3, asia: 3, africa: 3, oceania: 3 }, keep: 10,
+    name: 'Hens', one: 'a hen', many: 'hens', places: { europe: 1, asia: 1, africa: 1, northAmerica: 1, southAmerica: 1, oceania: 1 },
+    start: { europe: 3, asia: 3, africa: 3, northAmerica: 3, oceania: 3 },
+    // (Hens spread from south-east Asia: China about 1300 BC, Europe 800 BC, West Africa 500 AD.)
+    startFrom: { europe: -800, asia: -1300, africa: 500, northAmerica: 1776, southAmerica: 1540, oceania: -1000 }, keep: 10,
     tiles: 1, feed: 0.2, young: 0.8, meat: 1, hides: 0, worth: 4, health: 5, walk: 700, run: 170, size: 0.8,
     gives: { item: 'eggs', perDay: 0.2, most: 2 },
     art: birdArt(0xffffff, 0x9babb2, 0xea4f36),
@@ -100,6 +107,11 @@ const LIVESTOCK = {
 for (const [kind, info] of Object.entries(LIVESTOCK)) {
   info.unit = info.many;
   if (ANIMALS[kind] || ITEMS[kind]) console.warn('LIVESTOCK.' + kind + ': this key is already an animal or an item');
+}
+
+// Has this kind of livestock come to this place by this year?
+function livestockHasCome(kind, place, year) {
+  return placeSeverity(LIVESTOCK[kind], place) > 0 && !(year < placeValue(LIVESTOCK[kind].startFrom, place));
 }
 
 // What livestock eats from the stores: what the fields grow.

@@ -45,7 +45,8 @@ const CONTROLS = [
 //   'fire'           a fire breaks out (see blaze.js)
 //   'body'           someone dies and leaves a body (see burial.js)
 //   'fallen'         a raider falls, but is alive (see prisoners.js)
-//   'winter'         autumn has come (or it's winter already)
+//   'winter'         the cold season is close (or it's here already)
+//   'drySeason'      the same where it's a dry season (see climate.js)
 //   'sick'           a villager falls sick
 //   'famine'         food for only a few days (see WARNINGS in data/politics.js)
 //   'unrest'         stability is low enough for a strike (the same)
@@ -82,7 +83,7 @@ const HINTS = [
     text: 'Drag a box to draw a pasture for your animals. Put a fence and a gate round it (Build, B), or they stray. ' +
       'Each kind needs its own room to graze; the ones that don\'t fit eat from your stores. Production (X) > Livestock shows it all.' },
   { id: 'winterFeed', on: 'winterFeed',
-    text: 'In winter your animals eat crops from the stores (never the seed). Too few? Keep fewer animals (Production, X > Livestock): ' +
+    text: 'In the cold season your animals eat crops from the stores (never the seed). Too few? Keep fewer animals (Production, X > Livestock): ' +
       'a Herder butchers the ones above the number to keep. Hungry animals die in about ' + PASTURE.starveDays + ' days.' },
   { id: 'production', on: 'panel:production',
     text: 'Set stock targets for what villagers make (food, spears...), see what the stockpile holds, and how fast each thing comes in and goes out.' },
@@ -112,8 +113,11 @@ const HINTS = [
     text: 'A raider has fallen, but is alive. Draw a Prison (Areas and Zones, Z) in a closed room with a bed: once the raiders are gone, villagers bring them in. ' +
       'Click a prisoner to ask them to join, or let them go. With no free prison bed they die within a day.' },
   { id: 'winter', on: 'winter',
-    text: 'Winter is coming. Reap your fields in time: the frost kills most crops, and nothing grows until spring. Store food and wood, ' +
+    text: 'The cold season is coming. Reap your fields in time: the frost kills most crops, and nothing grows until it is over. Store food and wood, ' +
       'and give everyone a bed in a closed room with a hearth (villagers keep it burning from the wood in the stockpile).' },
+  { id: 'drySeason', on: 'drySeason',
+    text: 'The dry season is coming, and nothing grows until the rains come back. Crops that are not ripe by then wither; ripe ones can wait ' +
+      'to be reaped. Your animals still find dry grass. Store enough food to last until the next harvest.' },
   { id: 'sick', on: 'sick',
     text: 'Someone is sick. The sick rest instead of working, and some sicknesses spread to people close by. ' +
       'They get better sooner in a hospital: a closed room with sickbeds, drawn in Areas and Zones (Z).' },

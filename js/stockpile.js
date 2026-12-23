@@ -309,7 +309,7 @@ Object.assign(ColonyScene.prototype, {
   // Is this supply working now: some in the stockpile, and in its season?
   supplyWorking(item) {
     const supply = ITEMS[item].supply;
-    return this.stock[item] > 0 && (!supply.seasons || supply.seasons.includes(SEASONS[this.calendar.season]));
+    return this.stock[item] > 0 && (!supply.whenCold || this.isFrostSeason());   // (see climate.js)
   },
 
   // A village factor from the supplies in the stockpile (see villageFactor):
@@ -338,7 +338,9 @@ Object.assign(ColonyScene.prototype, {
   // it that lies under a roof, and salt and some techs (villageFactor).
   spoilSpeed(item) {
     const roofed = this.shareUnderRoof(item);
-    return SPOIL.season[this.calendar.season] * (1 - roofed + roofed * SPOIL.underRoof) * this.villageFactor('spoil');
+    const climate = this.climate();   // (its own numbers, or the farming season's: see climate.js)
+    const season = climate.spoil ? climate.spoil[this.calendar.season] : SPOIL.season[SEASONS.indexOf(this.farmSeason())];
+    return season * (1 - roofed + roofed * SPOIL.underRoof) * this.villageFactor('spoil');
   },
 
   // The share of an item that lies under a roof: 0 to 1, by its stacks. (What

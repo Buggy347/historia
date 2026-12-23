@@ -343,11 +343,11 @@ const ITEMS = {
     ],
     dot: { shape: 'rect', size: 4, color: 0xffffff, dx: -8, dy: -2 },
   },
-  // Cloth: a supply in winter: villagers lose warmth slower outdoors (warm
-  // clothes). Some wears out each winter day.
+  // Cloth: a supply in a winter with frost (whenCold, see climate.js): villagers
+  // lose warmth slower outdoors (warm clothes). Some wears out each of those days.
   cloth: {
     name: 'Cloth', unit: 'cloth', stack: STACK_SIZE, from: 'end',
-    supply: { factor: 'cold', value: 0.7, perDay: 0.35, seasons: ['Winter'], text: 'In winter, villagers lose warmth 30% slower outdoors' },
+    supply: { factor: 'cold', value: 0.7, perDay: 0.35, whenCold: true, text: 'In the cold season, villagers lose warmth 30% slower outdoors' },
     // A folded bolt of blue cloth.
     icon: [
       { shape: 'rect', x: -8, y: -6, w: 16, h: 12, color: 0x4d9be6, outline: 0x323353 },
@@ -366,7 +366,7 @@ const ITEMS = {
   // Hides from hunting (see ANIMALS): like cloth, but not as warm.
   hides: {
     name: 'Hides', unit: 'hides', stack: STACK_SIZE, from: 'end',
-    supply: { factor: 'cold', value: 0.85, perDay: 0.3, seasons: ['Winter'], text: 'In winter, villagers lose warmth 15% slower outdoors' },
+    supply: { factor: 'cold', value: 0.85, perDay: 0.3, whenCold: true, text: 'In the cold season, villagers lose warmth 15% slower outdoors' },
     // A stretched hide.
     icon: [
       { shape: 'poly', points: [[-8, -8], [-3, -5], [3, -5], [8, -8], [6, 0], [8, 8], [3, 5], [-3, 5], [-8, 8], [-6, 0]], color: 0xcd683d, outline: 0x4c3e24 },

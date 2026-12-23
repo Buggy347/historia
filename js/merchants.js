@@ -14,7 +14,7 @@ Object.assign(ColonyScene.prototype, {
   // The kinds of merchant that can come here this year (see MERCHANTS).
   merchantsHere() {
     return Object.keys(MERCHANTS).filter((key) => placeSeverity(MERCHANTS[key], this.placeKey) > 0 &&
-      inEraRange(MERCHANTS[key].eras, this.placeKey, this.calendar.year));
+      inEraRange(MERCHANTS[key].eras, this.placeKey, this.calendar.year) && !(this.calendar.year < MERCHANTS[key].fromYear));
   },
 
   // The merchant on the map who can still trade (not leaving), or null.
@@ -46,13 +46,12 @@ Object.assign(ColonyScene.prototype, {
     trader.stayLeft = MERCHANT.stayTime;
     // What they bring: some of their goods, and maybe a rare good that
     // teaches a tech the village could research now (see techLock).
-    const goods = (m.goods || []).filter((g) => placeSeverity(g, this.placeKey) > 0 && !(this.calendar.year < g.fromYear));
+    const goods = (m.goods || []).filter((g) => placeSeverity(g, this.placeKey) > 0 && !(this.calendar.year < placeValue(g.fromYear, this.placeKey)));
     for (const g of Phaser.Utils.Array.Shuffle(goods).slice(0, MERCHANT.goods)) {
       trader.goods[g.item] = Phaser.Math.Between(g.amount[0], g.amount[1]);
     }
     // ...and some livestock (see "animals" in MERCHANTS).
-    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => placeSeverity(LIVESTOCK[k], this.placeKey) > 0 &&
-      !(this.calendar.year < LIVESTOCK[k].startFrom)) : m.animals || [];
+    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => livestockHasCome(k, this.placeKey, this.calendar.year)) : m.animals || [];
     for (const kind of Phaser.Utils.Array.Shuffle([...kinds]).slice(0, MERCHANT.animals)) {
       trader.goods[kind] = Phaser.Math.Between(MERCHANT.animalCount[0], MERCHANT.animalCount[1]);
     }

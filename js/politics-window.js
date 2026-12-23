@@ -526,7 +526,7 @@ Object.assign(UIScene.prototype, {
     const colony = this.colony;
     const e = IDEOLOGIES[key];
     const lines = [e.name + (key === colony.ideology ? ' (followed now)' : ''), e.text, this.politicsDoesText(e),
-      'Leader: ' + e.title + '. The next one: ' + SUCCESSION[e.succession].name.toLowerCase() + '.'];
+      'Leader: ' + colony.ideologyTitle(key) + '. The next one: ' + SUCCESSION[e.succession].name.toLowerCase() + '.'];
     for (const [group, policy] of Object.entries(e.policies || {})) {
       lines.push('Free ' + POLICY_GROUPS[group].name + ' policy: ' + POLICIES[policy].name + '.');
     }

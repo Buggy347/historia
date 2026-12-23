@@ -33,6 +33,7 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //   places:    where they come, and how strong (see placeSeverity); left
 //              out = everywhere
 //   eras:      [first era, last era] they come in (see inEraRange); left out = always
+//   fromYear:  (optional) only from this year on
 //   weight:    how likely, against the other kinds that fit (left out = 1)
 //   title, text: the banner; chronicle: its line (one text, or one per era,
 //              see voiced in chronicle.js)
@@ -40,7 +41,8 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //              or 'grain' (any grain). The village pays in the one it has
 //              most of (never the seed kept back for the fields).
 //   goods:     what they sell: [{ item, amount: [fewest, most] }]; with places,
-//              only there, and with fromYear, only from that year on
+//              only there, and with fromYear, only from that year on (one, or
+//              a year per place, see placeValue)
 //   animals:   livestock they bring (see LIVESTOCK): 'local' = the kinds of
 //              this place, or a list of kinds. They also buy yours. Left out: none
 //   rare:      rare goods that teach a tech: [{ tech, label }]. Offered only
@@ -70,6 +72,9 @@ const MERCHANTS = {
       { item: 'pearlMillet', amount: [10, 20], places: { africa: 1 } },
       { item: 'rice', amount: [10, 20], places: { africa: 1 }, fromYear: -250 },
       { item: 'sorghum', amount: [10, 20], places: { africa: 1 }, fromYear: 900 },
+      { item: 'rye', amount: [8, 15], places: { europe: 1 }, fromYear: -200 },
+      { item: 'oats', amount: [8, 15], places: { europe: 1 }, fromYear: -200 },
+      { item: 'potatoes', amount: [10, 20], places: { europe: 1 }, fromYear: 1785 },
     ],
     sick: { flux: 0.03 },
   },
@@ -99,6 +104,11 @@ const MERCHANTS = {
       { item: 'breadfruit', amount: [6, 12], places: { oceania: 1 } },
       { item: 'coconuts', amount: [6, 12], places: { oceania: 1 } },
       { item: 'sweetPotato', amount: [10, 20], places: { oceania: 1 }, fromYear: 1000 },
+      { item: 'wheat', amount: [10, 20], places: { northAmerica: 1, southAmerica: 1, oceania: 1 },
+        fromYear: { northAmerica: 1776, southAmerica: 1540, oceania: 1788 } },
+      { item: 'barley', amount: [10, 20], places: { southAmerica: 1 }, fromYear: 1540 },
+      { item: 'oats', amount: [8, 15], places: { northAmerica: 1, oceania: 1 }, fromYear: { northAmerica: 1776, oceania: 1788 } },
+      { item: 'potatoes', amount: [10, 20], places: { northAmerica: 1, oceania: 1 }, fromYear: { northAmerica: 1776, oceania: 1788 } },
     ],
     sick: { flux: 0.03 },
   },
@@ -139,9 +149,10 @@ const MERCHANTS = {
     sick: { flux: 0.04, plague: 0.01 },
   },
 
-  // Asia. (Silk went west on this road, not east.)
+  // Asia. (Silk went west on this road, not east. It opened about 130 BC,
+  // after Zhang Qian's journey.)
   silkRoad: {
-    name: 'Silk Road caravan', places: { asia: 1 }, eras: ['classical', 'earlyModern'], weight: 2,
+    name: 'Silk Road caravan', places: { asia: 1 }, eras: ['classical', 'earlyModern'], fromYear: -130, weight: 2,
     title: 'A caravan from the west',
     chronicle: 'A caravan came along the long road from the west with wool, jade and grape wine.',
     text: 'A caravan of camels and carts has stopped by the village on the long road from the west, with woollen cloth ' +
@@ -265,7 +276,7 @@ const MERCHANTS = {
     chronicle: 'A whaling ship put in to trade iron and cloth.',
     text: 'A whaling ship has put in at the bay. The crew want food and wood, and will give iron, cloth and ' +
       'spirits for them. Whalers often bring sickness with them.',
-    wants: ['taro', 'yams', 'sweetPotato', 'bananas', 'coconuts', 'wood'],
+    wants: ['taro', 'yams', 'sweetPotato', 'bananas', 'coconuts', 'grain', 'wood'],
     animals: ['sheep', 'cattle', 'goat', 'pig'],   // (ships carried them for food)
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },

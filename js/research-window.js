@@ -446,7 +446,7 @@ Object.assign(UIScene.prototype, {
         .join(' and '));
     }
     if (tech.fromYear !== undefined) {
-      locks.push('from ' + formatYear(tech.fromYear));
+      locks.push('from ' + formatYear(placeValue(tech.fromYear, this.colony.placeKey)));
     }
     if (locks.length > 0) {
       const text = locks.join(', ');

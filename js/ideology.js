@@ -54,7 +54,7 @@ Object.assign(ColonyScene.prototype, {
     for (const [key, e] of Object.entries(IDEOLOGIES)) {
       const wrong = [];
       const needs = e.needs || {};
-      if (typeof e.name !== 'string' || typeof e.title !== 'string') wrong.push('needs a name and a title');
+      if (typeof e.name !== 'string' || !e.title) wrong.push('needs a name and a title');
       if (!SUCCESSION[e.succession]) wrong.push('no succession ' + e.succession);
       if (!(Array.isArray(e.eras) && e.eras.length === 2 && e.eras.every((x) => ERAS[x]))) wrong.push('eras must be [first era, last era]');
       if (typeof e.pull !== 'number') wrong.push('pull must be a number');
@@ -268,7 +268,7 @@ Object.assign(ColonyScene.prototype, {
   // What changes with an ideology, for its banners.
   ideologyChangeText(key) {
     const e = IDEOLOGIES[key];
-    return 'The leader is called ' + e.title.toLowerCase() + ', and a new one is found by ' +
+    return 'The leader is called ' + this.ideologyTitle(key).toLowerCase() + ', and a new one is found by ' +
       SUCCESSION[e.succession].name.toLowerCase() + '. A change of order unsettles the village for a while (stability ' +
       STABILITY_CAUSES.upheaval.value + ').';
   },

@@ -130,8 +130,9 @@ Object.assign(ColonyScene.prototype, {
     if (placeSeverity(tech, this.placeKey) <= 0) {
       return 'Not in ' + this.place.name;
     }
-    if (tech.fromYear !== undefined && this.calendar.year < tech.fromYear) {
-      return 'From ' + formatYear(tech.fromYear);
+    const from = placeValue(tech.fromYear, this.placeKey);
+    if (this.calendar.year < from) {   // (undefined: no such year)
+      return 'From ' + formatYear(from);
     }
     const missing = (tech.needs || []).filter((need) => !this.knows(need));
     if (missing.length > 0) {

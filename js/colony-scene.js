@@ -116,6 +116,9 @@ class ColonyScene extends Phaser.Scene {
       }
     }
     this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Areas and Zones panel shows it
+    // Until this day the frost or the dry season kills no crops (see growCrops
+    // and SAVE_MIGRATIONS, 57). null: they do.
+    this.cropsSafeUntil = save && typeof save.cropsSafeUntil === 'number' ? save.cropsSafeUntil : null;
 
     // The graveyard, the graves and the bodies waiting for burial (see
     // burial.js). Older saves have none.
@@ -160,7 +163,8 @@ class ColonyScene extends Phaser.Scene {
     this.stockNumbers = [];
     this.stockpileChanged();   // the Areas and Zones panel shows its size
 
-    // The calendar. The village is founded on day 1 of spring, in the
+    // The calendar. The village is founded on day 1 of the season when the
+    // farming year starts in its place (spring in Europe, see climate.js), in the
     // starting year of the chosen era. "timeToday" counts how much of the
     // current day has passed, in ms. The UI shows the date (see dateText).
     // (Made before the villagers: their birth dates count back from today.)
@@ -168,7 +172,7 @@ class ColonyScene extends Phaser.Scene {
     this.calendar = save
       ? { day: save.calendar.day, season: save.calendar.season,
           year: save.calendar.year, timeToday: save.calendar.timeToday }
-      : { day: 1, season: 0, year: era.startYear, timeToday: 0 };
+      : { day: 1, season: this.climate().start, year: era.startYear, timeToday: 0 };
     this.registry.set('date', this.dateText());
     this.updateBuildCosts();   // what walls cost here and now (see building.js)
 

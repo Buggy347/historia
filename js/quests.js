@@ -134,7 +134,7 @@ Object.assign(ColonyScene.prototype, {
       return !this.questProblems[key] && placeSeverity(info, this.placeKey) > 0 &&
         inEraRange(info.eras, this.placeKey, this.calendar.year) &&
         !((info.except || {})[this.placeKey] || []).includes(era) &&
-        (!info.seasons || info.seasons.includes(SEASONS[this.calendar.season])) &&
+        (!info.seasons || info.seasons.includes(info.farmSeasons ? this.farmSeason() : SEASONS[this.calendar.season])) &&
         !this.quests.some((q) => q.key === key) && this.canStartQuest(key);
     });
   },

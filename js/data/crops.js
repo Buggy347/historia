@@ -123,8 +123,11 @@ function crownArt(leaf, dark, fruit) {
 //   name:       shown in the Areas and Zones panel (Fields) and hover text
 //   seed:       the item sown (one per tile), fetched from the stockpile
 //   item:       the item the harvest gives
-//   sowSeasons: when it can be sown (names from SEASONS)
-//   growDays:   days of growing from sowing to ripe (nothing grows in winter)
+//   sowSeasons: when it can be sown: farming seasons (names from SEASONS;
+//               'Spring' is when the growing starts there, see climate.js). Not
+//               when the frost or the dry season would come before it's ripe
+//   growDays:   days of growing from sowing to ripe (nothing grows in winter).
+//               Another number in one place: LOCAL_NAMES (data/local-names.js)
 //   winterHardy: true = it waits through the winter in the field; otherwise a
 //               crop still in the field when winter comes dies of the frost
 //   yield:      how much one tile gives in a normal year (times goodCrop or
@@ -136,17 +139,18 @@ function crownArt(leaf, dark, fruit) {
 //   art:        its picture at each stage, drawn over the plowed field
 const CROPS = {
   // The spring grains: sown in spring, reaped in summer.
-  barley: { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
+  // (The Spanish brought wheat and barley to the Andes; the settlers brought wheat, oats and potatoes over the sea.)
+  barley: { places: { europe: 1, asia: 1, southAmerica: 1 }, startSeed: 15, startFrom: { southAmerica: 1540 }, name: 'Barley', seed: 'barley', item: 'barley', sowSeasons: ['Spring'], growDays: 12, soil: -20, yield: 5,
     art: grainArt(0xe6904e, 0xfbb954) },
   // Oats stand a wet, cold year better than the other grains.
-  oats:   { places: { europe: 1 }, startSeed: 10, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
+  oats:   { places: { europe: 1, northAmerica: 1, oceania: 1 }, startSeed: 10, startFrom: { europe: -200, northAmerica: 1776, oceania: 1788 }, name: 'Oats', seed: 'oats', item: 'oats', sowSeasons: ['Spring'], growDays: 14, soil: -15, yield: 6, badYear: 0.8,
     art: grainArt(0xab947a, 0xfdcbb0) },
   // The winter grains: sown in autumn, they wait under the snow and are ripe
   // in early summer.
-  wheat:  { places: { europe: 1, asia: 1 }, startSeed: 15, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
+  wheat:  { places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 1, oceania: 1 }, startSeed: 15, startFrom: { northAmerica: 1776, southAmerica: 1540, oceania: 1788 }, name: 'Wheat', seed: 'wheat', item: 'wheat', sowSeasons: ['Autumn'], growDays: 20, winterHardy: true, soil: -25, yield: 6,
     art: grainArt(0xf79617, 0xf9c22b) },
   // Rye gives less than wheat, but grows on poor soil and in bad years.
-  rye:    { places: { europe: 1 }, startSeed: 10, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
+  rye:    { places: { europe: 1 }, startSeed: 10, startFrom: -200, name: 'Rye', seed: 'rye', item: 'rye', sowSeasons: ['Autumn'], growDays: 18, winterHardy: true, soil: -20, yield: 5, badYear: 0.8,
     art: grainArt(0x676633, 0xa2a947) },
   // Peas and beans: spring crops (later: they make the soil better, see crop rotation).
   peas:   { places: { europe: 1 }, startSeed: 10, name: 'Peas', seed: 'peas', item: 'peas', sowSeasons: ['Spring'], growDays: 12, soil: 20, yield: 4,
@@ -209,9 +213,9 @@ const CROPS = {
     art: headArt(0xf79617, 0x9e4539) },
   sunchokes: { places: { northAmerica: 1 }, startSeed: 15, name: 'Sunchokes', seed: 'sunchokes', item: 'sunchokes', sowSeasons: ['Spring', 'Summer'], growDays: 18, winterHardy: true, soil: -10, yield: 6,
     art: rootArt(0xfdcbb0, 0xab947a) },
-  // South America: potatoes, the root of the Andes; quinoa, a grain that
-  // stands frost and a bad year.
-  potatoes: { places: { southAmerica: 1 }, startSeed: 20, name: 'Potatoes', seed: 'potatoes', item: 'potatoes', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -15, yield: 7,
+  // South America: potatoes, the root of the Andes (grown in French fields
+  // since the famine of 1785); quinoa, a grain that stands frost and a bad year.
+  potatoes: { places: { southAmerica: 1, europe: 1, northAmerica: 1, oceania: 1 }, startSeed: 20, startFrom: { europe: 1785, northAmerica: 1776, oceania: 1788 }, name: 'Potatoes', seed: 'potatoes', item: 'potatoes', sowSeasons: ['Spring', 'Summer'], growDays: 10, soil: -15, yield: 7,
     art: rootArt(0xab947a, 0x676633) },
   quinoa:  { places: { southAmerica: 1 }, startSeed: 15, name: 'Quinoa', seed: 'quinoa', item: 'quinoa', sowSeasons: ['Spring', 'Autumn'], growDays: 16, winterHardy: true, soil: -15, yield: 5, badYear: 0.8,
     art: grainArt(0x9e4539, 0xe6904e) },

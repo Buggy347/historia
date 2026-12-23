@@ -215,9 +215,10 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- STYLES -----
   // How the village lays its dead to rest now (a key of BURIAL_STYLES): the
-  // era's way, in this place (see ERAS and PLACES "burial").
+  // era's way, in this place (see ERAS and PLACES "burial" and "burialLater").
   burialStyleNow() {
-    const key = this.eraNow().burial;
+    const { burial, burialLater } = this.eraNow();
+    const key = burialLater && this.calendar.year >= burialLater.from ? burialLater.style : burial;
     return BURIAL_STYLES[key] ? key : DEFAULT_BURIAL;
   },
 

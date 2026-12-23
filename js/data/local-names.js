@@ -33,13 +33,18 @@ function mortarArt(grain) {
 // One entry per place that differs from the tables (left out = as written there):
 //   items:   { name, unit, icon }         tiles:   { label, name, about, art }
 //   recipes: { going, doing, uses, makes } techs:   { name, text }
-//   moods:   { text }                         crops:  { name }
+//   moods:   { text }                         crops:   { name, growDays, sowSeasons }
 //   events:  { title, text, chronicle... }  (fields of EVENTS)
+//   trades:  { name }                       (fields of TRADES)
 //   before:  { year, items, tiles... }: other names on top of these, for a game
 //            started or loaded before that year
 // A tile's label also names its plan and "marked to take down" tiles. Add a
 // line here to give anything else a local name. Plain data only.
 const LOCAL_NAMES = {
+  europe: {
+    techs: { medicine: { text: 'Observing the sick, and treating them by diet, rest and remedies, as Hippocrates taught.' } },
+  },
+
   // Northern China: grain was boiled and steamed, in pots made for it since the Stone Age.
   asia: {
     items: {
@@ -78,7 +83,13 @@ const LOCAL_NAMES = {
       earthWallDoorPlan: { name: 'Pounded-earth wall, to become a door (needs {cost} wood)' },
     },
     recipes: { bread: { going: 'Going to steam cakes', doing: 'Steaming cakes' } },
-    techs: { milling: { name: 'Milling and Steaming', text: 'Grinding grain into flour between stones, and steaming it into cakes over a pot.' } },
+    techs: {
+      milling: { name: 'Milling and Steaming', text: 'Grinding grain into flour between stones, and steaming it into cakes over a pot.' },
+      medicine: { text: 'Observing the sick, and treating them by diet, remedies and needles, as the Yellow Emperor\'s book teaches.' },
+      printing: { name: 'Woodblock Printing', text: 'Cutting whole pages into blocks of wood and printing them on paper: many copies of a book, quickly and cheaply.' },
+      // (No plate armour first: these guns are older than Europe's.)
+      handCannon: { needs: ['smithing'], text: 'A small bronze gun on a pole, filled with gunpowder and lit by hand.' },
+    },
     moods: { ateBread: { text: 'Ate fresh steamed cakes' } },
     // (Nobody knows which sickness it was: no Chinese record tells of the swellings of the plague.)
     events: {
@@ -93,7 +104,10 @@ const LOCAL_NAMES = {
 
   // The Sahel: grain pounded and stirred into a thick porridge.
   africa: {
-    crops: { rice: { name: 'African rice' } },
+    // (The rains last 4 months: the crops here are quick ones. Beans: cowpeas.)
+    crops: { rice: { name: 'African rice', growDays: 14 }, beans: { growDays: 12 }, onions: { growDays: 14 } },
+    trades: { worship: { name: 'Imam' } },
+    before: { year: 750, trades: { worship: { name: 'Priest' } } },   // (before the mosques, see "worship" in PLACES)
     items: {
       rice: { name: 'African rice' },
       bread: { name: 'Porridge', unit: 'porridge', icon: [
@@ -194,6 +208,24 @@ const LOCAL_NAMES = {
 
   // The Andes: maize and quinoa ground under a rocking stone, and steamed in leaves.
   southAmerica: {
+    // Mountain maize takes its time: sown in September, ripe in May. The wheat of
+    // the Spanish is sown with the rains too, so that it ripens before the frost.
+    crops: { maize: { growDays: 22 }, wheat: { sowSeasons: ['Spring'] } },
+    events: {
+      harvest: {
+        good: 'The rains came on time. The bushes are full of berries, and the young maize stands thick in the fields.',
+        bad: 'The rains are late, and there was frost in the night. Most of the berries have shrivelled on the bushes, and ' +
+          'the young maize is turning brown.',
+      },
+      hardWinterComing: {
+        title: 'A hard, cold season coming',
+        chronicle: {
+          prehistory: 'The frost came down from the peaks too early. The old ones foretold a hard, cold season.',
+          any: 'The first frost came early, and a hard, cold season was foretold.',
+        },
+        text: 'The frost has come down from the peaks weeks before its time. Everyone expects a hard, cold season.',
+      },
+    },
     items: {
       bread: { name: 'Steamed cakes', unit: 'steamed cakes', icon: [
         { shape: 'rect', x: -8, y: -7, w: 16, h: 6, color: 0x91db69, outline: 0x165a4c },      // wrapped in maize leaves
@@ -256,6 +288,20 @@ const LOCAL_NAMES = {
     },
     recipes: { bread: { going: 'Going to bake roots', doing: 'Baking roots', uses: [{ group: 'roots', n: 5 }, { item: 'wood', n: 1 }], makes: 6 } },
     techs: { milling: { name: 'Earth Ovens', text: 'Baking roots on hot stones in a pit, under leaves and earth.' } },
+    // Gardens, not grain.
+    events: {
+      harvest: {
+        good: 'There has been sun and rain in good measure. The bushes are full of berries, and the gardens are thick with leaves.',
+        bad: 'Storm after storm has passed over. The wind has torn the gardens, and most of the berries lie rotting on the ground.',
+      },
+      wetSpring: {
+        chronicle: {
+          prehistory: 'The rains would not stop, and the roots rotted in the gardens.',
+          any: 'It rained for weeks, and the roots rotted in the gardens.',
+        },
+        text: 'It has rained for weeks. The gardens are mud, and the first roots are rotting in the ground.',
+      },
+    },
     moods: { ateBread: { text: 'Ate roots from the earth oven' } },
   },
 };
@@ -285,7 +331,7 @@ function useLocalNames(place, year) {
     for (const [key, values] of Object.entries(names.moods || {})) change(MOOD_CAUSES[key], values);
     for (const [key, values] of Object.entries(names.techs || {})) {
       change(TECHS[key], values);
-      for (const [record, r] of Object.entries(RECORDS)) {   // (books are named after their tech)
+      for (const [record, r] of Object.entries(values.name ? RECORDS : {})) {   // (books are named after their tech)
         change(ITEMS[recordItem(record, key)], { name: r.name + ' of ' + values.name, unit: r.plural + ' of ' + values.name });
       }
     }
@@ -303,6 +349,7 @@ function useLocalNames(place, year) {
       }
     }
     for (const [key, values] of Object.entries(names.events || {})) change(EVENTS[key], values);
+    for (const [key, values] of Object.entries(names.trades || {})) change(TRADES[key], values);
   }
   // The villager jobs of the recipes say the same as the recipes (see recipes.js).
   for (const r of Object.values(RECIPES)) {

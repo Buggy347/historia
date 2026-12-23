@@ -71,18 +71,19 @@ Object.assign(UIScene.prototype, {
   // ----- DATE (left, after the speed buttons) -----
   // The colony writes a new 'date' in the registry each new day, and we show
   // it, short ("Autumn 10, 1345 AD"; hover it for the long one and the era).
-  // In winter it's light blue, as a reminder that nothing grows.
+  // In winter it's light blue, as a reminder that nothing grows (in a dry
+  // season: amber, see climate.js).
   makeDateText(x) {
     const dateText = uiText(this, x, TOP_BAR_HEIGHT / 2, '', 'big', { fontStyle: 'bold' }).setOrigin(0, 0.5);
     this.topBarDate = dateText;   // the texts on the right keep clear of it
     const showDate = (value) => {
       dateText.setText(value.replace(', Day ', ' '));
-      dateText.setColor(value.startsWith('Winter') ? THEME.color.winter : THEME.color.text);
+      dateText.setColor(!this.colony.nothingGrows() ? THEME.color.text : this.colony.isFrostSeason() ? THEME.color.winter : COLORS.warning);
       this.layoutTopBarRight();
     };
     showDate(this.registry.get('date'));
     this.listen('date', (parent, value) => showDate(value));
-    this.addTooltip(dateText, () => this.registry.get('date') + '\n' + this.colony.eraNow().name);
+    this.addTooltip(dateText, () => this.registry.get('date') + '\n' + this.colony.eraNow().name + '\n' + this.colony.farmSeasonText());
   },
 
   // ----- SETTLEMENT, STABILITY, POWER, TENSION AND FOOD (right) -----

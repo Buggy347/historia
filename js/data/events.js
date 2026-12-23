@@ -35,12 +35,12 @@
 const EFFECTS = {
   wetYear: {
     name: 'A Wet Year', harvest: { good: 0.5, bad: 2 }, chance: { heavyRain: 3, heavyRainSahel: 3 },
-    text: 'A wet spring often means a poor harvest. Store what food you can before summer.',
+    text: 'So much rain often means a poor harvest. Store what food you can now.',
   },
   // The same for the Sahel, where a bad year is a dry one (see lateRains in EVENTS).
   lateRains: {
     name: 'Late Rains', harvest: { good: 0.5, bad: 2 }, chance: { heavyRainSahel: 0.3 },
-    text: 'When the rains are late, the harvest is often poor. Store what food you can before summer.',
+    text: 'When the rains are late, the harvest is often poor. Store what food you can now.',
   },
   hardWinter: {
     name: 'A Hard Winter', cold: 8, chance: { heavySnow: 2 },
@@ -263,6 +263,9 @@ const AWAY_GROUPS = {
 //                 belongs to several wars: [[1345, 1347], [1369, 1380]]
 //   seasons, day: only on these days, every year: seasons: ['Summer'], day: 1
 //                 (a day past the end of a season counts as its last day)
+//   farmSeasons:  true = the seasons above are the farming ones of the place, for
+//                 weather and harvests: in the Andes 'Spring' is September to
+//                 November (see "climate" in PLACES and climate.js)
 //   date:         a one-off on the timeline: { year: 1348, season: 'Summer', day: 1 }
 //   notFirstYear: never in the year the village was founded
 //   chancePerDay: a random chance on each day that fits
@@ -387,7 +390,7 @@ const EVENTS = {
   //   chronicle: the chronicle's words for each kind of year (see data/chronicle.js)
   harvest: {
     places: everywhere(),
-    run: 'rollHarvest', seasons: ['Summer'], day: 1,
+    run: 'rollHarvest', seasons: ['Summer'], farmSeasons: true, day: 1,
     goodChance: 0.25, badChance: 0.25, badBerries: 1, goodCrop: 1.5, badCrop: 0.5, badTension: 10,
     titles: { good: 'A good harvest!', normal: 'An ordinary harvest', bad: 'A bad harvest!' },
     chronicle: {
@@ -410,7 +413,7 @@ const EVENTS = {
         any: 'The harvest failed.',
       },
     },
-    // (Africa has its own words for a good and a bad year: data/local-names.js.)
+    // (Other places have their own words for a good and a bad year: data/local-names.js.)
     good: 'The spring was mild, with good rain. The bushes are full of berries and the grain is tall.',
     normal: 'It was an ordinary year. The bushes and fields give about as much as usual.',
     bad: 'The weather has been cold and wet. Most of the berries have rotted on the bushes, and the grain is lying ' +
@@ -524,7 +527,7 @@ const EVENTS = {
   // rollHarvest); a hard winter is colder (from the end of autumn to spring).
   wetSpring: {
     places: { ...everywhere(), africa: 0 },   // (Africa: lateRains)
-    run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['wetYear'], bad: true,
+    run: 'showNews', seasons: ['Spring'], farmSeasons: true, chancePerDay: 0.02, notDuring: ['wetYear'], bad: true,
     title: 'Rain, and more rain',
     chronicle: {
       prehistory: 'The rains would not stop, and the young grain grew thin.',
@@ -537,13 +540,13 @@ const EVENTS = {
   // The Sahel's own warning: it's the rain that doesn't come.
   lateRains: {
     places: { africa: 1 },
-    run: 'showNews', seasons: ['Spring'], chancePerDay: 0.02, notDuring: ['lateRains'], bad: true,
+    run: 'showNews', seasons: ['Spring'], farmSeasons: true, chancePerDay: 0.02, notDuring: ['lateRains'], bad: true,
     title: 'No sign of rain',
     chronicle: {
       prehistory: 'The sky stayed empty, and the rains were late.',
       any: 'The rains were late, and the old people spoke of drought.',
     },
-    text: 'The sky stays pale and empty. The first rains should be near, but the wind brings only dust, and the old ' +
+    text: 'The sky stays pale and empty. The first rains should have come by now, but the wind brings only dust, and the old ' +
       'people talk about the years when the rains failed.',
     effect: 'lateRains', effectDays: 20,
   },
@@ -552,7 +555,7 @@ const EVENTS = {
   // text: the note.
   heavyRain: {
     places: { ...everywhere(), africa: 0, oceania: 1.5 },   // (Africa: heavyRainSahel; the islands are wet)
-    run: 'startWeather', seasons: ['Spring', 'Summer', 'Autumn'], chancePerDay: 0.06,
+    run: 'startWeather', seasons: ['Spring', 'Summer', 'Autumn'], farmSeasons: true, chancePerDay: 0.06,
     notDuring: ['heavyRain', 'heavySnow'], bad: false, chronicle: false,
     title: 'Heavy rain', text: 'Heavy rain: work and walking outdoors are slower',
     effect: 'heavyRain', effectDays: 2,
@@ -576,7 +579,7 @@ const EVENTS = {
   // text: {thing}: what it struck ("a tree", "the stockpile").
   lightning: {
     places: everywhere(),
-    run: 'lightningStrike', seasons: ['Summer'], notFirstYear: true, chancePerDay: 0.02, bad: true,
+    run: 'lightningStrike', seasons: ['Summer'], farmSeasons: true, notFirstYear: true, chancePerDay: 0.02, bad: true,
     notDuring: ['heavyRain'],   // (a dry storm)
     title: 'Lightning',
     chronicle: {
@@ -588,9 +591,9 @@ const EVENTS = {
     text: 'A dry summer storm. Lightning has struck {thing}, and it burns!',
   },
   hardWinterComing: {
-    // (No frost in the Sahel or the islands. The Andes have theirs in June-August: not until seasons differ by place.)
-    places: { europe: 1, asia: 1, northAmerica: 1 },
-    run: 'showNews', seasons: ['Autumn'], day: 9, chancePerDay: 0.2, bad: true,
+    // (No frost in the Sahel or the islands. The Andes have their own words for it: data/local-names.js.)
+    places: { europe: 1, asia: 1, northAmerica: 1, southAmerica: 1 },
+    run: 'showNews', seasons: ['Autumn'], farmSeasons: true, day: 9, chancePerDay: 0.2, bad: true,
     title: 'A hard winter coming',
     chronicle: {
       prehistory: 'The geese flew south early. The old ones foretold a hard winter.',

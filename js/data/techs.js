@@ -15,7 +15,9 @@
 //   era:        (only for a tech with no year there) its tab, a key of ERAS
 //   needs:      techs that must be known first (lines join them in the tree;
 //               one in another era's tab is named in its details instead)
-//   fromYear:   it can't be researched before this year
+//   fromYear:   it can't be researched before this year: one for everywhere, or
+//               a year per place, with "any" for the rest ({ any: 1450, asia: 868 }).
+//               (Another name, text or "needs" in one place: data/local-names.js)
 //   knownFrom:  a village founded in or after this year already knows it:
 //               one year for everywhere, or a year per place
 //               ({ europe: -800, asia: -600 }; a place left out never starts with it).
@@ -54,7 +56,7 @@ const TECHS = {
   },
   drying: {
     name: 'Drying and Smoking', cost: 15, knownFrom: -4000,   // far older than any village
-    text: 'Hanging food in the sun and in the smoke of a slow fire, so it keeps through the winter.',
+    text: 'Hanging food in the sun and in the smoke of a slow fire, so it keeps for a long time.',
   },
   salting: {
     name: 'Salting and Pickling', cost: 25, needs: ['drying'],
@@ -90,7 +92,8 @@ const TECHS = {
     text: 'Plates of iron shaped to the body, over mail.', later: 'armour for fighters',
   },
   printing: {
-    name: 'Printing Press', cost: 60, needs: ['writing'], fromYear: 1450,
+    name: 'Printing Press', cost: 60, needs: ['writing'],
+    fromYear: { any: 1450, asia: 868 },   // Gutenberg; the Diamond Sutra, printed from wood blocks
     text: 'Movable type: many copies of a book, quickly and cheaply.', later: 'books',
   },
   quarantine: {
@@ -104,12 +107,14 @@ const TECHS = {
     does: 'Villagers bring the sick remedies made from healing herbs, wherever they are',
   },
   medicine: {
-    name: 'Medicine', cost: 40, needs: ['writing', 'herbalism'], fromYear: -400,   // Hippocratic medicine; learned, so never known at the start
-    text: 'Observing the sick, and treating them by diet, rest and remedies, as Hippocrates taught.',
+    name: 'Medicine', cost: 40, needs: ['writing', 'herbalism'],
+    fromYear: { any: -400, asia: -200 },   // Hippocratic medicine; the Huangdi Neijing (roughly). Learned, so never known at the start
+    text: 'Observing the sick, and treating them by diet, rest and remedies.',
     does: 'Patients treated in a hospital get better much faster',
   },
   handCannon: {
-    name: 'Hand Cannon', cost: 40, needs: ['plateArmour'], fromYear: 1380,
+    name: 'Hand Cannon', cost: 40, needs: ['plateArmour'],
+    fromYear: { any: 1380, asia: 1288 },   // (the hand cannon found in Heilongjiang)
     text: 'A small iron gun on a pole, fired with a burning match.', later: 'a new weapon',
   },
 };

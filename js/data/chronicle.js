@@ -179,6 +179,11 @@ const CHRONICLE_LINES = {
     prehistory: 'The cold came down, and took what still stood in our fields.',
     any: 'The frost killed the crops still standing in the fields.',
   },
+  // ...or, where it's the dry season that ends the growing, the crops not ripe yet
+  drought: {
+    prehistory: 'The rains ended, and what was still green in our fields withered.',
+    any: 'The rains ended, and the crops that were not yet ripe withered.',
+  },
   // Food that spoiled in the season just past (see noteSpoiled): {season}
   spoiled: {
     prehistory: 'Much of our food went bad that {season}.',

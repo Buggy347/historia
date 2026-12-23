@@ -106,7 +106,7 @@ const TILES = {
   },
   // A harvested bush: the same bush, but no berries (yet).
   emptyBush: {
-    name: 'Berry bush (picked: berries again next summer)',
+    name: 'Berry bush (picked: it gives berries once a year)',
     letter: 'e', burns: 'plant', walkable: false,
     art: [{ shape: 'circle', x: 16, y: 18, r: 9, color: 0x165a4c }],
   },
@@ -124,7 +124,7 @@ const TILES = {
   },
   // A young tree: a thin brown stem with two small green leaves.
   sapling: {
-    name: 'Sapling (growing into a tree)', winterName: 'Sapling (waiting for spring)',
+    name: 'Sapling (growing into a tree)', winterName: 'Sapling (waiting to grow)',
     letter: 's', burns: 'plant', walkable: true,
     art: [
       { shape: 'rect', x: 15, y: 14, w: 2, h: 9, color: 0x6e2727 },
@@ -567,7 +567,7 @@ const TILES = {
   },
   dryingRack: {
     name: 'Drying rack (dries and smokes food, so it keeps)', letter: '9', burns: 'furniture', walkable: false, removeAs: 'dryingRackRemove',
-    build: { label: 'Drying rack', group: 'production', about: 'Dries and smokes food that would spoil, so it keeps for the winter.',
+    build: { label: 'Drying rack', group: 'production', about: 'Dries and smokes food that would spoil, so it keeps for a long time.',
       plan: 'dryingRackPlan', tech: 'drying' },
     art: [
       { shape: 'circle', x: TS / 2, y: TS - 6, r: 4, color: 0x3e3546, outline: 0x625565 },     // the smoky fire
@@ -813,6 +813,20 @@ const TILES = {
       { shape: 'rect', x: 8, y: 12, w: 16, h: 17, color: 0x966c6c, outline: 0x4c3e24 },
       { shape: 'rect', x: 14, y: 2, w: 4, h: 15, color: 0x6e2727, outline: 0x4c3e24 },
       { shape: 'rect', x: 9, y: 6, w: 14, h: 4, color: 0x6e2727, outline: 0x4c3e24 },
+    ],
+  },
+  // A chullpa: a small tower of fitted stones with a low door (the Andes, from about 1000).
+  graveTower: {
+    name: 'Stone tomb', letter: '$', walkable: true,
+    art: [
+      { shape: 'poly', points: [[10, 28], [8, 6], [24, 6], [22, 28]], color: 0x9babb2, outline: 0x3e3546 },
+      { shape: 'rect', x: 7, y: 4, w: 18, h: 4, color: 0xc7dcd0, outline: 0x3e3546 },   // the rim
+      { shape: 'line', x1: 9, y1: 14, x2: 23, y2: 14, color: 0x625565 },               // the rows of stones
+      { shape: 'line', x1: 9, y1: 20, x2: 23, y2: 20, color: 0x625565 },
+      { shape: 'line', x1: 16, y1: 8, x2: 16, y2: 14, color: 0x625565 },
+      { shape: 'line', x1: 12, y1: 14, x2: 12, y2: 20, color: 0x625565 },
+      { shape: 'line', x1: 20, y1: 14, x2: 20, y2: 20, color: 0x625565 },
+      { shape: 'rect', x: 14, y: 22, w: 5, h: 6, color: 0x2e222f },                    // the door
     ],
   },
 };

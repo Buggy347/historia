@@ -99,7 +99,7 @@ Object.assign(ColonyScene.prototype, {
   // storyteller's bad events (see STORYTELLERS).
   rollSparks(lit, ms) {
     if (lit.length === 0 || this.gameOver || this.isBlazing() || this.todayNumber() < this.quietUntil ||
-        this.calendar.year <= this.chronicleStats.foundedYear) {
+        this.isFirstYear()) {
       return;
     }
     for (const key of lit) {
@@ -188,7 +188,7 @@ Object.assign(ColonyScene.prototype, {
 
   // The fire jumps to burnable tiles next to it, by chance.
   spreadBlaze(ticks) {
-    const chance = BLAZE.spreadChance * BLAZE.season[this.calendar.season];
+    const chance = BLAZE.spreadChance * (this.climate().dry || BLAZE.season)[this.calendar.season];
     for (const key of Object.keys(this.blaze.tiles)) {
       const [x, y] = key.split(',').map(Number);
       for (const t of this.burnableNextTo(x, y)) {

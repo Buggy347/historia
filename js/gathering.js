@@ -130,7 +130,7 @@ Object.assign(ColonyScene.prototype, {
       .map((h) => ({ name: 'in the ' + this.hallName().toLowerCase(), tiles: h.floor.filter((t) => this.isWalkable(t.x, t.y)) }))
       .filter((h) => h.tiles.length > 0)
       .sort((a, b) => b.tiles.length - a.tiles.length);
-    const badWeather = this.isWinter() || this.hasEffect('heavyRain') || this.hasEffect('heavySnow');
+    const badWeather = this.isFrostSeason() || this.hasEffect('heavyRain') || this.hasEffect('heavySnow');
     return badWeather ? halls[0] || spot : spot || halls[0] || null;
   },
 

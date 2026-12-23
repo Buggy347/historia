@@ -20,7 +20,8 @@ const IDEOLOGY = {
 
 // The ideologies. Each entry:
 //   name, text:  shown in the Politics panel (P)
-//   title:       what the leader is called while the village follows it
+//   title:       what the leader is called while the village follows it: one
+//                text, or one by era and place (see voiceText in data/chronicle.js)
 //   succession:  how a new leader is found (a key of SUCCESSION in data/leaders.js)
 //   eras:        [first era, last era] when it can be followed (keys of ERAS)
 //   places:      optional, where it can be followed ({ europe: 1 }; none = everywhere)
@@ -46,18 +47,20 @@ const IDEOLOGY = {
 // console and never shown (see checkIdeologyTable).
 const IDEOLOGIES = {
   eldersCouncil: {
-    name: 'Council of Elders', title: 'Elder', succession: 'elders', eras: ['prehistory', 'modern'],
+    name: 'Council of Elders', title: LEADER.titles, succession: 'elders', eras: ['prehistory', 'modern'],
     text: 'The heads of the families meet and decide together, slowly.',
     pull: 30, stability: 5, factors: { work: 1.05 },
   },
   chiefdom: {
-    name: 'Chiefdom', title: 'Chief', succession: 'heir', eras: ['prehistory', 'classical'],
+    name: 'Chiefdom', succession: 'heir', eras: ['prehistory', 'classical'],
+    title: { prehistory: { oceania: 'Big Man', any: 'Chief' }, any: { oceania: 'Ariki', any: 'Chief' } },
     text: 'One strong family rules, and its eldest child after it.',
     needs: { population: 8 },
     pull: 30, stability: -3, power: 0.5, factors: { build: 0.85, changeJob: 0.5 }, policies: { trades: 'allHands' },
   },
   lordship: {
-    name: 'Lordship', title: 'Lord', succession: 'heir', eras: ['medieval', 'earlyModern'],
+    name: 'Lordship', succession: 'heir', eras: ['medieval', 'earlyModern'],
+    title: { any: { southAmerica: 'Kuraka', oceania: 'Ariki', any: 'Lord' } },
     places: { europe: 1, asia: 1, africa: 1, southAmerica: 1, oceania: 1 },   // (North America: councils and chiefs)
     text: 'A lord holds the land; the villagers owe work and obedience.',
     needs: { population: 10, techs: ['carpentry'] },
@@ -71,7 +74,8 @@ const IDEOLOGIES = {
     pull: 25, stability: 6, power: -0.5, factors: { craft: 0.9, changeJob: 1.5 }, policies: { trades: 'ownTradeOnly' },
   },
   ruleOfTheFaithful: {
-    name: 'Rule of the Faithful', title: 'Priest', succession: 'elders', eras: ['classical', 'earlyModern'],
+    name: 'Rule of the Faithful', succession: 'elders', eras: ['classical', 'earlyModern'],
+    title: { classical: 'Priest', any: { africa: 'Imam', any: 'Priest' } },
     text: 'After the great plague, the village turns to its priests for guidance.',
     needs: {
       history: {
@@ -85,7 +89,8 @@ const IDEOLOGIES = {
     pull: 25, stability: 8, factors: { research: 1.15, catchChance: 0.85 },
   },
   republic: {
-    name: 'Republic', title: 'Mayor', succession: 'election', eras: ['modern', 'modern'],
+    name: 'Republic', succession: 'election', eras: ['modern', 'modern'],
+    title: { any: { asia: 'Village Head', any: 'Mayor' } },
     text: 'Citizens with equal rights, newspapers and votes.',
     needs: { population: 15, techs: ['printing'] },
     pull: 30, stability: -2, factors: { research: 0.85 },

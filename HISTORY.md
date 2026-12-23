@@ -1637,3 +1637,16 @@ How the last features work together (and with the older ones), checked in the co
 - **The mita of Potosí** (South America, every spring 1573–1812, not in the first year): send a man to the mines for a year, pay with food, or refuse and be raided.
 - **The Sahel:** late rains instead of a wet spring, and a bad harvest is a drought (`events` in `LOCAL_NAMES`).
 - Save version unchanged (57). To test: new villages in North America (Prehistory, then Middle Ages) and Oceania (Prehistory, then Modern): the Fields menu, a field of each new crop, the kangaroos; with the dev tools (Events) run lateRains and a bad harvest in Africa, pestilenceChina in Asia, epidemicNA1617, and mitaPotosi in South America with each answer; load an older save from North America or Oceania.
+
+## Accuracy fixes 5: a farming year, crops, animals, techs and titles for each place
+
+All rows of ACCURACY.md are done with this step.
+
+- **Farming year** (`climate` in `PLACES`, `RESTS`, new file js/climate.js): the calendar stays the same, but each place sows and rests at its own time. Africa: sowing from June, a dry season from December to May (it kills crops that aren't ripe; animals still graze). The Andes: sowing from September, frost from June to August. Oceania: crops all year. A new village starts when the sowing begins. Hover the date to see it.
+- Crops that can't be ripe before the frost or the dry season aren't sown any more (everywhere). Berries, herbs, young animals, the harvest event, heavy rain and hard winters follow the place's own year.
+- **Years for crops and animals** (`startFrom`, a year per place): hens, pigs, sheep and cattle, rye, oats, wheat, barley and potatoes come when they really came. Merchants sell the seed.
+- **Techs:** in Asia Woodblock Printing from 868, the Hand Cannon from 1288, and its own Medicine.
+- **Titles** for the leader by era and place (Consul, Village Head, Dugu-tigi, Sachem, Kuraka, Ariki...), an Imam in Africa, the Silk Road from 130 BC.
+- **Burials:** Europe buries its dead from 250 on; stone tombs in the Andes from 1000.
+- Save version 58: in older saves from Africa and the Andes, crops in the fields don't die for a year.
+- To test: a new village on each continent: hover the date, the Fields menu (Z), the livestock (X), the leader's title (P); in Africa and the Andes play or jump (dev tools, Time) to the first day of the dry or cold season with crops in the fields; Asia's research tree (T); load an older save from Africa or South America.
