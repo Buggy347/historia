@@ -1640,7 +1640,7 @@ How the last features work together (and with the older ones), checked in the co
 
 ## Accuracy fixes 5: a farming year, crops, animals, techs and titles for each place
 
-All rows of ACCURACY.md are done with this step.
+All rows of ACCURACY.md are done with this step. The file is removed; its last version, with the sources, is in the git history.
 
 - **Farming year** (`climate` in `PLACES`, `RESTS`, new file js/climate.js): the calendar stays the same, but each place sows and rests at its own time. Africa: sowing from June, a dry season from December to May (it kills crops that aren't ripe; animals still graze). The Andes: sowing from September, frost from June to August. Oceania: crops all year. A new village starts when the sowing begins. Hover the date to see it.
 - Crops that can't be ripe before the frost or the dry season aren't sown any more (everywhere). Berries, herbs, young animals, the harvest event, heavy rain and hard winters follow the place's own year.
