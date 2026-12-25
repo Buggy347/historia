@@ -36,8 +36,10 @@ function mortarArt(grain) {
 //   moods:   { text }                         crops:   { name, growDays, sowSeasons }
 //   events:  { title, text, chronicle... }  (fields of EVENTS)
 //   trades:  { name }                       (fields of TRADES)
+//   zones:   { needsText, about }           (fields of ZONES)
 //   before:  { year, items, tiles... }: other names on top of these, for a game
 //            started or loaded before that year
+//   since:   { year, ... }: the same, for a game started or loaded in that year or later
 // A tile's label also names its plan and "marked to take down" tiles. Add a
 // line here to give anything else a local name. Plain data only.
 const LOCAL_NAMES = {
@@ -108,6 +110,27 @@ const LOCAL_NAMES = {
     crops: { rice: { name: 'African rice', growDays: 14 }, beans: { growDays: 12 }, onions: { growDays: 14 } },
     trades: { worship: { name: 'Imam' } },
     before: { year: 750, trades: { worship: { name: 'Priest' } } },   // (before the mosques, see "worship" in PLACES)
+    // A mosque has no altar: a niche in the wall, the mihrab, shows the way to Mecca.
+    since: {
+      year: 750,
+      tiles: {
+        altar: { label: 'Mihrab', name: 'Mihrab',
+          about: 'A niche that shows the way to Mecca. In a Place of Worship zone in a closed room of 16 tiles: a grander place for services than a shrine. A stone room of 40 tiles is the grandest.',
+          art: [
+            { shape: 'rect', x: 4, y: 5, w: 24, h: 24, color: 0xcd683d, outline: 0x6e2727 },     // a piece of plastered wall
+            { shape: 'rect', x: 7, y: 2, w: 4, h: 4, color: 0xcd683d, outline: 0x6e2727 },       // its three points
+            { shape: 'rect', x: 14, y: 2, w: 4, h: 4, color: 0xcd683d, outline: 0x6e2727 },
+            { shape: 'rect', x: 21, y: 2, w: 4, h: 4, color: 0xcd683d, outline: 0x6e2727 },
+            { shape: 'poly', points: [[8, 29], [8, 15], [16, 7], [24, 15], [24, 29]], color: 0xfdcbb0, outline: 0x6e2727 },   // the frame
+            { shape: 'poly', points: [[11, 29], [11, 17], [16, 11], [21, 17], [21, 29]], color: 0x4c3e24 },   // the niche
+          ] },
+      },
+      zones: {
+        church: { needsText: 'a shrine or a mihrab',
+          about: 'Draw it in a closed room with a shrine or a mihrab (Build). A villager holds a service there each day, and the village is happier. The grander the place, the more: a mihrab in a room of 16 tiles, best of all in a stone room of 40. What it\'s called follows the place and era.' },
+        hall: { needsText: 'a hearth, research table, lectern, shrine or mihrab' },
+      },
+    },
     items: {
       rice: { name: 'African rice' },
       bread: { name: 'Porridge', unit: 'porridge', icon: [
@@ -308,7 +331,7 @@ const LOCAL_NAMES = {
 
 // Put a place's names into the tables, after taking out the last place's (a new
 // or loaded game may be somewhere else). Called first thing when a colony
-// starts, with its year. (A village that lives past a "before" year gets the
+// starts, with its year. (A village that lives past a "before" or "since" year gets the
 // later names the next time it's loaded.)
 const localChanges = [];   // what was changed: [{ entry, old }], to put it back
 function useLocalNames(place, year) {
@@ -324,7 +347,8 @@ function useLocalNames(place, year) {
     Object.assign(entry, values);
   };
   const local = LOCAL_NAMES[place] || {};
-  for (const names of [local, ...(local.before && year < local.before.year ? [local.before] : [])]) {
+  for (const names of [local, ...(local.before && year < local.before.year ? [local.before] : []),
+    ...(local.since && year >= local.since.year ? [local.since] : [])]) {
     for (const [key, values] of Object.entries(names.items || {})) change(ITEMS[key], values);
     for (const [key, values] of Object.entries(names.crops || {})) change(CROPS[key], values);
     for (const [key, values] of Object.entries(names.recipes || {})) change(RECIPES[key], values);
@@ -350,6 +374,7 @@ function useLocalNames(place, year) {
     }
     for (const [key, values] of Object.entries(names.events || {})) change(EVENTS[key], values);
     for (const [key, values] of Object.entries(names.trades || {})) change(TRADES[key], values);
+    for (const [key, values] of Object.entries(names.zones || {})) change(ZONES[key], values);
   }
   // The villager jobs of the recipes say the same as the recipes (see recipes.js).
   for (const r of Object.values(RECIPES)) {

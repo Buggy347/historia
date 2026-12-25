@@ -1650,3 +1650,10 @@ All rows of ACCURACY.md are done with this step. The file is removed; its last v
 - **Burials:** Europe buries its dead from 250 on; stone tombs in the Andes from 1000.
 - Save version 58: in older saves from Africa and the Andes, crops in the fields don't die for a year.
 - To test: a new village on each continent: hover the date, the Fields menu (Z), the livestock (X), the leader's title (P); in Africa and the Andes play or jump (dev tools, Time) to the first day of the dry or cold season with crops in the fields; Asia's research tree (T); load an older save from Africa or South America.
+
+## Accuracy fixes 6: the last three leftovers
+
+- **Africa:** from 750 the altar is a **mihrab** (name, picture and texts; same cost and effect), because a mosque has no altar (`since` and `zones` in `LOCAL_NAMES`). A village that lives past 750 gets it the next time it's loaded.
+- **North America:** fur traders bring pigs (and buy livestock) only from 1607, with the first lasting colony (`{ kind, fromYear }` in `animals` of `MERCHANTS`).
+- **North America:** a Chiefdom can be followed until 1776, not only until 800 (`erasIn` in `IDEOLOGIES`).
+- Save version unchanged (58). To test: Africa, Middle Ages: Build > Furniture shows Mihrab, and a room of 16 tiles with one is a Mosque (Africa, Prehistory still has the Altar). North America, Middle Ages, 8 villagers or more: Politics (P) > Ideology lists Chiefdom.

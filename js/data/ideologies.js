@@ -24,6 +24,7 @@ const IDEOLOGY = {
 //                text, or one by era and place (see voiceText in data/chronicle.js)
 //   succession:  how a new leader is found (a key of SUCCESSION in data/leaders.js)
 //   eras:        [first era, last era] when it can be followed (keys of ERAS)
+//   erasIn:      optional, other eras in some places ({ place: [first era, last era] })
 //   places:      optional, where it can be followed ({ europe: 1 }; none = everywhere)
 //   needs:       optional, what the village must have:
 //                  techs:      [tech keys] known (see TECHS)
@@ -53,6 +54,7 @@ const IDEOLOGIES = {
   },
   chiefdom: {
     name: 'Chiefdom', succession: 'heir', eras: ['prehistory', 'classical'],
+    erasIn: { northAmerica: ['prehistory', 'earlyModern'] },   // (the Mississippian towns, then the sachems, until the settlers)
     title: { prehistory: { oceania: 'Big Man', any: 'Chief' }, any: { oceania: 'Ariki', any: 'Chief' } },
     text: 'One strong family rules, and its eldest child after it.',
     needs: { population: 8 },

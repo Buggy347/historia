@@ -44,7 +44,8 @@ JOBS.trade = { going: 'Going to trade', doing: 'Trading' };
 //              only there, and with fromYear, only from that year on (one, or
 //              a year per place, see placeValue)
 //   animals:   livestock they bring (see LIVESTOCK): 'local' = the kinds of
-//              this place, or a list of kinds. They also buy yours. Left out: none
+//              this place, or a list of kinds ({ kind, fromYear }: only from
+//              that year on). They also buy yours. Left out: none
 //   rare:      rare goods that teach a tech: [{ tech, label }]. Offered only
 //              when the village could research it now (see techLock) and
 //              doesn't know it. One grown-up learns it.
@@ -204,7 +205,7 @@ const MERCHANTS = {
     text: 'Traders from the coast have come with iron tools, wool blankets and brandy. ' +
       'They sometimes bring sickness with them.',
     wants: ['grain', 'wood', 'hides'],
-    animals: ['pig'],   // (from Europe; Native towns took up pigs first)
+    animals: [{ kind: 'pig', fromYear: 1607 }],   // (with Jamestown, the first lasting colony; Native towns took up pigs first)
     goods: [
       { item: 'cloth', amount: [3, 6] }, { item: 'ironSpear', amount: [1, 2] }, { item: 'wine', amount: [3, 6] },
       { item: 'salt', amount: [3, 6] },

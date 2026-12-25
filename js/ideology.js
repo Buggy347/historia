@@ -57,6 +57,10 @@ Object.assign(ColonyScene.prototype, {
       if (typeof e.name !== 'string' || !e.title) wrong.push('needs a name and a title');
       if (!SUCCESSION[e.succession]) wrong.push('no succession ' + e.succession);
       if (!(Array.isArray(e.eras) && e.eras.length === 2 && e.eras.every((x) => ERAS[x]))) wrong.push('eras must be [first era, last era]');
+      for (const [place, eras] of Object.entries(e.erasIn || {})) {
+        if (!PLACES[place]) wrong.push('erasIn: no place ' + place);
+        if (!(Array.isArray(eras) && eras.length === 2 && eras.every((x) => ERAS[x]))) wrong.push('erasIn must be [first era, last era]');
+      }
       if (typeof e.pull !== 'number') wrong.push('pull must be a number');
       for (const place of Object.keys(e.places || {})) {
         if (!PLACES[place]) wrong.push('no place ' + place);
@@ -90,7 +94,8 @@ Object.assign(ColonyScene.prototype, {
   // Is it this ideology's time and place?
   ideologyInEra(key) {
     const e = IDEOLOGIES[key];
-    return inEraRange(e.eras, this.placeKey, this.calendar.year) && (!e.places || (e.places[this.placeKey] || 0) > 0);
+    const eras = (e.erasIn && e.erasIn[this.placeKey]) || e.eras;
+    return inEraRange(eras, this.placeKey, this.calendar.year) && (!e.places || (e.places[this.placeKey] || 0) > 0);
   },
 
   // What the village still lacks for this ideology: a list of short texts

@@ -51,8 +51,7 @@ Object.assign(ColonyScene.prototype, {
       trader.goods[g.item] = Phaser.Math.Between(g.amount[0], g.amount[1]);
     }
     // ...and some livestock (see "animals" in MERCHANTS).
-    const kinds = m.animals === 'local' ? Object.keys(LIVESTOCK).filter((k) => livestockHasCome(k, this.placeKey, this.calendar.year)) : m.animals || [];
-    for (const kind of Phaser.Utils.Array.Shuffle([...kinds]).slice(0, MERCHANT.animals)) {
+    for (const kind of Phaser.Utils.Array.Shuffle(this.merchantAnimals(m)).slice(0, MERCHANT.animals)) {
       trader.goods[kind] = Phaser.Math.Between(MERCHANT.animalCount[0], MERCHANT.animalCount[1]);
     }
     const due = (m.rare || []).filter((r) => TECHS[r.tech] && !this.knows(r.tech) && !this.techLock(r.tech));
@@ -193,15 +192,24 @@ Object.assign(ColonyScene.prototype, {
       .filter((item) => ITEMS[item] && ITEMS[item].worth);
   },
 
+  // The kinds of livestock this merchant can bring this year (see "animals" in MERCHANTS).
+  merchantAnimals(m) {
+    const year = this.calendar.year;
+    if (m.animals === 'local') {
+      return Object.keys(LIVESTOCK).filter((k) => livestockHasCome(k, this.placeKey, year));
+    }
+    return (m.animals || []).filter((a) => !(year < a.fromYear)).map((a) => a.kind || a);
+  },
+
   // The kinds of livestock this merchant buys: all of them, if they trade in animals.
   livestockWanted(trader) {
     const m = MERCHANTS[trader.merchant];
-    return m && m.animals ? Object.keys(LIVESTOCK) : [];
+    return m && this.merchantAnimals(m).length > 0 ? Object.keys(LIVESTOCK) : [];
   },
 
   // "wood, stone or grain"
   merchantWantsText(m) {
-    const names = m.wants.map((w) => (ITEMS[w] ? ITEMS[w].unit : w)).concat(m.animals ? ['livestock'] : []);
+    const names = m.wants.map((w) => (ITEMS[w] ? ITEMS[w].unit : w)).concat(this.merchantAnimals(m).length > 0 ? ['livestock'] : []);
     return names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
   },
 
