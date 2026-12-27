@@ -16,8 +16,9 @@
 //  While away they are off the map: what they know is missing from the
 //  village, but they still count toward MAX_VILLAGERS (see headcount), and
 //  their partner stays their partner.
-//  (Shortcuts: a pregnancy waits while the mother is away; if nobody is left
-//  at home, the game is over, even with villagers still away.)
+//  If nobody is left at home, the village stands empty and waits for them;
+//  the game is only over when nobody is away either (see endVillage in health.js).
+//  (A shortcut: a pregnancy waits while the mother is away.)
 
 Object.assign(ColonyScene.prototype, {
 
@@ -184,6 +185,10 @@ Object.assign(ColonyScene.prototype, {
         this.comeBack(entry);
       }
     }
+    // (Whatever else emptied the village: then it's over.)
+    if (!this.gameOver && this.headcount() === 0) {
+      this.endVillage('Nobody lives in ' + this.villageName + ' any more.');
+    }
   },
 
   // Take an entry off the away list (and the top-left lines).
@@ -222,8 +227,13 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.freePartnerOf(s);
-    this.showEvent(s.name + ' has died', fillIn(kind.died, { name: s.name }) + this.childLostText(s), false, null, 'people',
-      this.lineFor('diedAway', { name: s.name }) + this.childLostLine(s), 'deaths');
+    const text = fillIn(kind.died, { name: s.name }) + this.childLostText(s);
+    const line = this.lineFor('diedAway', { name: s.name }) + this.childLostLine(s);
+    if (this.headcount() === 0) {
+      this.endVillage(text, line);   // they were the last
+    } else {
+      this.showEvent(s.name + ' has died', text + this.emptyVillageText(), false, null, 'people', line, 'deaths');
+    }
   },
 
   // They settled where they went, and won't come back.
@@ -233,8 +243,13 @@ Object.assign(ColonyScene.prototype, {
     this.endAway(entry);
     this.chronicleStats.left++;
     this.freePartnerOf(s);
-    this.showEvent(s.name + ' will not come back', fillIn(kind.stayed, { name: s.name }), false, null, 'people',
-      this.lineFor('stayedAway', { name: s.name }), 'deaths');
+    const text = fillIn(kind.stayed, { name: s.name });
+    const line = this.lineFor('stayedAway', { name: s.name });
+    if (this.headcount() === 0) {
+      this.endVillage(text, line);   // they were the last
+    } else {
+      this.showEvent(s.name + ' will not come back', text + this.emptyVillageText(), false, null, 'people', line, 'deaths');
+    }
   },
 
   // They come home: they walk in from the edge of the map (see walkIn). With
@@ -248,17 +263,45 @@ Object.assign(ColonyScene.prototype, {
     const kind = AWAY.kinds[entry.kind];
     const s = entry.villager;
     this.endAway(entry);
+    const brings = Object.keys(kind.brings || {}).filter((key) => Math.random() < kind.brings[key]);
+    const tech = brings.includes('tech') ? this.techFromAway(s) : null;
+    const scar = brings.includes('scar') && Phaser.Math.Between(AWAY_BRINGS.scar.health[0], AWAY_BRINGS.scar.health[1]);
     // Not what they were doing when they left (that's long gone), and fed.
-    this.walkIn({
+    const villager = this.walkIn({
       ...s, path: [], job: null, queue: [], hasOrder: false, orderTarget: null,
       buildTarget: null, plantTarget: null, craftTarget: null, buryTarget: null,
       carried: {}, bed: null, held: false, drafted: false, attackTargetId: null,
       food: Math.max(s.food || 0, 60),
+      knows: [...(s.knows || []), ...(tech ? [tech] : [])],   // (walkIn tells the player what's new)
+      ...(scar ? { health: Math.min(s.health == null ? 100 : s.health, scar), bandaged: true } : {}),
     }, edge, ' comes back to the village', 'cameBack');
     if (entry.quest) {
       this.questWorkerBack(entry.quest);   // (see quests.js)
     }
-    this.scene.get('UI').showNote(fillIn(kind.back, { name: s.name }));
+    // What else they bring (see AWAY_BRINGS), told with the note.
+    const told = [];
+    if (scar) {
+      told.push(AWAY_BRINGS.scar.text);
+    }
+    if (brings.includes('stories')) {
+      this.villagers.filter((v) => v !== villager && !this.isOutsider(v)).forEach((v) => this.addMemory(v, 'awayStories', s.name));
+      told.push(AWAY_BRINGS.stories.text);
+    }
+    if (tech) {
+      told.push(fillIn(AWAY_BRINGS.tech.text, { tech: TECHS[tech].name }));
+    }
+    if (brings.includes('sick') && this.makeSick(villager, AWAY_BRINGS.sick.disease)) {
+      told.push(AWAY_BRINGS.sick.text);
+    }
+    this.scene.get('UI').showNote(fillIn(kind.back, { name: s.name }) + (told.length > 0 ? ' ' + told.join(' ') : ''));
+  },
+
+  // A tech someone could have picked up while away: one the village could
+  // research now, and that's common in this place by now. A key, or null.
+  techFromAway(s) {
+    const due = this.commonKnowledge(this.calendar.year)
+      .filter((key) => !this.knows(key) && !this.techLock(key) && !(s.knows || []).includes(key));
+    return due.length > 0 ? Phaser.Utils.Array.GetRandom(due) : null;
   },
 
   // Bring everyone away back now (the dev tools): their time is up today.

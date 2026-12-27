@@ -28,6 +28,8 @@
 //            weatherWorkFactor)
 //   walk:    every step outdoors takes this many times as long, for everyone:
 //            villagers, raiders, animals (see stepTime in pathfinding.js)
+//   fire:    fires outdoors spread this many times as easily; below 1 (rain,
+//            snow) they may also go out (see weatherFireFactor in blaze.js)
 //   tension: how troubled it makes the times while it lasts, 0 to 100 (see TENSION)
 //   research: { tech: times }: research on these techs (keys of TECHS) goes
 //            this many times as fast (see researchBoost in research.js)
@@ -39,7 +41,7 @@ const EFFECTS = {
   },
   // The same for the Sahel, where a bad year is a dry one (see lateRains in EVENTS).
   lateRains: {
-    name: 'Late Rains', harvest: { good: 0.5, bad: 2 }, chance: { heavyRainSahel: 0.3 },
+    name: 'Late Rains', harvest: { good: 0.5, bad: 2 }, chance: { heavyRainSahel: 0.3 }, fire: 1.5,
     text: 'When the rains are late, the harvest is often poor. Store what food you can now.',
   },
   hardWinter: {
@@ -49,12 +51,12 @@ const EFFECTS = {
   },
   // The weather of a day or two (see startWeather in calendar.js).
   heavyRain: {
-    name: 'Heavy Rain', outdoorWork: 1.3, walk: 1.25,
+    name: 'Heavy Rain', outdoorWork: 1.3, walk: 1.25, fire: 0.2,
     text: 'The paths have turned to mud.',
     endNote: 'The rain has stopped.',
   },
   heavySnow: {
-    name: 'Heavy Snow', outdoorWork: 1.5, walk: 1.5,
+    name: 'Heavy Snow', outdoorWork: 1.5, walk: 1.5, fire: 0.3,
     text: 'The snow lies deep on the paths.',
     endNote: 'It has stopped snowing.',
   },
@@ -74,6 +76,15 @@ const EFFECTS = {
   plagueLessons: {
     name: 'Lessons of the Plague', days: 200, research: { herbalism: 2, medicine: 2, quarantine: 2 },
     endNote: 'People are forgetting what the plague taught them.',
+  },
+  // A prisoner was let go, and told the others how it was (see letPrisonerGo in prisoners.js).
+  wordOfMercy: {
+    name: 'Word of Your Mercy', chance: { raid: 0.5 },
+    endNote: 'The raiders have forgotten your mercy.',
+  },
+  wordOfCruelty: {
+    name: 'Word of Your Cruelty', chance: { raid: 1.5 },
+    endNote: 'The raiders have forgotten how you treat prisoners.',
   },
   // A strike (see STRIKE in data/politics.js and checkStrike in politics.js).
   strike: {
@@ -95,11 +106,14 @@ const EFFECTS = {
 //   rise, fall: the most it goes up / down in a day (toward what the effects add up to)
 //   chance: times the chance of random events with this "run", at 100 (at 50:
 //           halfway there, at 0: no change)
+//   prices: how much more food (and livestock) and weapons are worth to
+//           merchants, at 100 (0.6 = 60% more; see worthNow in merchants.js)
 //   levels: its names, from this tension on (lowest first); color: a key of
 //           COLORS for the number (none: the usual text colour)
 const TENSION = {
   rise: 5, fall: 1,
   chance: { checkRaid: 1.6, offerRefugee: 2 },
+  prices: { food: 0.6, weapons: 0.6 },
   levels: [
     { from: 0, name: 'Quiet times' },
     { from: 20, name: 'Uneasy times' },
@@ -150,13 +164,28 @@ const STORYTELLER_BAD_RUNS = ['checkRaid', 'startOutbreak', 'demandDues'];
 //     dieChance:  the chance each one dies while away (when they'd be back)
 //     stayChance: the chance each one who lives never comes back (settled
 //                 elsewhere); optional
+//     brings:     what those who come home may bring: { a key of
+//                 AWAY_BRINGS: its chance }, each rolled on its own; optional
 //     died, stayed: the banners' texts ({name}); back: the note when they return
 //     chronicle: the chronicle's words when they go ({names}, {was}; see data/chronicle.js)
+// What those who come home may bring ("brings" in AWAY.kinds; see comeBack
+// in away.js), with the line added to the note:
+//   scar: badly hurt, and bandaged (health: [least, most]); stories: a good
+//   memory for everyone at home (awayStories in MOOD_CAUSES); sick: this
+//   disease; tech: one that's common elsewhere by now ({tech}), if the
+//   village lacks it
+const AWAY_BRINGS = {
+  scar:    { health: [45, 70], text: 'They were wounded, and need rest.' },
+  stories: { text: 'They have many stories to tell.' },
+  sick:    { disease: 'flux', text: 'They came home sick.' },
+  tech:    { text: 'They learned something new: {tech}.' },
+};
 const AWAY = {
   keepHome: 2,
   kinds: {
     army: {
       name: 'With the army', title: 'Gone to the army', days: [40, 120], dieChance: 0.25,
+      brings: { scar: 0.4, stories: 0.5, sick: 0.1, tech: 0.1 },
       chronicle: '{names} went off to the wars.',
       went: '{names} {has} gone to serve in the army, for a year or more. Some soldiers never come back.',
       died: '{name} died while serving in the army. A man from the same company brought the news.',
@@ -164,6 +193,7 @@ const AWAY = {
     },
     militia: {
       name: 'With the militia', title: 'Called up', days: [10, 40], dieChance: 0.1,
+      brings: { scar: 0.25, stories: 0.3, sick: 0.05 },
       chronicle: '{names} marched off with the militia.',
       went: '{names} {has} marched off with the militia. Their turn of service should be over in a season or so.',
       died: '{name} was killed while serving with the militia.',
@@ -171,6 +201,7 @@ const AWAY = {
     },
     labour: {
       name: 'At labour service', title: 'Gone to work for the state', days: [10, 20], dieChance: 0.05,
+      brings: { tech: 0.15, stories: 0.2, sick: 0.05 },
       chronicle: '{names} went to do the village\'s labour service.',
       went: '{names} {has} gone to do the village\'s turn of labour, building roads and terraces far away. ' +
         'They should be back in a season or two.',
@@ -181,6 +212,7 @@ const AWAY = {
     // chances are guesses. Some stayed on there to work for wages.)
     mines: {
       name: 'At the mines of Potosí', title: 'Gone to the mines', days: [38, 45], dieChance: 0.15, stayChance: 0.15,
+      brings: { sick: 0.2, stories: 0.4, tech: 0.1 },
       chronicle: '{names} left for the silver mines of Potosí.',
       went: '{names} {has} gone to the silver mines of Potosí, weeks of walking from here, for a year.',
       died: '{name} died at the mines of Potosí. A man from the next valley brought the news home.',
@@ -189,6 +221,7 @@ const AWAY = {
     },
     fled: {
       name: 'Hiding in the wild', title: 'Fled', days: [6, 15], dieChance: 0.05,
+      brings: { sick: 0.1 },
       chronicle: '{names} fled to hide in the wild.',
       went: '{names} {has} fled to hide in the wild until the danger has passed.',
       died: '{name} never came back from hiding, and nobody knows what happened.',
@@ -196,14 +229,16 @@ const AWAY = {
     },
     voyage: {
       name: 'On a voyage', title: 'Gone on a voyage', days: [40, 80], dieChance: 0.25, stayChance: 0.15,
+      brings: { stories: 0.9, tech: 0.25, sick: 0.1 },
       chronicle: '{names} sailed away on a voyage across the sea.',
       went: '{names} {has} gone on a voyage across the sea. It will take a year or two, and some ships are lost.',
       died: 'The ship came back without {name}. They died in the land across the sea.',
       stayed: '{name} has stayed in the land across the sea, and will not come back.',
-      back: '{name} is back from the voyage, with many stories to tell.',
+      back: '{name} is back from the voyage.',
     },
     goldfields: {
       name: 'At the goldfields', title: 'Gone for gold', days: [40, 160], dieChance: 0.1, stayChance: 0.3,
+      brings: { stories: 0.5, tech: 0.1, sick: 0.1 },
       chronicle: '{names} went off to dig for gold.',
       went: '{names} {has} gone to dig for gold. Few diggers get rich, and some never come home.',
       died: '{name} died at the goldfields, of fever or a fall in the diggings.',
@@ -213,6 +248,7 @@ const AWAY = {
     // For a quest (see QUESTS in data/quests.js, which sets the days).
     lent: {
       name: 'Helping neighbours', title: 'Gone to help', days: [6, 12], dieChance: 0.08,
+      brings: { tech: 0.15, stories: 0.2 },
       chronicle: '{names} went to help our neighbours.',
       went: '{names} {has} gone to help, as you promised.',
       died: '{name} was killed in an accident while helping the neighbours.',

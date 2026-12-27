@@ -11,11 +11,11 @@
 //    the ms they have left, or null once they're dead. Whoever carries one
 //    has a buryTarget with prison: true: { bodyId, x, y, prison }, x, y = the bed.
 //  A prisoner is a villager with "prisoner" (saved):
-//    { since, goodDays, askedDay, hungry, starved, sure }
+//    { since, goodDays, askedDay, hungry, starved, sure, badDays }
 //    since: the day number they were locked up; goodDays: days they were fed;
 //    askedDay: when they were last asked to join (or null); hungry: ms they
 //    have been starving now; starved: did they starve today? sure: they'll say
-//    yes (dev tools). Let go, they have guestLeaving, like a guest going home.
+//    yes (dev tools); badDays: days they starved. Let go, they have guestLeaving, like a guest going home.
 //  An escaped prisoner is a raider again (a fighter with goal 'escape').
 
 Object.assign(ColonyScene.prototype, {
@@ -286,6 +286,7 @@ Object.assign(ColonyScene.prototype, {
     for (const v of this.villagers.filter((p) => this.isPrisoner(p))) {
       const p = v.prisoner;
       p.goodDays = Math.max(0, p.goodDays + (p.starved ? -1 : 1));
+      p.badDays = Math.max(0, (p.badDays || 0) + (p.starved ? 1 : -0.5));   // (starved days are forgotten slower than they came)
       p.starved = false;
     }
   },
@@ -331,6 +332,9 @@ Object.assign(ColonyScene.prototype, {
         (this.todayNumber() > p.since ? 'for ' + daysText(this.todayNumber() - p.since) : 'today') + '.',
       state: 'Health ' + Math.floor(v.health) + '%, food ' + Math.floor(v.food) + '%' + (this.isSick(v) ? ', sick' : ''),
       chance: 'Willing to join: ' + Math.round(this.joinChance(v) * 100) + '% (more with each day they are fed)',
+      word: this.letGoEffect(v) === 'wordOfMercy' ? 'Let go now: they speak well of you, and raids are half as likely for a year.'
+        : this.letGoEffect(v) === 'wordOfCruelty' ? 'Let go now: they tell how you starved them, and raids are 1.5 times as likely for a year.'
+        : 'Let go now: nothing comes of it. Feed them for ' + PRISON.mercyDays + ' days, and they will speak well of you.',
       whyNot: this.whyNotAsk(v) };
   },
 
@@ -359,11 +363,28 @@ Object.assign(ColonyScene.prototype, {
     this.interrupt(v);
   },
 
-  // Let go: they walk off the map.
+  // What word they'd spread if they were let go now (a key of EFFECTS), or
+  // null: well fed for some days, good; starved, bad (see PRISON).
+  letGoEffect(v) {
+    const p = v.prisoner;
+    return this.isStarving(v) || p.starved || (p.badDays || 0) >= PRISON.cruelDays ? 'wordOfCruelty'
+      : p.goodDays >= PRISON.mercyDays ? 'wordOfMercy' : null;
+  },
+
+  // Let go: they walk off the map, and tell the others how they were treated:
+  // raids are less likely for a while, or more.
   letPrisonerGo(id) {
     const v = this.villagers.find((p) => p.id === id && this.isPrisoner(p) && !p.guestLeaving);
     if (!v || this.gameOver) {
       return;
+    }
+    const word = this.letGoEffect(v);
+    if (word) {
+      // (The newest word counts: the other one is forgotten.)
+      this.effects = this.effects.filter((e) => e.key !== (word === 'wordOfMercy' ? 'wordOfCruelty' : 'wordOfMercy'));
+      this.addEffect(word, PRISON.wordDays);
+      this.scene.get('UI').showNote(v.name + (word === 'wordOfMercy' ? ' will speak well of you: raids are less likely for a year'
+        : ' will not forget how you starved them: raids are more likely for a year'));
     }
     v.guestLeaving = true;
     v.bed = null;
@@ -394,6 +415,15 @@ Object.assign(ColonyScene.prototype, {
     for (const v of all) {
       v.prisoner.sure = true;
       v.prisoner.askedDay = null;
+    }
+    return all.length > 0 ? null : 'No prisoners';
+  },
+  // All prisoners were fed for some days, or starved (what they tell when let go).
+  devTreatPrisoners(well) {
+    const all = this.villagers.filter((v) => this.isPrisoner(v));
+    for (const v of all) {
+      v.food = Math.max(v.food, 60);
+      Object.assign(v.prisoner, { goodDays: well ? PRISON.mercyDays : 0, badDays: well ? 0 : PRISON.cruelDays + 1, starved: false });
     }
     return all.length > 0 ? null : 'No prisoners';
   },

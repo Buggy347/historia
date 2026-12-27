@@ -62,24 +62,43 @@ Object.assign(ColonyScene.prototype, {
     const room = this.shelter && this.roomOf(this.shelter.x, this.shelter.y);
     if (room) {
       const tiles = [];
-      const doors = [];
       for (let i = 0; i < this.roomAt.length; i++) {
         if (this.roomAt[i] !== -1 && this.rooms[this.roomAt[i]] === room) {
-          const x = i % MAP_WIDTH;
-          const y = Math.floor(i / MAP_WIDTH);
-          tiles.push({ x: x, y: y });
-          doors.push(...DIRECTIONS.map((d) => ({ x: x + d.dx, y: y + d.dy }))
-            .filter((t) => this.enclosesAt(t.x, t.y) && this.isWalkable(t.x, t.y)));
+          tiles.push({ x: i % MAP_WIDTH, y: Math.floor(i / MAP_WIDTH) });
         }
       }
-      // The furthest from the doors first: they fill up from the back, so
-      // nobody blocks the way in.
-      this.shelterFloor = tiles.filter((t) => this.isWalkable(t.x, t.y)).map((t) => ({ x: t.x, y: t.y,
-        depth: doors.length > 0 ? Math.min(...doors.map((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y))) : 0 }))
-        .sort((a, b) => b.depth - a.depth);
+      this.shelterFloor = this.fromTheBack(tiles);
     }
     this.registry.set('shelterInfo', !this.shelter ? 'none'
       : room ? 'room for ' + this.shelterFloor.length : 'not a closed room now');
+  },
+
+  // The walkable tiles of a room (tiles: all of them), the furthest from its
+  // doors first: people fill it up from the back, so nobody blocks the way in.
+  // (Also for a school and a church, see findFacilities in facilities.js.)
+  fromTheBack(tiles) {
+    const doors = tiles.flatMap((t) => DIRECTIONS.map((d) => ({ x: t.x + d.dx, y: t.y + d.dy })))
+      .filter((t) => this.enclosesAt(t.x, t.y) && this.isWalkable(t.x, t.y));
+    return tiles.filter((t) => this.isWalkable(t.x, t.y)).map((t) => ({ x: t.x, y: t.y,
+      depth: doors.length > 0 ? Math.min(...doors.map((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y))) : 0 }))
+      .sort((a, b) => b.depth - a.depth);
+  },
+
+  // The first of these tiles that this villager can get to, with nobody on
+  // it or on their way to it (another villager's path ends there). null: none.
+  freeTileOf(villager, tiles) {
+    const taken = new Set();
+    for (const who of [...this.villagers, ...this.fighters]) {
+      if (who !== villager && !who.dead) {
+        taken.add(who.tileX + ',' + who.tileY);
+        if (who.path && who.path.length > 0) {
+          const goal = who.path[who.path.length - 1];
+          taken.add(goal.x + ',' + goal.y);
+        }
+      }
+    }
+    return tiles.find((t) => !taken.has(t.x + ',' + t.y) &&
+      this.canReach(villager.tileX, villager.tileY, [t])) || null;
   },
 
   // The shelter's room (see findRooms) while it's safe: closed in, not on

@@ -128,17 +128,22 @@ Object.assign(ColonyScene.prototype, {
 
   // ----- GOING TO TRADE -----
 
-  // Who would go to trade: a selected grown-up (not drafted), or else the
-  // nearest one. null if no one can.
+  // Who would go to trade: a selected grown-up (not drafted, sick or on
+  // strike), or else the nearest one (someone awake first). null if no one can.
   traderVillager(trader) {
-    const can = (v) => !v.dead && !this.noWork(v) && !v.drafted && !v.carriedBy;
+    const can = (v) => !v.dead && !this.noWork(v) && !v.drafted && !v.carriedBy && !this.isSick(v) && !this.onStrike(v) && !v.moodBreak;
     const picked = this.selection.find(can);
     if (picked) {
       return picked;
     }
-    const near = this.villagers.filter(can);
-    near.sort((a, b) => this.tilesApart(a, trader) - this.tilesApart(b, trader));
+    const near = this.villagers.filter((v) => can(v) && !v.held);
+    near.sort((a, b) => !!a.sleeping - !!b.sleeping || this.tilesApart(a, trader) - this.tilesApart(b, trader));
     return near[0] || null;
+  },
+  // Why nobody can go, for the card and the note.
+  noTraderText() {
+    return this.isStrike() ? 'No one will go to trade during the strike'
+      : 'No one can go to trade (children, the sick and drafted villagers can\'t)';
   },
 
   // The card's Trade button: that villager walks to the merchant (the job
@@ -147,7 +152,7 @@ Object.assign(ColonyScene.prototype, {
     const ui = this.scene.get('UI');
     const v = this.traderVillager(trader);
     if (!v) {
-      ui.showNote('No one can go to trade (children and drafted villagers can\'t)');
+      ui.showNote(this.noTraderText());
       return;
     }
     this.clearQueue(v);
@@ -222,9 +227,24 @@ Object.assign(ColonyScene.prototype, {
     return Math.max(0, (this.stock[item] || 0) - (this.seedNeeds()[item] || 0));
   },
 
+  // What one of an item (or a kind of livestock) is worth now: its "worth",
+  // more for food and weapons in troubled times (see "prices" in TENSION).
+  worthNow(item) {
+    const info = tradeInfo(item);
+    const more = !info ? 0 : info.food || LIVESTOCK[item] ? TENSION.prices.food : WEAPONS[item] ? TENSION.prices.weapons : 0;
+    return info && info.worth ? Math.round(info.worth * (1 + more * this.tension / 100) * 10) / 10 : 0;
+  },
+
+  // For the barter window: what the times do to prices, or ''.
+  timesPriceText() {
+    const percent = (share) => Math.round(share * this.tension);
+    const food = percent(TENSION.prices.food);
+    return food < 1 ? '' : 'The times are troubled: food is worth ' + food + '% more, and weapons ' + percent(TENSION.prices.weapons) + '%.';
+  },
+
   // What a list of items is worth ({ salt: 2, wood: 5 }).
   worthOf(items) {
-    return Object.entries(items).reduce((sum, [item, n]) => sum + n * ((tradeInfo(item) || {}).worth || 0), 0);
+    return Math.round(Object.entries(items).reduce((sum, [item, n]) => sum + n * this.worthNow(item), 0) * 10) / 10;
   },
 
   // What the merchant asks for what they give: their goods (and the rare

@@ -344,7 +344,7 @@ Object.assign(ColonyScene.prototype, {
         // on their way home? Version 52 saves: none.
         guest: s.guest || null,
         guestLeaving: !!s.guestLeaving,
-        // A prisoner: { since, goodDays, askedDay, hungry, starved, sure } (see
+        // A prisoner: { since, goodDays, askedDay, hungry, starved, sure, badDays } (see
         // prisoners.js), or null. Version 54 saves: none.
         prisoner: s.prisoner ? { ...s.prisoner } : null,
         held: s.held || false,              // true while stopped with the Stop button
@@ -421,6 +421,7 @@ Object.assign(ColonyScene.prototype, {
     villager.sleeping = null;
     villager.wasWarming = villager.warming;   // the same for warming up (see warmth.js)
     villager.warming = false;
+    villager.attending = false;   // (in a class or at a service, see joinGathering in facilities.js)
     if (this.prisonerAction(villager)) {
       return;   // 0a. A prisoner: they do nothing of what follows (see prisoners.js)
     }
@@ -465,8 +466,11 @@ Object.assign(ColonyScene.prototype, {
       // starves, freezes or wears out by accident after a raid. (Sleeping and
       // warming re-decide every half second, so they wake when raiders come.)
       const calm = !this.hostilesHere();   // (merchants don't count)
+      villager.sickbed = null;             // (someone else may have it)
       if (calm && villager.food < HUNGRY_AT && this.eatableFood() > 0) {
         this.goEat(villager);
+      } else if (calm && !this.tenderOf(villager) && this.findTendWork(villager)) {
+        // the fight is over: bandage whoever bleeds (see health.js)
       } else if (calm && this.wantsWarmth(villager) && this.goWarmUp(villager)) {
         // on the way to somewhere warm, or warming up (see warmth.js)
       } else if (calm && this.wantsSleep(villager)) {
@@ -478,6 +482,7 @@ Object.assign(ColonyScene.prototype, {
       // Stopped (the Stop button): stay put and do nothing on their own,
       // except eat when hungry, warm up when cold and sleep, so nobody
       // starves, freezes or wears out by accident.
+      villager.sickbed = null;   // (someone else may have it)
       if (villager.food < HUNGRY_AT && this.eatableFood() > 0 && !this.waitsForMeal(villager)) {
         this.goEat(villager);
       } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
@@ -532,8 +537,11 @@ Object.assign(ColonyScene.prototype, {
       // reached, they go on below: warm up, sleep. (Eating comes first, 3b.)
     } else if (this.wantsWarmth(villager) && this.goWarmUp(villager)) {
       // 6b. Cold: on the way to somewhere warm, or warming up (see warmth.js).
-    } else if (this.wantsSleep(villager)) {
+    } else if (this.wantsSleep(villager) && this.wakesToTend(villager)) {
+      // 6c. Bedtime, but someone is bleeding, and they're the one to go (see health.js).
+    } else if (this.wantsSleep(villager) && (villager.wasAsleep || !this.tenderOf(villager))) {
       // 6c. Night, or tired: go to bed, or sleep where they are (see sleep.js).
+      // (Not while someone is on the way to bandage them: they wait, 7b.)
       this.goSleep(villager);
     } else if (villager.moodBreak && this.moodBreakAction(villager)) {
       // 6d. A mood break (see mood.js): sulk, eat too much or kick the walls; no work.

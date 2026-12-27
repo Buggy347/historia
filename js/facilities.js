@@ -63,6 +63,12 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
+  // May an open-air zone (field, graveyard, pasture, gathering spot) go here?
+  // Not in a closed room, and not on a zone for a room's use.
+  isOpenAir(x, y) {
+    return !this.roomOf(x, y) && !this.useZoneAt(x, y);
+  },
+
   // The use zone on tile (x, y) (a key of ZONES), or null.
   useZoneAt(x, y) {
     return this.useZones[x + ',' + y] || null;
@@ -118,7 +124,7 @@ Object.assign(ColonyScene.prototype, {
     for (const kind of USE_ZONES) {
       this.facilityRooms[kind] = Object.values(groups[kind] || {});
       for (const group of this.facilityRooms[kind]) {
-        group.floor = group.works ? floors[group.room] : [];
+        group.floor = group.works ? this.fromTheBack(floors[group.room]) : [];   // (see shelter.js)
       }
     }
     this.facilitiesChanged();
@@ -207,10 +213,10 @@ Object.assign(ColonyScene.prototype, {
   // walk to the lectern and hold a class (the 'teachClass' job).
   findClassWork(teacher) {
     const schools = this.facilities('school');
-    if (schools.length === 0 || this.teacherOf(teacher)) {
+    if (schools.length === 0 || this.teacherOf(teacher) || this.gatheringsStopped()) {
       return false;
     }
-    const pupil = (v, key) => v !== teacher && this.canLearn(v, key) && (this.isChild(v) || this.isIdle(v));
+    const pupil = (v, key) => v !== teacher && this.canLearn(v, key) && ((this.isChild(v) && !v.held) || this.isIdle(v));
     const techs = teacher.knows.filter((key) => TECHS[key] && this.knowersOf(key).length < SCHOOL.wanted
       && this.villagers.some((v) => pupil(v, key)));
     if (techs.length === 0) {
@@ -222,10 +228,12 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Is this villager free to come to class? Nothing in hand and nothing to
-  // do: no job, order, plan, craft, planting or burial on the go.
+  // do: no job, order, plan, craft, planting, burial, hunt or animal on the
+  // go, and not sick or stopped.
   isIdle(v) {
-    return !v.dead && !v.job && !v.hasOrder && !v.drafted && !v.sleeping && !v.moodBreak
-      && !v.buildTarget && !v.craftTarget && !v.plantTarget && !v.buryTarget && !this.isCarrying(v);
+    return !v.dead && !v.job && !v.hasOrder && !v.drafted && !v.held && !v.sleeping && !v.moodBreak && !this.isSick(v)
+      && !v.buildTarget && !v.craftTarget && !v.plantTarget && !v.buryTarget && v.huntTargetId == null && !v.herdTarget
+      && !this.isCarrying(v);
   },
 
   // A class is over (the 'teachClass' job's "done"): everyone in the school
@@ -254,14 +262,15 @@ Object.assign(ColonyScene.prototype, {
   // they could learn from, so go into the school room and wait there for
   // it (children, and idle grown-ups). Returns true if they're on it.
   goToClass(villager) {
-    const teacher = this.classFor(villager);
+    const teacher = this.gatheringsStopped() ? null : this.classFor(villager);
     return !!teacher && this.joinGathering(villager, this.facilityAt('school', teacher.job.x, teacher.job.y),
       'In class: ' + TECHS[teacher.job.tech].name, 'Going to class');
   },
 
   // Go into a facility's room (a class, a service) and wait there: "here"
-  // is the task once in the room, "going" on the way. Returns false if
-  // they're carrying things or can't get in.
+  // is the task once in the room, "going" on the way. They fill the room from
+  // the back, and step aside for others (see canStepAside), so nobody blocks
+  // the door. Returns false if they're carrying things or can't get in.
   joinGathering(villager, place, here, going) {
     if (!place || this.isCarrying(villager)) {
       return false;
@@ -270,14 +279,16 @@ Object.assign(ColonyScene.prototype, {
     if (this.roomAt[villager.tileY * MAP_WIDTH + villager.tileX] === place.room) {
       // In the room: stay, then decide again.
       villager.task = here;
+      villager.attending = true;
       villager.waitTimer = this.time.delayedCall(1000, () => {
         villager.waitTimer = null;
         this.nextAction(villager);
       });
       return true;
     }
-    const path = this.shortestPath(villager, place.floor.filter((t) => this.isWalkable(t.x, t.y)));
-    if (path === null) {
+    const spot = this.freeTileOf(villager, place.floor);
+    const path = spot && this.shortestPath(villager, [spot]);
+    if (!path || path.length === 0) {
       return false;
     }
     villager.task = going;
@@ -463,7 +474,7 @@ Object.assign(ColonyScene.prototype, {
   // at the grandest church's shrine or altar (the 'service' job).
   findServiceWork(priest) {
     const church = this.bestChurch();
-    if (!church || (this.service && this.service.day === this.todayNumber())
+    if (!church || this.gatheringsStopped() || (this.service && this.service.day === this.todayNumber())
         || this.villagers.some((v) => v.job && v.job.type === 'service')) {
       return false;
     }
@@ -489,13 +500,16 @@ Object.assign(ColonyScene.prototype, {
     }
     this.floatText(priest, 'service held', '#f9c22b');
     // Piety: a year of services makes the village Pious (see SPIRITS), and
-    // each service keeps it so for CHURCH.piousYears more. (Pious from Holy
-    // days keeps its own years if they're longer.)
+    // each service keeps it so for CHURCH.piousYears more. (Under Holy Days,
+    // or a Pious leader, a service counts for more: "piety".)
     if (this.hasSpirit('pious')) {
       this.addSpirit('pious', CHURCH.piousYears);
-    } else if (++this.piety >= CHURCH.piousAfter) {
-      this.piety = 0;
-      this.addSpirit('pious', CHURCH.piousYears);
+    } else {
+      this.piety += this.villageFactor('piety');
+      if (this.piety >= CHURCH.piousAfter) {
+        this.piety = 0;
+        this.addSpirit('pious', CHURCH.piousYears);
+      }
     }
     const s = this.chronicleStats;
     const key = 'worship:' + CHURCH.tiers[tier].key;
@@ -517,7 +531,7 @@ Object.assign(ColonyScene.prototype, {
   // go into the church and pray (children, and idle grown-ups).
   goToService(villager) {
     const priest = this.serviceNow();
-    if (!priest || priest === villager || (this.service && this.service.day === this.todayNumber())) {
+    if (!priest || priest === villager || this.gatheringsStopped() || (this.service && this.service.day === this.todayNumber())) {
       return false;
     }
     const church = this.facilityAt('church', priest.job.x, priest.job.y);
@@ -525,11 +539,11 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // Mood (MOOD_CAUSES "worship"): for a day after a service, its tier's mood,
-  // more in a Pious village (else 0).
+  // more in a Pious village or under a Pious leader (else 0).
   moodWorship(v) {
     const tier = this.service && CHURCH.tiers[this.service.tier];
     return tier && this.todayNumber() - this.service.day <= 1
-      ? tier.mood + (this.hasSpirit('pious') ? CHURCH.piousMood : 0) : 0;
+      ? Math.round((tier.mood + (this.hasSpirit('pious') ? CHURCH.piousMood : 0)) * this.villageFactor('services')) : 0;
   },
   // Mood (MOOD_CAUSES "noServices"): a Pious village with no service for
   // more than CHURCH.missedDays days (or none ever).
@@ -538,6 +552,12 @@ Object.assign(ColonyScene.prototype, {
   },
   worshipName() {
     return this.service ? this.tierName(this.service.tier).toLowerCase() : '';
+  },
+
+  // Close the Village: no feasts, funerals, classes or services ("gatherings"
+  // in POLICIES), so the sickness spreads less.
+  gatheringsStopped() {
+    return this.villageFactor('gatherings') === 0;
   },
 
   // ----- MEETING HALL (see HALL) -----

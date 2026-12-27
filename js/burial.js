@@ -140,15 +140,19 @@ Object.assign(ColonyScene.prototype, {
   // ----- THE GRAVEYARD -----
   // Add (add = true) or remove (add = false) graveyard tiles in the box from
   // (left, top) to (right, bottom): a dragged box in the Areas and Zones panel. Only
-  // open ground (or a grave) that isn't stockpile or field. Graves stay
-  // graves when their tile is taken out of the graveyard.
+  // open ground (or a grave) in the open air (see isOpenAir) that isn't
+  // stockpile or field. Graves stay graves when their tile is taken out of
+  // the graveyard. Returns false if it was all indoors.
   setGraveyardArea(left, top, right, bottom, add) {
     let changed = false;
+    let indoors = false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
         const open = this.isOpenGround(x, y) || this.graves[key] !== undefined;
-        if (add && !this.graveyard[key] && open && !this.isInStockpile(x, y) && !this.fieldAt(x, y)) {
+        if (add && !this.graveyard[key] && open && !this.isOpenAir(x, y)) {
+          indoors = true;
+        } else if (add && !this.graveyard[key] && open && !this.isInStockpile(x, y) && !this.fieldAt(x, y)) {
           this.clearWildPlant(x, y);
           this.graveyard[key] = true;
           changed = true;
@@ -162,6 +166,7 @@ Object.assign(ColonyScene.prototype, {
       this.graveyardChanged();
       this.drawMap();
     }
+    return changed || !indoors;
   },
 
   // Is tile (x, y) part of the graveyard?

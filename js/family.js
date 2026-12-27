@@ -95,10 +95,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A name for a new woman ('f') or man ('m') from the names of this year's
-  // era in this place (see PLACES) that no living villager has yet. If all are taken: a name
+  // era in this place (see PLACES) that no living villager (at home or away) has yet. If all are taken: a name
   // with a number, like "Jehan 2".
   freeName(sex) {
-    const used = this.villagers.map((v) => v.firstName);
+    const used = [...this.villagers, ...(this.away || []).map((e) => e.villager)].map((v) => v.firstName);
     const names = this.eraNow().names[sex === 'f' ? 'female' : 'male'];
     const free = names.find((n) => !used.includes(n));
     if (free) {
@@ -160,13 +160,19 @@ Object.assign(ColonyScene.prototype, {
     return this.villagers.find((v) => v.id === villager.partnerId) || null;
   },
 
+  // Are they brother and sister (half too), or parent and child?
+  areCloseKin(a, b) {
+    return a.parentIds.includes(b.id) || b.parentIds.includes(a.id) || a.parentIds.some((id) => b.parentIds.includes(id));
+  },
+
   // Could these two become a couple? Both single and old enough, a woman
-  // and a man, not too far apart in age, and neither unhappy (see FAMILY).
+  // and a man, not close family, not too far apart in age, and neither
+  // unhappy (see FAMILY).
   canPair(a, b) {
     const ageA = this.ageOf(a);
     const ageB = this.ageOf(b);
     return a.sex !== b.sex && !this.isOutsider(a) && !this.isOutsider(b) && !this.partnerOf(a) && !this.partnerOf(b) &&
-      !this.partnerAway(a) && !this.partnerAway(b) &&
+      !this.partnerAway(a) && !this.partnerAway(b) && !this.areCloseKin(a, b) &&
       ageA >= FAMILY.coupleMinAge && ageB >= FAMILY.coupleMinAge &&
       Math.abs(ageA - ageB) <= FAMILY.coupleMaxGap &&
       this.moodLevel(a) !== 'unhappy' && this.moodLevel(b) !== 'unhappy';
@@ -238,7 +244,8 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- CHILDREN -----
-  // villager.pregnant: { fatherId, daysLeft } while expecting, or null.
+  // villager.pregnant: { fatherId, father, daysLeft } while expecting, or null
+  // (father: what the child takes from him, in case he's gone by then).
   // villager.parentIds / parentNames: who their parents are (the names too,
   // so they're still known after the parents have died). All saved.
 
@@ -289,7 +296,9 @@ Object.assign(ColonyScene.prototype, {
 
   // She's expecting: a short note (no banner, the game carries on).
   startPregnancy(mother) {
-    mother.pregnant = { fatherId: mother.partnerId, daysLeft: FAMILY.pregnancyDays };
+    const f = this.partnerOf(mother);
+    mother.pregnant = { fatherId: mother.partnerId, daysLeft: FAMILY.pregnancyDays,
+      father: f ? { id: f.id, name: f.name, surname: f.surname, color: f.color, traits: [...f.traits], calling: f.calling } : null };
     this.scene.get('UI').showNote(mother.name + ' is expecting a child (in ' + FAMILY.pregnancyDays + ' days)');
   },
 
@@ -297,7 +306,11 @@ Object.assign(ColonyScene.prototype, {
   // makeVillager) on the mother's tile, 0 years old, a mix of the parents'
   // colors. The parents are glad (a memory), and a banner tells the player.
   giveBirth(mother) {
-    const father = this.villagers.find((v) => v.id === mother.pregnant.fatherId) || null;
+    // The father: at home, or away or dead (then only his data, see "pregnant" above).
+    const expecting = mother.pregnant;
+    const atHome = this.villagers.find((v) => v.id === expecting.fatherId) || null;
+    const away = this.awayEntryOf(expecting.fatherId);
+    const father = atHome || (away && away.villager) || expecting.father || null;
     mother.pregnant = null;
     const parents = father ? [mother, father] : [mother];
     const sex = Math.random() < 0.5 ? 'f' : 'm';
@@ -315,13 +328,14 @@ Object.assign(ColonyScene.prototype, {
     this.villagers.push(child);
     this.chronicleStats.births++;   // (the banner below adds the entry, see chronicle.js)
     this.scene.get('UI').rebuildVillagerPanel();
-    for (const parent of parents) {
+    for (const parent of atHome ? [mother, atHome] : [mother]) {
       this.addMemory(parent, 'newChild', name);
     }
     this.nextAction(child);   // start their own loop, like a newcomer
     const who = parents.map((p) => p.name).join(' and ');
     this.showEvent('A child is born',
-      who + (father ? ' have' : ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.\n\n' +
+      (atHome ? who + ' have' : mother.name + ' has') + ' a ' + (sex === 'f' ? 'daughter' : 'son') + ', ' + name + '.' +
+      (father && !atHome ? ' The father, ' + father.name + ', is not here to see it.' : '') + '\n\n' +
       'Children don\'t fight. They sleep in their parents\' bed until ' + FAMILY.cradleAge +
       ', help with light chores from ' + CHORES.fromAge + ', and grow up at ' + AGE.adult + '.\n\nGive the child a name, or keep the one offered.', false,
       { kind: 'nameChild', childId: child.id, name: child.firstName }, 'people',

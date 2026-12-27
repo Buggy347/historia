@@ -72,7 +72,7 @@ const TRADES = {
   scribe:   { name: 'Scribe',   column: 'Scribe',  wanted: 'wantedScribe',   tech: 'writing', own: true, like: 'research',
               about: 'Writes down what they know, and as a main job keeps a second copy of each book.' },
   guard:    { name: 'Guard',    column: 'Guard',   wanted: 'wantedGuard',    tech: 'carpentry', optional: true,
-              about: 'Keeps watch by a watchtower, so raids are seen earlier, and as a main job hits harder in a fight.' },
+              about: 'Keeps watch by a watchtower, so raids are seen earlier. As a main job hits harder in a fight, and one of them watches at night (and sleeps in the morning): sparks start fewer fires, and someone is awake for the wounded.' },
 };
 for (const key of Object.keys(TRADES)) {
   if (!JOB_GROUPS[key]) console.warn('TRADES.' + key + ': no job group ' + key);

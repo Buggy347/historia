@@ -2,7 +2,7 @@
 //  Trading with merchants (see merchants.js): the card that shows when you
 //  click a merchant (with a Trade button), and the barter window that opens
 //  when a villager reaches them: their goods and yours, with − and + buttons,
-//  priced by "worth" (ITEMS) times MERCHANT.markup. Methods of the UI scene.
+//  priced by "worth" (ITEMS; see worthNow in merchants.js) times MERCHANT.markup. Methods of the UI scene.
 
 Object.assign(UIScene.prototype, {
 
@@ -42,7 +42,7 @@ Object.assign(UIScene.prototype, {
     }
     const v = colony.traderVillager(trader);
     add(v ? 'Goes to trade: ' + v.name + (colony.selection.includes(v) ? ' (selected)' : ' (the nearest; select someone to send them)')
-      : 'No one can go (children and drafted villagers can\'t).', 'small', { color: THEME.color.dim });
+      : colony.noTraderText() + '.', 'small', { color: THEME.color.dim });
     const button = uiButton(this, 10, top + 2, 'Trade', () => {
       this.time.delayedCall(0, () => this.closeTraderCard(trader));   // (not while its button is being clicked)
       colony.sendToTrade(trader);
@@ -115,7 +115,7 @@ Object.assign(UIScene.prototype, {
     let top = 56;
     const intro = put(uiText(this, 10, top, t.villager.name + ' trades with them. They take ' +
       colony.merchantWantsText(m) + ', and ask ' + Math.round((MERCHANT.markup - 1) * 100) +
-      '% more than their goods are worth. Shift + click: 10 at a time.', 'small', { wordWrap: { width: width - 20 } }));
+      '% more than their goods are worth. ' + (colony.timesPriceText() ? colony.timesPriceText() + ' ' : '') + 'Shift + click: 10 at a time.', 'small', { wordWrap: { width: width - 20 } }));
     top += intro.height + 10;
     put(uiText(this, 10, top, 'Their goods', 'panelTitle'));
     put(uiText(this, 20 + colWidth, top, 'Your goods', 'panelTitle'));
@@ -134,7 +134,7 @@ Object.assign(UIScene.prototype, {
       const count = put(uiText(this, plus.x - plus.width - 18, y + 3, String(chosen[item] || 0), 'body',
         { color: chosen[item] ? THEME.color.title : THEME.color.text }).setOrigin(0.5, 0));
       put(uiButton(this, count.x - 18, y, '−', (p) => change(-step(p)), look));
-      put(uiText(this, plus.x - plus.width - 72, y + 4, 'worth ' + tradeInfo(item).worth, 'tiny').setOrigin(1, 0));
+      put(uiText(this, plus.x - plus.width - 72, y + 4, 'worth ' + colony.worthNow(item), 'tiny').setOrigin(1, 0));
     };
     // What can go each way (items, then livestock). (Long lists: tighter rows.)
     const theirs = [...ITEM_ORDER, ...Object.keys(LIVESTOCK)].filter((i) => t.trader.goods[i] > 0);
@@ -219,12 +219,12 @@ Object.assign(UIScene.prototype, {
     let needed = colony.askingWorth(t.get, t.rare) - colony.worthOf(t.give);
     const free = (item) => colony.spareForTrade(item) - (t.give[item] || 0);
     const items = colony.traderWants(t.trader).filter((i) => free(i) > 0)
-      .sort((a, b) => free(b) * ITEMS[b].worth - free(a) * ITEMS[a].worth);
+      .sort((a, b) => free(b) * colony.worthNow(b) - free(a) * colony.worthNow(a));
     for (const item of items) {
       if (needed <= 1e-9) break;
-      const add = Math.min(free(item), Math.ceil(needed / ITEMS[item].worth - 1e-9));
+      const add = Math.min(free(item), Math.ceil(needed / colony.worthNow(item) - 1e-9));
       t.give[item] = (t.give[item] || 0) + add;
-      needed -= add * ITEMS[item].worth;
+      needed -= add * colony.worthNow(item);
     }
   },
 });

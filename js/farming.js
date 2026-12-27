@@ -18,17 +18,21 @@ Object.assign(ColonyScene.prototype, {
   // ----- FIELD ZONES (Fields in the Areas and Zones panel) -----
   // Make every open tile in the box from (left, top) to (right, bottom) a
   // field of "crop" (a key of CROPS), or, with crop = null, stop farming it
-  // (plowed ground turns back into grass). Only grass and fields, never the
-  // stockpile. Returns nothing; the map is redrawn once at the end.
+  // (plowed ground turns back into grass). Only grass and fields in the open
+  // air (see isOpenAir), never the stockpile. Returns false if it was all
+  // indoors; the map is redrawn once at the end.
   setFieldArea(left, top, right, bottom, crop) {
     let changed = false;
+    let indoors = false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
         const field = this.fields[key];
         if (crop) {
           const open = this.isOpenGround(x, y) || this.isTile(x, y, 'field');
-          if (!field && open && !this.isInStockpile(x, y) && !this.isInGraveyard(x, y)) {
+          if (!field && open && !this.isOpenAir(x, y)) {
+            indoors = true;
+          } else if (!field && open && !this.isInStockpile(x, y) && !this.isInGraveyard(x, y)) {
             this.clearWildPlant(x, y);
             this.fields[key] = { crop: crop, sown: false, growth: 0, soil: ROTATION.start, last: null };
             changed = true;
@@ -58,12 +62,13 @@ Object.assign(ColonyScene.prototype, {
       this.registry.set('fieldSize', Object.keys(this.fields).length);   // the Areas and Zones panel shows it
       this.drawMap();
     }
+    return changed || !indoors;
   },
 
   // The Fields zone (ZONES in settings.js): a dragged box draws fields of the
   // crop picked in the Areas and Zones panel (add), or removes them.
   setFieldZone(left, top, right, bottom, add) {
-    this.setFieldArea(left, top, right, bottom, add ? this.farmChoice : null);
+    return this.setFieldArea(left, top, right, bottom, add ? this.farmChoice : null);
   },
 
   // The field at (x, y), or undefined if it isn't one.

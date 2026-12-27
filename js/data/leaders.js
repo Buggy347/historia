@@ -34,7 +34,7 @@ const LEADER = {
 //   power:      political power it adds (or takes) each day
 //   factors:    what it changes, as factors (1 = no change; see villageFactor
 //               in politics.js), the same kinds as policies and spirits:
-//                 work, meal, tiring, catchChance, newcomers, and one job
+//                 work, meal, tiring, catchChance, newcomers, services, piety, and one job
 //                 group (see JOB_GROUPS in settings.js): build, farm,
 //                 gather, research, craft (0.8 = those jobs 20% faster)
 //   from:       optional, villager traits that make it likelier
@@ -45,8 +45,8 @@ const LEADER_TRAITS = {
                 stability: -3, factors: { build: 0.8 }, from: { hardWorking: 3 } },
   taskmaster: { name: 'Taskmaster', text: 'Makes everyone work harder, and they resent it.',
                 stability: -8, factors: { work: 0.85 }, from: { hardWorking: 2, brave: 1 } },
-  pious:      { name: 'Pious', text: 'Keeps the holy days, which cheers people but takes time.',
-                stability: 5, factors: { work: 1.05 } },
+  pious:      { name: 'Pious', text: 'Leads the prayers. Services mean more to everyone.',
+                stability: 2, factors: { services: 1.5, piety: 1.5 } },
   shrewd:     { name: 'Shrewd', text: 'Knows how to get things done.',
                 power: 0.5, from: { nightOwl: 2 } },
   kindly:     { name: 'Kindly', text: 'Liked by all, but slow to give hard orders.',

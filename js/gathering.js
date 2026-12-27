@@ -54,10 +54,13 @@ Object.assign(ColonyScene.prototype, {
   // stockpile, field, graveyard or pasture.
   setGatherSpotArea(left, top, right, bottom, add) {
     let changed = false;
+    let indoors = false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && !this.gatherSpot[key] && this.isOpenGround(x, y) && !this.gatherSpotTaken(x, y)) {
+        if (add && !this.gatherSpot[key] && this.isOpenGround(x, y) && !this.isOpenAir(x, y)) {
+          indoors = true;
+        } else if (add && !this.gatherSpot[key] && this.isOpenGround(x, y) && !this.gatherSpotTaken(x, y)) {
           this.clearWildPlant(x, y);
           this.gatherSpot[key] = true;
           changed = true;
@@ -70,6 +73,7 @@ Object.assign(ColonyScene.prototype, {
     if (changed) {
       this.drawMap();
     }
+    return changed || !indoors;   // (false: it was all indoors, see isOpenAir)
   },
 
   // Is another zone on this tile? (Then it's no part of the spot.)
@@ -149,7 +153,7 @@ Object.assign(ColonyScene.prototype, {
   callGathering(kind, about, dead, now) {
     this.updateGathering();   // (yesterday's, if the day was skipped, ends first)
     this.dropGathering();
-    if (this.villageFactor('newcomers') === 0) {
+    if (this.gatheringsStopped()) {
       return 'The village is closed, so nobody gathers.';
     }
     const place = this.gatherPlace();
@@ -293,11 +297,20 @@ Object.assign(ColonyScene.prototype, {
       return;
     }
     const [least, most] = GATHERING.mood;
-    const value = Math.round(least + (most - least) * Math.min(1, came / Math.max(1, all)));
+    // (The Feast Days policy: one more meal for each, if there's enough to
+    // spare, and the feast cheers them more.)
+    const more = this.villageFactor('feast');
+    const wanted = guests.length * this.mealSize();
+    const served = more > 1 && guests.length > 0 && this.spareFood() >= wanted;
+    if (served) {
+      guests.forEach(() => this.takeMeal());
+    }
+    const value = Math.round((least + (most - least) * Math.min(1, came / Math.max(1, all))) * (served ? more : 1));
     for (const v of guests) {
       this.addMemory(v, 'feastTogether', g.about, value);
     }
-    this.alert(name + ': ' + came + ' of ' + all + ' came' + (came > 0 ? ' (+' + value + ' mood)' : ''), null, came > 0 ? COLORS.good : ALERTS.warning);
+    const food = served ? ', ' + wanted + ' food shared' : more > 1 && came > 0 ? ', but there was no food to spare for a feast' : '';
+    this.alert(name + ': ' + came + ' of ' + all + ' came' + (came > 0 ? ' (+' + value + ' mood' + food + ')' : ''), null, came > 0 ? COLORS.good : ALERTS.warning);
   },
 
   // ----- THE VILLAGERS -----

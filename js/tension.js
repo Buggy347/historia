@@ -59,6 +59,8 @@ Object.assign(ColonyScene.prototype, {
     }
     const more = (run) => '+' + Math.round((this.tensionChance(run) - 1) * 100) + '%';
     lines.push('Raids more likely: ' + more('checkRaid') + ', refugees: ' + more('offerRefugee'));
+    lines.push('Merchants value food +' + Math.round(TENSION.prices.food * this.tension) + '%, weapons +' +
+      Math.round(TENSION.prices.weapons * this.tension) + '%');
     return lines.join('\n');
   },
 });

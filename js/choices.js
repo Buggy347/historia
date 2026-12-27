@@ -325,7 +325,7 @@ const ASKS = {
         ...this.describeOutcomes(STRIKE.giveIn), 'Everyone goes back to work.'], action: () => this.giveInToStrike() },
       { label: 'Break the strike (' + STRIKE.breakPower + ' power)', can: () => this.power >= STRIKE.breakPower,
         about: () => ['Political power ' + withSign(-STRIKE.breakPower), ...this.describeOutcomes(STRIKE.breakOutcomes),
-          'Everyone goes back to work.'],
+          'Everyone goes back to work, and there is no new strike for ' + daysText(STRIKE.quietDays) + '.'],
         action: () => this.breakStrike() },
       { label: 'Wait it out', about: () => ['The strike lasts up to ' + daysText(STRIKE.days) + '.',
         'Political power ' + withSign(POWER_CAUSES.strike.value) + ' a day until then'], action: () => {} },

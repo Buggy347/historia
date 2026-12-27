@@ -410,8 +410,7 @@ Object.assign(ColonyScene.prototype, {
       settlement: this.settlement,
       // The policies in force: keys of POLICIES, one per group (version 29 saves: any number).
       policies: [...this.policies],
-      // The day each group's policy was adopted (see checkPolicySpirits). Version 29 saves: none.
-      policySince: { ...this.policySince },
+      strikeQuietUntil: this.strikeQuietUntil,   // no new strike before this day number. Version 58 saves: none.
       // Village spirits: [{ key, until: a day number or null (for good) }]. Version 21 saves: none.
       spirits: this.spirits.map((s) => ({ key: s.key, until: s.until })),
       // The leader: { id, name, traits, since } or null, and the last one's id (for an heir). Version 24 saves: none.

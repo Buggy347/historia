@@ -54,8 +54,13 @@ Object.assign(ColonyScene.prototype, {
 
   // Should this villager sleep now? At night, when tired, or if they were
   // asleep and aren't fully rested yet. (wasAsleep is set by nextAction.)
-  // (A night owl stays up a little later: bedLater in TRAITS.)
+  // (A night owl stays up a little later: bedLater in TRAITS. The Guard on
+  // the night watch sleeps in the morning instead: see isNightGuard, WATCH.)
   wantsSleep(villager) {
+    if (this.isNightGuard(villager)) {
+      return villager.rest < SLEEP.tiredAt || (villager.wasAsleep && villager.rest < 100) ||
+        (this.dayPart() < WATCH.sleepUntil && villager.rest < WATCH.restedAt);
+    }
     const later = (villager.traits || []).reduce((sum, t) => sum + ((TRAITS[t] && TRAITS[t].bedLater) || 0), 0);
     return this.dayPart() >= NIGHT.start + later || villager.rest < SLEEP.tiredAt ||
       (villager.wasAsleep && villager.rest < 100);

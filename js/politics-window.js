@@ -307,7 +307,7 @@ Object.assign(UIScene.prototype, {
     const textX = 48;
     const wrap = { wordWrap: { width: panel.textWidth - textX + 10 } };
     const none = uiText(this, 10, 0, 'The village has no spirits yet. History leaves them: plagues, great winters, ' +
-      'choices and policies (like Holy Days).', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
+      'choices and a year of services at a place of worship.', 'small', { wordWrap: { width: panel.textWidth }, color: THEME.color.dim });
     panel.container.add(none);
     panel.spiritsNone = { parts: [none], place: (y) => {
       none.setY(y);
@@ -347,6 +347,8 @@ Object.assign(UIScene.prototype, {
       tiring: (f) => 'Villagers tire ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       catchChance: (f) => 'Sickness spreads ' + percent(f) + (f > 1 ? ' more' : ' less') + ' easily',
       newcomers: (f) => f === 0 ? 'No newcomers' : 'Newcomers ' + percent(f) + (f > 1 ? ' more' : ' less') + ' likely',
+      services: (f) => 'Services cheer people ' + percent(f) + (f > 1 ? ' more' : ' less'),
+      piety: (f) => 'Services make the village Pious ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       trade: (f) => f === 0 ? 'No merchants' : 'Merchants come ' + percent(f) + (f > 1 ? ' more' : ' less') + ' often',
       spoil: (f) => 'Food spoils ' + percent(f) + (f > 1 ? ' faster' : ' slower'),
       cold: (f) => 'Villagers lose warmth ' + percent(f) + (f > 1 ? ' faster' : ' slower') + ' outdoors',

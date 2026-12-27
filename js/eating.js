@@ -73,15 +73,18 @@ Object.assign(ColonyScene.prototype, {
     // Someone else may have eaten the last of the food while we were
     // eating. Then we don't get a meal.
     if (fromHands ? this.carriedFood(villager) > 0 : this.eatableFood() > 0) {
-      this.mealEaten(villager, fromHands ? this.eatCarriedMeal(villager) : Object.keys(this.takeMeal()));   // the UI shows it
+      this.mealEaten(villager, fromHands ? this.eatCarriedMeal(villager) : this.takeMeal());   // the UI shows it
     }
 
     this.nextAction(villager);  // nothing left to do: rest, then wander
   },
 
-  // This villager has eaten a meal of these kinds of food (['bread', 'peas']).
-  mealEaten(villager, eaten) {
-    villager.food = 100;   // a full belly
+  // This villager has eaten this: { bread: 3, peas: 2 }. A whole meal
+  // (mealSize) fills them up, a part of one only that far.
+  mealEaten(villager, meal) {
+    const eaten = Object.keys(meal);
+    const amount = eaten.reduce((sum, item) => sum + meal[item], 0);
+    villager.food = Math.min(100, villager.food + 100 * amount / this.mealSize());
     // A meal with bread in it is a happy memory ("memory" in ITEMS).
     for (const item of eaten) {
       if (ITEMS[item].memory) {
@@ -119,10 +122,10 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // A meal (mealSize) from the food the villager carries, what spoils
-  // fastest first. Returns the kinds eaten: ['bread', 'peas'].
+  // fastest first. Returns what was eaten: { bread: 3, peas: 2 }.
   eatCarriedMeal(villager) {
     const spoils = (item) => ITEMS[item].spoils || 0;
-    const eaten = [];
+    const eaten = {};
     for (let bite = 0; bite < this.mealSize(); bite++) {
       const food = FOOD_ITEMS.filter((item) => this.carriedOf(villager, item) > 0);
       if (food.length === 0) {
@@ -130,9 +133,7 @@ Object.assign(ColonyScene.prototype, {
       }
       food.sort((a, b) => spoils(b) - spoils(a) || this.carriedOf(villager, b) - this.carriedOf(villager, a));
       this.addCarried(villager, food[0], -1);
-      if (!eaten.includes(food[0])) {
-        eaten.push(food[0]);
-      }
+      eaten[food[0]] = (eaten[food[0]] || 0) + 1;
     }
     return eaten;
   },

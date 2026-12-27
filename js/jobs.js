@@ -141,6 +141,9 @@ Object.assign(ColonyScene.prototype, {
     const striking = this.onStrike(villager) || this.wantsGathering(villager);
     const tryWork = (list) => list.some((work) => (work.duringStrike || !striking) &&
       (!work.group || this.tradeUnlocked(work.group)) && this[work.find](villager));
+    if (this.isNight() && this.isNightGuard(villager)) {
+      return tryWork(WORK.filter((work) => !work.group || work.group === 'guard'));   // (the night watch, see raids.js)
+    }
     const main = (work) => !work.group || work.group === villager.trade;
     const helps = this.activeHelps(villager);
     const side = (work) => helps.includes(work.group);

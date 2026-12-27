@@ -75,6 +75,7 @@ Object.assign(ColonyScene.prototype, {
 
   startHunt(villager, animal) {
     villager.huntTargetId = animal.id;
+    villager.huntAtNight = this.wantsSleep(villager);   // (only the player's order starts one that late: then it goes on)
     villager.huntTries = 0;   // (not saved: a loaded hunt starts counting again)
   },
 
@@ -101,6 +102,13 @@ Object.assign(ColonyScene.prototype, {
     }
     if (this.tooHurtToHunt(villager, animal)) {
       this.alert(villager.name + ' is hurt and broke off the hunt', villager, ALERTS.warning);
+      this.dropHunt(villager);
+      this.nextAction(villager);
+      return;
+    }
+    // Bedtime: the hunt waits until morning (the animal stays marked). One
+    // that's down already is still butchered.
+    if (!animal.dead && !villager.huntAtNight && this.wantsSleep(villager)) {
       this.dropHunt(villager);
       this.nextAction(villager);
       return;

@@ -93,6 +93,12 @@ const POWER_CAUSES = {
 //                 trade:  how often merchants come (0 = never)
 //                 mainJob: how long jobs of a villager's main job take
 //                 changeJob: what giving someone a new main job costs
+//                 feast:  the extra mood of a feast for those who came, when
+//                   the stores can give each of them one more meal (see
+//                   finishGathering in gathering.js)
+//                 piety:  how much each service counts toward Pious
+//                 services: how much mood services give (see CHURCH)
+//                 gatherings: 0 = no feasts, funerals, classes or services
 //   workOrder:  (Trades) how idle villagers pick work among their own jobs,
 //               see findWork in jobs.js: 'main' (their main job first, then
 //               side jobs) or 'any' (the most needed first: the WORK order)
@@ -104,8 +110,8 @@ const POWER_CAUSES = {
 //   is always free, with no upkeep (see policyCost in politics.js).
 //   seedCorn:   optional, true: the hungry may eat the seed kept back for
 //               the fields (see eatableFood in eating.js)
-//   spirit:     optional, { key, afterYears }: in force this long, the
-//               village gets this spirit (see SPIRITS)
+//   withHall:   optional, { stability, upkeep }: what changes while the
+//               village has a working meeting hall
 //   when:       optional, a crisis policy: the name of a colony method (in
 //               politics.js) that says whether the crisis is on (true /
 //               false). It can only be adopted then, and the group goes back
@@ -133,8 +139,9 @@ const POLICIES = {
     cost: 20, upkeep: 0.25, stability: -8, modifiers: { meal: 0.6 },
   },
   feastDays: {
-    group: 'food', name: 'Feast Days', text: 'Good meals on the feast days: meals use 20% more stored food.',
-    cost: 20, upkeep: 0.25, stability: 6, modifiers: { meal: 1.2 },
+    group: 'food', name: 'Feast Days', text: 'On feast days the stores are opened: everyone who comes to the gathering gets one more meal, ' +
+      'and is 75% happier for it. (It needs a place to gather and food to spare.)',
+    cost: 20, upkeep: 0.25, stability: 3, modifiers: { feast: 1.75 },
   },
   // Free: power drains while villagers starve, and this must stay possible then.
   eatSeedGrain: {
@@ -152,13 +159,10 @@ const POLICIES = {
     group: 'work', name: 'Long Workdays', text: 'Work 15% faster, but villagers tire 30% faster.',
     cost: 25, upkeep: 0.25, stability: -6, modifiers: { work: 0.85, tiring: 1.3 },
   },
-  dayOfRest: {
-    group: 'work', name: 'Day of Rest', text: 'One day in seven kept for rest: work 10% slower.',
-    cost: 15, upkeep: 0.5, stability: 6, modifiers: { work: 1.1 },
-  },
   holyDays: {
-    group: 'work', name: 'Holy Days', text: 'The village keeps its holy days: work 5% slower. After 5 years the village becomes Pious.',
-    cost: 30, upkeep: 0.25, stability: 4, modifiers: { work: 1.05 }, spirit: { key: 'pious', afterYears: 5 },
+    group: 'work', name: 'Holy Days', text: 'One day in seven, and the holy days, are kept for rest: work 8% slower. ' +
+      'Services at a place of worship make the village Pious twice as fast.',
+    cost: 20, upkeep: 0.25, stability: 6, modifiers: { work: 1.08, piety: 2 },
   },
   // Newcomers.
   openToAll: {
@@ -174,8 +178,8 @@ const POLICIES = {
     cost: 15, upkeep: 0, stability: 0, modifiers: { newcomers: 0.5, trade: 0.5, catchChance: 0.85 },
   },
   closeVillage: {
-    group: 'newcomers', name: 'Close the Village', text: 'No one comes in or goes out: no newcomers, refugees or merchants, and sickness spreads 30% less.',
-    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0, trade: 0 },
+    group: 'newcomers', name: 'Close the Village', text: 'No one comes in or goes out: no newcomers, refugees or merchants, no feasts, funerals, classes or services, and sickness spreads 30% less.',
+    cost: 20, upkeep: 0.5, stability: -4, modifiers: { catchChance: 0.7, newcomers: 0, trade: 0, gatherings: 0 },
     when: 'crisisOutbreak', whenText: 'Only while a sickness that spreads is in the village.',
   },
   // Order.
@@ -184,8 +188,9 @@ const POLICIES = {
     cost: 0, upkeep: 0, stability: 0, modifiers: {},
   },
   assemblies: {
-    group: 'order', name: 'Village Assemblies', text: 'The village meets to talk things over.',
-    cost: 20, upkeep: 1, stability: 5, modifiers: {},
+    group: 'order', name: 'Village Assemblies', text: 'The village meets to talk things over. With a working meeting hall it works better: ' +
+      'stability +8 in all, and half the upkeep.',
+    cost: 20, upkeep: 1, stability: 5, modifiers: {}, withHall: { stability: 3, upkeep: -0.5 },
   },
   watchmen: {
     group: 'order', name: 'Watchmen', text: 'Villagers take turns keeping watch: raids 20% smaller, watchtowers warn 50% earlier, work 5% slower.',
@@ -229,7 +234,7 @@ for (const [key, p] of Object.entries(POLICIES)) {
 // Village spirits: lasting traits of the village, left by history (the
 // Spirits tab of the Politics panel, P). Given by events ("spirit" and
 // "spiritYears" on an EVENTS entry), by choices (the outcome
-// { spirit: 'pious', years: 20 }, see CHOICE_OUTCOMES) and policies (Holy days), and kept for years,
+// { spirit: 'pious', years: 20 }, see CHOICE_OUTCOMES) and services (Pious, see CHURCH), and kept for years,
 // or for good. Getting one the village already has makes it last longer.
 // Saved (see spirits in politics.js). Each entry:
 //   name, text: shown in the panel
@@ -305,6 +310,7 @@ const STRIKE = {
   below: 30,            // stability below this: a strike may start
   chancePerDay: 0.1,    // the chance each day that one does
   days: 5,              // how long it lasts if the village waits it out
+  quietDays: 10,        // however it ended, no new one for this many days
   // Give in: every policy that lowers stability goes back to its group's default (not the
   // crisis policies, "when" in POLICIES), and these outcomes happen (see CHOICE_OUTCOMES).
   giveIn: [{ takeShare: { food: 0.1 } }, { memory: 'feast', about: 'the end of the strike' }, { stability: 10 }],

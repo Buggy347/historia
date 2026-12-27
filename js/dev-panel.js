@@ -504,6 +504,8 @@ Object.assign(UIScene.prototype, {
           ['Prison at screen centre', withNote(() => colony.devFacilityHere('prison'))],
           ['Add a prisoner', withNote(() => colony.devAddPrisoner())],
           ['They will say yes', withNote(() => colony.devWillingPrisoners())],
+          ['Fed for 3 days', withNote(() => colony.devTreatPrisoners(true))],
+          ['Starved for 2 days', withNote(() => colony.devTreatPrisoners(false))],
           ['Starve them (they break out)', withNote(() => colony.devStarvePrisoners())],
         ], status: () => colony.fallenRaiders().length + ' lying wounded, ' + colony.villagers.filter((v) => colony.isPrisoner(v)).length +
           ' prisoners, ' + colony.freePrisonBeds().length + ' free prison beds' },
@@ -598,11 +600,10 @@ Object.assign(UIScene.prototype, {
           ['Set 0', () => colony.devSetPower(0)],
           ['Set max', () => colony.devSetPower(POWER.max)],
         ], status: () => Math.floor(colony.power) + ', ' + Math.round(colony.powerPerDay() * 100) / 100 + ' a day' },
-        // A policy in force for free (again: its group's default; see POLICIES),
-        // and every policy 5 years older (Holy days: Pious, see checkPolicySpirits).
+        // A policy in force for free (again: its group's default; see POLICIES).
         { label: 'Policies', buttons: Object.keys(POLICIES).sort().map((key) => [key, () => colony.devTogglePolicy(key)]),
           status: () => colony.policies.join(', ') },
-        { label: 'Policy years', buttons: [['+5 years', () => colony.devAgePolicies(5)]] },
+
         // Village spirits on and off (see SPIRITS).
         { label: 'Spirits', buttons: Object.keys(SPIRITS).sort().map((key) => [key, () => colony.devToggleSpirit(key)]),
           status: () => colony.spirits.map((s) => s.key + (s.until === null ? '' : ' ' + colony.spiritYearsLeft(s) + 'y')).join(', ') || 'none' },
@@ -631,7 +632,7 @@ Object.assign(UIScene.prototype, {
           ['Clear', () => colony.devClearVillageMemories()],
         ], status: () => colony.villageMemories.map((m) => m.key + ' ' + (m.until - colony.todayNumber()) + 'd').join(', ') || 'none' },
         { note: "A day's move: stability moves toward its target and power changes, as they do each morning. " +
-          'Policies put one in force without paying (click again: back to its group\'s default). +5 years: as if every policy was adopted 5 years earlier (Holy Days then makes the village Pious the next morning). Spirits give one (for its own years) or take it away. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
+          'Policies put one in force without paying (click again: back to its group\'s default). Spirits give one (for its own years) or take it away. Someone leaves: the unhappiest grown-up leaves now, with their family. Strike: start one (with its banner) or end it. Memories add a village memory (like after a raid). Open Politics (P) to see every cause.' },
       ],
     };
   },

@@ -854,6 +854,11 @@ const WATCH = {
   // A Guard (see TRADES in data/work.js) keeping watch by a tower:
   guard: 1.5,         // times the hours of warning, if anyone kept watch in the last day
   watchTime: 10000,   // ms one turn of watching lasts (then they look around for food, sleep...)
+  // One main-job Guard keeps the night watch while there's a tower (see
+  // isNightGuard in raids.js):
+  sleepUntil: 0.3,    // they sleep in the morning, up to this part of the day...
+  restedAt: 80,       // ...unless they're this rested
+  nightSparks: 0.25,  // while they watch at night, sparks set fires this many times as often (they stamp them out)
   guardDamage: 1.25,  // how much harder a villager hits whose main job is Guard
 };
 const HEARTH_COST = 5;    // wood one hearth needs (the rest is stones)
@@ -899,6 +904,8 @@ const BLAZE = {
   spreadChance: 0.04,    // each tick, to each tile right next to a burning one, times its "catch"...
   season: [1, 1.5, 1, 0.6],   // ...and the season's dryness (spring, summer, autumn, winter)
   most: 60,              // no more tiles burn at once
+  rainOut: 0.05,         // in heavy rain or snow: the chance each tick that a burning tile outdoors goes out
+                         // (and the fire spreads less: "fire" in EFFECTS)
   hurtPerSecond: 5,      // health lost by whoever stands in the flames
   douseTime: 2500,       // ms to put out one tile
   callRange: 40,         // tiles: villagers this close come to help
@@ -1211,6 +1218,8 @@ const MOOD_CAUSES = {
   // At a gathering (see gathering.js): the feast's value goes by how many came (GATHERING.mood).
   feastTogether: { text: 'Came together for {name}',     value: 5,   lasts: 2 * DAY_LENGTH },
   saidGoodbye:   { text: 'Said goodbye to {name}',       value: 4,   lasts: 2 * DAY_LENGTH },
+  // Someone back from away with stories to tell (see AWAY_BRINGS in data/events.js).
+  awayStories:   { text: 'Heard {name} tell of the world', value: 3, lasts: 3 * DAY_LENGTH, most: 6 },
   heldBackTithe: { text: 'Held back the tithe: afraid for their soul', value: -5, lasts: 5 * DAY_LENGTH },
   goodNews:      { text: 'Good news: {name}',            value: 4,   lasts: 2 * DAY_LENGTH },
   badNews:       { text: 'Worried by the news: {name}',  value: -3,  lasts: 2 * DAY_LENGTH },
@@ -1298,6 +1307,10 @@ const PRISON = {
   joinPerDay: 0.05,     // ...more for each day they were fed (a day of starving takes one off)...
   joinMost: 0.8,        // ...up to this
   askEvery: 3,          // days before they can be asked again
+  // Let go (see letGoEffect in prisoners.js): they talk about how they were treated.
+  mercyDays: 3,         // fed for this many days: good word (EFFECTS.wordOfMercy)
+  cruelDays: 1,         // starving when let go, or this many days starved: bad word (EFFECTS.wordOfCruelty)
+  wordDays: 40,         // how long the raiders remember it (a year)
   color: 0x9e4539,      // the outline of a prisoner
 };
 
@@ -1319,15 +1332,15 @@ const ZONES = {
     sizeText: (info) => info, limitNote: 'The stockpile keeps at least 2 tiles',
     about: 'Villagers carry what they gather here, and eat from it. Pick what the next area you draw takes; draw over an area to change it. Under a roof, fresh food keeps longer.' },
   graveyard: { label: 'Graveyard', color: BURIAL.graveyardColor, set: 'setGraveyardArea', size: 'graveyardInfo',
-    sizeText: (info) => info || 'none',
+    sizeText: (info) => info || 'none', limitNote: 'A graveyard must be in the open air, not in a room',
     about: 'Idle villagers carry the dead here and lay them to rest, the way of the era.' },
   gathering: { label: 'Gathering Spot', color: 0xf04f78, set: 'setGatherSpotArea', size: 'gatherSpotInfo',   // (the colour is GATHERING.color)
-    sizeText: (info) => info || 'none',
+    sizeText: (info) => info || 'none', limitNote: 'The gathering spot must be in the open air, not in a room',
     about: 'On feast days and for funerals the village gathers here from midday: one person per tile, and the more who come, the happier they are. In frost and heavy rain they use a meeting hall if there is one. A campfire next to it keeps people warm.' },
   field: { label: 'Fields', color: 0xfbb954, set: 'setFieldZone', size: 'fieldSize',
-    sizeText: (n) => n + ' tiles', options: 'crops' },
+    sizeText: (n) => n + ' tiles', options: 'crops', limitNote: 'Fields must be in the open air, not in a room' },
   pasture: { label: 'Pasture', color: PASTURE.color, set: 'setPastureArea', size: 'pastureInfo',
-    sizeText: (info) => info || 'none',
+    sizeText: (info) => info || 'none', limitNote: 'A pasture must be in the open air, not in a room',
     about: 'The village\'s animals live and graze here. Put a fence and a gate round it (Build), or they stray. Too small, and some eat from the stores; where it freezes, all of them do in the cold season.' },
   // Zones for a room's use (use: true, see facilities.js): one only works in
   // a closed room that holds one of its "needs" (tile families). The zone can
@@ -1707,7 +1720,8 @@ const RAID = {
   wealthGroups: ['furniture', 'production'],   // which buildings count (BUILD_GROUPS): not walls, fences and towers
   maxSize: 8,           // never more than this...
   maxPerVillager: 0.25, // ...or, in a big village, than this many per villager
-  carry: 10,            // how much one raider can carry away
+  carry: 10,            // how much one raider can carry away: from the stacks they stand on...
+  moreWithin: 12,       // ...going on to more goods this many steps away while their hands aren't full
   engageRange: 3,       // tiles: raiders fight villagers this close, and ignore the rest
   fleeHealth: 30,       // a raider hurt down to this health gives up and runs
   // Raids that take captives (see "captives" on a raid event, combat.js):

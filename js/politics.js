@@ -36,14 +36,8 @@ Object.assign(ColonyScene.prototype, {
     // (Groups with none saved: the ideology's default, once it's known; see makeIdeology.)
     this.policiesUnset = Object.keys(POLICY_GROUPS).filter((group) =>
       !saved.some((key) => POLICIES[key] && POLICIES[key].group === group));
-    // The day each group's policy was adopted ({ work: a day number }), for
-    // a policy's "spirit". Older saves: none (counted from now).
-    this.policySince = {};
-    for (const [group, day] of Object.entries((save && save.policySince) || {})) {
-      if (POLICY_GROUPS[group] && typeof day === 'number') {
-        this.policySince[group] = day;
-      }
-    }
+    // After a strike: no new one before this day number (STRIKE.quietDays). Older saves: none.
+    this.strikeQuietUntil = save && typeof save.strikeQuietUntil === 'number' ? save.strikeQuietUntil : 0;
     // Village spirits (see SPIRITS): [{ key, until }], until = a day number,
     // or null for good. Older saves: none; one no longer in the table is dropped.
     this.spirits = save && Array.isArray(save.spirits)
@@ -67,7 +61,9 @@ Object.assign(ColonyScene.prototype, {
   stabilityCauses() {
     const list = this.causesThatFit(STABILITY_CAUSES);
     for (const key of this.policies.filter((k) => POLICIES[k].stability)) {
-      list.push({ text: 'Policy: ' + POLICIES[key].name, value: POLICIES[key].stability });
+      const hall = this.policyWithHall(key);
+      list.push({ text: 'Policy: ' + POLICIES[key].name + (hall ? ' (in the ' + this.hallName().toLowerCase() + ')' : ''),
+        value: POLICIES[key].stability + (hall ? hall.stability : 0) });
     }
     for (const s of this.spirits || []) {
       if (SPIRITS[s.key].stability) {
@@ -117,7 +113,7 @@ Object.assign(ColonyScene.prototype, {
     this.villageMemories = this.villageMemories.filter((m) => m.until > today);
     this.endSpirits();
     this.checkCrisisPolicies();
-    this.checkPolicySpirits();
+
     const target = this.stabilityTarget();
     const step = STABILITY.perDay;
     this.stability = this.stability < target
@@ -227,7 +223,7 @@ Object.assign(ColonyScene.prototype, {
 
   // Once a day (from updateStability): in unrest, maybe a strike starts.
   checkStrike() {
-    if (this.gameOver || this.isStrike() || this.stability >= STRIKE.below ||
+    if (this.gameOver || this.isStrike() || this.todayNumber() < this.strikeQuietUntil || this.stability >= STRIKE.below ||
         Math.random() >= STRIKE.chancePerDay * this.villageFactor('strike')) {   // (Strict rule: less likely)
       return;
     }
@@ -246,6 +242,7 @@ Object.assign(ColonyScene.prototype, {
   // it out: it ends by itself after STRIKE.days days.
   startStrike() {
     this.addEffect('strike', STRIKE.days);
+    this.strikeQuietUntil = this.todayNumber() + STRIKE.days + STRIKE.quietDays;   // (sooner if it's settled sooner)
     const repeal = this.strikePolicies().map((key) => POLICIES[key].name);
     const demands = [...(repeal.length > 0 ? ['repeal ' + repeal.join(' and ')] : []), STRIKE.giveInText];
     const title = 'The villagers are on strike';
@@ -268,6 +265,7 @@ Object.assign(ColonyScene.prototype, {
     }
     this.runOutcomes(STRIKE.giveIn);
     this.endEffect('strike');
+    this.strikeQuietUntil = this.todayNumber() + STRIKE.quietDays;
     this.showStability();
   },
 
@@ -276,6 +274,7 @@ Object.assign(ColonyScene.prototype, {
     this.power = Math.max(0, this.power - STRIKE.breakPower);
     this.runOutcomes(STRIKE.breakOutcomes);
     this.endEffect('strike');
+    this.strikeQuietUntil = this.todayNumber() + STRIKE.quietDays;
     this.showStability();
   },
 
@@ -295,11 +294,18 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // The grown-up most likely to leave: the unhappiest one with a mood below
-  // LEAVING.moodBelow, whose family isn't the whole village. Or null.
+  // LEAVING.moodBelow, who can go (see canLeave). Or null.
   unhappiestLeaver() {
     const unhappy = this.villagers.filter((v) => !v.dead && !this.noWork(v) && v.mood < LEAVING.moodBelow)
       .sort((a, b) => a.mood - b.mood);
-    return unhappy.find((v) => this.familyOf(v).length < this.ownVillagers().length) || null;
+    return unhappy.find((v) => this.canLeave(v)) || null;
+  },
+
+  // Can this villager leave with their family? Only if a grown-up stays:
+  // nobody walks off and leaves only children behind.
+  canLeave(villager) {
+    const family = this.familyOf(villager);
+    return this.villagers.some((v) => !family.includes(v) && !v.dead && !this.noWork(v));
   },
 
   // A villager and those who'd go with them: their partner, and the children
@@ -524,7 +530,13 @@ Object.assign(ColonyScene.prototype, {
     return this.isGroupDefault(key) ? 0 : POLICIES[key].cost;
   },
   policyUpkeep(key) {
-    return this.isGroupDefault(key) ? 0 : POLICIES[key].upkeep || 0;
+    const hall = this.policyWithHall(key);
+    return this.isGroupDefault(key) ? 0 : (POLICIES[key].upkeep || 0) + (hall ? hall.upkeep : 0);
+  },
+
+  // What a working meeting hall changes for this policy ("withHall"), or null.
+  policyWithHall(key) {
+    return (POLICIES[key].withHall && this.useZones && this.facilities('hall').length > 0 && POLICIES[key].withHall) || null;
   },
 
   // How idle villagers pick work among their own jobs (the Trades policy's
@@ -563,18 +575,6 @@ Object.assign(ColonyScene.prototype, {
     }
   },
 
-  // Once a day (see updateStability): a policy with a "spirit" that has been
-  // in force long enough gives the village that spirit (Holy days: Pious).
-  checkPolicySpirits() {
-    for (const key of this.policies) {
-      const spirit = POLICIES[key].spirit;
-      const since = this.policySince[POLICIES[key].group];
-      if (spirit && typeof since === 'number' && !this.hasSpirit(spirit.key) &&
-          this.todayNumber() - since >= spirit.afterYears * DAYS_PER_YEAR) {
-        this.addSpirit(spirit.key);
-      }
-    }
-  },
 
   // Does a policy in force let the hungry eat the seed? (See eatableFood.)
   eatingSeedCorn() {
@@ -624,12 +624,11 @@ Object.assign(ColonyScene.prototype, {
     this.showStability();
   },
 
-  // Put a policy in force in its group, from today. Returns the one it replaced.
+  // Put a policy in force in its group. Returns the one it replaced.
   setPolicy(key) {
     const group = POLICIES[key].group;
     const old = this.policyIn(group);
     this.policies = Object.keys(POLICY_GROUPS).map((g) => (g === group ? key : this.policyIn(g)));
-    this.policySince[group] = this.todayNumber();
     return old;
   },
 
@@ -656,12 +655,13 @@ Object.assign(ColonyScene.prototype, {
   stabilityFoodPlenty()  { return this.villagers.length > 0 && this.foodDaysLeft() >= STABILITY_FOOD.plentyDays; },
   stabilityFoodShort()   { return this.villagers.length > 0 && this.foodDaysLeft() < STABILITY_FOOD.shortDays; },
   stabilityRaidersHere() { return this.hostilesHere(); },   // (merchants don't count)
-  stabilitySickCount()   { return this.villagers.filter((v) => this.isSick(v)).length; },
-  stabilityExhaustedCount() { return this.villagers.filter((v) => this.isExhausted(v)).length; },
+  // (Guests and prisoners aren't the village's: see ownVillagers in quests.js.)
+  stabilitySickCount()   { return this.ownVillagers().filter((v) => this.isSick(v)).length; },
+  stabilityExhaustedCount() { return this.ownVillagers().filter((v) => this.isExhausted(v)).length; },
   // (see "check" in POWER_CAUSES)
-  powerStarvingCount() { return this.villagers.filter((v) => this.isStarving(v)).length; },
-  powerFreezingCount() { return this.villagers.filter((v) => v.warmth <= 0).length; },
-  powerUntendedCount() { return this.villagers.filter((v) => v.bleeding && !this.tenderOf(v)).length; },
+  powerStarvingCount() { return this.ownVillagers().filter((v) => this.isStarving(v)).length; },
+  powerFreezingCount() { return this.ownVillagers().filter((v) => v.warmth <= 0).length; },
+  powerUntendedCount() { return this.ownVillagers().filter((v) => v.bleeding && !this.tenderOf(v)).length; },
 
   // ----- DEV TOOLS (see the Politics tab in dev-tools.js) -----
   devSetStability(value) {
@@ -678,17 +678,12 @@ Object.assign(ColonyScene.prototype, {
     this.setPolicy(this.hasPolicy(key) ? this.groupDefault(POLICIES[key].group) : key);
     this.showStability();
   },
-  // Every group's policy as if adopted years ago (for "spirit": Holy days).
-  devAgePolicies(years) {
-    for (const group of Object.keys(this.policySince)) {
-      this.policySince[group] -= years * DAYS_PER_YEAR;
-    }
-  },
+
   // The unhappiest grown-up leaves now (whatever the stability and mood),
   // if anyone could without emptying the village.
   devSomeoneLeaves() {
     const candidates = this.villagers.filter((v) => !this.noWork(v)).sort((a, b) => a.mood - b.mood);
-    const leaver = candidates.find((v) => this.familyOf(v).length < this.ownVillagers().length);
+    const leaver = candidates.find((v) => this.canLeave(v));
     if (leaver) {
       this.leaveVillage(leaver);
     }

@@ -156,7 +156,8 @@ Object.assign(ColonyScene.prototype, {
     const ui = this.scene.get('UI');
     const able = group.filter((v) => !v.drafted && !this.noWork(v) && !this.onStrike(v));
     if (able.length === 0) {
-      ui.showNote('On strike: they won\'t work until it\'s over');
+      ui.showNote(group.some((v) => this.onStrike(v) && !v.drafted) ? 'On strike: they won\'t work until it\'s over'
+        : group.some((v) => v.drafted) ? 'Drafted villagers can only move or attack' : this.whyNoWork(group[0]));
       return;
     }
     const villager = this.bestOf(able, (v) => -this.tilesApart(v, animal));

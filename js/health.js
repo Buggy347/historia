@@ -85,6 +85,23 @@ Object.assign(ColonyScene.prototype, {
     return false;
   },
 
+  // Bedtime (see nextAction): someone bleeds and nobody is on the way. Is
+  // this villager the one to get up for them? The closest who can, a Healer
+  // first. Returns true if they're on their way (see findTendWork).
+  wakesToTend(villager) {
+    const can = (v) => this.isAble(v) && !v.bleeding && !v.job && !v.carriedBy;
+    if (!can(villager)) {
+      return false;
+    }
+    const patients = this.villagers.filter((p) => p !== villager && p.bleeding && !p.dead && !this.tenderOf(p));
+    return patients.some((p) => {
+      const spots = this.sidesOf(p.tileX, p.tileY);
+      const able = this.villagers.filter((v) => v !== p && can(v) && this.canReach(v.tileX, v.tileY, spots));
+      able.sort((a, b) => (b.trade === 'heal') - (a.trade === 'heal') || this.tilesApart(a, p) - this.tilesApart(b, p) || a.id - b.id);
+      return able[0] === villager && this.findTendWork(villager, (o) => o === p);
+    });
+  },
+
   // The villager on their way to tend this one's wound, or tending it (or
   // null). The patient waits for them (see nextAction), like a learner waits
   // for a teacher.
@@ -126,21 +143,36 @@ Object.assign(ColonyScene.prototype, {
     }
     this.forgetAwayPartner(villager.id);   // a partner who is away is single again (see away.js)
 
-    // The news. If that was the last villager, the game is over.
-    let message = villager.name + ' has died of ' + cause + '.' + this.childLostText(villager);
-    const anyoneLeft = this.ownVillagers().length > 0;
-    if (anyoneLeft) {
-      message += this.knowledgeLostText(lost) + this.burialNote();
-    }
-    if (!anyoneLeft) {
-      this.gameOver = true;
-      this.showEvent(this.villageName + ' is gone',
-        message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
-        + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village',
-        line + ' ' + this.lineFor('villageGone'));
+    // The news. If that was the last villager, at home or away, the game is over.
+    const message = villager.name + ' has died of ' + cause + '.' + this.childLostText(villager);
+    if (this.headcount() === 0) {
+      this.endVillage(message, line);
     } else {
-      this.showEvent(villager.name + ' has died', message, false, null, 'people', line, 'deaths');
+      this.showEvent(villager.name + ' has died',
+        message + (this.ownVillagers().length > 0 ? this.knowledgeLostText(lost) + this.burialNote() : '') + this.emptyVillageText(),
+        false, null, 'people', line, 'deaths');
     }
+  },
+
+  // Nobody is left, at home or away (see headcount in away.js): the game is
+  // over. message: what happened last; line: the chronicler's words for it.
+  endVillage(message, line) {
+    this.gameOver = true;
+    this.showEvent(this.villageName + ' is gone',
+      message + '\n\nNobody is left. The story of ' + this.villageName + ':\n' + this.chronicleSummary().join('\n')
+      + '\n\nPress C to read the chronicle. Reload the page to start again.', true, null, 'village',
+      (line ? line + ' ' : '') + this.lineFor('villageGone'));
+  },
+
+  // For a banner: nobody is at home, but someone away may still come back
+  // (the game goes on, and waits for them). '' if someone is at home.
+  emptyVillageText() {
+    if (this.ownVillagers().length > 0 || this.away.length === 0) {
+      return '';
+    }
+    const days = Math.max(1, Math.min(...this.away.map((e) => e.back)) - this.todayNumber());
+    return '\n\nNobody is at home now. ' + this.villageName + ' stands empty, and waits for ' +
+      this.namesText(this.away.map((e) => e.villager.name)) + ' (back in about ' + days + (days === 1 ? ' day' : ' days') + ', if all goes well).';
   },
 
   // Take a villager out of the village, for good (they died, or left: see

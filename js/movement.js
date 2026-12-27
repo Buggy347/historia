@@ -77,18 +77,28 @@ Object.assign(ColonyScene.prototype, {
   canStepAside(v) {
     return this.sideOf(v) === 'village' && !v.dead && !v.sleeping && !v.drafted &&
       !v.hasOrder && !v.job && !v.workTween && v.waitTimer && v.path.length === 0 &&
-      (v.task === 'Wandering' || v.task === 'Stopped' || v.task === SHELTER.inside || this.isGathered(v));
+      (v.task === 'Wandering' || v.task === 'Stopped' || v.task === SHELTER.inside || v.attending || v.warming || this.isGathered(v));
+  },
+
+  // Someone waiting in a place for a reason (the shelter, a class, a service,
+  // warming up): may they step aside to (x, y)? Only in the same room, and to
+  // warm up only where it's warm.
+  staysPut(v, x, y) {
+    if ((v.task === SHELTER.inside || v.attending) && this.roomOf(x, y) !== this.roomOf(v.tileX, v.tileY)) {
+      return false;
+    }
+    return !v.warming || this.temperatureAt(x, y) >= COLD.comfortable;
   },
 
   // Step an idle villager to a free tile next to them, out of the way: not
   // onto any of the "avoid" tiles (where the one passing stands, and where
-  // they go next), and not out of the shelter during a raid, or away from a gathering. Returns true if they moved.
+  // they go next), and not out of the place they wait in (see staysPut), or away from a gathering. Returns true if they moved.
   stepAside(v, avoid) {
     const free = STEPS.filter((d) => {
       const x = v.tileX + d.dx;
       const y = v.tileY + d.dy;
       return this.canStep(v.tileX, v.tileY, x, y) && !this.occupantOf(x, y, v) &&
-        (v.task !== SHELTER.inside || this.roomOf(x, y) === this.roomOf(v.tileX, v.tileY)) &&
+        this.staysPut(v, x, y) &&
         (!this.isGathered(v) || this.isGatherTile(x, y)) &&
         !avoid.some((t) => t && t.x === x && t.y === y);
     });

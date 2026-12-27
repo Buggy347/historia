@@ -72,6 +72,15 @@ Object.assign(ColonyScene.prototype, {
     return this.takeClosestJob(villager, this.watchtowers().map((t) => ({ type: 'watch', x: t.x, y: t.y })));
   },
 
+  // Does this villager keep the night watch? One main-job Guard who is able
+  // to, while there's a watchtower (the first in the list). They're awake at
+  // night and sleep in the morning (see wantsSleep in sleep.js); at night they
+  // only watch, and do what can't wait (see findWork in jobs.js).
+  isNightGuard(v) {
+    return v.trade === 'guard' && this.tradeUnlocked('guard') && this.watchtowers().length > 0 &&
+      this.villagers.find((o) => o.trade === 'guard' && this.isAble(o)) === v;
+  },
+
   // A turn of watching is over: remember when (in days, like 1234.5).
   finishWatch() {
     this.lastWatch = this.todayNumber() + this.calendar.timeToday / DAY_LENGTH;

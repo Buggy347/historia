@@ -7,7 +7,7 @@
 // ColonyScene.makeSaveData() for what's in it. If the format of a save
 // changes, raise SAVE_VERSION and add a step to SAVE_MIGRATIONS (below), so
 // old saves are upgraded when they're loaded instead of breaking.
-const SAVE_VERSION = 58;
+const SAVE_VERSION = 59;
 
 // MIGRATIONS: how to upgrade a save by one version. The step under 1
 // turns a version 1 save into version 2, the step under 2 (later) turns
@@ -388,6 +388,22 @@ const SAVE_MIGRATIONS = {
     if ((save.place === 'africa' || save.place === 'southAmerica') && save.calendar) {
       save.cropsSafeUntil = dateNumber(save.calendar) + DAYS_PER_YEAR;
     }
+  },
+  // 58 -> 59: the policy Day of Rest became part of Holy Days, and only
+  // services make a village Pious: days under Holy Days so far count as
+  // services held (so with a place of worship it's soon there). New fields
+  // get a default when missing: strikeQuietUntil, a pregnancy's father, a
+  // prisoner's badDays.
+  58: (save) => {
+    if (Array.isArray(save.policies)) {
+      const since = save.policySince && save.policySince.work;
+      if (save.policies.includes('holyDays') && typeof since === 'number' && save.calendar) {
+        const days = Math.max(0, dateNumber(save.calendar) - since);
+        save.piety = Math.min(CHURCH.piousAfter - 1, Math.max(save.piety || 0, days));
+      }
+      save.policies = save.policies.map((key) => (key === 'dayOfRest' ? 'holyDays' : key));
+    }
+    delete save.policySince;
   },
 };
 

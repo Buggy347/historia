@@ -256,32 +256,54 @@ Object.assign(ColonyScene.prototype, {
   },
 
   // ----- RAIDS -----
-  // A raider on a raid: standing on the stockpile, steal; otherwise head there.
+  // A raider on a raid takes what lies on the tile they stand on (see
+  // stackAt in stockpile.js), and heads for the closest goods they can get
+  // to. They only break in when nothing lies in the open: an open pile is
+  // bait, and a walled store is safe while there is one. With their hands
+  // full, or no more goods close by, they run.
   raidStep(fighter) {
-    if (this.isInStockpile(fighter.tileX, fighter.tileY)) {
+    if (this.stackAt(fighter.tileX, fighter.tileY) && this.lootRoom(fighter) > 0) {
       this.steal(fighter);
+      this.fightLater(fighter, COMBAT.thinkTime);
+      return;
+    }
+    const goods = this.lootTiles();
+    const hasSome = this.lootRoom(fighter) < RAID.carry;
+    const nothing = goods.length === 0 && this.isInStockpile(fighter.tileX, fighter.tileY);
+    if (this.lootRoom(fighter) <= 0 || nothing || (hasSome && !this.moreLootNear(fighter, goods))) {
       fighter.fleeing = true;   // got it: now run
       this.fightLater(fighter, COMBAT.thinkTime);
       return;
     }
-    this.stepToward(fighter, this.stockpileTiles());
+    this.stepToward(fighter, goods.length > 0 ? goods : this.stockpileTiles());
   },
 
-  // Take up to RAID.carry things from the stockpile (in ITEMS order).
+  // How much more this raider can carry.
+  lootRoom(fighter) {
+    return RAID.carry - Object.values(fighter.loot).reduce((sum, n) => sum + n, 0);
+  },
+
+  // The stockpile tiles where goods lie: [{ x, y }].
+  lootTiles() {
+    const { tiles, stacks } = this.stockLayout();
+    return tiles.filter((t, i) => stacks[i]);
+  },
+
+  // Can they walk to more goods within RAID.moreWithin steps (without breaking in)?
+  moreLootNear(fighter, goods) {
+    const path = goods.length > 0
+      ? this.findPathToAny(fighter.tileX, fighter.tileY, goods, (x, y) => this.canWalk(fighter, x, y)) : null;
+    return !!path && path.length <= RAID.moreWithin;
+  },
+
+  // Take from the stack they stand on, as much as they can still carry.
   steal(fighter) {
-    let room = RAID.carry;
-    const taken = [];
-    for (const item of ITEM_ORDER) {
-      const amount = Math.min(room, this.stock[item]);
-      if (amount > 0) {
-        this.addStock(item, -amount);
-        fighter.loot[item] = (fighter.loot[item] || 0) + amount;
-        room -= amount;
-        taken.push(amount + ' ' + ITEMS[item].unit);
-      }
-    }
-    if (taken.length > 0) {
-      this.alert('A raider stole ' + taken.join(', ') + '!', fighter, ALERTS.warning);
+    const { type, amount } = this.stackAt(fighter.tileX, fighter.tileY);
+    const taken = Math.min(this.lootRoom(fighter), amount, this.stock[type]);
+    if (taken > 0) {
+      this.addStock(type, -taken);
+      fighter.loot[type] = (fighter.loot[type] || 0) + taken;
+      this.alert('A raider stole ' + taken + ' ' + ITEMS[type].unit + '!', fighter, ALERTS.warning);
     }
   },
 
@@ -721,6 +743,7 @@ Object.assign(ColonyScene.prototype, {
     villager.attackTargetId = null;
     if (villager.drafted) {
       villager.held = false;          // drafted replaces "stopped"
+      villager.sickbed = null;        // (someone else may have it)
       this.dropEverything(villager);
       this.hint('draft');
       // Falling sick undrafts a villager (see makeSick); drafting them again

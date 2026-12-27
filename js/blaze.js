@@ -96,16 +96,18 @@ Object.assign(ColonyScene.prototype, {
   // Sparks from the burning hearths and campfires ("lit", "x,y" keys, from
   // burnHearths): now and then one sets fire to something burnable right next
   // to it. Not in the first year or a quiet spell, and as often as the
-  // storyteller's bad events (see STORYTELLERS).
+  // storyteller's bad events (see STORYTELLERS). Less often while a Guard
+  // watches at night, and outdoors in heavy rain or snow.
   rollSparks(lit, ms) {
     if (lit.length === 0 || this.gameOver || this.isBlazing() || this.todayNumber() < this.quietUntil ||
         this.isFirstYear()) {
       return;
     }
+    const watched = this.isNight() && this.villagers.some((v) => !v.dead && v.job && v.job.type === 'watch') ? WATCH.nightSparks : 1;
     for (const key of lit) {
       const [x, y] = key.split(',').map(Number);
       const kind = this.fireKind(x, y);
-      if (!kind || Math.random() >= FIRES[kind].sparks * this.storyteller().badChance * ms / DAY_LENGTH) {
+      if (!kind || Math.random() >= FIRES[kind].sparks * this.storyteller().badChance * watched * this.weatherFireFactor(x, y) * ms / DAY_LENGTH) {
         continue;
       }
       const near = this.burnableNextTo(x, y);
@@ -176,6 +178,7 @@ Object.assign(ColonyScene.prototype, {
         // (At high speed a frame can be longer than a tick: then a higher chance.)
         const ticks = Math.max(1, Math.round(ms / BLAZE.tick));
         this.blazeTick = BLAZE.tick;
+        this.rainOnBlaze(ticks);
         this.spreadBlaze(ticks);
         this.callForDousing();
       }
@@ -184,6 +187,22 @@ Object.assign(ColonyScene.prototype, {
       }
     }
     this.drawBlaze();
+  },
+
+  // How the weather changes fire on this tile: outdoors less in heavy rain or
+  // snow, more in a dry spell ("fire" in EFFECTS); in a room, no change.
+  weatherFireFactor(x, y) {
+    return this.roomOf(x, y) ? 1 : this.effectFactor('fire');
+  },
+
+  // Heavy rain or snow puts out burning tiles outdoors, by chance.
+  rainOnBlaze(ticks) {
+    for (const key of Object.keys(this.blaze.tiles)) {
+      const [x, y] = key.split(',').map(Number);
+      if (this.weatherFireFactor(x, y) < 1 && Math.random() < 1 - Math.pow(1 - BLAZE.rainOut, ticks)) {
+        delete this.blaze.tiles[key];
+      }
+    }
   },
 
   // The fire jumps to burnable tiles next to it, by chance.
@@ -195,7 +214,7 @@ Object.assign(ColonyScene.prototype, {
         if (Object.keys(this.blaze.tiles).length >= BLAZE.most) {
           return;
         }
-        const each = chance * this.burnsAt(t.x, t.y).kind.catch;
+        const each = chance * this.burnsAt(t.x, t.y).kind.catch * this.weatherFireFactor(t.x, t.y);
         if (Math.random() < 1 - Math.pow(1 - each, ticks)) {
           this.ignite(t.x, t.y);
         }

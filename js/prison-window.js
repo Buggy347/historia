@@ -36,6 +36,7 @@ Object.assign(UIScene.prototype, {
     add(info.about);
     add(info.state);
     add(info.chance);
+    add(info.word);
     if (info.whyNot) {
       add(info.whyNot, { color: THEME.color.dim });
     }

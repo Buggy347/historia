@@ -537,6 +537,9 @@ Object.assign(ColonyScene.prototype, {
     if (fx.walk) {
       rules.push('Walking outdoors takes ' + Math.round((fx.walk - 1) * 100) + '% longer, for raiders and animals too.');
     }
+    if (fx.fire) {
+      rules.push(fx.fire < 1 ? 'Fires outdoors spread less, and may go out.' : 'Fires outdoors spread ' + asMuch(fx.fire) + ' easily as usual.');
+    }
     if (fx.tension) {
       rules.push('It makes the times more troubled (tension up to +' + fx.tension + '%, see the top bar).');
     }

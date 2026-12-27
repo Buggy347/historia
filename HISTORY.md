@@ -1657,3 +1657,22 @@ All rows of ACCURACY.md are done with this step. The file is removed; its last v
 - **North America:** fur traders bring pigs (and buy livestock) only from 1607, with the first lasting colony (`{ kind, fromYear }` in `animals` of `MERCHANTS`).
 - **North America:** a Chiefdom can be followed until 1776, not only until 800 (`erasIn` in `IDEOLOGIES`).
 - Save version unchanged (58). To test: Africa, Middle Ages: Build > Furniture shows Mihrab, and a room of 16 tiles with one is a Mosque (Africa, Prehistory still has the Altar). North America, Middle Ages, 8 villagers or more: Politics (P) > Ideology lists Chiefdom.
+
+## Audit: bugs fixed, and systems that work together
+
+Everything in AUDIT.md is done (16 bugs, 8 ideas, 5 overlaps).
+
+- **Bugs:** people in class, at a service or warming up fill the room instead of blocking the door; brothers and sisters don't become couples; someone gets up at night to tend the bleeding; the village only ends when nobody is left at home or away; a meal fills by how much was eaten; a child gets its father's name also when he's away or dead; the last grown-up doesn't leave children behind; guests and prisoners don't count in the village's stability and power; the sick, sleeping or striking aren't sent to trade first; drafted or stopped villagers free their sickbed; hunters go home at bedtime; no fields, pastures, graveyards or gathering spots indoors.
+- **Strikes:** 10 quiet days after one, however it ended.
+- **Raiders** take what lies where they stand. Goods in the open go first; they break into a closed store only when nothing lies outside.
+- **Fire:** heavy rain and snow hold it back outdoors and may put it out; late rains (Africa) make it spread more.
+- **Feast Days** (policy): no more daily cost. Those who come to a feast get one more meal and 75% more mood from it, if there's food to spare.
+- **Close the Village** also stops classes and services.
+- **Back from away:** stories (mood for everyone), wounds, a sickness, or a tech.
+- **Prisoners let go:** well fed (3 days), raids are half as likely for a year; starved, 1.5 times as likely. The card says which.
+- **Night guard:** with a watchtower, one villager with Guard as their main job watches at night and sleeps in the morning. Sparks then start fewer fires.
+- **Merchants:** food, livestock and weapons are worth up to 60% more in troubled times.
+- **Merged:** Day of Rest is part of Holy Days (work 8% slower). Only services make a village Pious; Holy Days makes that twice as fast. A Pious leader makes services cheer people more. Village Assemblies work better with a meeting hall.
+- Dev tools: World > Prisoners: Fed for 3 days, Starved for 2 days. "Policy years" is gone (nothing uses it).
+- Save version 59 (Day of Rest becomes Holy Days; days under Holy Days count as services held).
+- To test: load an older save. Put a school or church in a room with one door and watch a class fill it. Call a raid (dev tools) with one pile in the open and one behind walls. Start a fire during heavy rain. Bring villagers away back. Let go a fed and a starved prisoner. Make someone with a watchtower a Guard and watch them at night.

@@ -106,10 +106,13 @@ Object.assign(ColonyScene.prototype, {
   // field or graveyard. (Fences can be built on it afterwards.)
   setPastureArea(left, top, right, bottom, add) {
     let changed = false;
+    let indoors = false;
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const key = x + ',' + y;
-        if (add && !this.pasture[key] && this.isOpenGround(x, y) && !this.isInStockpile(x, y) &&
+        if (add && !this.pasture[key] && this.isOpenGround(x, y) && !this.isOpenAir(x, y)) {
+          indoors = true;
+        } else if (add && !this.pasture[key] && this.isOpenGround(x, y) && !this.isInStockpile(x, y) &&
             !this.fieldAt(x, y) && !this.isInGraveyard(x, y)) {
           this.pasture[key] = true;
           changed = true;
@@ -122,6 +125,7 @@ Object.assign(ColonyScene.prototype, {
     if (changed) {
       this.drawMap();   // (works the rest out again, see findPasture)
     }
+    return changed || !indoors;   // (false: it was all indoors, see isOpenAir)
   },
 
   // From drawMap, after the rooms: the pasture tiles animals can stand on, and
